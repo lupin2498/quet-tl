@@ -24,6 +24,10 @@
 - [2026-11-14] Việc nền dài báo kết quả qua `if (Ui.alive(a)) done.run(...)` với Activity lúc bắt đầu -> Activity bị dựng
   lại (cỡ chữ, "Không giữ hoạt động") là mất kết quả âm thầm. Chuyển sang Word đã sửa bằng WordExport.Task + attach /
   detach (commit 0dfa7cf); Exporter (PDF / ảnh) vẫn theo mẫu cũ (nhanh nên ít gặp).
+- [2026-11-14] Máy ảo API 34 trên CI có lượt Pixel Launcher treo hẳn: hộp thoại "isn't responding" hiện lại vài giây một
+  lần, bấm Wait không hết -> 13/40 bước đỏ (lượt 30, 533deca; API 24 / 29 cùng lượt 40/40). Nay bấm "Close app" cho ANR
+  của ứng dụng khác (run_tests.py other_app_anr). Đỏ hàng loạt kiểu "Đợi X nhưng màn hình là Y" ngay từ bước đầu: xem
+  test.log có dòng "hộp thoại hệ thống" trước khi nghi sản phẩm.
 - [2026-11-14] check_docx.py giả định trang dọc khổ A4: trang ngang (sinh bằng make_word_pages.py sửa khổ) báo lỗi
   "một section khổ A4" và thiếu các dòng nằm ngoài trang của đáp án — không phải lỗi sản phẩm (đã thử: bố cục, bảng,
   kiểu chữ, vị trí dòng của trang ngang đều đạt).
@@ -57,4 +61,4 @@
 - 2026-11-14 | nhánh ccr-94c47273-h3s26m | Word + phóng to (bản 1.5), vòng đời Word, lưu Word vào máy | tại chỗ: lõi
   11/11 bước + fuzz 400/250 vòng + Retouch 76/76, Làm phẳng 83/83, EvalKeep 40/40; iOS CI 129/129 (533deca) | sửa 2 lỗi
   (Trung bình: mất kết quả Word khi màn hình dựng lại; Hạ tầng: lượt CI một phần được coi là đủ để phát hành) + bộ nhớ
-  khi lưu Word + 2 bước kiểm thử máy ảo mới | 0 lần đỏ do môi trường | ~2 giờ (kết quả CI cuối: xem báo cáo phiên)
+  khi lưu Word + 2 bước kiểm thử máy ảo mới | 1 lần đỏ do môi trường (API 34: Pixel Launcher treo) | ~2 giờ (kết quả CI cuối: xem báo cáo phiên)

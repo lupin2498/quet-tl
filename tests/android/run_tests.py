@@ -60,22 +60,28 @@ def shot(name):
 
 def other_app_anr(root):
     """Hộp thoại hệ thống "<ứng dụng khác> isn't responding" (máy ảo CI chậm lúc mới khởi động: Pixel Launcher, System UI...)
-    che mất ứng dụng đang thử: trả về toạ độ nút Wait để bấm cho qua. ANR của chính ứng dụng đang thử thì KHÔNG bỏ qua."""
+    che mất ứng dụng đang thử: trả về toạ độ nút để bấm cho qua. ANR của chính ứng dụng đang thử thì KHÔNG bỏ qua.
+    Bấm "Close app" (đóng ứng dụng đang treo, hệ thống mở lại bản mới khi cần) thay vì "Wait": API 34 trên CI có lượt Pixel
+    Launcher treo hẳn, bấm Wait thì vài giây sau hộp thoại lại hiện, che ứng dụng suốt lượt chạy (13/40 bước đạt)."""
     msg = None
-    wait = None
+    wait = close = None
     for n in root.iter("node"):
         t = n.get("text", "")
+        tc = t.strip().casefold()
         if "isn't responding" in t or "không phản hồi" in t:
             msg = t
-        elif t.casefold() in ("wait", "đợi", "chờ"):
+        elif tc in ("wait", "đợi", "chờ"):
             wait = n
-    if msg is None or wait is None or "Quét Tài Liệu" in msg:
+        elif tc in ("close app", "close", "ok", "đóng ứng dụng", "đóng"):
+            close = n
+    btn = close if close is not None else wait
+    if msg is None or btn is None or "Quét Tài Liệu" in msg:
         return None
-    m = re.findall(r"\d+", wait.get("bounds", ""))
+    m = re.findall(r"\d+", btn.get("bounds", ""))
     if len(m) != 4:
         return None
     x0, y0, x1, y1 = [int(v) for v in m]
-    log("hộp thoại hệ thống: %s -> bấm Wait" % msg)
+    log("hộp thoại hệ thống: %s -> bấm %s" % (msg, btn.get("text", "")))
     return (x0 + x1) // 2, (y0 + y1) // 2
 
 
