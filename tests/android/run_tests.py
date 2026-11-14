@@ -545,15 +545,17 @@ def wait_saved_docx(timeout):
     """Chờ file .docx mới (sau mốc /data/local/tmp/qt_word_marker) có nội dung trong bộ nhớ dùng chung; trả về (đường
     dẫn, dữ liệu) hoặc None."""
     deadline = time.time() + timeout
+    last = {}
     while time.time() < deadline:
         time.sleep(3)
         out = sh("find /sdcard/ -name '*.docx' -newer /data/local/tmp/qt_word_marker 2>/dev/null")
         for p in [x.strip() for x in out.splitlines() if x.strip().endswith(".docx")]:
             r = subprocess.run(["adb", "exec-out", "cat '%s'" % p], capture_output=True, timeout=60)
-            if len(r.stdout) > 1000 and not exists(text="Đang chuyển sang Word", contains=True, timeout=1):
-                time.sleep(1.5)
-                r = subprocess.run(["adb", "exec-out", "cat '%s'" % p], capture_output=True, timeout=60)
+            n = len(r.stdout)
+            # file đích do bộ chọn tạo rỗng, ứng dụng chỉ ghi khi chuyển xong: đợi cỡ file đứng yên qua hai lần đọc
+            if n > 1000 and last.get(p) == n and not exists(text="Đang chuyển sang Word", contains=True, timeout=1):
                 return p, r.stdout
+            last[p] = n
     return None
 
 
