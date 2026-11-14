@@ -180,13 +180,17 @@ jobs:
         if: always()
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TEST_ONLY: ${{ github.event.inputs.only }}
         run: |
           mkdir -p test-out
           cd test-out
           git init -q
           git checkout -q -b ci/android-${{ matrix.api }}
           git add -A
-          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "emulator api=${{ matrix.api }} run=${GITHUB_RUN_NUMBER} sha=${GITHUB_SHA} status=${{ job.status }}" || true
+          # chỉ chạy một phần bước kiểm thử (only) -> ghi "partial": make_release.sh không coi lượt này là đã kiểm thử đủ
+          scope=""
+          if [ -n "$TEST_ONLY" ]; then scope=" partial"; fi
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "emulator api=${{ matrix.api }} run=${GITHUB_RUN_NUMBER} sha=${GITHUB_SHA} status=${{ job.status }}${scope}" || true
           # mạng chập chờn: thử lại vài lần trước khi coi là lỗi
           for n in 1 2 3 4; do
             if git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:ci/android-${{ matrix.api }}; then exit 0; fi

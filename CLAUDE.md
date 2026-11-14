@@ -117,5 +117,6 @@ Giao diện tiếng Việt.
 - Không đưa ảnh/tài liệu thật của người dùng lên repo (repo công khai) — chỉ dùng ảnh tổng hợp.
 - Khoá ký `android/keystore/` không nằm trong repo; bản release từ CI là APK chưa ký. Xuất bộ cài:
   `tests/tools/make_release.sh <phiên-bản> <thư-mục-ra> [keystore]` — chỉ chạy khi sáu nhánh `ci/*` đều đạt trên đúng commit
-  HEAD, ký APK bằng khoá gốc (kiểm SHA-256 chứng thư; `build_apk.sh` tự sinh khoá MỚI khi thiếu file — không dùng khoá đó
+  HEAD bằng lượt chạy ĐỦ bước (lượt dispatch có `only` ghi "partial" và bị từ chối; mọi commit, kể cả tài liệu, phải nằm
+  trước lượt CI cuối), ký APK bằng khoá gốc (kiểm SHA-256 chứng thư; `build_apk.sh` tự sinh khoá MỚI khi thiếu file — không dùng khoá đó
   để phát hành) và lấy IPA từ `ci/ios`.

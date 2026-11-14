@@ -26,6 +26,8 @@ bad=0
 for b in android-build android-24 android-29 android-34 ios ios-algo; do
     s=$(git log -1 --format=%s "origin/ci/$b" 2>/dev/null || true)
     case "$s" in
+        # lượt dispatch chỉ chạy vài bước (only=...) không đủ để phát hành dù "status=success"
+        *" partial"*) echo "ci/$b CHƯA đạt cho $HEAD: lượt CI chỉ chạy một phần bước kiểm thử ($s)"; bad=1 ;;
         *"sha=$HEAD"*"status=success"*) echo "ci/$b: đạt" ;;
         *) echo "ci/$b CHƯA đạt cho $HEAD: ${s:-không có nhánh}"; bad=1 ;;
     esac
