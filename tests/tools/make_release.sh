@@ -44,13 +44,14 @@ zipalign -f -p 4 "$TMP/unsigned.apk" "$TMP/aligned.apk"
 APK="$OUT/QuetTaiLieu-$VER.apk"
 apksigner sign --ks "$KS" --ks-pass "pass:$KS_PASS" --key-pass "pass:$KS_PASS" --ks-key-alias "$ALIAS" --out "$APK" "$TMP/aligned.apk"
 rm -f "$APK.idsig"
-cert=$(apksigner verify --print-certs "$APK" | sed -n 's/.*certificate SHA-256 digest: //p' | head -1)
+# (không dùng "| head": head đóng ống sớm làm lệnh trước nhận SIGPIPE, pipefail + set -e dừng cả script)
+cert=$(apksigner verify --print-certs "$APK" | sed -n 's/.*certificate SHA-256 digest: //p' | sed -n 1p)
 if [ "$cert" != "$WANT_CERT" ]; then
     rm -f "$APK"
     echo "SAI KHOÁ KÝ: chứng thư $cert, cần $WANT_CERT (khoá gốc). Không xuất APK."
     exit 1
 fi
-badging=$(aapt dump badging "$APK" | head -1)
+badging=$(aapt dump badging "$APK" | sed -n 1p)
 case "$badging" in
     *"versionName='$VER'"*) ;;
     *) echo "APK không phải bản $VER: $badging"; exit 1 ;;
@@ -59,8 +60,9 @@ esac
 IPA="$OUT/QuetTaiLieu-$VER.ipa"
 git show origin/ci/ios:QuetTaiLieu-unsigned.ipa > "$IPA"
 # Info.plist.txt do CI in ra bằng plutil -p: dòng "CFBundleShortVersionString = 1.5"
-if ! git show origin/ci/ios:Info.plist.txt | grep -Eq "CFBundleShortVersionString = \"?$VER\"?\s*\$"; then
-    echo "IPA không phải bản $VER:"; git show origin/ci/ios:Info.plist.txt | grep CFBundleShortVersionString || true
+plist=$(git show origin/ci/ios:Info.plist.txt)
+if ! grep -Eq "CFBundleShortVersionString = \"?$VER\"?\s*\$" <<<"$plist"; then
+    echo "IPA không phải bản $VER:"; grep CFBundleShortVersionString <<<"$plist" || true
     rm -f "$IPA"
     exit 1
 fi
