@@ -522,23 +522,45 @@ def t_word_export():
 
 
 def save_in_system_picker():
-    """Bấm nút Lưu của bộ chọn nơi lưu (DocumentsUI). True nếu bộ chọn đã đóng và ứng dụng nhận nơi lưu."""
-    root = dump()
-    btn = None
-    for n in nodes(root):
-        if (n.get("text", "") or "").strip().lower() in ("save", "lưu") and n.get("enabled", "true") == "true":
-            btn = n
-            break
-    if btn is None:
+    """Bấm nút Lưu của bộ chọn nơi lưu (DocumentsUI). True nếu bộ chọn đã đóng và ứng dụng nhận nơi lưu. Bộ chọn mở ở
+    "Recent" (API 24: không lưu vào đó được, nút Lưu tắt) thì mở danh sách nơi lưu và chọn Downloads trước."""
+    for attempt in range(2):
+        root = dump()
+        btn = None
         for n in nodes(root):
-            if n.get("resource-id", "") == "android:id/button1" and n.get("enabled", "true") == "true":
+            if (n.get("text", "") or "").strip().lower() in ("save", "lưu") and n.get("enabled", "true") == "true":
                 btn = n
                 break
-    if btn is None or not bounds(btn):
-        return False
-    tap_xy(*bounds(btn))
-    time.sleep(3.0)
-    return top_activity() == "DocumentActivity"
+        if btn is None:
+            for n in nodes(root):
+                if n.get("resource-id", "") == "android:id/button1" and n.get("enabled", "true") == "true":
+                    btn = n
+                    break
+        if btn is not None and bounds(btn):
+            tap_xy(*bounds(btn))
+            time.sleep(3.0)
+            return top_activity() == "DocumentActivity"
+        if attempt > 0:
+            return False
+        drawer = None
+        for d in ("Show roots", "Open navigation drawer", "Hiện thư mục gốc"):
+            drawer = find(desc=d, root=root)
+            if drawer is not None:
+                break
+        if drawer is None or not bounds(drawer):
+            return False
+        tap_xy(*bounds(drawer))
+        time.sleep(1.5)
+        dl = None
+        for t in ("Downloads", "Download", "Tệp đã tải xuống"):
+            dl = find(text=t)
+            if dl is not None:
+                break
+        if dl is None or not bounds(dl):
+            return False
+        tap_xy(*bounds(dl))
+        time.sleep(2.0)
+    return False
 
 
 def wait_saved_docx(timeout):
