@@ -504,10 +504,10 @@ def t_word_export():
         path, sdata = saved
         slines, stables, _, _, _ = validate_docx(sdata, 2)
         stext = strip_accents(" | ".join(slines))
-        shit = [w for w in want if w in stext]
-        log("Lưu Word vào máy: %s, %d byte, %d dòng chữ, %d bảng, khớp %d/%d cụm từ" % (path, len(sdata), len(slines), stables, len(shit), len(want)))
-        if len(shit) < 8 or stables < 2:
-            raise AssertionError("Lưu Word vào máy: nội dung file sai (%d bảng, khớp %d cụm từ)" % (stables, len(shit)))
+        saved_hits = [w for w in want if w in stext]
+        log("Lưu Word vào máy: %s, %d byte, %d dòng chữ, %d bảng, khớp %d/%d cụm từ" % (path, len(sdata), len(slines), stables, len(saved_hits), len(want)))
+        if len(saved_hits) < 8 or stables < 2:
+            raise AssertionError("Lưu Word vào máy: nội dung file sai (%d bảng, khớp %d cụm từ)" % (stables, len(saved_hits)))
         left = [n for n in run_as("ls cache").split() if n.startswith("word_save_")]
         if left:
             raise AssertionError("Lưu Word vào máy: còn file tạm trong bộ nhớ đệm: %s" % left)

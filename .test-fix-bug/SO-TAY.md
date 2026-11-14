@@ -29,7 +29,9 @@
   kiểu chữ, vị trí dòng của trang ngang đều đạt).
 ## Bản đồ phủ
 - Lõi Word (DocLayout / DocxWriter): JVM (EvalWord + check_docx --render), đối chiếu Java ↔ Swift (tổng hợp, rác, ML Kit,
-  Tesseract, ảnh chụp), fuzz hai phía, trang dày 4800 từ ~0,5 s / trang (JVM), trang khổ ngang (khám phá, chưa thành test).
+  Tesseract, ảnh chụp; thêm trang khổ ngang: 114/114 file trùng từng byte), fuzz hai phía (đã chạy 400 vòng Java /
+  250 vòng Swift tại chỗ: 0 lỗi), trang dày 4800 từ ~0,5 s / trang (JVM). Trang khổ ngang và trang 1000-1400 điểm ảnh
+  mới thử khám phá, chưa thành test CI.
 - Chuyển sang Word Android (máy ảo, ML Kit thật): huỷ, chia sẻ, lưu vào máy qua DocumentsUI (ghi file thật nếu lái được
   nút Save), dựng lại màn hình giữa chừng (cỡ chữ, không giữ hoạt động). Còn thiếu: tiến trình bị thu hồi giữa chừng.
 - Chuyển sang Word iOS: SelfTest trên Simulator (Vision, huỷ, chia sẻ). Còn thiếu: iOS 15 (không có tiếng Việt), máy thật,
@@ -41,10 +43,15 @@
 - [ ] Exporter (PDF / ảnh) dùng chung cơ chế Task của WordExport nếu thấy mất kết quả khi dựng lại màn hình.
 - [ ] iOS: thử chuyển sang Word rồi chuyển ứng dụng xuống nền trên máy thật (trang nhận dạng ở nền có thành dạng ảnh?).
 - [ ] check_docx.py: hỗ trợ trang ngang / khổ Letter để đưa ca trang ngang vào CI.
+- [ ] Word ở trang độ phân giải thấp (ảnh nhập, cạnh dài <= 1200 điểm ảnh): mất "-" giữa hai từ ("Độc lập - Tự do") và
+      "-" đầu dòng ("- Lưu: VT, HC."), nhận đậm / nghiêng kém (<= 1400). Có từ trước 533deca (lõi 573e728 cũng vậy).
+      Tái hiện: `make_word_pages.py <thư-mục> 1100` -> EvalWord -> check_docx.py (lỗi "mọi dòng chữ ... thiếu"); 1300+ đạt.
+      CI chỉ kiểm trang 2200 điểm ảnh -> nên thêm một cỡ nhỏ vào bước Word của android.yml khi đã sửa.
 ## Ghi nhanh
 - Chuyển sang Word trên máy ảo: ~15 s / 2 trang ở API 34, ~19 s ở API 24 (ML Kit 7-10 s / trang, dàn trang 0,2-0,7 s).
 - Trang dạng ảnh trong file Word ~0,4-0,6 MB / trang (JPEG 90, cạnh dài 2400); document.xml ~65 KB / trang có chữ.
 ## Nhật ký
-- 2026-11-14 | nhánh ccr-94c47273-h3s26m | Word + phóng to (bản 1.5), vòng đời Word, lưu Word vào máy | JVM/Swift tại chỗ
-  11/11 bước, iOS CI 129/129 (533deca) | sửa 2 lỗi (1 Trung bình: mất kết quả Word khi dựng lại màn hình; 1 Hạ tầng:
-  lượt CI một phần được coi là đủ để phát hành) + 1 cải tiến bộ nhớ khi lưu Word | 0 lần đỏ do môi trường | ~2 giờ
+- 2026-11-14 | nhánh ccr-94c47273-h3s26m | Word + phóng to (bản 1.5), vòng đời Word, lưu Word vào máy | tại chỗ: lõi
+  11/11 bước + fuzz 400/250 vòng + Retouch 76/76, Làm phẳng 83/83, EvalKeep 40/40; iOS CI 129/129 (533deca) | sửa 2 lỗi
+  (Trung bình: mất kết quả Word khi màn hình dựng lại; Hạ tầng: lượt CI một phần được coi là đủ để phát hành) + bộ nhớ
+  khi lưu Word + 2 bước kiểm thử máy ảo mới | 0 lần đỏ do môi trường | ~2 giờ (kết quả CI cuối: xem báo cáo phiên)
