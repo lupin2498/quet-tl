@@ -602,7 +602,8 @@ def t_word_recreate():
 
     def finish(what):
         # hộp thoại chờ hiện lại trên màn hình vừa dựng lại (việc chuyển 2 trang mất ~15 giây trên máy ảo)
-        back_dialog = exists(text="Đang chuyển sang Word", contains=True, timeout=4)
+        back_dialog = (exists(text="Đang chuyển sang Word", contains=True, timeout=4)
+                       or exists(text="Đang ghi file Word", contains=True, timeout=1))
         done_early = newest_share_file(".docx")
         shot("word_recreate_%s" % what)
         if not back_dialog and not done_early and not chooser_open():
