@@ -47,13 +47,10 @@
 - [ ] Exporter (PDF / ảnh) dùng chung cơ chế Task của WordExport nếu thấy mất kết quả khi dựng lại màn hình.
 - [ ] iOS: thử chuyển sang Word rồi chuyển ứng dụng xuống nền trên máy thật (trang nhận dạng ở nền có thành dạng ảnh?).
 - [ ] check_docx.py: hỗ trợ trang ngang / khổ Letter để đưa ca trang ngang vào CI.
-- [ ] Word ở trang độ phân giải thấp (ảnh nhập, cạnh dài <= 1200 điểm ảnh): mất "-" giữa hai từ ("Độc lập - Tự do") và
-      "-" đầu dòng ("- Lưu: VT, HC."), nhận đậm / nghiêng kém (<= 1400). Có từ trước 533deca (lõi 573e728 cũng vậy).
-      Tái hiện: `make_word_pages.py <thư-mục> 1100` -> EvalWord -> check_docx.py (lỗi "mọi dòng chữ ... thiếu"); 1300+ đạt.
-      Nguyên nhân (đã gắn log tạm): DocLayout.dropRuleJunk, nhánh onlyStrokes (dòng ~1208) — khung từ "-" nới 2 điểm ảnh
-      nên đường gạch chân dưới tiêu ngữ (cách chân chữ 2-3 điểm ảnh ở ảnh nhỏ) bị coi là "đường kẻ chạy xuyên khung".
-      Hướng sửa: nhánh này chỉ tính đường kẻ đi qua phần trong khung (không tính phần nới); sửa cả DocLayout.swift.
-      CI chỉ kiểm trang 2200 điểm ảnh -> nên thêm một cỡ nhỏ vào bước Word của android.yml khi đã sửa.
+- [x] Word ở trang độ phân giải thấp (cạnh dài <= 1200): mất "-" giữa hai từ / đầu dòng — ĐÃ SỬA sau phiên kiểm thử:
+      nhánh onlyStrokes của dropRuleJunk chỉ tính đường kẻ đi qua phần trong khung (Java + Swift); CI kiểm thêm trang 1100
+      bằng `check_docx.py --content-only` (kiểu chữ ở ảnh nhỏ chỉ ghi lại).
+- [ ] Word ở trang độ phân giải thấp (<= 1400): nhận đậm / nghiêng kém (chữ cao ~10 điểm ảnh).
 ## Ghi nhanh
 - Chuyển sang Word trên máy ảo: ~15 s / 2 trang ở API 34, ~19 s ở API 24 (ML Kit 7-10 s / trang, dàn trang 0,2-0,7 s).
 - Trang dạng ảnh trong file Word ~0,4-0,6 MB / trang (JPEG 90, cạnh dài 2400); document.xml ~65 KB / trang có chữ.

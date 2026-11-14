@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Kiểm tra file Word do lõi DocLayout + DocxWriter xuất ra từ các trang tổng hợp của make_word_pages.py.
 
-  python3 tests/tools/check_docx.py <thư-mục-trang-vào> <thư-mục-docx> [--render] [--keep <thư-mục>]
+  python3 tests/tools/check_docx.py <thư-mục-trang-vào> <thư-mục-docx> [--render] [--keep <thư-mục>] [--content-only]
 
 Với mỗi <tên>.gt.json có <tên>.docx tương ứng:
   A. gói OOXML hợp lệ: đủ các phần, XML đúng cú pháp, phần tử con đúng thứ tự lược đồ (Word từ chối / "sửa" file sai
@@ -11,6 +11,8 @@ Với mỗi <tên>.gt.json có <tên>.docx tương ứng:
      (đậm / nghiêng / cỡ) của từng dòng, mỗi trang quét là một section cùng khổ giấy, hình (con dấu, chữ ký) được nhúng;
   C. (--render, cần LibreOffice + poppler) dựng lại file Word thành PDF: đúng một trang cho mỗi trang quét, vị trí từng
      từ so với trang gốc (lệch ngang / lệch đường chân chữ, tính bằng point).
+--content-only: trang độ phân giải thấp — kiểu chữ (đậm / nghiêng / cỡ) chỉ ghi lại, không tính là lỗi; nội dung, bảng,
+cấu trúc vẫn kiểm đầy đủ.
 Mã thoát khác 0 nếu có kiểm tra không đạt.
 """
 import io
@@ -341,7 +343,16 @@ def gt_cell_texts(gt, table):
     return out
 
 
-def check_page(name, gt, doc, strict_style=True):
+def style_check(enabled, ok, what):
+    """Kiểm kiểu chữ; với --content-only (trang độ phân giải thấp: chữ cao ~10 điểm ảnh, đậm / nghiêng khó phân biệt) chỉ
+    ghi lại để theo dõi, không tính là lỗi."""
+    if enabled:
+        return check(ok, what)
+    print("INFO %s%s" % ("" if ok else "(lệch, không tính) ", what))
+    return ok
+
+
+def check_page(name, gt, doc, strict_style=True, check_style=True):
     in_tables = set()
     ok_tables = 0
     for ti, t in enumerate(gt["tables"]):
@@ -388,7 +399,7 @@ def check_page(name, gt, doc, strict_style=True):
                 bad_merge.append("%s: thiếu viền (%s)" % (key, cell["borders"]))
         check(not bad_merge, "%s: bảng %d — ô gộp / viền đúng (%d ô)%s" % (name, ti + 1, n_cells, "" if not bad_merge else ": " + "; ".join(bad_merge[:4])))
         check(not bad_text, "%s: bảng %d — chữ trong từng ô đúng%s" % (name, ti + 1, "" if not bad_text else ": " + "; ".join(bad_text[:4])))
-        check(len(bad_style) <= (0 if strict_style else 2), "%s: bảng %d — kiểu chữ trong ô đúng%s" % (
+        style_check(check_style, len(bad_style) <= (0 if strict_style else 2), "%s: bảng %d — kiểu chữ trong ô đúng%s" % (
             name, ti + 1, "" if not bad_style else " (%d lệch): " % len(bad_style) + "; ".join(bad_style[:4])))
     # dòng chữ ngoài bảng: gộp theo số dòng của đáp án
     groups = {}
@@ -449,7 +460,7 @@ def check_page(name, gt, doc, strict_style=True):
                     sgm["text"][:30], b * 2 > n, i * 2 > n, sz, sgm["bold"], sgm["italic"], sgm["size"]))
     check(not missing, "%s: mọi dòng chữ ngoài bảng có mặt (%d dòng)%s" % (name, len(groups), "" if not missing else " — thiếu: " + " | ".join(missing[:3])))
     lim = 0 if strict_style else max(2, n_style // 10)
-    check(len(style_bad) <= lim, "%s: kiểu chữ (đậm / nghiêng / cỡ) của %d khúc chữ đúng%s" % (
+    style_check(check_style, len(style_bad) <= lim, "%s: kiểu chữ (đậm / nghiêng / cỡ) của %d khúc chữ đúng%s" % (
         name, n_style, "" if not style_bad else " — %d lệch: " % len(style_bad) + "; ".join(style_bad[:4])))
     want_pics = len(gt["pictures"])
     check(doc["pics"] >= (1 if want_pics else 0), "%s: hình (con dấu / chữ ký) được nhúng: %d (đáp án có %d)" % (name, doc["pics"], want_pics))
@@ -659,6 +670,7 @@ def check_render(name, gt, docx, tmp, skewed=False):
 def main():
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     render = "--render" in sys.argv
+    content_only = "--content-only" in sys.argv
     if len(args) < 2:
         print(__doc__)
         return 2
@@ -689,7 +701,7 @@ def main():
             continue
         doc = read_doc(z)
         degraded = name.endswith("_blur") or name.endswith("_skew")
-        check_page(name, gt, doc, strict_style=not degraded)
+        check_page(name, gt, doc, strict_style=not degraded, check_style=not content_only)
         if render:
             check_render(name, gt, docx, tmp, skewed=name.endswith("_skew"))
     # tài liệu nhiều trang

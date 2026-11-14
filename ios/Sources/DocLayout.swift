@@ -1329,8 +1329,10 @@ enum DocLayout {
                 } else if ruleLike(wd.text) && thinWord && ol >= 0.6 * (hi - lo - 4) {
                     // từ mảnh nằm dọc theo một đường kẻ dài hơn nó
                     wd.drop = true
-                } else if onlyStrokes(wd.text) && ol >= 0.6 * (hi - lo - 4) {
-                    // "từ" chỉ gồm ký hiệu kẻ vạch mà có đường kẻ dài chạy xuyên qua khung: đọc ra từ chỗ các đường kẻ giao nhau
+                } else if onlyStrokes(wd.text) && ol >= 0.6 * (hi - lo - 4) && sg.pos >= across0 + 2 && sg.pos <= across1 - 2 {
+                    // "từ" chỉ gồm ký hiệu kẻ vạch mà có đường kẻ dài chạy xuyên qua khung: đọc ra từ chỗ các đường kẻ giao nhau.
+                    // Chỉ tính đường kẻ đi qua phần TRONG khung (không tính phần nới 2 điểm ảnh): ở ảnh nhỏ, đường gạch chân
+                    // dưới tiêu ngữ chỉ cách chân chữ 2-3 điểm ảnh, không được làm mất dấu "-" thật trong dòng chữ phía trên.
                     wd.drop = true
                 }
             }
