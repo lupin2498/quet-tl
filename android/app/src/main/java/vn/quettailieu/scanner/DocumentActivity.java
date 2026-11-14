@@ -97,6 +97,15 @@ public class DocumentActivity extends BaseActivity {
         for (DocStore.Page p : doc.pages) {
             if (needsRender(p)) renderMissing(p);
         }
+        // màn hình vừa được dựng lại (đổi cỡ chữ, "Không giữ hoạt động", bị thu hồi khi ở nền) giữa lúc đang chuyển sang
+        // Word: hiện lại hộp thoại chờ / nhận kết quả (bảng chia sẻ, thông báo đã lưu) của lần chuyển đó
+        WordExport.attach(this, doc.id);
+    }
+
+    @Override
+    protected void onDestroy() {
+        WordExport.detach(this);
+        super.onDestroy();
     }
 
     private boolean needsRender(DocStore.Page p) {

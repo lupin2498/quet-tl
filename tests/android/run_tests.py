@@ -500,6 +500,95 @@ def t_word_export():
         raise AssertionError("Lưu file Word vào máy: không mở bộ chọn nơi lưu")
 
 
+def chooser_open():
+    cur = top_activity()
+    return cur if ("Chooser" in cur or "Resolver" in cur) else None
+
+
+def wait_chooser(timeout=25):
+    deadline = time.time() + timeout
+    while time.time() < deadline:
+        cur = chooser_open()
+        if cur:
+            return cur
+        time.sleep(1.0)
+    return None
+
+
+def t_word_recreate():
+    """Màn hình tài liệu bị dựng lại giữa lúc chuyển sang Word (đổi cỡ chữ; "Không giữ hoạt động" + rời ứng dụng rồi quay
+    lại): hộp thoại chờ phải hiện lại trên màn hình mới và khi xong bảng chia sẻ vẫn mở với file Word hợp lệ. Trước đây kết
+    quả bị bỏ mất âm thầm (hộp thoại biến mất, không có bảng chia sẻ)."""
+    # nhiệm vụ (task) gốc mở bằng ý định của trình khởi chạy: rời ứng dụng rồi mở lại từ trình khởi chạy sẽ đưa đúng màn
+    # hình đang dở trở lại (task gốc mở bằng "am start -n" không action thì ý định trình khởi chạy chồng MainActivity mới)
+    sh("am force-stop %s" % PKG)
+    time.sleep(1)
+    start_app(launcher=True)
+    time.sleep(2.5)
+    wait_activity("MainActivity", 15)
+    doc_id = import_to_editor(["doc_1_wood.jpg", "doc_4_beige.jpg"])
+    wait_doc(doc_id, lambda d: len(d["pages"]) == 2 and all(p.get("out") for p in d["pages"]), 120, "xử lý 2 trang")
+    time.sleep(1.5)
+    tap(desc="Xong")
+    wait_activity("DocumentActivity", 25)
+    time.sleep(2.0)
+
+    def start_share():
+        run_as("rm -f cache/share/*.docx cache/share/*.part")
+        tap(text="Chia sẻ")
+        time.sleep(1.0)
+        tap(text="Chia sẻ Word", contains=True)
+        if not exists(text="Đang chuyển sang Word", contains=True, timeout=5):
+            raise AssertionError("Không thấy hộp thoại chờ chuyển sang Word")
+
+    def finish(what):
+        # hộp thoại chờ hiện lại trên màn hình vừa dựng lại (việc chuyển 2 trang mất ~15 giây trên máy ảo)
+        back_dialog = exists(text="Đang chuyển sang Word", contains=True, timeout=4)
+        done_early = newest_share_file(".docx")
+        shot("word_recreate_%s" % what)
+        if not back_dialog and not done_early and not chooser_open():
+            raise AssertionError("%s giữa lúc chuyển sang Word: hộp thoại chờ không hiện lại" % what)
+        name = wait_share_file(".docx", 240)
+        if not name:
+            raise AssertionError("%s giữa lúc chuyển sang Word: không tạo được file" % what)
+        cur = wait_chooser(30)
+        shot("word_recreate_%s_chooser" % what)
+        if not cur:
+            raise AssertionError("%s giữa lúc chuyển sang Word: xong nhưng không mở bảng chia sẻ (kết quả bị bỏ mất)" % what)
+        data = pull_file("cache/share/" + name)
+        validate_docx(data, 2)
+        log("%s: hộp thoại chờ hiện lại=%s, bảng chia sẻ=%s, file %s (%d byte)" % (what, back_dialog, cur, name, len(data)))
+        close_chooser()
+        if dialog_open():
+            raise AssertionError("%s: còn hộp thoại chờ sau khi chuyển xong" % what)
+
+    # 1. đổi cỡ chữ -> Activity bị tạo lại ngay trên màn hình
+    try:
+        start_share()
+        sh("settings put system font_scale 1.15")
+        time.sleep(3.0)
+        wait_activity("DocumentActivity", 15)
+        finish("doi_co_chu")
+    finally:
+        sh("settings put system font_scale 1.0")
+        time.sleep(2.5)
+    wait_activity("DocumentActivity", 15)
+    # 2. "Không giữ hoạt động": rời ứng dụng giữa lúc chuyển (màn hình bị huỷ) rồi quay lại
+    sh("settings put global always_finish_activities 1")
+    try:
+        start_share()
+        sh("input keyevent KEYCODE_HOME")
+        time.sleep(3.0)
+        start_app(launcher=True)
+        time.sleep(2.0)
+        wait_activity("DocumentActivity", 20)
+        finish("khong_giu_hoat_dong")
+    finally:
+        sh("settings put global always_finish_activities 0")
+    check_no_crash("Word khi màn hình bị dựng lại")
+    go_home()
+
+
 def newest_share_file(ext):
     out = run_as("ls -t cache/share")
     for line in out.splitlines():
@@ -2967,6 +3056,7 @@ def main():
         step("Nhập ảnh %s" % n, t_import(n))
     step("Nhập nhiều ảnh", t_import_multi)
     step("Chuyển sang Word (nhận dạng chữ, bảng, huỷ, chia sẻ / lưu)", t_word_export)
+    step("Chuyển sang Word khi màn hình bị dựng lại (cỡ chữ, không giữ hoạt động)", t_word_recreate)
     step("Phóng to bằng hai ngón (trình chỉnh sửa, bộ lọc)", t_pinch_zoom)
     step("Bộ lọc mới + lời nhắc ngón tay", t_filters_new)
     step("Bộ lọc Làm phẳng (giấy nhàu, gấp nếp)", t_flatten)
