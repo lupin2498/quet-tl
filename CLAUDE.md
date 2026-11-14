@@ -25,7 +25,8 @@ Giao diện tiếng Việt.
     màn hình chỉnh sửa và ảnh kết quả), `DocumentActivity` (Thêm / Sửa / Chia sẻ / Word / Lưu PDF / Lưu ảnh).
   - Chuyển sang Word: `WordExport` (từng trang: ảnh kết quả cạnh dài tối đa 2400 -> nhận dạng chữ, trang dưới 1600 điểm
     ảnh được phóng lên trước -> `DocLayout` -> `DocxWriter`; trang không đọc được chữ vào Word dạng ảnh; hộp thoại chờ có
-    nút Huỷ). Bộ nhận dạng chữ là ML Kit Text Recognition (mô hình La-tinh đóng kèm, chạy trên máy) — thư viện ngoài DUY
+    nút Huỷ; lần chuyển đang chạy là `WordExport.Task` sống ngoài Activity — `DocumentActivity` gắn lại trong `onResume`
+    và gỡ trong `onDestroy`, nên màn hình bị dựng lại giữa chừng vẫn hiện lại hộp thoại chờ và nhận kết quả). Bộ nhận dạng chữ là ML Kit Text Recognition (mô hình La-tinh đóng kèm, chạy trên máy) — thư viện ngoài DUY
     NHẤT; lớp nối `MlKitOcr` nằm ở `app/src/mlkit/java` và được `Ocr` nạp theo tên lớp, nên `build_apk.sh` (không Gradle,
     không ML Kit) vẫn dựng được (bản đó đưa trang vào Word dạng ảnh). Manifest gỡ quyền INTERNET mà ML Kit khai báo: ứng
     dụng không dùng mạng.

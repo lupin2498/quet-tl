@@ -485,19 +485,76 @@ def t_word_export():
         raise AssertionError("Word: chỉ đọc đúng %d/%d cụm từ mẫu (%s)" % (len(hit), len(want), ", ".join(hit)))
     if tables < 2 or rows < 12 or cols < 5:
         raise AssertionError("Word: bảng không được dựng lại đúng (%d bảng, lớn nhất %d hàng x %d cột; cần 2 bảng 13 x 5)" % (tables, rows, cols))
-    # 3. lưu vào máy: mở bộ chọn nơi lưu với tên file .docx
+    # 3. lưu vào máy: mở bộ chọn nơi lưu với tên file .docx, bấm Lưu (nếu lái được bộ chọn của hệ thống) rồi kiểm file
+    #    được ghi thật ở nơi đã chọn (đường ghi: chuyển vào file tạm của ứng dụng rồi chép sang Uri của bộ chọn)
+    sh("touch /data/local/tmp/qt_word_marker")
+    time.sleep(1.2)
     tap(text="Word")
     tap(text="Lưu file Word vào máy")
     time.sleep(4)
     shot("word_save_picker")
     picker = top_activity()
-    back()
-    time.sleep(1.5)
-    if top_activity() != "DocumentActivity":
-        back()
-    wait_activity("DocumentActivity", 8)
     if picker == "DocumentActivity":
         raise AssertionError("Lưu file Word vào máy: không mở bộ chọn nơi lưu")
+    if save_in_system_picker():
+        saved = wait_saved_docx(240)
+        shot("word_saved")
+        if saved is None:
+            raise AssertionError("Lưu file Word vào máy: đã chọn nơi lưu nhưng không có file .docx nào được ghi")
+        path, sdata = saved
+        slines, stables, _, _, _ = validate_docx(sdata, 2)
+        stext = strip_accents(" | ".join(slines))
+        shit = [w for w in want if w in stext]
+        log("Lưu Word vào máy: %s, %d byte, %d dòng chữ, %d bảng, khớp %d/%d cụm từ" % (path, len(sdata), len(slines), stables, len(shit), len(want)))
+        if len(shit) < 8 or stables < 2:
+            raise AssertionError("Lưu Word vào máy: nội dung file sai (%d bảng, khớp %d cụm từ)" % (stables, len(shit)))
+        left = [n for n in run_as("ls cache").split() if n.startswith("word_save_")]
+        if left:
+            raise AssertionError("Lưu Word vào máy: còn file tạm trong bộ nhớ đệm: %s" % left)
+        wait_activity("DocumentActivity", 8)
+    else:
+        notes.append("Lưu Word vào máy: không lái được bộ chọn nơi lưu của hệ thống (%s) — chỉ kiểm bộ chọn mở" % picker)
+        back()
+        time.sleep(1.5)
+        if top_activity() != "DocumentActivity":
+            back()
+        wait_activity("DocumentActivity", 8)
+
+
+def save_in_system_picker():
+    """Bấm nút Lưu của bộ chọn nơi lưu (DocumentsUI). True nếu bộ chọn đã đóng và ứng dụng nhận nơi lưu."""
+    root = dump()
+    btn = None
+    for n in nodes(root):
+        if (n.get("text", "") or "").strip().lower() in ("save", "lưu") and n.get("enabled", "true") == "true":
+            btn = n
+            break
+    if btn is None:
+        for n in nodes(root):
+            if n.get("resource-id", "") == "android:id/button1" and n.get("enabled", "true") == "true":
+                btn = n
+                break
+    if btn is None or not bounds(btn):
+        return False
+    tap_xy(*bounds(btn))
+    time.sleep(3.0)
+    return top_activity() == "DocumentActivity"
+
+
+def wait_saved_docx(timeout):
+    """Chờ file .docx mới (sau mốc /data/local/tmp/qt_word_marker) có nội dung trong bộ nhớ dùng chung; trả về (đường
+    dẫn, dữ liệu) hoặc None."""
+    deadline = time.time() + timeout
+    while time.time() < deadline:
+        time.sleep(3)
+        out = sh("find /sdcard/ -name '*.docx' -newer /data/local/tmp/qt_word_marker 2>/dev/null")
+        for p in [x.strip() for x in out.splitlines() if x.strip().endswith(".docx")]:
+            r = subprocess.run(["adb", "exec-out", "cat '%s'" % p], capture_output=True, timeout=60)
+            if len(r.stdout) > 1000 and not exists(text="Đang chuyển sang Word", contains=True, timeout=1):
+                time.sleep(1.5)
+                r = subprocess.run(["adb", "exec-out", "cat '%s'" % p], capture_output=True, timeout=60)
+                return p, r.stdout
+    return None
 
 
 def chooser_open():
