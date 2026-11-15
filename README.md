@@ -17,7 +17,8 @@ giờ trang được nắn thẳng trước rồi làm rõ theo tông **Thần k
 xa chữ; và cho phép **kết hợp nhiều bộ lọc** trên một ảnh (bật "Kết hợp nhiều bộ lọc" trong bảng lọc rồi chạm để thêm / bớt,
 vd. Làm phẳng + Thần kỳ, Làm phẳng + Đen trắng — áp theo thứ tự cố định: xoá nét bút / khử nhiễu / nắn phẳng trước, tông
 màu sau). Chuyển sang Word ở bản 1.7 bớt sai chính tả: chữ nhận dạng được **sửa chính tả tiếng Việt** trước khi dàn trang
-(dấu thanh / dấu mũ đọc sai, đ thành d, I / l lẫn nhau...), và trang chụp độ phân giải cao được nhận dạng trên **ảnh đầy
+(dấu thanh / dấu mũ đọc sai, đ thành d, I / l lẫn nhau...; tên riêng, địa danh ngoài từ điển như Đắk Lắk, Bắc Kạn, Krông
+Pắc và văn bản không dấu được giữ nguyên), và trang chụp độ phân giải cao được nhận dạng trên **ảnh đầy
 đủ** thay vì ảnh thu nhỏ (chữ nhỏ không còn mất dấu).
 
 - Android: thư mục [`android/`](android/) — xem [android/README.md](android/README.md).

@@ -100,6 +100,12 @@ jobs:
           python3 tests/tools/make_word_pages.py "$RUNNER_TEMP/word-in-small" 1100
           java -Djava.awt.headless=true -Dfile.encoding=UTF-8 -cp out/core-classes EvalWord "$RUNNER_TEMP/word-in-small" "$RUNNER_TEMP/word-out-small" | tee -a out/core/word-tests.txt
           python3 tests/tools/check_docx.py "$RUNNER_TEMP/word-in-small" "$RUNNER_TEMP/word-out-small" --content-only | tee -a out/core/word-tests.txt || rc=$?
+          # bộ sửa chính tả chữ nhận dạng (VietSpell) trên các dòng có đáp án: văn bản đúng có địa danh / họ tên / tên dân
+          # tộc ngoài từ điển ("Đắk Lắk", "Bắc Kạn", "Krông Pắc", "H'Hen Niê"), dòng không dấu không được đổi chữ nào (kể cả
+          # viết hoa toàn bộ); lỗi kiểu bộ nhận dạng thật vẫn phải được sửa
+          python3 tests/tools/make_spell_cases.py "$RUNNER_TEMP/spell-in"
+          java -Djava.awt.headless=true -Dfile.encoding=UTF-8 -cp out/core-classes DumpCore --word "$RUNNER_TEMP/spell-in" "$RUNNER_TEMP/spell-out" | tee -a out/core/word-tests.txt
+          python3 tests/tools/check_spell.py "$RUNNER_TEMP/spell-in" "$RUNNER_TEMP/spell-out/spell.txt" | tee -a out/core/word-tests.txt || rc=$?
           # file Word + bản dựng lại (vài chục KB mỗi file) đẩy kèm kết quả để mở xem / đối chiếu khi cần
           mkdir -p out/core/word
           cp "$RUNNER_TEMP"/word-out/*.docx out/core/word/ || true

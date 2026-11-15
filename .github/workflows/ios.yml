@@ -126,6 +126,9 @@ jobs:
             ./out/algotest --dump-word out/$d out/$d-swift 2>&1 | tee -a out/algo/compare-word.txt
             python3 tests/tools/compare_core.py --word out/$d-java out/$d-swift 2>&1 | tee -a out/algo/compare-word.txt
           done
+          # bộ sửa chính tả so với đáp án: văn bản đúng có địa danh / họ tên ngoài từ điển, dòng không dấu không được đổi chữ
+          # nào; lỗi kiểu bộ nhận dạng thật phải được sửa (cả hai bản)
+          python3 tests/tools/check_spell.py out/word-junk out/word-junk-java/spell.txt out/word-junk-swift/spell.txt 2>&1 | tee -a out/algo/compare-word.txt
           # file Word do bản Swift ghi (khổ A4): cấu trúc OOXML + bảng / chữ / kiểu chữ so với đáp án; trang rác: gói OOXML hợp lệ
           python3 tests/tools/check_docx.py out/word-in out/word-in-swift/docx_a4 2>&1 | grep -v "^PASS" | tee -a out/algo/compare-word.txt
           python3 tests/tools/check_docx_zip.py out/word-junk-swift out/word-junk-java 2>&1 | tee -a out/algo/compare-word.txt

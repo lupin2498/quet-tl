@@ -39,7 +39,15 @@ Giao diện tiếng Việt.
     mô hình kênh nhiễu trên âm tiết (ứng viên cùng chữ cái gốc + nhầm chữ quen thuộc I/l, l->i, m<->n, ê->ô, ư->r, ký tự
     rác trước chữ hoa, hoa / thường, 0/O/I/l trong số; chi phí nguyên = tần suất + mất / nhầm dấu - từ ghép với âm tiết bên
     cạnh - "bộ nhớ đệm" của trang), Viterbi theo dòng; âm tiết có trong từ điển chỉ đổi khi hơn hẳn VÀ có ngữ cảnh (hoặc rất
-    hiếm), tên riêng / mã / viết tắt / tiếng nước ngoài giữ nguyên, sửa lại kết quả không đổi gì thêm. `DocLayout.setSpeller`
+    hiếm), tên riêng / mã / viết tắt / tiếng nước ngoài giữ nguyên, sửa lại kết quả không đổi gì thêm. Từ NGOÀI từ điển:
+    tên riêng / địa danh ("Đắk Lắk", "Bắc Kạn", "Krông Pắc", "Ia Grai", "H'Hen Niê", "Bru") trông y như chữ đọc sai, nên
+    phương án phỏng đoán (`speculative`: phải bớt / thêm chữ cái; từ viết hoa chữ đầu ở vị trí tên riêng — không đứng đầu
+    câu hoặc đứng trước từ viết hoa khác, `nameContext`; từ viết hoa toàn bộ mà phải bỏ dấu đã đọc được / thay chữ cái;
+    "I" -> "l" ở chữ không dấu) chỉ được chọn khi là từ ghép với âm tiết chắc chắn bên cạnh (`solidSyl`; từ viết hoa đúng
+    hình dạng âm tiết: từ ghép có ở cả hai từ điển); chữ "không sạch" (chữ lạ, hai dấu thanh, hoa / thường lẫn lộn) là chữ
+    hỏng, sửa như cũ. Dòng / trang KHÔNG DẤU (từ 3 từ trở lên không từ nào có dấu; trang dưới 1/4 số từ có dấu) để nguyên,
+    không thêm dấu (`skipUnaccented`). Hạn chế đã biết: tên riêng viết hoa toàn bộ khác một từ hay gặp đúng một dấu ("GIÁY"
+    -> "GIẤY", "MỶ" -> "MỸ") không phân biệt được với chữ đọc sai dấu. `DocLayout.setSpeller`
     đặt bộ sửa; `analyze` (công khai / `depth == 0`) sửa chữ MỘT lần trước mọi bước đo, từ được sửa là bản sao — `Word` của
     người gọi giữ nguyên. Dữ liệu `assets/vispell.txt` (âm tiết + tần suất + cặp từ ghép, ~280 KB, bản sao y hệt
     `ios/Resources/vispell.txt`) sinh bằng `tests/tools/gen_viet_spell.py`, không sửa tay).
@@ -121,7 +129,9 @@ Giao diện tiếng Việt.
   chữ nhận dạng có lỗi chính tả kiểu ML Kit thật (`OCR_NOISE`), đáp án là chữ đúng — bộ sửa phải sửa hết (không có bộ sửa
   thì `check_docx.py` báo lỗi); `make_word_junk.py` sinh trang có kết quả nhận dạng đầy rác; `make_spell_cases.py` sinh
   `spell_cases.tsv` (dòng chữ tổng hợp làm hỏng kiểu bộ nhận dạng + chữ rác) -> `DumpCore --word` / `algotest --dump-word`
-  ghi `spell.txt`, `compare_core.py --word` so hai bản; `gen_viet_spell.py` sinh `vispell.txt` từ các gói tải sẵn (wordfreq,
+  ghi `spell.txt`, `compare_core.py --word` so hai bản; cuối file là các trang CÓ ĐÁP ÁN (`spell_expect.tsv`): văn bản đúng
+  có địa danh / họ tên / tên dân tộc / thương hiệu ngoài từ điển + dòng không dấu (không được đổi chữ nào, kể cả viết hoa
+  toàn bộ) và lỗi kiểu ML Kit thật (phải sửa) — `check_spell.py <thư-mục> <spell.txt>...` kiểm, thoát mã 1 khi lệch; `gen_viet_spell.py` sinh `vispell.txt` từ các gói tải sẵn (wordfreq,
   underthesea, pyvi; hunspell-vi chỉ để lọc); `check_docx.py` kiểm file Word (cấu trúc OOXML, bảng / chữ / kiểu chữ so với đáp án, không hình
   nào trong bảng, dòng chấm so không kể số dấu chấm; `--render`: dựng lại bằng LibreOffice + poppler và đo độ lệch vị trí
   từng dòng); `check_docx_zip.py` kiểm gói .docx bất kỳ; `gen_word_font.py`
@@ -144,10 +154,12 @@ Giao diện tiếng Việt.
 - Đối chiếu Java ↔ Swift: `python3 tests/tools/make_core_inputs.py in && python3 tests/tools/make_retouch_images.py in 700 && python3 tests/tools/make_wavy_images.py in 700 && java -cp out DumpCore in j && algotest --dump in s && python3 tests/tools/compare_core.py in j s`
   (`algotest` = `swiftc -O ios/Sources/{DocDetector,Enhancer,Retouch,Flatten,Geom,PdfWriter,WordFont,WordDoc,DocxWriter,DocLayout,VietSpell}.swift ios/Tests/linux/main.swift`).
 - Sửa chính tả chữ nhận dạng: đối chiếu Java ↔ Swift trực tiếp `python3 tests/tools/make_spell_cases.py out/wj` rồi chạy
-  `DumpCore --word` / `algotest --dump-word` trên `out/wj` (spell.txt); sinh lại dữ liệu (sau khi đổi quy tắc chính tả trong
+  `DumpCore --word` / `algotest --dump-word` trên `out/wj` (spell.txt) và kiểm đáp án (địa danh giữ nguyên, lỗi thật được
+  sửa) `python3 tests/tools/check_spell.py out/wj out/wj-j/spell.txt out/wj-s/spell.txt`; sinh lại dữ liệu (sau khi đổi quy tắc chính tả trong
   generator): `python3 tests/tools/gen_viet_spell.py --wordfreq <wordfreq-3.1.1.whl> --underthesea <underthesea-9.5.0.whl>
   --pyvi <pyvi-0.1.1.whl>` (ghi cả hai bản sao; `--check` chỉ so). Tham số của mô hình nằm trong `VietSpell.java/.swift`
-  (sửa cả hai); thận trọng hơn đầy đủ: văn bản đúng chính tả không được bị đổi.
+  (sửa cả hai); thận trọng hơn đầy đủ: văn bản đúng chính tả không được bị đổi — đổi quy tắc thì thêm dòng vào `KEEP` /
+  `FIX` của `make_spell_cases.py` và thử cả danh sách tên riêng ngoài từ điển, cả dạng viết hoa toàn bộ.
 - Chạy riêng vài bước kiểm thử máy ảo: `gh workflow run android.yml --ref <nhánh> -f only='Xóa thông minh|Đánh dấu' -f apis='[34]'`
   (biến `TEST_ONLY` của `run_tests.py`; kết quả vẫn đẩy lên các nhánh `ci/android-*`).
 - Build iOS (macOS): `cd ios && xcodegen generate && xcodebuild -project QuetTaiLieu.xcodeproj -scheme QuetTaiLieu -sdk iphoneos -configuration Release CODE_SIGNING_ALLOWED=NO build`

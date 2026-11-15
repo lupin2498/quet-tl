@@ -20,7 +20,10 @@ import java.util.HashSet;
  *    của từ điển - thưởng âm tiết đã xuất hiện ở chỗ khác trên cùng trang (bảng có các hàng lặp lại);
  *  - thận trọng: âm tiết đọc được đã có trong từ điển chỉ bị đổi khi phương án khác hơn hẳn VÀ có ngữ cảnh ủng hộ (từ ghép
  *    với âm tiết bên cạnh / có ở chỗ khác trên trang) hoặc âm tiết đọc được rất hiếm; từ không phải tiếng Việt (mã hàng,
- *    chữ viết tắt, tiếng nước ngoài, công thức) và số giữ nguyên (trừ I / l / O lẫn trong số: "I4" -> "14").
+ *    chữ viết tắt, tiếng nước ngoài, công thức) và số giữ nguyên (trừ I / l / O lẫn trong số: "I4" -> "14");
+ *  - tên riêng / địa danh ngoài từ điển ("Đắk Lắk", "Bắc Kạn", "Krông Pắc", "Ia Grai", "H'Hen Niê") trông y như chữ đọc
+ *    sai: phương án phỏng đoán (bớt / thêm chữ cái, từ viết hoa đứng ở vị trí tên riêng... — speculative()) chỉ được chọn
+ *    khi là từ ghép với âm tiết chắc chắn bên cạnh; văn bản không dấu (skipUnaccented) để nguyên, không thêm dấu.
  * Giữ nguyên dấu câu, kiểu chữ hoa / thường; sửa lại kết quả đã sửa không đổi gì thêm.
  * Dữ liệu (âm tiết + tần suất, cặp âm tiết của từ ghép): assets/vispell.txt, sinh bằng tests/tools/gen_viet_spell.py.
  * Java thuần, không phụ thuộc Android; chỉ số học số nguyên, sắp xếp có thứ tự toàn phần -> bản Swift
@@ -435,7 +438,7 @@ public final class VietSpell {
      * đệm >= CTX_SUPPORT, hoặc riêng bộ nhớ đệm >= CACHE_SUPPORT) — hoặc âm tiết đọc được rất hiếm (chi phí >= RARE) và lỗi
      * đọc nhẹ (chi phí kênh <= RARE_CHANNEL).
      */
-    static final int MARGIN_VALID = 80, CTX_SUPPORT = 50, CACHE_SUPPORT = 30, RARE = 650, RARE_CHANNEL = 100;
+    static final int MARGIN_VALID = 80, CTX_SUPPORT = 50, CACHE_SUPPORT = 30, RARE = 650, RARE_CHANNEL = 100, CAP_FREQ = 450;
     static final int MAX_CANDS = 10, MAX_LETTERS = 10;
 
     // ================================================================== từ
@@ -443,6 +446,16 @@ public final class VietSpell {
     static final int K_SKIP = 0, K_NUM = 1, K_VIET = 2;
     static final int ST_VALID = 0, ST_UNKNOWN = 1, ST_INVALID = 2;
     static final int CASE_LOWER = 0, CASE_TITLE = 1, CASE_UPPER = 2;
+    /**
+     * Cờ của một biến thể / ứng viên: V_EDIT — phải bớt một chữ cái (không tính chữ cái bị lặp đôi: "đđược", "tạii");
+     * V_INS — phải thêm âm cuối; V_SUBST — thay một chữ cái (l -> i, m <-> n, ô -> ê, r / n -> ư); V_IL — "I hoa đầu từ là
+     * chữ l"; V_LOSS — ứng viên ít dấu hơn chữ đọc được (bộ nhận dạng phải đọc THỪA dấu). Xem speculative().
+     */
+    static final int V_EDIT = 1, V_SUBST = 2, V_IL = 4, V_LOSS = 8, V_INS = 16;
+    /** Văn bản không dấu: trang có từ MIN_PAGE_WORDS từ tiếng Việt trở lên mà chưa tới 1 / UNACCENTED_DIV số từ có dấu. */
+    static final int MIN_PAGE_WORDS = 10, UNACCENTED_DIV = 4;
+    /** Dòng có từ MIN_LINE_WORDS từ trở lên mà không từ nào có dấu: dòng không dấu / tiếng nước ngoài. */
+    static final int MIN_LINE_WORDS = 3;
 
     /** Một từ của bộ nhận dạng đã phân tích. */
     static final class Tok {
@@ -458,22 +471,33 @@ public final class VietSpell {
         String fixed;
         boolean styleNew;
         int nc;
-        int[] cSyl, cCost, cCase;
+        int[] cSyl, cCost, cCase, cFlag;
+        /** Chữ đọc được "sạch": không chữ lạ, tối đa một dấu thanh, hoa / thường đúng kiểu, không lẫn chữ số. */
+        boolean clean;
+        /** Có ít nhất một dấu (dấu phụ, dấu thanh, gạch đ, dấu của chữ lạ). */
+        boolean marked;
+        /** Chữ không dấu sai hình dạng âm tiết chỉ được xét nhờ rescue(). */
+        boolean rescued;
+        /** Lõi là chữ (không lẫn chữ số / ký tự khác), từ 2 chữ cái; bắt đầu bằng chữ hoa; chữ thường hoàn toàn. */
+        boolean word, cap, lowerWord;
+        /** Đứng ở vị trí của tên riêng (xem nameContext). */
+        boolean nameCtx;
         /** Chỉ được giữ nguyên (sau khi một lần đổi không đủ chắc chắn). */
         boolean forced;
         int choice;
     }
 
-    /** Một biến thể của chữ đọc được: các chữ cái (thường), chi phí, kiểu chữ khi ghi ra. */
+    /** Một biến thể của chữ đọc được: các chữ cái (thường), chi phí, kiểu chữ khi ghi ra, cờ V_*. */
     static final class Variant {
         final int[] ls;
-        final int n, cost, caseOut;
+        final int n, cost, caseOut, flags;
 
-        Variant(int[] ls, int n, int cost, int caseOut) {
+        Variant(int[] ls, int n, int cost, int caseOut, int flags) {
             this.ls = ls;
             this.n = n;
             this.cost = cost;
             this.caseOut = caseOut;
+            this.flags = flags;
         }
     }
 
@@ -567,12 +591,15 @@ public final class VietSpell {
             for (int i = 0; i < n; i++) {
                 out[l][i] = ws[i];
                 Tok t = analyzeTok(ws[i]);
+                surface(t);
                 prepare(t);
                 toks[l][i] = t;
                 if (t.sid >= 0) seen[t.sid]++;
                 if (t.sid >= 0 || t.kind == K_VIET) seen[count]++;
             }
         }
+        skipUnaccented(toks);
+        for (int l = 0; l < nl; l++) nameContext(toks[l]);
         for (int l = 0; l < nl; l++) {
             Tok[] ts = toks[l];
             int n = ts.length;
@@ -594,6 +621,89 @@ public final class VietSpell {
             }
         }
         return out;
+    }
+
+    /** Hình thức bề ngoài của từ: là chữ, viết hoa / thường, có dấu. */
+    static void surface(Tok t) {
+        int letters = 0, upper = 0;
+        boolean other = false;
+        for (int k = t.pre; k < t.post; k++) {
+            int f = t.uInfo[k];
+            if (f <= 0) {
+                other = true;
+                continue;
+            }
+            letters++;
+            if ((f & F_UPPER) != 0) upper++;
+            if (modOf(f) != 0 || toneOf(f) != 0 || (f & F_FOREIGN) != 0) t.marked = true;
+        }
+        t.word = !other && letters >= 2;
+        t.cap = t.post > t.pre && t.uInfo[t.pre] > 0 && (t.uInfo[t.pre] & F_UPPER) != 0;
+        t.lowerWord = !other && letters >= 1 && upper == 0;
+    }
+
+    /**
+     * Văn bản KHÔNG DẤU (tin nhắn, giấy báo ngân hàng "NGUYEN VAN A CHUYEN TIEN", hộ chiếu, dòng tiếng nước ngoài): chữ
+     * không dấu ở đó là chữ đúng, không phải chữ bị đọc mất dấu — thêm dấu cho vài từ chỉ làm hỏng văn bản. Từ không dấu
+     * được để nguyên khi cả dòng (từ MIN_LINE_WORDS từ trở lên) không từ nào có dấu, hoặc cả trang gần như không có dấu.
+     */
+    void skipUnaccented(Tok[][] toks) {
+        int words = 0, marked = 0;
+        for (Tok[] ts : toks) {
+            for (Tok t : ts) {
+                if (t.kind != K_VIET && t.sid < 0) continue;
+                words++;
+                if (t.marked) marked++;
+            }
+        }
+        boolean page = words >= MIN_PAGE_WORDS && marked * UNACCENTED_DIV < words;
+        for (Tok[] ts : toks) {
+            int lw = 0, lm = 0;
+            for (Tok t : ts) {
+                if (!t.word) continue;
+                lw++;
+                if (t.marked) lm++;
+            }
+            boolean line = lw >= MIN_LINE_WORDS && lm == 0;
+            if (!page && !line) continue;
+            for (Tok t : ts) if (t.kind == K_VIET && !t.marked) t.kind = K_SKIP;
+        }
+    }
+
+    /**
+     * Vị trí của tên riêng: từ viết hoa chữ đầu KHÔNG đứng đầu câu — đứng sau một từ viết thường / một từ viết hoa chữ
+     * đầu / một chữ hoa đứng riêng trên cùng dòng mà giữa hai từ không có dấu ngắt câu ("huyện Lắk", "bà Nặm", "Krông
+     * Pắc", "A Lềnh", "Pà Thẻn, Chứt, Lự": sau dấu phẩy tiếng Việt không viết hoa; sau từ viết hoa toàn bộ, mã, số thì
+     * không tính — "GIẤY ĐỀ NGHỊ Kính gửi", "MH-038 Cái": đầu câu / ô bảng khác) — hoặc đứng ngay trước một từ viết hoa
+     * chữ đầu / một chữ hoa đứng riêng ("Pác Nặm", "Y Moan", "Giáy, Giẻ Triêng").
+     */
+    static void nameContext(Tok[] ts) {
+        int n = ts.length;
+        for (int i = 0; i < n; i++) {
+            Tok t = ts[i];
+            if (!t.cap) continue;
+            boolean nm = i > 0 && !t.puncBefore && (ts[i - 1].lowerWord || nameLike(ts[i - 1])) && !endsClause(ts[i - 1]);
+            if (!nm && i + 1 < n && !ts[i + 1].puncBefore && !endsClause(t)) nm = nameLike(ts[i + 1]);
+            t.nameCtx = nm;
+        }
+    }
+
+    /** Sau lõi của từ có dấu ngắt câu (mọi ký tự không phải chữ / số, trừ dấu phẩy). */
+    static boolean endsClause(Tok t) {
+        for (int q = t.uStart[t.post]; q < t.cps.length; q++) if (t.cps[q] != ',') return true;
+        return false;
+    }
+
+    /** Từ viết hoa chữ đầu (các chữ sau viết thường) hoặc một chữ hoa đứng riêng. */
+    static boolean nameLike(Tok t) {
+        if (!t.cap) return false;
+        int n = t.post - t.pre;
+        if (n == 1) return true;
+        for (int k = t.pre + 1; k < t.post; k++) {
+            int f = t.uInfo[k];
+            if (f > 0 && (f & F_UPPER) == 0) return true;
+        }
+        return false;
     }
 
     /** Phân loại từ và dựng các ứng viên. */
@@ -646,20 +756,25 @@ public final class VietSpell {
         int[] low = lower(raw, n);
         boolean junkOnly = false;
         if (pat >= 0) {
-            vs.add(new Variant(low, n, zero ? C_ZERO : 0, pat));
+            vs.add(new Variant(low, n, zero ? C_ZERO : 0, pat, 0));
         } else {
             // chữ hoa / thường lẫn lộn: ký tự rác trước chữ hoa ("iCông", "sCháo") hoặc chữ thường cùng hình chữ
             // hoa trong từ viết hoa ("cỘNG", "GIAo")
             boolean any = false;
+            // "sƠn", "thÔng": một chữ hoa lạc giữa từ viết thường có trong từ điển -> chính từ đó (không bớt chữ nào)
+            if (n >= 3 && !zero && nUp == 1 && (raw[0] & F_UPPER) == 0 && lookup(low, n) >= 0) {
+                vs.add(new Variant(low, n, C_CASE, CASE_LOWER, 0));
+                any = true;
+            }
             if (n >= 3 && !zero && (raw[1] & F_UPPER) != 0) {
                 boolean title = true;
                 for (int k = 2; k < n; k++) if ((raw[k] & F_UPPER) != 0) title = false;
                 if (title) {
                     int[] rest = new int[n - 1];
                     System.arraycopy(low, 1, rest, 0, n - 1);
-                    vs.add(new Variant(rest, n - 1, C_JUNK, CASE_TITLE));
+                    vs.add(new Variant(rest, n - 1, C_JUNK, CASE_TITLE, 0));
+                    junkOnly = !any;
                     any = true;
-                    junkOnly = true;
                 }
             }
             if (!zero && nUp >= 2 && nUp >= nLo) {
@@ -670,7 +785,7 @@ public final class VietSpell {
                     shape = b == 2 || b == 14 || b == 18 || b == 20 || b == 21 || b == 22 || b == 23 || b == 25;
                 }
                 if (shape) {
-                    vs.add(new Variant(low, n, C_CASE, CASE_UPPER));
+                    vs.add(new Variant(low, n, C_CASE, CASE_UPPER, 0));
                     any = true;
                     junkOnly = false;
                 }
@@ -685,9 +800,18 @@ public final class VietSpell {
             // dạng cho ra âm tiết của từ điển
             if (!rescue(v0, raw, pat)) return;
             st = ST_INVALID;
+            t.rescued = true;
         }
         t.status = pat >= 0 && !zero ? st : ST_INVALID;
         t.casePat = pat;
+        int nTone = 0;
+        boolean foreign = false;
+        for (int k = 0; k < n; k++) {
+            if (raw[k] < 0 || (raw[k] & F_FREE) != 0) continue;
+            if ((raw[k] & F_FOREIGN) != 0) foreign = true;
+            if (toneOf(raw[k]) != 0) nTone++;
+        }
+        t.clean = pat >= 0 && !zero && !foreign && nTone <= 1;
         if (t.status == ST_VALID) t.sid = lookup(v0.ls, v0.n);
         t.styleNew = newStyle(v0.ls, v0.n);
         // biến thể nhầm chữ
@@ -699,6 +823,7 @@ public final class VietSpell {
         // ứng viên
         HashMap<Integer, Integer> best = new HashMap<>();
         HashMap<Integer, Integer> bestCase = new HashMap<>();
+        HashMap<Integer, Integer> bestFlag = new HashMap<>();
         ArrayList<Integer> order = new ArrayList<>();
         for (Variant v : vs) {
             int[] ids = byBase.get(baseKey(v.ls, v.n));
@@ -711,12 +836,13 @@ public final class VietSpell {
                 if (old == null || c < old) {
                     best.put(s, c);
                     bestCase.put(s, v.caseOut);
+                    bestFlag.put(s, v.flags | (markLoss(v.ls, v.n, s) ? V_LOSS : 0));
                 }
             }
         }
         int keepCost = t.status == ST_VALID ? cost[t.sid] - KEEP_BONUS : t.status == ST_UNKNOWN ? UNKNOWN_KEEP : INVALID_KEEP;
         int m = order.size();
-        int[] ids = new int[m + 1], cs = new int[m + 1], cc = new int[m + 1];
+        int[] ids = new int[m + 1], cs = new int[m + 1], cc = new int[m + 1], cf = new int[m + 1];
         ids[0] = -1;
         cs[0] = keepCost;
         int k = 1;
@@ -725,9 +851,10 @@ public final class VietSpell {
             ids[k] = s;
             cs[k] = best.get(s);
             cc[k] = bestCase.get(s);
+            cf[k] = bestFlag.get(s);
             k++;
         }
-        sortCands(ids, cs, cc, k);
+        sortCands(ids, cs, cc, cf, k);
         int nc = Math.min(k, MAX_CANDS);
         // giữ nguyên luôn là một ứng viên
         boolean hasKeep = false;
@@ -738,7 +865,8 @@ public final class VietSpell {
                     ids[nc - 1] = ids[i];
                     cs[nc - 1] = cs[i];
                     cc[nc - 1] = cc[i];
-                    sortCands(ids, cs, cc, nc);
+                    cf[nc - 1] = cf[i];
+                    sortCands(ids, cs, cc, cf, nc);
                     break;
                 }
             }
@@ -749,25 +877,29 @@ public final class VietSpell {
         t.cSyl = new int[nc];
         t.cCost = new int[nc];
         t.cCase = new int[nc];
+        t.cFlag = new int[nc];
         System.arraycopy(ids, 0, t.cSyl, 0, nc);
         System.arraycopy(cs, 0, t.cCost, 0, nc);
         System.arraycopy(cc, 0, t.cCase, 0, nc);
+        System.arraycopy(cf, 0, t.cFlag, 0, nc);
     }
 
     /** Sắp ứng viên theo chi phí; bằng nhau: giữ nguyên trước, rồi chỉ số âm tiết nhỏ trước (thứ tự toàn phần). */
-    static void sortCands(int[] ids, int[] cs, int[] cc, int n) {
+    static void sortCands(int[] ids, int[] cs, int[] cc, int[] cf, int n) {
         for (int i = 1; i < n; i++) {
-            int id = ids[i], c = cs[i], ca = cc[i];
+            int id = ids[i], c = cs[i], ca = cc[i], fl = cf[i];
             int j = i - 1;
             while (j >= 0 && (cs[j] > c || (cs[j] == c && ids[j] > id))) {
                 ids[j + 1] = ids[j];
                 cs[j + 1] = cs[j];
                 cc[j + 1] = cc[j];
+                cf[j + 1] = cf[j];
                 j--;
             }
             ids[j + 1] = id;
             cs[j + 1] = c;
             cc[j + 1] = ca;
+            cf[j + 1] = fl;
         }
     }
 
@@ -865,7 +997,7 @@ public final class VietSpell {
                 && toneOf(raw[0]) == 0 && (raw[0] & F_FOREIGN) == 0) {
             int[] c = ls.clone();
             c[0] = F_LETTER | F_FREE | 11;
-            vs.add(new Variant(c, n, v.cost + C_IL0, CASE_LOWER));
+            vs.add(new Variant(c, n, v.cost + C_IL0, CASE_LOWER, v.flags | V_IL));
         }
         for (int k = 0; k < n; k++) {
             int b = baseOf(ls[k]);
@@ -874,26 +1006,26 @@ public final class VietSpell {
             if (k >= 1 && b == 11 && !foreign) {
                 int[] c = ls.clone();
                 c[k] = F_LETTER | F_FREE | 8;
-                vs.add(new Variant(c, n, v.cost + C_LI, v.caseOut));
+                vs.add(new Variant(c, n, v.cost + C_LI, v.caseOut, v.flags | V_SUBST));
             }
             // "címg", "nạng", "phín": m <-> n
             if ((b == 12 || b == 13) && !foreign) {
                 int[] c = ls.clone();
                 c[k] = F_LETTER | F_FREE | (b == 12 ? 13 : 12);
-                vs.add(new Variant(c, n, v.cost + C_MN, v.caseOut));
+                vs.add(new Variant(c, n, v.cost + C_MN, v.caseOut, v.flags | V_SUBST));
             }
             // "tiốn", "kiổm", "Tön": ê đọc thành ô / ơ / ö
             if (b == 14 && k >= 1 && (foreign || baseOf(ls[k - 1]) == 8 || baseOf(ls[k - 1]) == 24)) {
                 int[] c = ls.clone();
                 int m = modOf(ls[k]);
                 c[k] = foreign ? (F_LETTER | F_FREE | 4) : (F_LETTER | 4 | ((m == 3 ? 2 : m) << SH_MOD) | (toneOf(ls[k]) << SH_TONE));
-                vs.add(new Variant(c, n, v.cost + C_OE, v.caseOut));
+                vs.add(new Variant(c, n, v.cost + C_OE, v.caseOut, v.flags | V_SUBST));
             }
             // "lru", "lnu": ư đọc thành r / n
             if (k >= 1 && (b == 17 || b == 13) && !foreign && !vowel(baseOf(ls[k - 1])) && (k + 1 == n || vowel(baseOf(ls[k + 1])))) {
                 int[] c = ls.clone();
                 c[k] = F_LETTER | F_FREE | 20;
-                vs.add(new Variant(c, n, v.cost + C_RU, v.caseOut));
+                vs.add(new Variant(c, n, v.cost + C_RU, v.caseOut, v.flags | V_SUBST));
             }
         }
         if (!bad) return;
@@ -902,7 +1034,9 @@ public final class VietSpell {
             for (int k = 0; k < n; k++) {
                 int[] c = new int[n - 1];
                 for (int q = 0, w = 0; q < n; q++) if (q != k) c[w++] = ls[q];
-                vs.add(new Variant(c, n - 1, v.cost + C_DEL, v.caseOut));
+                // chữ cái lặp đôi là lỗi quen thuộc của bộ nhận dạng, tên riêng không có
+                boolean dup = (k > 0 && ls[k - 1] == ls[k]) || (k + 1 < n && ls[k + 1] == ls[k]);
+                vs.add(new Variant(c, n - 1, v.cost + C_DEL, v.caseOut, v.flags | (dup ? 0 : V_EDIT)));
             }
         }
         // vần mở không đứng một mình được (thiếu âm cuối: "tiế" -> "tiếp")
@@ -913,9 +1047,26 @@ public final class VietSpell {
                 int[] c = new int[n + cd.length()];
                 System.arraycopy(ls, 0, c, 0, n);
                 for (int q = 0; q < cd.length(); q++) c[n + q] = F_LETTER | (cd.charAt(q) - 'a');
-                vs.add(new Variant(c, c.length, v.cost + C_INS, v.caseOut));
+                vs.add(new Variant(c, c.length, v.cost + C_INS, v.caseOut, v.flags | V_INS));
             }
         }
+    }
+
+    /**
+     * Chữ đọc được ls có NHIỀU dấu hơn âm tiết s (đếm dấu phụ, gạch đ, dấu thanh; bỏ qua chữ lạ và chữ đã thay): muốn thành
+     * s thì bộ nhận dạng phải đọc thừa dấu ("Nặm" -> "Năm", "Pắc" -> "Pác") — hiếm hơn nhiều so với mất / nhầm dấu.
+     */
+    boolean markLoss(int[] ls, int n, int s) {
+        int[] sl = lets[s];
+        int read = 0, cand = tone[s] != 0 ? 1 : 0;
+        for (int k = 0; k < n; k++) {
+            int o = ls[k];
+            if ((o & (F_FOREIGN | F_FREE)) != 0) continue;
+            if (modOf(o) != 0) read++;
+            if (toneOf(o) != 0) read++;
+            if (modOf(sl[k]) != 0) cand++;
+        }
+        return read > cand;
     }
 
     /** Chi phí kênh: chữ đọc được ls (thường, cùng chữ gốc với âm tiết s) khi chữ thật là âm tiết s. */
@@ -1130,12 +1281,30 @@ public final class VietSpell {
                     // hoa chữ đầu khác là tên riêng ("Nguyễn Văn An"): giữ nguyên.
                     int cache = cacheBonus(t, k, seen) - cacheBonus(t, keep, seen);
                     int ctx = pk + qk - pKeep - qKeep + cache;
-                    boolean rare = cost[t.sid] >= RARE && t.cCost[k] - cost[t.cSyl[k]] <= RARE_CHANNEL;
+                    boolean rare = cost[t.sid] >= RARE && t.cCost[k] - cost[t.cSyl[k]] <= RARE_CHANNEL && !t.cap;
                     boolean name = t.casePat == CASE_TITLE && ((p != null && p.casePat == CASE_TITLE && p.status == ST_VALID)
                             || (q != null && q.casePat == CASE_TITLE && q.status == ST_VALID));
                     ok = !name && costKeep - costNew >= MARGIN_VALID && (ctx >= CTX_SUPPORT || cache >= CACHE_SUPPORT || rare);
                 } else {
-                    ok = costNew < costKeep;
+                    // từ viết hoa đúng hình dạng âm tiết mà từ điển không có thường là tên riêng ("ĐOA" của "ĐẮK ĐOA"): chỉ
+                    // đổi thành âm tiết hay gặp ("PHIỆU" -> "PHIẾU"), không thành âm tiết hiếm ("ĐỌA")
+                    ok = costNew < costKeep && !(t.cap && t.status == ST_UNKNOWN && cost[t.cSyl[k]] > CAP_FREQ);
+                    if (ok && speculative(t, k)) {
+                        // phương án phỏng đoán: cần từ ghép với âm tiết bên cạnh mà âm tiết đó không phải cũng do phỏng
+                        // đoán mà ra ("Đắk Lắk" không thành "Đã Là" vì hai phương án tự làm ngữ cảnh cho nhau); chữ viết
+                        // thường thì có ở chỗ khác trên trang cũng tính. Từ viết hoa đúng hình dạng âm tiết hoặc phải bớt /
+                        // thêm chữ cái: từ ghép phải có ở cả hai từ điển (từ điển một phía có cả địa danh: "Bắc An",
+                        // "Xuân Yên"). Vừa bớt chữ cái vừa bỏ dấu đã đọc được ("Kạn" -> "An"): không bao giờ.
+                        int fl = t.cFlag[k];
+                        int g = from + i, sNew = t.cSyl[k];
+                        int sup = 0;
+                        if (g > 0 && !ts[g - 1].puncAfter && !t.puncBefore) sup += PAIR[pairLevel(solidSyl(ts[g - 1]), sNew)];
+                        if (g + 1 < ts.length && !t.puncAfter && !ts[g + 1].puncBefore) sup += PAIR[pairLevel(sNew, solidSyl(ts[g + 1]))];
+                        if (t.casePat == CASE_LOWER) sup += cacheBonus(t, k, seen) - cacheBonus(t, keep, seen);
+                        boolean edit = (fl & (V_EDIT | V_INS)) != 0;
+                        int need = t.cap && (t.status == ST_UNKNOWN || edit) ? PAIR[2] : CTX_SUPPORT;
+                        ok = sup >= need && !(edit && (fl & V_LOSS) != 0);
+                    }
                 }
                 if (!ok) {
                     t.forced = true;
@@ -1149,6 +1318,39 @@ public final class VietSpell {
             Tok t = ts[from + i];
             if (t.status == ST_VALID || t.forced) t.choice = keepIndex(t);
         }
+    }
+
+    /**
+     * Ứng viên k của từ t là phương án PHỎNG ĐOÁN — tên riêng / địa danh / từ nước ngoài ngoài từ điển ("Đắk Lắk", "Bắc
+     * Kạn", "Krông Pắc", "Ia Grai", "Pác Nặm", "Bru") trông y như chữ đọc sai kiểu đó, nên chỉ được chọn khi ngữ cảnh ủng
+     * hộ (xem decode):
+     * chữ đọc được phải "sạch" (không chữ lạ, tối đa một dấu thanh, hoa / thường đúng kiểu, không lẫn chữ số — chữ không
+     * sạch chắc chắn là chữ hỏng: "Cáải", "sQUÁN", "Tön") và:
+     *  - phải bớt một chữ cái ("Kạn" -> "An", "ôtô" -> "tô"), hoặc từ viết hoa phải thêm âm cuối ("Niê" -> "Niên");
+     *  - "I hoa đầu từ là chữ l" ở chữ không dấu ("Ia" -> "là"; chữ có dấu thì không — "Iàm", "Iớn" không phải tên riêng);
+     *  - từ viết hoa toàn bộ mà ứng viên ít dấu hơn chữ đọc được ("NẶM" -> "NĂM", "PẮC" -> "PÁC") hoặc phải thay chữ cái
+     *    (chữ hoa L / I, M / N không giống nhau như chữ thường: "GLƠI" -> "GIỚI");
+     *  - thay chữ cái ở chữ không dấu viết hoa ("Bru" -> "Bưu");
+     *  - từ viết hoa chữ đầu đứng ở vị trí tên riêng ("bà Nặm", "Krông Pắc", "Nghiêm Xuân Yêm").
+     * Giữ nguyên và âm tiết có trong từ điển (đã có điều kiện riêng) không phải phỏng đoán.
+     */
+    static boolean speculative(Tok t, int k) {
+        if (t.cSyl[k] < 0 || t.status == ST_VALID || !t.clean) return false;
+        int fl = t.cFlag[k];
+        if ((fl & V_EDIT) != 0 || ((fl & V_INS) != 0 && t.cap)) return true;
+        if ((fl & V_IL) != 0) return !t.marked;
+        if (t.casePat == CASE_UPPER) return (fl & (V_LOSS | V_SUBST)) != 0;
+        if ((fl & V_SUBST) != 0 && t.rescued && t.casePat != CASE_LOWER) return true;
+        return t.casePat == CASE_TITLE && t.nameCtx;
+    }
+
+    /**
+     * Âm tiết "chắc chắn" của một từ làm ngữ cảnh cho phương án phỏng đoán của từ bên cạnh: âm tiết đang chọn nếu nó không
+     * phải cũng do phỏng đoán mà ra; từ có trong từ điển mà không có phương án nào khác thì chính nó; không có: -1.
+     */
+    static int solidSyl(Tok t) {
+        if (t.kind != K_VIET) return t.sid;
+        return speculative(t, t.choice) ? -1 : sylOf(t, t.choice);
     }
 
     static int keepIndex(Tok t) {

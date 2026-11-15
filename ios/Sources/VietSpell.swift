@@ -7,7 +7,9 @@ import Foundation
 /// gốc với chữ đọc được + các biến thể nhầm chữ hay gặp của bộ nhận dạng; chi phí (số nguyên, -100 log10 xác suất) = tần suất
 /// âm tiết + chi phí kênh (mất / nhầm dấu) - thưởng từ ghép với âm tiết bên cạnh - thưởng âm tiết đã có ở chỗ khác trên trang.
 /// Âm tiết đúng chính tả chỉ bị đổi khi phương án khác hơn hẳn và có ngữ cảnh ủng hộ; chữ không phải tiếng Việt và số giữ
-/// nguyên. Dữ liệu: Resources/vispell.txt (tests/tools/gen_viet_spell.py).
+/// nguyên; tên riêng / địa danh ngoài từ điển ("Đắk Lắk", "Bắc Kạn", "Krông Pắc", "Ia Grai") trông y như chữ đọc sai nên
+/// phương án phỏng đoán (speculative) chỉ được chọn khi là từ ghép với âm tiết chắc chắn bên cạnh; văn bản không dấu
+/// (skipUnaccented) để nguyên. Dữ liệu: Resources/vispell.txt (tests/tools/gen_viet_spell.py).
 ///
 /// Port 1-1 của core/VietSpell.java (chỉ dùng Foundation; CI đối chiếu từng ký tự với bản Java): chỉ số học số nguyên, sắp
 /// xếp có thứ tự toàn phần, chuỗi duyệt theo mã Unicode (unicodeScalars) như codePointAt của Java.
@@ -379,7 +381,7 @@ final class VietSpell {
                               191, 192, 192, 193, 193, 194, 194, 195, 195, 196, 196, 197, 197, 198, 198, 199, 199, 200, 200]
     /// Đổi âm tiết có trong từ điển: hơn ít nhất marginValid và ngữ cảnh nghiêng về phương án mới (từ ghép + bộ nhớ đệm >=
     /// ctxSupport, hoặc riêng bộ nhớ đệm >= cacheSupport) — hoặc âm tiết đọc được rất hiếm và lỗi đọc nhẹ.
-    static let marginValid = 80, ctxSupport = 50, cacheSupport = 30, rare = 650, rareChannel = 100
+    static let marginValid = 80, ctxSupport = 50, cacheSupport = 30, rare = 650, rareChannel = 100, capFreq = 450
     static let maxCands = 10, maxLetters = 10
     static let inf = 2147483647 / 2
 
@@ -388,6 +390,14 @@ final class VietSpell {
     static let kSkip = 0, kNum = 1, kViet = 2
     static let stValid = 0, stUnknown = 1, stInvalid = 2
     static let caseLower = 0, caseTitle = 1, caseUpper = 2
+    /// Cờ của một biến thể / ứng viên: vEdit — phải bớt một chữ cái (không tính chữ cái bị lặp đôi: "đđược", "tạii");
+    /// vIns — phải thêm âm cuối; vSubst — thay một chữ cái (l -> i, m <-> n, ô -> ê, r / n -> ư); vIL — "I hoa đầu từ là
+    /// chữ l"; vLoss — ứng viên ít dấu hơn chữ đọc được (bộ nhận dạng phải đọc THỪA dấu). Xem speculative().
+    static let vEdit = 1, vSubst = 2, vIL = 4, vLoss = 8, vIns = 16
+    /// Văn bản không dấu: trang có từ minPageWords từ tiếng Việt trở lên mà chưa tới 1 / unaccentedDiv số từ có dấu.
+    static let minPageWords = 10, unaccentedDiv = 4
+    /// Dòng có từ minLineWords từ trở lên mà không từ nào có dấu: dòng không dấu / tiếng nước ngoài.
+    static let minLineWords = 3
 
     /// Một từ của bộ nhận dạng đã phân tích.
     final class Tok {
@@ -403,16 +413,26 @@ final class VietSpell {
         var fixed: String?
         var styleNew = false
         var nc = 0
-        var cSyl = [Int](), cCost = [Int](), cCase = [Int]()
+        var cSyl = [Int](), cCost = [Int](), cCase = [Int](), cFlag = [Int]()
+        /// Chữ đọc được "sạch": không chữ lạ, tối đa một dấu thanh, hoa / thường đúng kiểu, không lẫn chữ số.
+        var clean = false
+        /// Có ít nhất một dấu (dấu phụ, dấu thanh, gạch đ, dấu của chữ lạ).
+        var marked = false
+        /// Chữ không dấu sai hình dạng âm tiết chỉ được xét nhờ rescue().
+        var rescued = false
+        /// Lõi là chữ (không lẫn chữ số / ký tự khác), từ 2 chữ cái; bắt đầu bằng chữ hoa; chữ thường hoàn toàn.
+        var word = false, cap = false, lowerWord = false
+        /// Đứng ở vị trí của tên riêng (xem nameContext).
+        var nameCtx = false
         /// Chỉ được giữ nguyên (sau khi một lần đổi không đủ chắc chắn).
         var forced = false
         var choice = 0
     }
 
-    /// Một biến thể của chữ đọc được: các chữ cái (thường), chi phí, kiểu chữ khi ghi ra.
+    /// Một biến thể của chữ đọc được: các chữ cái (thường), chi phí, kiểu chữ khi ghi ra, cờ v*.
     struct Variant {
         let ls: [Int]
-        let n: Int, cost: Int, caseOut: Int
+        let n: Int, cost: Int, caseOut: Int, flags: Int
     }
 
     static func analyzeTok(_ text: String?) -> Tok {
@@ -496,6 +516,7 @@ final class VietSpell {
             var row = [Tok]()
             for w in lines[l] {
                 let t = VietSpell.analyzeTok(w)
+                VietSpell.surface(t)
                 prepare(t)
                 row.append(t)
                 if t.sid >= 0 { seen[t.sid] += 1 }
@@ -503,6 +524,8 @@ final class VietSpell {
             }
             toks.append(row)
         }
+        skipUnaccented(toks)
+        for l in 0..<nl { VietSpell.nameContext(toks[l]) }
         for l in 0..<nl {
             let ts = toks[l]
             let n = ts.count
@@ -524,6 +547,92 @@ final class VietSpell {
             }
         }
         return out
+    }
+
+    /// Hình thức bề ngoài của từ: là chữ, viết hoa / thường, có dấu.
+    static func surface(_ t: Tok) {
+        var letters = 0, upper = 0
+        var other = false
+        var k = t.pre
+        while k < t.post {
+            let f = t.uInfo[k]
+            k += 1
+            if f <= 0 {
+                other = true
+                continue
+            }
+            letters += 1
+            if (f & fUpper) != 0 { upper += 1 }
+            if modOf(f) != 0 || toneOf(f) != 0 || (f & fForeign) != 0 { t.marked = true }
+        }
+        t.word = !other && letters >= 2
+        t.cap = t.post > t.pre && t.uInfo[t.pre] > 0 && (t.uInfo[t.pre] & fUpper) != 0
+        t.lowerWord = !other && letters >= 1 && upper == 0
+    }
+
+    /// Văn bản KHÔNG DẤU (tin nhắn, giấy báo ngân hàng "NGUYEN VAN A CHUYEN TIEN", hộ chiếu, dòng tiếng nước ngoài): chữ
+    /// không dấu ở đó là chữ đúng, không phải chữ bị đọc mất dấu — thêm dấu cho vài từ chỉ làm hỏng văn bản. Từ không dấu
+    /// được để nguyên khi cả dòng (từ minLineWords từ trở lên) không từ nào có dấu, hoặc cả trang gần như không có dấu.
+    func skipUnaccented(_ toks: [[Tok]]) {
+        var words = 0, marked = 0
+        for ts in toks {
+            for t in ts {
+                if t.kind != VietSpell.kViet && t.sid < 0 { continue }
+                words += 1
+                if t.marked { marked += 1 }
+            }
+        }
+        let page = words >= VietSpell.minPageWords && marked * VietSpell.unaccentedDiv < words
+        for ts in toks {
+            var lw = 0, lm = 0
+            for t in ts where t.word {
+                lw += 1
+                if t.marked { lm += 1 }
+            }
+            let line = lw >= VietSpell.minLineWords && lm == 0
+            if !page && !line { continue }
+            for t in ts where t.kind == VietSpell.kViet && !t.marked { t.kind = VietSpell.kSkip }
+        }
+    }
+
+    /// Vị trí của tên riêng: từ viết hoa chữ đầu KHÔNG đứng đầu câu — đứng sau một từ viết thường / một từ viết hoa chữ
+    /// đầu / một chữ hoa đứng riêng trên cùng dòng mà giữa hai từ không có dấu ngắt câu ("huyện Lắk", "bà Nặm", "Krông
+    /// Pắc", "A Lềnh", "Pà Thẻn, Chứt, Lự": sau dấu phẩy tiếng Việt không viết hoa; sau từ viết hoa toàn bộ, mã, số thì
+    /// không tính — "GIẤY ĐỀ NGHỊ Kính gửi", "MH-038 Cái": đầu câu / ô bảng khác) — hoặc đứng ngay trước một từ viết hoa
+    /// chữ đầu / một chữ hoa đứng riêng ("Pác Nặm", "Y Moan", "Giáy, Giẻ Triêng").
+    static func nameContext(_ ts: [Tok]) {
+        let n = ts.count
+        for i in 0..<n {
+            let t = ts[i]
+            if !t.cap { continue }
+            var nm = i > 0 && !t.puncBefore && (ts[i - 1].lowerWord || nameLike(ts[i - 1])) && !endsClause(ts[i - 1])
+            if !nm && i + 1 < n && !ts[i + 1].puncBefore && !endsClause(t) { nm = nameLike(ts[i + 1]) }
+            t.nameCtx = nm
+        }
+    }
+
+    /// Sau lõi của từ có dấu ngắt câu (mọi ký tự không phải chữ / số, trừ dấu phẩy).
+    static func endsClause(_ t: Tok) -> Bool {
+        var q = t.uStart[t.post]
+        while q < t.cps.count {
+            if t.cps[q] != 44 { return true }
+            q += 1
+        }
+        return false
+    }
+
+    /// Từ viết hoa chữ đầu (các chữ sau viết thường) hoặc một chữ hoa đứng riêng.
+    static func nameLike(_ t: Tok) -> Bool {
+        if !t.cap { return false }
+        let n = t.post - t.pre
+        if n == 1 { return true }
+        var k = t.pre + 1
+        while k < t.post {
+            let f = t.uInfo[k]
+            if f > 0 && (f & fUpper) == 0 { return true }
+            k += 1
+        }
+        return false
     }
 
     /// Phân loại từ và dựng các ứng viên.
@@ -586,18 +695,23 @@ final class VietSpell {
         let low = raw.map { $0 & ~VietSpell.fUpper }
         var junkOnly = false
         if pat >= 0 {
-            vs.append(Variant(ls: low, n: n, cost: zero ? VietSpell.cZero : 0, caseOut: pat))
+            vs.append(Variant(ls: low, n: n, cost: zero ? VietSpell.cZero : 0, caseOut: pat, flags: 0))
         } else {
             // chữ hoa / thường lẫn lộn: ký tự rác trước chữ hoa ("iCông", "sCháo") hoặc chữ thường cùng hình chữ hoa
             // trong từ viết hoa ("cỘNG", "GIAo")
             var any = false
+            // "sƠn", "thÔng": một chữ hoa lạc giữa từ viết thường có trong từ điển -> chính từ đó (không bớt chữ nào)
+            if n >= 3 && !zero && nUp == 1 && (raw[0] & VietSpell.fUpper) == 0 && lookup(low, n) >= 0 {
+                vs.append(Variant(ls: low, n: n, cost: VietSpell.cCase, caseOut: VietSpell.caseLower, flags: 0))
+                any = true
+            }
             if n >= 3 && !zero && (raw[1] & VietSpell.fUpper) != 0 {
                 var title = true
                 for k in 2..<n where (raw[k] & VietSpell.fUpper) != 0 { title = false }
                 if title {
-                    vs.append(Variant(ls: Array(low[1..<n]), n: n - 1, cost: VietSpell.cJunk, caseOut: VietSpell.caseTitle))
+                    vs.append(Variant(ls: Array(low[1..<n]), n: n - 1, cost: VietSpell.cJunk, caseOut: VietSpell.caseTitle, flags: 0))
+                    junkOnly = !any
                     any = true
-                    junkOnly = true
                 }
             }
             if !zero && nUp >= 2 && nUp >= nLo {
@@ -611,7 +725,7 @@ final class VietSpell {
                     k += 1
                 }
                 if shape {
-                    vs.append(Variant(ls: low, n: n, cost: VietSpell.cCase, caseOut: VietSpell.caseUpper))
+                    vs.append(Variant(ls: low, n: n, cost: VietSpell.cCase, caseOut: VietSpell.caseUpper, flags: 0))
                     any = true
                     junkOnly = false
                 }
@@ -626,9 +740,18 @@ final class VietSpell {
             // cho ra âm tiết của từ điển
             if !rescue(v0, raw, pat) { return }
             st = VietSpell.stInvalid
+            t.rescued = true
         }
         t.status = pat >= 0 && !zero ? st : VietSpell.stInvalid
         t.casePat = pat
+        var nTone = 0
+        var foreign = false
+        for k in 0..<n {
+            if raw[k] < 0 || (raw[k] & VietSpell.fFree) != 0 { continue }
+            if (raw[k] & VietSpell.fForeign) != 0 { foreign = true }
+            if VietSpell.toneOf(raw[k]) != 0 { nTone += 1 }
+        }
+        t.clean = pat >= 0 && !zero && !foreign && nTone <= 1
         if t.status == VietSpell.stValid { t.sid = lookup(v0.ls, v0.n) }
         t.styleNew = VietSpell.newStyle(v0.ls, v0.n)
         // biến thể nhầm chữ
@@ -640,6 +763,7 @@ final class VietSpell {
         // ứng viên
         var best = [Int: Int]()
         var bestCase = [Int: Int]()
+        var bestFlag = [Int: Int]()
         var order = [Int]()
         for v in vs {
             guard let ids = byBase[VietSpell.baseKey(v.ls, v.n)] else { continue }
@@ -651,6 +775,7 @@ final class VietSpell {
                 if old == nil || c < old! {
                     best[s] = c
                     bestCase[s] = v.caseOut
+                    bestFlag[s] = v.flags | (markLoss(v.ls, v.n, s) ? VietSpell.vLoss : 0)
                 }
             }
         }
@@ -658,6 +783,7 @@ final class VietSpell {
             : t.status == VietSpell.stUnknown ? VietSpell.unknownKeep : VietSpell.invalidKeep
         let m = order.count
         var ids = [Int](repeating: 0, count: m + 1), cs = [Int](repeating: 0, count: m + 1), cc = [Int](repeating: 0, count: m + 1)
+        var cf = [Int](repeating: 0, count: m + 1)
         ids[0] = -1
         cs[0] = keepCost
         var k = 1
@@ -666,9 +792,10 @@ final class VietSpell {
             ids[k] = s
             cs[k] = best[s]!
             cc[k] = bestCase[s]!
+            cf[k] = bestFlag[s]!
             k += 1
         }
-        VietSpell.sortCands(&ids, &cs, &cc, k)
+        VietSpell.sortCands(&ids, &cs, &cc, &cf, k)
         let nc = min(k, VietSpell.maxCands)
         // giữ nguyên luôn là một ứng viên
         var hasKeep = false
@@ -678,7 +805,8 @@ final class VietSpell {
                 ids[nc - 1] = ids[i]
                 cs[nc - 1] = cs[i]
                 cc[nc - 1] = cc[i]
-                VietSpell.sortCands(&ids, &cs, &cc, nc)
+                cf[nc - 1] = cf[i]
+                VietSpell.sortCands(&ids, &cs, &cc, &cf, nc)
                 break
             }
         }
@@ -688,23 +816,26 @@ final class VietSpell {
         t.cSyl = Array(ids[0..<nc])
         t.cCost = Array(cs[0..<nc])
         t.cCase = Array(cc[0..<nc])
+        t.cFlag = Array(cf[0..<nc])
     }
 
     /// Sắp ứng viên theo chi phí; bằng nhau: giữ nguyên trước, rồi chỉ số âm tiết nhỏ trước (thứ tự toàn phần).
-    static func sortCands(_ ids: inout [Int], _ cs: inout [Int], _ cc: inout [Int], _ n: Int) {
+    static func sortCands(_ ids: inout [Int], _ cs: inout [Int], _ cc: inout [Int], _ cf: inout [Int], _ n: Int) {
         if n < 2 { return }
         for i in 1..<n {
-            let id = ids[i], c = cs[i], ca = cc[i]
+            let id = ids[i], c = cs[i], ca = cc[i], fl = cf[i]
             var j = i - 1
             while j >= 0 && (cs[j] > c || (cs[j] == c && ids[j] > id)) {
                 ids[j + 1] = ids[j]
                 cs[j + 1] = cs[j]
                 cc[j + 1] = cc[j]
+                cf[j + 1] = cf[j]
                 j -= 1
             }
             ids[j + 1] = id
             cs[j + 1] = c
             cc[j + 1] = ca
+            cf[j + 1] = fl
         }
     }
 
@@ -796,7 +927,7 @@ final class VietSpell {
             && VietSpell.modOf(raw[0]) == 0 && VietSpell.toneOf(raw[0]) == 0 && (raw[0] & VietSpell.fForeign) == 0 {
             var c = ls
             c[0] = F | 11
-            vs.append(Variant(ls: c, n: n, cost: v.cost + VietSpell.cIL0, caseOut: VietSpell.caseLower))
+            vs.append(Variant(ls: c, n: n, cost: v.cost + VietSpell.cIL0, caseOut: VietSpell.caseLower, flags: v.flags | VietSpell.vIL))
         }
         for k in 0..<n {
             let b = VietSpell.baseOf(ls[k])
@@ -805,13 +936,13 @@ final class VietSpell {
             if k >= 1 && b == 11 && !foreign {
                 var c = ls
                 c[k] = F | 8
-                vs.append(Variant(ls: c, n: n, cost: v.cost + VietSpell.cLI, caseOut: v.caseOut))
+                vs.append(Variant(ls: c, n: n, cost: v.cost + VietSpell.cLI, caseOut: v.caseOut, flags: v.flags | VietSpell.vSubst))
             }
             // "címg", "nạng", "phín": m <-> n
             if (b == 12 || b == 13) && !foreign {
                 var c = ls
                 c[k] = F | (b == 12 ? 13 : 12)
-                vs.append(Variant(ls: c, n: n, cost: v.cost + VietSpell.cMN, caseOut: v.caseOut))
+                vs.append(Variant(ls: c, n: n, cost: v.cost + VietSpell.cMN, caseOut: v.caseOut, flags: v.flags | VietSpell.vSubst))
             }
             // "tiốn", "kiổm", "Tön": ê đọc thành ô / ơ / ö
             if b == 14 && k >= 1 && (foreign || VietSpell.baseOf(ls[k - 1]) == 8 || VietSpell.baseOf(ls[k - 1]) == 24) {
@@ -819,14 +950,14 @@ final class VietSpell {
                 let m = VietSpell.modOf(ls[k])
                 c[k] = foreign ? (F | 4)
                     : (VietSpell.fLetter | 4 | ((m == 3 ? 2 : m) << VietSpell.shMod) | (VietSpell.toneOf(ls[k]) << VietSpell.shTone))
-                vs.append(Variant(ls: c, n: n, cost: v.cost + VietSpell.cOE, caseOut: v.caseOut))
+                vs.append(Variant(ls: c, n: n, cost: v.cost + VietSpell.cOE, caseOut: v.caseOut, flags: v.flags | VietSpell.vSubst))
             }
             // "lru", "lnu": ư đọc thành r / n
             if k >= 1 && (b == 17 || b == 13) && !foreign && !VietSpell.vowel(VietSpell.baseOf(ls[k - 1]))
                 && (k + 1 == n || VietSpell.vowel(VietSpell.baseOf(ls[k + 1]))) {
                 var c = ls
                 c[k] = F | 20
-                vs.append(Variant(ls: c, n: n, cost: v.cost + VietSpell.cRU, caseOut: v.caseOut))
+                vs.append(Variant(ls: c, n: n, cost: v.cost + VietSpell.cRU, caseOut: v.caseOut, flags: v.flags | VietSpell.vSubst))
             }
         }
         if !bad { return }
@@ -835,7 +966,9 @@ final class VietSpell {
             for k in 0..<n {
                 var c = [Int]()
                 for q in 0..<n where q != k { c.append(ls[q]) }
-                vs.append(Variant(ls: c, n: n - 1, cost: v.cost + VietSpell.cDel, caseOut: v.caseOut))
+                // chữ cái lặp đôi là lỗi quen thuộc của bộ nhận dạng, tên riêng không có
+                let dup = (k > 0 && ls[k - 1] == ls[k]) || (k + 1 < n && ls[k + 1] == ls[k])
+                vs.append(Variant(ls: c, n: n - 1, cost: v.cost + VietSpell.cDel, caseOut: v.caseOut, flags: v.flags | (dup ? 0 : VietSpell.vEdit)))
             }
         }
         // vần mở không đứng một mình được (thiếu âm cuối: "tiế" -> "tiếp")
@@ -844,9 +977,24 @@ final class VietSpell {
             for cd in ["c", "t", "p", "m", "n", "ch", "ng", "nh"] {
                 var c = ls
                 for u in cd.unicodeScalars { c.append(VietSpell.fLetter | (Int(u.value) - 97)) }
-                vs.append(Variant(ls: c, n: c.count, cost: v.cost + VietSpell.cIns, caseOut: v.caseOut))
+                vs.append(Variant(ls: c, n: c.count, cost: v.cost + VietSpell.cIns, caseOut: v.caseOut, flags: v.flags | VietSpell.vIns))
             }
         }
+    }
+
+    /// Chữ đọc được ls có NHIỀU dấu hơn âm tiết s (đếm dấu phụ, gạch đ, dấu thanh; bỏ qua chữ lạ và chữ đã thay): muốn thành
+    /// s thì bộ nhận dạng phải đọc thừa dấu ("Nặm" -> "Năm", "Pắc" -> "Pác") — hiếm hơn nhiều so với mất / nhầm dấu.
+    func markLoss(_ ls: [Int], _ n: Int, _ s: Int) -> Bool {
+        let sl = lets[s]
+        var read = 0, cand = tone[s] != 0 ? 1 : 0
+        for k in 0..<n {
+            let o = ls[k]
+            if (o & (VietSpell.fForeign | VietSpell.fFree)) != 0 { continue }
+            if VietSpell.modOf(o) != 0 { read += 1 }
+            if VietSpell.toneOf(o) != 0 { read += 1 }
+            if VietSpell.modOf(sl[k]) != 0 { cand += 1 }
+        }
+        return read > cand
     }
 
     /// Chi phí kênh: chữ đọc được ls (thường, cùng chữ gốc với âm tiết s) khi chữ thật là âm tiết s.
@@ -1095,14 +1243,37 @@ final class VietSpell {
                     // chữ đầu đứng cạnh từ viết hoa chữ đầu khác là tên riêng: giữ nguyên
                     let cache = cacheBonus(t, k, seen) - cacheBonus(t, keep, seen)
                     let ctx = pk + qk - pKeep - qKeep + cache
-                    let rare = cost[t.sid] >= VietSpell.rare && t.cCost[k] - cost[t.cSyl[k]] <= VietSpell.rareChannel
+                    let rare = cost[t.sid] >= VietSpell.rare && t.cCost[k] - cost[t.cSyl[k]] <= VietSpell.rareChannel && !t.cap
                     let name = t.casePat == VietSpell.caseTitle
                         && ((p != nil && p!.casePat == VietSpell.caseTitle && p!.status == VietSpell.stValid)
                             || (q != nil && q!.casePat == VietSpell.caseTitle && q!.status == VietSpell.stValid))
                     ok = !name && costKeep - costNew >= VietSpell.marginValid
                         && (ctx >= VietSpell.ctxSupport || cache >= VietSpell.cacheSupport || rare)
                 } else {
-                    ok = costNew < costKeep
+                    // từ viết hoa đúng hình dạng âm tiết mà từ điển không có thường là tên riêng ("ĐOA" của "ĐẮK ĐOA"): chỉ
+                    // đổi thành âm tiết hay gặp ("PHIỆU" -> "PHIẾU"), không thành âm tiết hiếm ("ĐỌA")
+                    var good = costNew < costKeep && !(t.cap && t.status == VietSpell.stUnknown && cost[t.cSyl[k]] > VietSpell.capFreq)
+                    if good && VietSpell.speculative(t, k) {
+                        // phương án phỏng đoán: cần từ ghép với âm tiết bên cạnh mà âm tiết đó không phải cũng do phỏng
+                        // đoán mà ra ("Đắk Lắk" không thành "Đã Là" vì hai phương án tự làm ngữ cảnh cho nhau); chữ viết
+                        // thường thì có ở chỗ khác trên trang cũng tính. Từ viết hoa đúng hình dạng âm tiết hoặc phải bớt /
+                        // thêm chữ cái: từ ghép phải có ở cả hai từ điển (từ điển một phía có cả địa danh: "Bắc An",
+                        // "Xuân Yên"). Vừa bớt chữ cái vừa bỏ dấu đã đọc được ("Kạn" -> "An"): không bao giờ.
+                        let fl = t.cFlag[k]
+                        let g = from + i, sNew = t.cSyl[k]
+                        var sup = 0
+                        if g > 0 && !ts[g - 1].puncAfter && !t.puncBefore {
+                            sup += VietSpell.pairBonus[pairLevel(VietSpell.solidSyl(ts[g - 1]), sNew)]
+                        }
+                        if g + 1 < ts.count && !t.puncAfter && !ts[g + 1].puncBefore {
+                            sup += VietSpell.pairBonus[pairLevel(sNew, VietSpell.solidSyl(ts[g + 1]))]
+                        }
+                        if t.casePat == VietSpell.caseLower { sup += cacheBonus(t, k, seen) - cacheBonus(t, keep, seen) }
+                        let edit = (fl & (VietSpell.vEdit | VietSpell.vIns)) != 0
+                        let need = t.cap && (t.status == VietSpell.stUnknown || edit) ? VietSpell.pairBonus[2] : VietSpell.ctxSupport
+                        good = sup >= need && !(edit && (fl & VietSpell.vLoss) != 0)
+                    }
+                    ok = good
                 }
                 if !ok {
                     t.forced = true
@@ -1116,6 +1287,35 @@ final class VietSpell {
             let t = ts[from + i]
             if t.status == VietSpell.stValid || t.forced { t.choice = VietSpell.keepIndex(t) }
         }
+    }
+
+    /// Ứng viên k của từ t là phương án PHỎNG ĐOÁN — tên riêng / địa danh / từ nước ngoài ngoài từ điển ("Đắk Lắk", "Bắc
+    /// Kạn", "Krông Pắc", "Ia Grai", "Pác Nặm", "Bru") trông y như chữ đọc sai kiểu đó, nên chỉ được chọn khi ngữ cảnh ủng
+    /// hộ (xem decode):
+    /// chữ đọc được phải "sạch" (không chữ lạ, tối đa một dấu thanh, hoa / thường đúng kiểu, không lẫn chữ số — chữ không
+    /// sạch chắc chắn là chữ hỏng: "Cáải", "sQUÁN", "Tön") và:
+    ///  - phải bớt một chữ cái ("Kạn" -> "An", "ôtô" -> "tô"), hoặc từ viết hoa phải thêm âm cuối ("Niê" -> "Niên");
+    ///  - "I hoa đầu từ là chữ l" ở chữ không dấu ("Ia" -> "là"; chữ có dấu thì không — "Iàm", "Iớn" không phải tên riêng);
+    ///  - từ viết hoa toàn bộ mà ứng viên ít dấu hơn chữ đọc được ("NẶM" -> "NĂM", "PẮC" -> "PÁC") hoặc phải thay chữ cái
+    ///    (chữ hoa L / I, M / N không giống nhau như chữ thường: "GLƠI" -> "GIỚI");
+    ///  - thay chữ cái ở chữ không dấu viết hoa ("Bru" -> "Bưu");
+    ///  - từ viết hoa chữ đầu đứng ở vị trí tên riêng ("bà Nặm", "Krông Pắc", "Nghiêm Xuân Yêm").
+    /// Giữ nguyên và âm tiết có trong từ điển (đã có điều kiện riêng) không phải phỏng đoán.
+    static func speculative(_ t: Tok, _ k: Int) -> Bool {
+        if t.cSyl[k] < 0 || t.status == stValid || !t.clean { return false }
+        let fl = t.cFlag[k]
+        if (fl & vEdit) != 0 || ((fl & vIns) != 0 && t.cap) { return true }
+        if (fl & vIL) != 0 { return !t.marked }
+        if t.casePat == caseUpper { return (fl & (vLoss | vSubst)) != 0 }
+        if (fl & vSubst) != 0 && t.rescued && t.casePat != caseLower { return true }
+        return t.casePat == caseTitle && t.nameCtx
+    }
+
+    /// Âm tiết "chắc chắn" của một từ làm ngữ cảnh cho phương án phỏng đoán của từ bên cạnh: âm tiết đang chọn nếu nó không
+    /// phải cũng do phỏng đoán mà ra; từ có trong từ điển mà không có phương án nào khác thì chính nó; không có: -1.
+    static func solidSyl(_ t: Tok) -> Int {
+        if t.kind != kViet { return t.sid }
+        return speculative(t, t.choice) ? -1 : sylOf(t, t.choice)
     }
 
     static func keepIndex(_ t: Tok) -> Int {
