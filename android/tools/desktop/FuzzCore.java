@@ -1039,7 +1039,15 @@ public class FuzzCore {
             pic.ext = "png";
         }
         check(modelFinite(DumpCore.modelText(r)), what + ": mô hình trang có số không hữu hạn");
+        // ảnh nhận dạng lại (lượt 2): đúng kích thước ảnh trang, mọi điểm đục; sau release thì không còn
+        int[] rr = r.rereadImage();
+        if (rr != null) {
+            boolean opaque = rr.length == w * h;
+            for (int i = 0; i < rr.length && opaque; i++) if ((rr[i] >>> 24) != 255) opaque = false;
+            check(opaque && r.rereadN > 0, what + ": ảnh nhận dạng lại " + rr.length + " điểm (ảnh " + w + " x " + h + ")");
+        }
         r.release();
+        check(r.rereadImage() == null, what + ": ảnh nhận dạng lại sau release phải null");
         if (!page.pics.isEmpty()) {
             WordDoc.Pic pic = page.pics.get(0);
             if (pic.px1 > pic.px0 && pic.py1 > pic.py0 && (long) (pic.px1 - pic.px0) * (pic.py1 - pic.py0) <= 1 << 22) {
@@ -1103,10 +1111,19 @@ public class FuzzCore {
                 String what = "Word mẫu " + kind + " " + w + "x" + h;
                 try {
                     int[] px = pattern(kind, w, h);
-                    DocLayout.Result r = DocLayout.analyze(px, w, h, junkWords(w, h, rnd.nextInt(60)), rnd.nextInt(3));
+                    List<DocLayout.Word> words = junkWords(w, h, rnd.nextInt(60));
+                    int mode = rnd.nextInt(3);
+                    DocLayout.Result r = DocLayout.analyze(px, w, h, words, mode);
                     checks++;
                     checkWordResult(r, w, h, what, outDir);
                     if (w < 32 || h < 32) check(r.page.pics.isEmpty() && r.page.blocks.isEmpty(), "Word " + w + "x" + h + ": ảnh quá nhỏ -> trang trống");
+                    // lượt nhận dạng lại: các từ rác lượt 2 (độ tin cậy bất kỳ) gộp với lượt đầu
+                    List<DocLayout.Word> both = new ArrayList<>(words);
+                    for (DocLayout.Word wd : junkWords(w, h, rnd.nextInt(30))) {
+                        if (wd != null) wd.pass = 1 + rnd.nextInt(2);
+                        both.add(wd);
+                    }
+                    checkWordResult(DocLayout.analyze(px, w, h, both, mode), w, h, what + " + lượt 2", outDir);
                 } catch (Throwable t) {
                     fail(what, t);
                 }

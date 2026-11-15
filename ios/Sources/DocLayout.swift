@@ -129,6 +129,8 @@ enum DocLayout {
         /// Độ "sắc" của hình chiếu mực theo cột khi để nguyên (sh0) và khi nắn nghiêng 0,14 / 0,27 (chữ nghiêng).
         var sh0 = 0.0, sh1 = 0.0, sh2 = 0.0
         var colored = false, bold = false, italic = false, drop = false
+        /// "Từ" dòng chấm do findLeaders thêm (không đo kiểu chữ: đậm / nghiêng theo chữ bên cạnh).
+        var leader = false
         var color = 0
         /// Số điểm mực trong khung mực (không tính đường kẻ); -1: chưa đo.
         var inkN = -1
@@ -180,6 +182,8 @@ enum DocLayout {
         var bold = false, italic = false, underline = false
         /// Mọi từ đều từ lượt nhận dạng lại (chữ viết tay): chữ thường, cỡ không quá cỡ chữ chính của trang.
         var reread = false
+        /// Số ký tự của các từ dùng để đo cỡ chữ (bỏ chữ viết tay cạnh chữ in, dòng chấm cạnh chữ khác: xem sized).
+        var sg = 0
         var color = 0
     }
 
@@ -409,6 +413,15 @@ enum DocLayout {
             if Int(lq[i]) >= tq { return false }
             if noColor && (cls[i] & 1) != 0 { return false }
             return !onRule(x, y)
+        }
+
+        /// Mực để đo KHUNG của từ: như textInk, thêm lõi mực màu nhạt (chữ in đỏ / viết bút xanh nét mảnh, ảnh nhỏ bị mờ:
+        /// chân chữ "1", nét chéo "7" nhạt hơn ngưỡng mực nhưng vẫn rõ màu) khi không loại mực màu.
+        @inline(__always) func boxInk(_ x: Int, _ y: Int, _ noColor: Bool) -> Bool {
+            if textInk(x, y, noColor) { return true }
+            if noColor { return false }
+            let i = y * w + x
+            return (cls[i] & 1) != 0 && !onRule(x, y)
         }
 
         /// Điểm (x, y) thuộc một đường kẻ đã nhận (theo ảnh phân tích).
@@ -1259,7 +1272,7 @@ enum DocLayout {
         // mực theo cột (trong các hàng của khung nhận dạng)
         var col = [Int](repeating: 0, count: rx1 - rx0)
         for y in by0..<by1 {
-            for x in rx0..<rx1 where v.textInk(x, y, nc) { col[x - rx0] += 1 }
+            for x in rx0..<rx1 where v.boxInk(x, y, nc) { col[x - rx0] += 1 }
         }
         // Mép trái / phải của khung mực = chỗ bắt đầu / kết thúc một nét mực gần mép khung nhận dạng (trong phạm vi 0,45
         // chiều cao khung): khung của bộ nhận dạng có thể hụt mất một phần chữ đầu / cuối, lấn sang chữ của từ bên cạnh
@@ -1310,7 +1323,7 @@ enum DocLayout {
         var row = [Int](repeating: 0, count: ry1 - ry0)
         for y in ry0..<ry1 {
             var c = 0
-            for x in tx0..<tx1 where v.textInk(x, y, nc) { c += 1 }
+            for x in tx0..<tx1 where v.boxInk(x, y, nc) { c += 1 }
             row[y - ry0] = c
         }
         var ty0 = by0, ty1 = by1
@@ -1511,7 +1524,8 @@ enum DocLayout {
     static func widthFactor(_ ws: [W]) -> Double {
         var items = [(Double, Double)]()
         for wd in ws {
-            if wd.drop || wd.glyphs < 3 || wd.inkN <= 0 { continue }
+            // (chữ viết tay của lượt nhận dạng lại: rộng hẹp tuỳ tay, không tính)
+            if wd.drop || wd.glyphs < 3 || wd.inkN <= 0 || wd.pass > 0 { continue }
             let ve = WordFont.verticalUnits(wd.text)
             let expH = Double(ve.top - ve.bot) / WordFont.upm
             let nat = natInkUnits(wd.text)
@@ -1527,7 +1541,8 @@ enum DocLayout {
     static func typicalEm(_ ws: [W]) -> Double {
         var items = [(Double, Double)]()
         for wd in ws {
-            if wd.drop || wd.glyphs < 3 || wd.inkN <= 0 { continue }
+            // (chữ viết tay của lượt nhận dạng lại: to nhỏ tuỳ tay, không tính)
+            if wd.drop || wd.glyphs < 3 || wd.inkN <= 0 || wd.pass > 0 { continue }
             let ve = WordFont.verticalUnits(wd.text)
             let expH = Double(ve.top - ve.bot) / WordFont.upm
             if ve.count == 0 || expH < 0.4 { continue }
@@ -1689,7 +1704,10 @@ enum DocLayout {
                 guard let c = cand, !c.unicodeScalars.isEmpty else { break }
                 if !sure {
                     let fitFull = widthMisfit(t, ink, hgt, wf), fitCand = widthMisfit(c, ink, hgt, wf)
-                    if fitCand + (nearRule ? 0.02 : 0.15) >= fitFull { break }
+                    // sai số đo bề rộng ~1,5 điểm ảnh (quy ra em): ở ảnh nhỏ (chữ cao ~15 điểm ảnh) chênh lệch dưới mức đó
+                    // không đủ để gọt ký tự thật ("lượng" cạnh đường kẻ ô)
+                    let noise = hgt > 0 ? 1.35 / hgt : 0.0
+                    if fitCand + JavaNum.max(nearRule ? 0.02 : 0.15, noise) >= fitFull { break }
                 } else {
                     // khung từ lùi khỏi đường kẻ (và viền nhoè của nó) để mực đường kẻ không tính vào chữ; khung vẫn phải nằm
                     // trong ảnh (từ hẹp hơn 1 điểm ảnh sát mép: ox1 - 1 < 0 làm measureWord đọc ngoài mảng)
@@ -1739,10 +1757,18 @@ enum DocLayout {
                     }
                 }
             }
-            // mực màu liền một mạch mà đọc ra nhiều chữ: chữ ký / nét bút, không phải chữ in
-            if wd.colored && wd.glyphs >= 3 {
-                let comps = inkComponents(s, JavaNum.toInt(wd.x0), JavaNum.toInt(wd.y0), JavaNum.toInt(wd.x1), JavaNum.toInt(wd.y1))
-                if comps * 2 < wd.glyphs { wd.drop = true }
+            // mực màu liền một mạch mà đọc ra nhiều chữ: chữ ký / nét bút, không phải chữ in (từ của lượt nhận dạng lại
+            // thì không xét: lượt đó chỉ đọc cụm mực chữ, nét lớn kiểu chữ ký đã thành hình; chữ viết tay bút xanh liền nét
+            // là chữ thật)
+            // (chữ in màu cỡ thường ở ảnh nhỏ / mờ cũng dính nét: chỉ xét khi chữ to hơn hẳn chữ của trang như nét ký)
+            if wd.colored && wd.glyphs >= 3 && wd.pass == 0 {
+                let ve = WordFont.verticalUnits(wd.text)
+                let expH = Double(ve.top - ve.bot) / WordFont.upm
+                let big = !(em0 > 0) || ve.count == 0 || expH < 0.4 || (wd.y1 - wd.y0) / expH > 1.25 * em0
+                if big {
+                    let comps = inkComponents(s, JavaNum.toInt(wd.x0), JavaNum.toInt(wd.y0), JavaNum.toInt(wd.x1), JavaNum.toInt(wd.y1))
+                    if comps * 2 < wd.glyphs { wd.drop = true }
+                }
             }
         }
     }
@@ -1927,8 +1953,10 @@ enum DocLayout {
             idx += 1
             measureWord(s, wd, inkLevel)
             if wd.inkN <= 0 { continue }
-            // chân dấu chấm nằm trên đường chân chữ
+            // chân dấu chấm nằm trên đường chân chữ; khung cao như chữ thường (để nối dòng với chữ / chữ viết tay bên cạnh)
             wd.base = wd.y1
+            wd.y0 = JavaNum.min(wd.y0, wd.base - 0.75 * em0)
+            wd.leader = true
             ws.append(wd)
         }
     }
@@ -2584,12 +2612,16 @@ enum DocLayout {
                 var ems = [(Double, Double)]()
                 var colored = 0, col = 0
                 var s0 = 0.0, s1 = 0.0, s2 = 0.0
+                let printed = hasPrinted(pt), text = hasText(pt)
+                pt.sg = 0
                 for wd in pt.ws {
-                    if wd.emH > 0 { ems.append((wd.emH, Double(wd.glyphs))) }
+                    if sized(wd, printed, text) { pt.sg += wd.glyphs }
+                    if wd.emH > 0 && sized(wd, printed, text) { ems.append((wd.emH, Double(wd.glyphs))) }
                     if wd.colored {
                         colored += wd.glyphs
                         col = wd.color
                     }
+                    if wd.leader { continue }
                     s0 += wd.sh0
                     s1 += wd.sh1
                     s2 += wd.sh2
@@ -2614,7 +2646,9 @@ enum DocLayout {
         for pt in parts {
             let em = pt.emW > 0 ? pt.emW : pt.emH
             if !(em >= 14.0) || pt.reread { continue }
-            for wd in pt.ws where wd.stroke > 0 && wd.glyphs >= 2 { ratios.append((wd.stroke / em, Double(wd.glyphs))) }
+            for wd in pt.ws where wd.stroke > 0 && wd.glyphs >= 2 && !wd.leader && wd.pass == 0 {
+                ratios.append((wd.stroke / em, Double(wd.glyphs)))
+            }
         }
         let ref = wmedian(ratios)
         if ref > 0 {
@@ -2623,7 +2657,7 @@ enum DocLayout {
                 if !(em >= 14.0) || pt.reread { continue }
                 var boldG = 0, tot = 0
                 for wd in pt.ws {
-                    if !(wd.stroke > 0) || wd.glyphs < 2 { continue }
+                    if !(wd.stroke > 0) || wd.glyphs < 2 || wd.leader || wd.pass > 0 { continue }
                     tot += wd.glyphs
                     wd.bold = wd.stroke / em > 1.27 * ref
                     if wd.bold { boldG += wd.glyphs }
@@ -2653,29 +2687,30 @@ enum DocLayout {
         for pt in parts {
             for wd in pt.ws { setMetrics(wd, WordFont.style(wd.bold, pt.italic)) }
             pt.emW = widthEm(pt)
-            if pt.emW > 0 && pt.emH > 0 && pt.glyphs >= 12 && !pt.reread { rho.append((pt.emW / pt.emH, Double(pt.glyphs))) }
+            if pt.emW > 0 && pt.emH > 0 && pt.sg >= 12 && !pt.reread { rho.append((pt.emW / pt.emH, Double(pt.sg))) }
         }
         // hệ số trang: em theo bề rộng / em theo chiều cao (1 với Times New Roman; khác 1 khi phông gốc rộng / hẹp hơn)
         let k = rho.count >= 3 ? clampD(wmedian(rho), 0.8, 1.25) : 1.0
         var sizes = [(Double, Double)]()
         for pt in parts {
             var em = 0.0
-            if pt.emW > 0 && pt.glyphs >= 12 {
+            if pt.emW > 0 && pt.sg >= 12 {
                 em = pt.emW
-            } else if pt.emH > 0 && pt.emW > 0 && pt.glyphs >= 5 {
+            } else if pt.emH > 0 && pt.emW > 0 && pt.sg >= 5 {
                 em = (pt.emH * k + pt.emW) / 2.0
             } else if pt.emH > 0 {
                 em = pt.emH * k
-            } else if pt.emW > 0 && pt.glyphs >= 4 {
+            } else if pt.emW > 0 && pt.sg >= 4 {
                 em = pt.emW
             } else {
                 // một hai ký tự: theo chiều cao khung mực (chữ số / chữ hoa cao bằng chữ hoa)
                 var hgt = 0.0
-                for wd in pt.ws { hgt = JavaNum.max(hgt, wd.y1 - wd.y0) }
+                let printed = hasPrinted(pt), text = hasText(pt)
+                for wd in pt.ws where sized(wd, printed, text) { hgt = JavaNum.max(hgt, wd.y1 - wd.y0) }
                 em = hgt / WordFont.capHeight * k
             }
             pt.size = clampD(em * g.scale, 4.0, 96.0)
-            if pt.glyphs >= 12 && !pt.reread { sizes.append((pt.size, Double(pt.glyphs))) }
+            if pt.sg >= 12 && !pt.reread { sizes.append((pt.size, Double(pt.sg))) }
         }
         // ---- gom cỡ chữ: lần lượt lấy cỡ nhiều chữ nhất, hút các khúc lệch <= 6% về nó
         var modes = [Double]()
@@ -2705,7 +2740,7 @@ enum DocLayout {
             pool.removeAll { abs($0.0 - best) <= 0.06 * best }
         }
         for pt in parts {
-            let tol = pt.glyphs >= 12 ? 0.07 : (pt.glyphs >= 4 ? 0.08 : 0.35)
+            let tol = pt.sg >= 12 ? 0.07 : (pt.sg >= 4 ? 0.08 : 0.35)
             var pick = -1.0, bd = Double.greatestFiniteMagnitude
             for m in modes {
                 let d = abs(m - pt.size)
@@ -2731,14 +2766,34 @@ enum DocLayout {
     /// Em (điểm ảnh) sao cho tổng bề rộng mực của các từ khớp số đo Times New Roman; 0 nếu không đủ dữ liệu.
     static func widthEm(_ r: Part) -> Double {
         var ink = 0.0, nat = 0.0
+        let printed = hasPrinted(r), text = hasText(r)
         for wd in r.ws {
-            if wd.glyphs < 2 { continue }
+            if wd.glyphs < 2 || !sized(wd, printed, text) { continue }
             let u = JavaNum.wrap32(wd.adv - wd.lsb - wd.rsb)
             if u <= 0 { continue }
             ink += wd.x1 - wd.x0
             nat += Double(u) / WordFont.upm
         }
         return nat > 0.5 ? ink / nat : 0.0
+    }
+
+    /// Khúc có từ của lượt nhận dạng đầu (chữ in) lẫn chữ viết tay (lượt 2): cỡ / đậm của khúc chỉ theo chữ in (chữ viết tay
+    /// to nhỏ tuỳ tay, nét dày).
+    static func hasPrinted(_ r: Part) -> Bool {
+        for wd in r.ws where wd.pass == 0 { return true }
+        return false
+    }
+
+    /// Khúc có từ không phải dòng chấm.
+    static func hasText(_ r: Part) -> Bool {
+        for wd in r.ws where !wd.leader { return true }
+        return false
+    }
+
+    /// Từ dùng để đo cỡ chữ của khúc: bỏ chữ viết tay khi khúc có chữ in (printed), bỏ dòng chấm khi khúc có chữ khác (text):
+    /// số dấu chấm suy từ cỡ chữ điển hình của trang, không phải từ cỡ của nhãn đứng trước.
+    @inline(__always) static func sized(_ wd: W, _ printed: Bool, _ text: Bool) -> Bool {
+        return !(printed && wd.pass > 0) && !(text && wd.leader)
     }
 
     // MARK: dòng -> đoạn Word
@@ -2809,8 +2864,10 @@ enum DocLayout {
                 }
             }
             let lo = -0.06 * s, hi = 0.12 * s
-            let shared = den > 0 ? clampD(quant(num / den), lo, hi) : 0.0
-            var uniform = true
+            // chữ viết tay (lượt nhận dạng lại): không giãn chữ theo bề rộng nét tay (chữ thưa trông lạ), từng từ vẫn bắt
+            // đầu đúng chỗ nhờ giãn dấu cách
+            let shared = den > 0 && !pt.reread ? clampD(quant(num / den), lo, hi) : 0.0
+            var uniform = !pt.reread
             var q = 0
             while q < n && uniform {
                 let wd = ws[q]
@@ -2822,7 +2879,7 @@ enum DocLayout {
                 q += 1
             }
             var letter = shared
-            if !uniform {
+            if !uniform && !pt.reread {
                 // chữ trước (dấu cách có thể bị kéo giãn do căn đều): trung vị có trọng số của độ giãn từng từ
                 var items = [(Double, Double)]()
                 for q in 0..<n {

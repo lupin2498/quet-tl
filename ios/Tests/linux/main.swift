@@ -612,7 +612,18 @@ func checkWordResult(_ r: DocLayout.Result, _ w: Int, _ h: Int, _ what: String, 
         pic.ext = "png"
     }
     fcheck(modelFinite(modelText(r)), what + ": mô hình trang có số không hữu hạn")
+    // ảnh nhận dạng lại (lượt 2): đúng kích thước ảnh trang, mọi điểm đục; sau release thì không còn
+    if let rr = r.rereadImage() {
+        var opaque = rr.count == w * h * 4
+        var i = 3
+        while i < rr.count && opaque {
+            if rr[i] != 255 { opaque = false }
+            i += 4
+        }
+        fcheck(opaque && r.rereadN > 0, what + ": ảnh nhận dạng lại \(rr.count / 4) điểm (ảnh \(w) x \(h))")
+    }
     r.release()
+    fcheck(r.rereadImage() == nil, what + ": ảnh nhận dạng lại sau release phải nil")
     if let pic = page.pics.first, pic.px1 > pic.px0, pic.py1 > pic.py0, (pic.px1 - pic.px0) * (pic.py1 - pic.py0) <= 1 << 22 {
         let white = r.picture(pic)
         fcheck(white.count == (pic.px1 - pic.px0) * (pic.py1 - pic.py0) * 4 && white.allSatisfy { $0 == 255 }, what + ": picture sau release phải trắng")
@@ -659,6 +670,13 @@ func fuzzWord(_ rng: inout Rng, _ rounds: Int, _ outDir: String?) {
             let r = DocLayout.analyze(px, w, h, words, mode)
             checkWordResult(r, w, h, "Word mẫu \(kind) \(w)x\(h)", outDir)
             if w < 32 || h < 32 { fcheck(r.page.pics.isEmpty && r.page.blocks.isEmpty, "Word \(w)x\(h): ảnh quá nhỏ -> trang trống") }
+            // lượt nhận dạng lại: các từ rác lượt 2 (độ tin cậy bất kỳ) gộp với lượt đầu
+            var both = words
+            for wd in junkWords(&rng, w, h, rng.int(30)) {
+                wd.pass = 1 + rng.int(2)
+                both.append(wd)
+            }
+            checkWordResult(DocLayout.analyze(px, w, h, both, mode), w, h, "Word mẫu \(kind) \(w)x\(h) + lượt 2", outDir)
         }
     }
     // mảng điểm ảnh ngắn hơn ảnh: trang trống, không đọc ngoài mảng

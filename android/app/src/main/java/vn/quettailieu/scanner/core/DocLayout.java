@@ -140,6 +140,8 @@ public final class DocLayout {
         /** Độ "sắc" của hình chiếu mực theo cột khi để nguyên (sh0) và khi nắn nghiêng 0,14 / 0,27 (chữ nghiêng). */
         double sh0, sh1, sh2;
         boolean colored, bold, italic, drop;
+        /** "Từ" dòng chấm do findLeaders thêm (không đo kiểu chữ: đậm / nghiêng theo chữ bên cạnh). */
+        boolean leader;
         int color;
         /** Số điểm mực trong khung mực (không tính đường kẻ); -1: chưa đo. */
         int inkN = -1;
@@ -191,6 +193,8 @@ public final class DocLayout {
         boolean bold, italic, underline;
         /** Mọi từ đều từ lượt nhận dạng lại (chữ viết tay): chữ thường, cỡ không quá cỡ chữ chính của trang. */
         boolean reread;
+        /** Số ký tự của các từ dùng để đo cỡ chữ (bỏ chữ viết tay cạnh chữ in, dòng chấm cạnh chữ khác: xem sized). */
+        int sg;
         int color;
     }
 
@@ -375,6 +379,17 @@ public final class DocLayout {
             if ((lq[i] & 255) >= tq) return false;
             if (noColor && (cls[i] & 1) != 0) return false;
             return !onRule(x, y);
+        }
+
+        /**
+         * Mực để đo KHUNG của từ: như textInk, thêm lõi mực màu nhạt (chữ in đỏ / viết bút xanh nét mảnh, ảnh nhỏ bị mờ:
+         * chân chữ "1", nét chéo "7" nhạt hơn ngưỡng mực nhưng vẫn rõ màu) khi không loại mực màu.
+         */
+        boolean boxInk(int x, int y, boolean noColor) {
+            if (textInk(x, y, noColor)) return true;
+            if (noColor) return false;
+            int i = y * w + x;
+            return (cls[i] & 1) != 0 && !onRule(x, y);
         }
 
         /** Điểm (x, y) thuộc một đường kẻ đã nhận (theo ảnh phân tích). */
@@ -1102,7 +1117,7 @@ public final class DocLayout {
         int[] col = new int[rx1 - rx0];
         for (int y = by0; y < by1; y++) {
             for (int x = rx0; x < rx1; x++) {
-                if (s.textInk(x, y, nc)) col[x - rx0]++;
+                if (s.boxInk(x, y, nc)) col[x - rx0]++;
             }
         }
         // Mép trái / phải của khung mực = chỗ bắt đầu / kết thúc một nét mực gần mép khung nhận dạng (trong phạm vi 0,45
@@ -1151,7 +1166,7 @@ public final class DocLayout {
         for (int y = ry0; y < ry1; y++) {
             int c = 0;
             for (int x = tx0; x < tx1; x++) {
-                if (s.textInk(x, y, nc)) c++;
+                if (s.boxInk(x, y, nc)) c++;
             }
             row[y - ry0] = c;
         }
@@ -1357,7 +1372,8 @@ public final class DocLayout {
         ArrayList<double[]> items = new ArrayList<>();
         int[] ve = new int[2];
         for (W wd : ws) {
-            if (wd.drop || wd.glyphs < 3 || wd.inkN <= 0) continue;
+            // (chữ viết tay của lượt nhận dạng lại: rộng hẹp tuỳ tay, không tính)
+            if (wd.drop || wd.glyphs < 3 || wd.inkN <= 0 || wd.pass > 0) continue;
             int vc = WordFont.verticalUnits(wd.text, ve);
             double expH = (ve[0] - ve[1]) / WordFont.UPM;
             int nat = natInkUnits(wd.text);
@@ -1374,7 +1390,8 @@ public final class DocLayout {
         ArrayList<double[]> items = new ArrayList<>();
         int[] ve = new int[2];
         for (W wd : ws) {
-            if (wd.drop || wd.glyphs < 3 || wd.inkN <= 0) continue;
+            // (chữ viết tay của lượt nhận dạng lại: to nhỏ tuỳ tay, không tính)
+            if (wd.drop || wd.glyphs < 3 || wd.inkN <= 0 || wd.pass > 0) continue;
             int vc = WordFont.verticalUnits(wd.text, ve);
             double expH = (ve[0] - ve[1]) / WordFont.UPM;
             if (vc == 0 || expH < 0.4) continue;
@@ -1528,7 +1545,10 @@ public final class DocLayout {
                 if (cand == null || cand.length() == 0) break;
                 if (!sure) {
                     double fitFull = widthMisfit(t, ink, hgt, wf), fitCand = widthMisfit(cand, ink, hgt, wf);
-                    if (fitCand + (nearRule ? 0.02 : 0.15) >= fitFull) break;
+                    // sai số đo bề rộng ~1,5 điểm ảnh (quy ra em): ở ảnh nhỏ (chữ cao ~15 điểm ảnh) chênh lệch dưới mức đó
+                    // không đủ để gọt ký tự thật ("lượng" cạnh đường kẻ ô)
+                    double noise = hgt > 0 ? 1.35 / hgt : 0.0;
+                    if (fitCand + Math.max(nearRule ? 0.02 : 0.15, noise) >= fitFull) break;
                 } else {
                     // khung từ lùi khỏi đường kẻ (và viền nhoè của nó) để mực đường kẻ không tính vào chữ; khung vẫn phải nằm
                     // trong ảnh (từ hẹp hơn 1 điểm ảnh sát mép: ox1 - 1 < 0 làm measureWord đọc ngoài mảng)
@@ -1575,10 +1595,19 @@ public final class DocLayout {
                     }
                 }
             }
-            // mực màu liền một mạch mà đọc ra nhiều chữ: chữ ký / nét bút, không phải chữ in
-            if (wd.colored && wd.glyphs >= 3) {
-                int comps = inkComponents(s, (int) wd.x0, (int) wd.y0, (int) wd.x1, (int) wd.y1);
-                if (comps * 2 < wd.glyphs) wd.drop = true;
+            // mực màu liền một mạch mà đọc ra nhiều chữ: chữ ký / nét bút, không phải chữ in (từ của lượt nhận dạng lại
+            // thì không xét: lượt đó chỉ đọc cụm mực chữ, nét lớn kiểu chữ ký đã thành hình; chữ viết tay bút xanh liền nét
+            // là chữ thật)
+            // (chữ in màu cỡ thường ở ảnh nhỏ / mờ cũng dính nét: chỉ xét khi chữ to hơn hẳn chữ của trang như nét ký)
+            if (wd.colored && wd.glyphs >= 3 && wd.pass == 0) {
+                int[] ve = new int[2];
+                int vc = WordFont.verticalUnits(wd.text, ve);
+                double expH = (ve[0] - ve[1]) / WordFont.UPM;
+                boolean big = !(em0 > 0) || vc == 0 || expH < 0.4 || (wd.y1 - wd.y0) / expH > 1.25 * em0;
+                if (big) {
+                    int comps = inkComponents(s, (int) wd.x0, (int) wd.y0, (int) wd.x1, (int) wd.y1);
+                    if (comps * 2 < wd.glyphs) wd.drop = true;
+                }
             }
         }
     }
@@ -1740,8 +1769,10 @@ public final class DocLayout {
             wd.idx = idx++;
             measureWord(s, wd, inkLevel);
             if (wd.inkN <= 0) continue;
-            // chân dấu chấm nằm trên đường chân chữ
+            // chân dấu chấm nằm trên đường chân chữ; khung cao như chữ thường (để nối dòng với chữ / chữ viết tay bên cạnh)
             wd.base = wd.y1;
+            wd.y0 = Math.min(wd.y0, wd.base - 0.75 * em0);
+            wd.leader = true;
             ws.add(wd);
         }
     }
@@ -2374,12 +2405,16 @@ public final class DocLayout {
                 ArrayList<double[]> ems = new ArrayList<>();
                 int colored = 0, col = 0;
                 double s0 = 0, s1 = 0, s2 = 0;
+                boolean printed = hasPrinted(pt), text = hasText(pt);
+                pt.sg = 0;
                 for (W wd : pt.ws) {
-                    if (wd.emH > 0) ems.add(new double[]{wd.emH, wd.glyphs});
+                    if (sized(wd, printed, text)) pt.sg += wd.glyphs;
+                    if (wd.emH > 0 && sized(wd, printed, text)) ems.add(new double[]{wd.emH, wd.glyphs});
                     if (wd.colored) {
                         colored += wd.glyphs;
                         col = wd.color;
                     }
+                    if (wd.leader) continue;
                     s0 += wd.sh0;
                     s1 += wd.sh1;
                     s2 += wd.sh2;
@@ -2404,7 +2439,7 @@ public final class DocLayout {
         for (Part pt : parts) {
             double em = pt.emW > 0 ? pt.emW : pt.emH;
             if (!(em >= 14.0) || pt.reread) continue;
-            for (W wd : pt.ws) if (wd.stroke > 0 && wd.glyphs >= 2) ratios.add(new double[]{wd.stroke / em, wd.glyphs});
+            for (W wd : pt.ws) if (wd.stroke > 0 && wd.glyphs >= 2 && !wd.leader && wd.pass == 0) ratios.add(new double[]{wd.stroke / em, wd.glyphs});
         }
         double ref = wmedian(ratios);
         if (ref > 0) {
@@ -2413,7 +2448,7 @@ public final class DocLayout {
                 if (!(em >= 14.0) || pt.reread) continue;
                 int boldG = 0, tot = 0;
                 for (W wd : pt.ws) {
-                    if (!(wd.stroke > 0) || wd.glyphs < 2) continue;
+                    if (!(wd.stroke > 0) || wd.glyphs < 2 || wd.leader || wd.pass > 0) continue;
                     tot += wd.glyphs;
                     wd.bold = wd.stroke / em > 1.27 * ref;
                     if (wd.bold) boldG += wd.glyphs;
@@ -2439,25 +2474,26 @@ public final class DocLayout {
         for (Part pt : parts) {
             for (W wd : pt.ws) setMetrics(wd, WordFont.style(wd.bold, pt.italic));
             pt.emW = widthEm(pt);
-            if (pt.emW > 0 && pt.emH > 0 && pt.glyphs >= 12 && !pt.reread) rho.add(new double[]{pt.emW / pt.emH, pt.glyphs});
+            if (pt.emW > 0 && pt.emH > 0 && pt.sg >= 12 && !pt.reread) rho.add(new double[]{pt.emW / pt.emH, pt.sg});
         }
         // hệ số trang: em theo bề rộng / em theo chiều cao (1 với Times New Roman; khác 1 khi phông gốc rộng / hẹp hơn)
         double k = rho.size() >= 3 ? clampD(wmedian(rho), 0.8, 1.25) : 1.0;
         ArrayList<double[]> sizes = new ArrayList<>();
         for (Part pt : parts) {
             double em;
-            if (pt.emW > 0 && pt.glyphs >= 12) em = pt.emW;
-            else if (pt.emH > 0 && pt.emW > 0 && pt.glyphs >= 5) em = (pt.emH * k + pt.emW) / 2.0;
+            if (pt.emW > 0 && pt.sg >= 12) em = pt.emW;
+            else if (pt.emH > 0 && pt.emW > 0 && pt.sg >= 5) em = (pt.emH * k + pt.emW) / 2.0;
             else if (pt.emH > 0) em = pt.emH * k;
-            else if (pt.emW > 0 && pt.glyphs >= 4) em = pt.emW;
+            else if (pt.emW > 0 && pt.sg >= 4) em = pt.emW;
             else {
                 // một hai ký tự: theo chiều cao khung mực (chữ số / chữ hoa cao bằng chữ hoa)
                 double hgt = 0;
-                for (W wd : pt.ws) hgt = Math.max(hgt, wd.y1 - wd.y0);
+                boolean printed = hasPrinted(pt), text = hasText(pt);
+                for (W wd : pt.ws) if (sized(wd, printed, text)) hgt = Math.max(hgt, wd.y1 - wd.y0);
                 em = hgt / WordFont.CAP_HEIGHT * k;
             }
             pt.size = clampD(em * g.scale, 4.0, 96.0);
-            if (pt.glyphs >= 12 && !pt.reread) sizes.add(new double[]{pt.size, pt.glyphs});
+            if (pt.sg >= 12 && !pt.reread) sizes.add(new double[]{pt.size, pt.sg});
         }
         // ---- gom cỡ chữ: lần lượt lấy cỡ nhiều chữ nhất, hút các khúc lệch <= 6% về nó
         ArrayList<Double> modes = new ArrayList<>();
@@ -2489,7 +2525,7 @@ public final class DocLayout {
             for (int i = pool.size() - 1; i >= 0; i--) if (Math.abs(pool.get(i)[0] - best) <= 0.06 * best) pool.remove(i);
         }
         for (Part pt : parts) {
-            double tol = pt.glyphs >= 12 ? 0.07 : (pt.glyphs >= 4 ? 0.08 : 0.35);
+            double tol = pt.sg >= 12 ? 0.07 : (pt.sg >= 4 ? 0.08 : 0.35);
             double pick = -1, bd = Double.MAX_VALUE;
             for (double m : modes) {
                 double d = Math.abs(m - pt.size);
@@ -2512,14 +2548,38 @@ public final class DocLayout {
     /** Em (điểm ảnh) sao cho tổng bề rộng mực của các từ khớp số đo Times New Roman; 0 nếu không đủ dữ liệu. */
     static double widthEm(Part r) {
         double ink = 0, nat = 0;
+        boolean printed = hasPrinted(r), text = hasText(r);
         for (W wd : r.ws) {
-            if (wd.glyphs < 2) continue;
+            if (wd.glyphs < 2 || !sized(wd, printed, text)) continue;
             int u = wd.adv - wd.lsb - wd.rsb;
             if (u <= 0) continue;
             ink += wd.x1 - wd.x0;
             nat += u / WordFont.UPM;
         }
         return nat > 0.5 ? ink / nat : 0.0;
+    }
+
+    /**
+     * Khúc có từ của lượt nhận dạng đầu (chữ in) lẫn chữ viết tay (lượt 2): cỡ / đậm của khúc chỉ theo chữ in (chữ viết tay
+     * to nhỏ tuỳ tay, nét dày).
+     */
+    static boolean hasPrinted(Part r) {
+        for (W wd : r.ws) if (wd.pass == 0) return true;
+        return false;
+    }
+
+    /** Khúc có từ không phải dòng chấm. */
+    static boolean hasText(Part r) {
+        for (W wd : r.ws) if (!wd.leader) return true;
+        return false;
+    }
+
+    /**
+     * Từ dùng để đo cỡ chữ của khúc: bỏ chữ viết tay khi khúc có chữ in (printed), bỏ dòng chấm khi khúc có chữ khác (text):
+     * số dấu chấm suy từ cỡ chữ điển hình của trang, không phải từ cỡ của nhãn đứng trước.
+     */
+    static boolean sized(W wd, boolean printed, boolean text) {
+        return !(printed && wd.pass > 0) && !(text && wd.leader);
     }
 
     // ================================================================== dòng -> đoạn Word
@@ -2590,8 +2650,10 @@ public final class DocLayout {
                 }
             }
             double lo = -0.06 * s, hi = 0.12 * s;
-            double shared = den > 0 ? clampD(quant(num / den), lo, hi) : 0.0;
-            boolean uniform = true;
+            // chữ viết tay (lượt nhận dạng lại): không giãn chữ theo bề rộng nét tay (chữ thưa trông lạ), từng từ vẫn bắt
+            // đầu đúng chỗ nhờ giãn dấu cách
+            double shared = den > 0 && !pt.reread ? clampD(quant(num / den), lo, hi) : 0.0;
+            boolean uniform = !pt.reread;
             for (int q = 0; q < n && uniform; q++) {
                 W wd = ws.get(q);
                 double wTol = Math.max(1.0, 0.06 * (x1[q] - x0[q]));
@@ -2599,7 +2661,7 @@ public final class DocLayout {
                 if (q > 0 && Math.abs((x0[q] - x1[q - 1]) - (rsb[q - 1] + sp[q - 1] + lsb[q]) - 2.0 * shared) > Math.max(1.5, 0.12 * s)) uniform = false;
             }
             double letter = shared;
-            if (!uniform) {
+            if (!uniform && !pt.reread) {
                 // chữ trước (dấu cách có thể bị kéo giãn do căn đều): trung vị có trọng số của độ giãn từng từ
                 ArrayList<double[]> items = new ArrayList<>();
                 for (int q = 0; q < n; q++) {

@@ -37,8 +37,10 @@ import vn.quettailieu.scanner.core.WordDoc;
 /**
  * Chuyển tài liệu đã quét sang Word (.docx) giữ nguyên bố cục: với từng trang (ảnh kết quả đã nắn phẳng + lọc) chạy bộ
  * nhận dạng chữ trên máy rồi core/DocLayout dàn lại — chữ thành chữ Word đúng vị trí và cỡ, bảng kẻ thành bảng Word, con
- * dấu / chữ ký / phần không đọc được giữ lại dưới dạng hình đúng chỗ; core/DocxWriter ghi file. Trang không nhận dạng
- * được (hoặc bản dựng không kèm bộ nhận dạng chữ) được đưa vào nguyên dạng ảnh.
+ * dấu / chữ ký / logo giữ lại dưới dạng hình đúng chỗ; core/DocxWriter ghi file. Phần mực chữ mà lượt nhận dạng đầu bỏ
+ * sót (chữ viết tay đè lên đường kẻ ô bảng...) được nhận dạng lại trên ảnh chỉ còn phần mực đó (lượt 2) rồi điền vào
+ * đúng ô / dòng — ô bảng không bao giờ chứa hình. Trang không nhận dạng được (hoặc bản dựng không kèm bộ nhận dạng chữ)
+ * được đưa vào nguyên dạng ảnh.
  */
 final class WordExport {
     private WordExport() {}
@@ -57,7 +59,7 @@ final class WordExport {
 
     /** Số liệu của một lần chuyển (để báo cho người dùng và ghi log). */
     static final class Stats {
-        int pages, textPages, words, tables, pictures;
+        int pages, textPages, words, tables, pictures, reread;
         boolean engine;
         long ms;
     }
@@ -164,9 +166,15 @@ final class WordExport {
     }
 
     private static void dumpDebug(File dir, int index, Bitmap bmp, List<DocLayout.Word> words) {
+        dumpDebug(dir, "p" + index, bmp, words);
+    }
+
+    /** Ảnh + các từ (tên tệp: <stem>.jpg, <stem>.words.tsv; lượt 2: p<i>.reread.jpg, p<i>.words2.tsv). */
+    private static void dumpDebug(File dir, String stem, Bitmap bmp, List<DocLayout.Word> words) {
         try {
-            ImageUtil.saveJpeg(bmp, new File(dir, "p" + index + ".jpg"), 95);
-            Writer wr = new OutputStreamWriter(new FileOutputStream(new File(dir, "p" + index + ".words.tsv")), "UTF-8");
+            if (bmp != null) ImageUtil.saveJpeg(bmp, new File(dir, stem + ".jpg"), 95);
+            String tsv = stem.endsWith(".reread") ? stem.substring(0, stem.length() - 7) + ".words2.tsv" : stem + ".words.tsv";
+            Writer wr = new OutputStreamWriter(new FileOutputStream(new File(dir, tsv)), "UTF-8");
             try {
                 if (words != null) {
                     for (DocLayout.Word wd : words) {
@@ -210,6 +218,16 @@ final class WordExport {
                     int[] px = new int[w * h];
                     bmp.getPixels(px, 0, w, 0, 0, w, h);
                     DocLayout.Result r = DocLayout.analyze(px, w, h, words, sizeMode);
+                    // lượt 2: nhận dạng lại phần mực chữ chưa đọc được (chữ viết tay trong ô bảng...) trên ảnh chỉ còn phần
+                    // mực đó, đường kẻ đã xoá; các từ đọc được điền vào đúng ô / dòng khi phân tích lại
+                    List<DocLayout.Word> words2 = reread(eng, r, w, h, index, debugDir);
+                    if (words2 != null && !words2.isEmpty()) {
+                        ArrayList<DocLayout.Word> both = new ArrayList<>(words);
+                        both.addAll(words2);
+                        r.release();
+                        r = DocLayout.analyze(px, w, h, both, sizeMode);
+                        st.reread += words2.size();
+                    }
                     for (WordDoc.Pic pic : r.page.pics) {
                         int pw = Math.max(1, pic.px1 - pic.px0), ph = Math.max(1, pic.py1 - pic.py0);
                         Bitmap crop = Bitmap.createBitmap(r.picture(pic), pw, ph, Bitmap.Config.ARGB_8888);
@@ -245,6 +263,32 @@ final class WordExport {
         }
     }
 
+    /**
+     * Lượt nhận dạng thứ hai trên Result.rereadImage() (null nếu không còn mực chữ chưa đọc, không có bộ nhận dạng hoặc lỗi
+     * — trang vẫn dùng kết quả lượt đầu). Các từ trả về mang Word.pass = 1, khung theo điểm ảnh của trang.
+     */
+    static List<DocLayout.Word> reread(Ocr.Engine eng, DocLayout.Result r, int w, int h, int index, File debugDir) {
+        if (eng == null || r.rereadN == 0) return null;
+        Bitmap b2 = null;
+        try {
+            int[] img = r.rereadImage();
+            if (img == null) return null;
+            b2 = Bitmap.createBitmap(img, w, h, Bitmap.Config.ARGB_8888);
+            img = null;
+            List<DocLayout.Word> words2 = recognize(eng, b2);
+            for (DocLayout.Word wd : words2) wd.pass = 1;
+            if (debugDir != null) dumpDebug(debugDir, "p" + index + ".reread", b2, words2);
+            Log.i(TAG, "trang " + (index + 1) + ": nhận dạng lại " + r.rereadN + " cụm mực chữ -> " + words2.size() + " từ");
+            return words2;
+        } catch (Throwable t) {
+            // thiếu bộ nhớ / bộ nhận dạng lỗi ở lượt 2: giữ kết quả lượt đầu
+            Log.w(TAG, "trang " + (index + 1) + ": nhận dạng lại lỗi", t);
+            return null;
+        } finally {
+            if (b2 != null) b2.recycle();
+        }
+    }
+
     /** Chuyển các trang rồi ghi DOCX vào os (không đóng os). Gọi trên luồng nền. */
     static Stats write(List<File> pageFiles, int sizeMode, String title, OutputStream os, Progress pr, File debugDir) throws IOException {
         long t0 = System.currentTimeMillis();
@@ -263,8 +307,8 @@ final class WordExport {
         if (pr != null && !pr.page(pageFiles.size(), pageFiles.size())) throw new Cancelled();
         DocxWriter.write(os, pages, title, isoNow());
         st.ms = System.currentTimeMillis() - t0;
-        Log.i(TAG, "xong: " + st.pages + " trang (" + st.textPages + " trang có chữ), " + st.words + " từ, " + st.tables + " bảng, " + st.pictures
-                + " hình, " + st.ms + " ms, bộ nhận dạng: " + (st.engine ? "có" : "không"));
+        Log.i(TAG, "xong: " + st.pages + " trang (" + st.textPages + " trang có chữ), " + st.words + " từ (+" + st.reread + " từ nhận dạng lại), "
+                + st.tables + " bảng, " + st.pictures + " hình, " + st.ms + " ms, bộ nhận dạng: " + (st.engine ? "có" : "không"));
         return st;
     }
 

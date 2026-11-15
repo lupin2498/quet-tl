@@ -4,8 +4,10 @@ import Vision
 
 /// Chuyển tài liệu đã quét sang Word (.docx) giữ nguyên bố cục: với từng trang (ảnh kết quả đã nắn phẳng + lọc) Vision
 /// nhận dạng chữ ngay trên máy rồi DocLayout dàn lại — chữ thành chữ Word đúng vị trí và cỡ, bảng kẻ thành bảng Word, con
-/// dấu / chữ ký / phần không đọc được giữ lại dưới dạng hình đúng chỗ; DocxWriter ghi file. Trang không nhận dạng được chữ
-/// được đưa vào nguyên dạng ảnh. Bản Android: WordExport.java (ML Kit).
+/// dấu / chữ ký / logo giữ lại dưới dạng hình đúng chỗ; DocxWriter ghi file. Phần mực chữ mà lượt nhận dạng đầu bỏ sót
+/// (chữ viết tay đè lên đường kẻ ô bảng...) được nhận dạng lại trên ảnh chỉ còn phần mực đó (lượt 2) rồi điền vào đúng ô /
+/// dòng — ô bảng không bao giờ chứa hình. Trang không nhận dạng được chữ được đưa vào nguyên dạng ảnh. Bản Android:
+/// WordExport.java (ML Kit).
 enum WordExport {
     /// Cạnh dài tối đa của ảnh trang đem nhận dạng + phân tích (khoảng 200 dpi với trang A4).
     static let maxLong: CGFloat = 2400
@@ -44,6 +46,8 @@ enum WordExport {
         var lines = 0
         var tables = 0
         var pictures = 0
+        /// Số từ đọc được ở lượt nhận dạng lại (chữ viết tay trong ô bảng...).
+        var reread = 0
         /// Bộ nhận dạng của máy đọc được tiếng Việt (iOS 16 trở lên).
         var vietnamese = true
 
@@ -161,7 +165,16 @@ enum WordExport {
         }
         var page: WordDoc.Page?
         if !words.isEmpty, let px = ImageOps.rgbaPixels(cg, maxDim: CGFloat(max(cg.width, cg.height))) {
-            let r = DocLayout.analyze(px.data, px.w, px.h, words, sizeMode)
+            var r = DocLayout.analyze(px.data, px.w, px.h, words, sizeMode)
+            // lượt 2: nhận dạng lại phần mực chữ chưa đọc được (chữ viết tay trong ô bảng...) trên ảnh chỉ còn phần mực đó,
+            // đường kẻ đã xoá; các từ đọc được điền vào đúng ô / dòng khi phân tích lại (lỗi thì giữ kết quả lượt đầu)
+            if r.rereadN > 0, let img = r.rereadImage(), let cg2 = ImageOps.cgImage(rgba: img, w: px.w, h: px.h),
+               let again = try? recognize(cg2), !again.words.isEmpty {
+                for wd in again.words { wd.pass = 1 }
+                r.release()
+                r = DocLayout.analyze(px.data, px.w, px.h, words + again.words, sizeMode)
+                stats.reread += again.words.count
+            }
             var ok = r.lines > 0
             if ok {
                 for pic in r.page.pics {

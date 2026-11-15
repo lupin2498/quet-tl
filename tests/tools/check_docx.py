@@ -7,8 +7,10 @@ Với mỗi <tên>.gt.json có <tên>.docx tương ứng:
   A. gói OOXML hợp lệ: đủ các phần, XML đúng cú pháp, phần tử con đúng thứ tự lược đồ (Word từ chối / "sửa" file sai
      thứ tự), mỗi hàng bảng phủ đúng số cột lưới, ô và hộp chữ kết thúc bằng đoạn, sau bảng có đoạn, thân kết thúc
      bằng sectPr, số đo là số nguyên, id hình không trùng, hình nhúng có đủ quan hệ;
-  B. nội dung so với đáp án: bảng (số cột / hàng, ô gộp ngang / dọc, chữ trong từng ô), mọi dòng chữ có mặt, kiểu chữ
-     (đậm / nghiêng / cỡ) của từng dòng, mỗi trang quét là một section cùng khổ giấy, hình (con dấu, chữ ký) được nhúng;
+  B. nội dung so với đáp án: bảng (số cột / hàng, ô gộp ngang / dọc, chữ trong từng ô — kể cả chữ viết tay của lượt
+     nhận dạng lại), mọi dòng chữ có mặt (dòng chấm so không kể số dấu chấm), kiểu chữ (đậm / nghiêng / cỡ) của từng dòng
+     in (chữ viết tay / dòng chấm không xét kiểu), mỗi trang quét là một section cùng khổ giấy, hình (con dấu, chữ ký,
+     logo) được nhúng và KHÔNG hình nào nằm trong bảng (ô bảng chỉ chứa chữ);
   C. (--render, cần LibreOffice + poppler) dựng lại file Word thành PDF: đúng một trang cho mỗi trang quét, vị trí từng
      từ so với trang gốc (lệch ngang / lệch đường chân chữ, tính bằng point).
 --content-only: trang độ phân giải thấp — kiểu chữ (đậm / nghiêng / cỡ) chỉ ghi lại, không tính là lỗi; nội dung, bảng,
@@ -226,7 +228,9 @@ def validate_package(z):
 # ---------------------------------------------------------------------- đọc nội dung
 
 def norm(s):
-    return re.sub(r"\s+", " ", s.replace("\t", " ")).strip()
+    s = re.sub(r"\s+", " ", s.replace("\t", " ")).strip()
+    # dòng chấm (dòng điền): số dấu chấm tuỳ cỡ chữ / bề rộng, có hay không có dấu cách hai bên -> một ký hiệu
+    return re.sub(r"\s*\.{3,}\s*", "\u2026", s)
 
 
 def run_props(r):
@@ -309,7 +313,16 @@ def read_doc(z):
         pg = sp.find("w:pgSz", NS)
         sections.append((int(wattr(pg, "w")), int(wattr(pg, "h"))))
     pics = len(list(doc.iter("{%s}pic" % NS["pic"])))
-    return {"paras": paras, "tables": tables, "sections": sections, "pics": pics, "def_sz": def_sz}
+    # khung các hình neo theo trang (pt): kiểm không hình nào nằm trong bảng
+    boxes = []
+    for an in doc.iter("{%s}anchor" % NS["wp"]):
+        if not list(an.iter("{%s}pic" % NS["pic"])):
+            continue
+        ph, pv, ext = an.find("wp:positionH/wp:posOffset", NS), an.find("wp:positionV/wp:posOffset", NS), an.find("wp:extent", NS)
+        if ph is None or pv is None or ext is None:
+            continue
+        boxes.append((int(ph.text) / 12700.0, int(pv.text) / 12700.0, int(ext.get("cx")) / 12700.0, int(ext.get("cy")) / 12700.0))
+    return {"paras": paras, "tables": tables, "sections": sections, "pics": pics, "pic_boxes": boxes, "def_sz": def_sz}
 
 
 def style_of(info, text):
@@ -389,7 +402,8 @@ def check_page(name, gt, doc, strict_style=True, check_style=True):
                 bad_text.append("%s: %r != %r" % (key, cell["text"], want))
             for ln in lines:
                 in_tables.add(id(ln))
-            if lines and cell["paras"]:
+            # chữ viết tay (lượt nhận dạng lại): cỡ theo chữ chính của trang, không xét kiểu
+            if lines and cell["paras"] and not any(ln.get("hand") or ln.get("leader") for ln in lines):
                 st = style_of(cell["paras"][0], want)
                 g0 = lines[0]
                 if st is not None and (st["b"] != g0["bold"] or abs(st["sz"] - g0["size"]) > 1.01):
@@ -431,6 +445,8 @@ def check_page(name, gt, doc, strict_style=True, check_style=True):
                 flat.append((ch, r))
         ftext = "".join(ch for ch, _ in flat)
         for sgm in segs:
+            if sgm.get("hand") or sgm.get("leader"):
+                continue
             words = sgm["text"].split(" ")
             at = ftext.find(words[0], pos)
             if at < 0:
@@ -464,6 +480,14 @@ def check_page(name, gt, doc, strict_style=True, check_style=True):
         name, n_style, "" if not style_bad else " — %d lệch: " % len(style_bad) + "; ".join(style_bad[:4])))
     want_pics = len(gt["pictures"])
     check(doc["pics"] >= (1 if want_pics else 0), "%s: hình (con dấu / chữ ký) được nhúng: %d (đáp án có %d)" % (name, doc["pics"], want_pics))
+    inside = []
+    for t in gt["tables"]:
+        x0, x1, y0, y1 = t["xs"][0], t["xs"][-1], t["ys"][0], t["ys"][-1]
+        for (bx, by, bw, bh) in doc["pic_boxes"]:
+            cx, cy = bx + bw / 2.0, by + bh / 2.0
+            if x0 < cx < x1 and y0 < cy < y1:
+                inside.append("%.0fx%.0f tại (%.0f, %.0f)" % (bw, bh, bx, by))
+    check(not inside, "%s: không hình nào nằm trong bảng%s" % (name, "" if not inside else " — " + "; ".join(inside[:4])))
     check(len(doc["sections"]) == 1 and abs(doc["sections"][0][0] - 11906) <= 2 and abs(doc["sections"][0][1] - 16838) <= 60,
           "%s: một section khổ A4 (%s)" % (name, doc["sections"]))
 

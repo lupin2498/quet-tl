@@ -11,6 +11,11 @@ Các trang:
                có con dấu đỏ + chữ ký bút xanh
   wd_bieumau   biểu mẫu: dòng điền chấm chấm, bảng tiêu đề nhiều tầng (gộp cột + gộp hàng), ô ảnh, ô đánh dấu
   wd_vanban    văn bản thường: đề mục đậm, danh sách đánh số, đoạn thụt dòng, số trang
+  wd_hoadon    hoá đơn bán lẻ in đỏ (tên cửa hàng / địa chỉ giả): logo tròn, bảng 6 cột x 12 hàng kẻ đỏ — đường ngang hơi
+               võng, mép phải nghiêng (giấy quăn) —, chữ "viết tay" mực xanh đen trong ô đè lên đường kẻ, dòng chấm vẽ
+               bằng chấm tròn mà "bộ nhận dạng" không đọc ra. <tên>.words.tsv chỉ có chữ in (lượt nhận dạng đầu bỏ sót
+               chữ viết tay); chữ viết tay nằm ở <tên>.words2.tsv (kết quả lượt nhận dạng lại của ứng dụng, độ tin cậy
+               thấp hơn). Đáp án: bảng đúng lưới, chữ viết tay trong đúng ô, không hình nào trong bảng.
 Biến thể (hậu tố): _blur (mờ + nhiễu + ánh sáng lệch), _skew (nghiêng 0,5 độ)
 
 Cách chạy: python3 tests/tools/make_word_pages.py <thư-mục> [cạnh-dài=2200]
@@ -28,6 +33,10 @@ OUT = sys.argv[1] if len(sys.argv) > 1 else "out/word-in"
 LONG = int(sys.argv[2]) if len(sys.argv) > 2 else 2200
 os.makedirs(OUT, exist_ok=True)
 FD = "/usr/share/fonts/truetype/liberation/"
+# chữ "viết tay": phông nghiêng không chân, từng ký tự xoay / co giãn / lệch dòng ngẫu nhiên, nét đậm hơn
+HAND_FONT = FD + "LiberationSans-Italic.ttf"
+RED = (196, 36, 40)
+HAND_INK = (34, 42, 112)
 FONTS = {(False, False): "LiberationSerif-Regular.ttf", (True, False): "LiberationSerif-Bold.ttf",
          (False, True): "LiberationSerif-Italic.ttf", (True, True): "LiberationSerif-BoldItalic.ttf"}
 PAGE_W_PT, PAGE_H_PT = 595.276, 841.89
@@ -59,6 +68,9 @@ class Page:
         self.pictures = []
         self.rules = []
         self.line_no = 0
+        # chữ viết tay: (x0, y0, x1, y1, dòng, chữ, cỡ, x-gốc, y-gốc, bề-rộng) như words + độ tin cậy giả lập (lượt 2)
+        self.hand_words = []
+        self.hand_conf = []
 
     # ------------------------------------------------------------------ chữ
     def text_width(self, s, f):
@@ -128,6 +140,63 @@ class Page:
                       justify_to=wd if (justify and not last) else None)
             y += size * lead
         return y
+
+    def hand(self, x_pt, base_pt, s, size=15, color=HAND_INK, seed=1, conf=0.8, same_line=False):
+        """Chữ "viết tay": từng ký tự xoay +-7 độ, co giãn 92-110%, lệch dòng +-6% cỡ chữ, nét dày hơn. Các từ ghi vào
+        hand_words (không có trong <tên>.words.tsv: lượt nhận dạng đầu bỏ sót) — kết quả nhận dạng lại ở words2.tsv."""
+        rng = random.Random(seed)
+        if not same_line:
+            self.line_no += 1
+        x = px(x_pt)
+        y = px(base_pt)
+        x_start = x
+        sp = font(size).getlength(" ")
+        for wi, w in enumerate(s.split(" ")):
+            if not w:
+                continue
+            bx = x
+            minx, miny, maxx, maxy = 1e9, 1e9, -1e9, -1e9
+            for ch in w:
+                sz = size * K * rng.uniform(0.92, 1.1)
+                fch = ImageFont.truetype(HAND_FONT, sz)
+                l, t, r, b = fch.getbbox(ch, anchor="ls")
+                pad = int(sz * 0.35) + 2
+                gw, gh = int(r - l) + 2 * pad, int(b - t) + 2 * pad
+                glyph = Image.new("L", (max(1, gw), max(1, gh)), 0)
+                ImageDraw.Draw(glyph).text((pad - l, pad - t), ch, font=fch, fill=255, anchor="ls")
+                if K >= 2.0:
+                    glyph = glyph.filter(ImageFilter.MaxFilter(3))
+                glyph = glyph.rotate(rng.uniform(-7.0, 7.0), resample=Image.BICUBIC)
+                dy = rng.uniform(-0.06, 0.06) * size * K
+                ox, oy = int(round(x + l - pad)), int(round(y + t - pad + dy))
+                self.im.paste(color, (ox, oy), glyph)
+                gb = glyph.getbbox()
+                if gb:
+                    minx, miny = min(minx, ox + gb[0]), min(miny, oy + gb[1])
+                    maxx, maxy = max(maxx, ox + gb[2]), max(maxy, oy + gb[3])
+                x += fch.getlength(ch) * rng.uniform(0.98, 1.08)
+            self.hand_words.append((minx, miny, maxx, maxy, self.line_no, w, size, bx, y, x - bx))
+            self.hand_conf.append(conf if wi % 2 == 0 else max(0.35, conf - 0.25))
+            x += sp * rng.uniform(1.0, 1.4)
+        x_end = x - sp
+        self.lines.append({"text": s, "x": x_start / K, "x1": x_end / K, "base": base_pt, "size": size, "bold": False,
+                           "italic": False, "align": "left", "line": self.line_no, "hand": True})
+        return x_end / K
+
+    def dots(self, x0_pt, x1_pt, base_pt, size=13, color=INK, same_line=True):
+        """Dòng chấm vẽ bằng chấm tròn (như in sẵn trên biểu mẫu) mà "bộ nhận dạng" không đọc ra (không có trong
+        words.tsv); đáp án ghi một khúc chữ toàn dấu chấm (check_docx so khớp không kể số dấu chấm)."""
+        pitch = size * 0.27
+        r = max(0.8, px(size * 0.045))
+        n = int((x1_pt - x0_pt) / pitch) + 1
+        y = px(base_pt) - r
+        for i in range(n):
+            cx = px(x0_pt + i * pitch)
+            self.d.ellipse([cx - r, y - r, cx + r, y + r], fill=color)
+        if not same_line:
+            self.line_no += 1
+        self.lines.append({"text": "." * n, "x": x0_pt, "x1": x0_pt + (n - 1) * pitch, "base": base_pt, "size": size,
+                           "bold": False, "italic": False, "align": "left", "line": self.line_no, "leader": True})
 
     # ------------------------------------------------------------------ bảng
     def table(self, xs, ys, merges=(), lw=0.75, skip_v=(), skip_h=()):
@@ -213,9 +282,10 @@ class Page:
         self.d.rectangle([px(x0), px(y0), px(x1), px(y1)], outline=INK, width=max(1, int(round(px(lw)))))
 
     # ------------------------------------------------------------------ ghi file
-    def save(self, suffix="", im=None, words=None, seed=5):
+    def save(self, suffix="", im=None, words=None, seed=5, hand=None):
         im = im if im is not None else self.im.filter(ImageFilter.GaussianBlur(0.5))
         words = words if words is not None else self.words
+        hand = hand if hand is not None else self.hand_words
         name = self.name + suffix
         im.convert("RGB").save(os.path.join(OUT, name + ".ppm"))
         rng = random.Random(seed)
@@ -226,6 +296,14 @@ class Page:
                 top = by - px(size) * 0.74 + j()
                 bot = by + px(size) * 0.23 + j()
                 f.write("%.1f\t%.1f\t%.1f\t%.1f\t%d\t%s\n" % (x0 - 1 + j(), top, x1 + 1 + j(), bot, ln, text))
+        # chữ viết tay: kết quả nhận dạng LẠI (lượt 2 trên ảnh Result.rereadImage): khung theo mực nới vài điểm ảnh,
+        # độ tin cậy thấp hơn chữ in
+        if hand:
+            with open(os.path.join(OUT, name + ".words2.tsv"), "w", encoding="utf-8") as f:
+                for (x0, y0, x1, y1, ln, text, size, bx, by, adv), conf in zip(hand, self.hand_conf):
+                    j = lambda: rng.uniform(-2.0, 2.0) * max(1.0, K / 2.6)
+                    f.write("%.1f\t%.1f\t%.1f\t%.1f\t%d\t%s\t%.3f\n" % (x0 - 2 + j(), y0 - 2 + j(), x1 + 2 + j(), y1 + 2 + j(), ln,
+                                                                       text, conf))
         gt = {"name": name, "w": W, "h": H, "pt": K, "lines": self.lines, "tables": self.tables, "pictures": self.pictures,
               "rules": self.rules}
         with open(os.path.join(OUT, name + ".gt.json"), "w", encoding="utf-8") as f:
@@ -243,7 +321,7 @@ def degrade(im, seed=3):
 
 
 def skew(page, deg):
-    """Xoay cả trang quanh tâm một góc nhỏ; trả về (ảnh, danh sách từ với khung đã xoay)."""
+    """Xoay cả trang quanh tâm một góc nhỏ; trả về (ảnh, danh sách từ với khung đã xoay, chữ viết tay đã xoay)."""
     im = page.im.filter(ImageFilter.GaussianBlur(0.5)).rotate(deg, resample=Image.BICUBIC, fillcolor=(255, 255, 255))
     a = -math.radians(deg)
     cs, sn = math.cos(a), math.sin(a)
@@ -251,15 +329,17 @@ def skew(page, deg):
 
     def rot(x, y):
         return cx + (x - cx) * cs - (y - cy) * sn, cy + (x - cx) * sn + (y - cy) * cs
-    out = []
-    for (x0, y0, x1, y1, ln, text, size, bx, by, adv) in page.words:
-        mx, my = rot((x0 + x1) / 2.0, (y0 + y1) / 2.0)
-        hw, hh = (x1 - x0) / 2.0, (y1 - y0) / 2.0
-        nbx, nby = rot(bx, by)
-        # đường chân chữ tại tâm từ
-        _, cby = rot((x0 + x1) / 2.0, by)
-        out.append((mx - hw, my - hh, mx + hw, my + hh, ln, text, size, nbx, cby, adv))
-    return im, out
+    def turn(words):
+        out = []
+        for (x0, y0, x1, y1, ln, text, size, bx, by, adv) in words:
+            mx, my = rot((x0 + x1) / 2.0, (y0 + y1) / 2.0)
+            hw, hh = (x1 - x0) / 2.0, (y1 - y0) / 2.0
+            nbx, nby = rot(bx, by)
+            # đường chân chữ tại tâm từ
+            _, cby = rot((x0 + x1) / 2.0, by)
+            out.append((mx - hw, my - hh, mx + hw, my + hh, ln, text, size, nbx, cby, adv))
+        return out
+    return im, turn(page.words), turn(page.hand_words)
 
 
 # ---------------------------------------------------------------------- nội dung
@@ -414,14 +494,118 @@ def vanban():
     return p
 
 
+def hoadon():
+    """Hoá đơn bán lẻ in đỏ có chữ viết tay (như ảnh chụp hoá đơn quán ăn): kiểm bảng kẻ màu hơi cong / mép nghiêng thành
+    bảng Word đúng lưới, chữ viết tay trong ô (đè lên đường kẻ) thành chữ trong đúng ô, dòng chấm thành chữ, logo là hình."""
+    p = Page("wd_hoadon")
+    L, R = 52.0, 548.0
+    # logo tròn (hình) + tên cửa hàng, địa chỉ (in đỏ)
+    cx, cy, rr = 98.0, 92.0, 38.0
+    wd = max(2, int(round(px(2.2))))
+    p.d.ellipse([px(cx - rr), px(cy - rr), px(cx + rr), px(cy + rr)], outline=RED, width=wd)
+    p.d.ellipse([px(cx - rr * 0.78), px(cy - rr * 0.78), px(cx + rr * 0.78), px(cy + rr * 0.78)], fill=RED)
+    lf = ImageFont.truetype(FD + "LiberationSans-Bold.ttf", px(15))
+    p.d.text((px(cx), px(cy)), "QM", font=lf, fill=(255, 255, 255), anchor="mm")
+    p.pictures.append({"x": cx - rr, "y": cy - rr, "w": 2 * rr, "h": 2 * rr, "kind": "logo"})
+    p.line(160, 74, "QUÁN CHÁO LÒNG MẪU", size=20, bold=True, color=RED, align="center", width_pt=R - 160)
+    p.line(160, 98, "ĐC: Số 12, đường Mẫu, phường Thử Nghiệm, TP. Mẫu", size=13, color=RED, align="center", width_pt=R - 160)
+    p.line(160, 117, "ĐT: 0900.000.000", size=13, color=RED, align="center", width_pt=R - 160)
+    p.line(L, 160, "HÓA ĐƠN BÁN LẺ", size=22, bold=True, color=RED, align="center", width_pt=R - L)
+    x = p.line(450, 158, "Số:", size=13, italic=True, color=RED, same_line=True)
+    p.dots(x + 2, R, 158, color=RED)
+    # tên khách hàng: dòng chấm + chữ viết tay đè lên
+    x = p.line(L + 4, 192, "Tên khách hàng:", size=13, color=RED)
+    p.dots(x + 3, 260, 192, color=RED)
+    xh = p.hand(266, 190, "Bàn 7", size=16, seed=3, conf=0.75, same_line=True)
+    p.dots(xh + 6, 400, 192, color=RED)
+    x = p.line(404, 192, "ĐT:", size=13, color=RED, same_line=True)
+    p.dots(x + 3, R, 192, color=RED)
+    x = p.line(L + 4, 214, "Địa chỉ:", size=13, color=RED)
+    p.dots(x + 3, R, 214, color=RED)
+    # bảng 6 cột x 12 hàng: đường ngang võng nhẹ, mép phải nghiêng (giấy quăn ở góc phải dưới)
+    xs = [L, L + 34, L + 214, L + 266, L + 312, L + 386, R]
+    top = 228.0
+    ys = [top, top + 40] + [top + 40 + (i + 1) * 24 for i in range(11)]
+    rows, cols = len(ys) - 1, len(xs) - 1
+    slant = -0.025                       # mép phải: x giảm dần theo y (pt / pt)
+
+    def right_x(y):
+        return R + slant * (y - top)
+    lw = max(2, int(round(px(0.9))))
+    for j, y in enumerate(ys):
+        bow = (1.4 if j % 3 else -1.1) * (1.0 if j < 8 else 0.6)
+        x1 = right_x(y)
+        pts = []
+        for i in range(61):
+            t = i / 60.0
+            xx = L + (x1 - L) * t
+            pts.append((px(xx), px(y + bow * math.sin(math.pi * t))))
+        p.d.line(pts, fill=RED, width=lw)
+    for i, xx in enumerate(xs):
+        if i == cols:
+            p.d.line([(px(right_x(top)), px(top)), (px(right_x(ys[-1])), px(ys[-1]))], fill=RED, width=lw)
+        else:
+            p.d.line([(px(xx), px(top)), (px(xx), px(ys[-1]))], fill=RED, width=lw)
+    cells = [{"c0": c, "r0": r, "c1": c, "r1": r} for r in range(rows) for c in range(cols)]
+    p.tables.append({"xs": list(xs), "ys": list(ys), "cols": cols, "rows": rows, "cells": cells, "lw": 0.9})
+
+    def cbox(c, r):
+        return xs[c], ys[r], xs[c + 1], ys[r + 1]
+    # tiêu đề cột (in đỏ, hai dòng)
+    heads = [("Số", "TT"), ("Tên sản phẩm", None), ("Đơn", "vị tính"), ("Số", "lượng"), ("Giá", "đơn vị"), ("Thành tiền", None)]
+    for c, (a, b) in enumerate(heads):
+        x0, y0, x1, y1 = cbox(c, 0)
+        if b is None:
+            p.line(x0, y0 + 26, a, size=14, color=RED, align="center", width_pt=x1 - x0)
+        else:
+            p.line(x0, y0 + 17, a, size=12, color=RED, align="center", width_pt=x1 - x0)
+            p.line(x0, y0 + 33, b, size=12, color=RED, align="center", width_pt=x1 - x0)
+    for r in range(1, 11):
+        x0, y0, x1, y1 = cbox(0, r)
+        p.line(x0, y0 + 18, str(r), size=13, color=RED, align="center", width_pt=x1 - x0)
+    x0, y0, x1, y1 = cbox(1, 11)
+    p.line(x0, y0 + 18, "CỘNG:", size=13, bold=True, color=RED, align="center", width_pt=x1 - x0)
+    # chữ viết tay trong ô (đè lên đường kẻ dưới: đuôi chữ, nét dày)
+    items = [("Lòng heo", "Thố", "2", "25.000", "50.000"), ("Mắt heo", "Cái", "2", "10.000", "20.000"),
+             ("Đậu hũ chiên giòn", "Phần", "2", "40.000", "80.000"), ("Khăn lạnh", "Cái", "-", "2.000", None),
+             ("Cháo huyết", "Tô", "2", "30.000", "60.000")]
+    seed = 20
+    for r, it in enumerate(items):
+        row = r + 1
+        for c, t in enumerate(it):
+            if t is None:
+                continue
+            x0, y0, x1, y1 = cbox(c + 1, row)
+            seed += 1
+            p.hand(x0 + 6, y0 + 20.5, t, size=17, seed=seed, conf=0.82 if (r + c) % 3 else 0.45, same_line=c > 0)
+    x0, y0, x1, y1 = cbox(5, 7)
+    p.hand(x0 + 8, y0 + 20.5, "210.000", size=17, seed=77, conf=0.7)
+    # chân hoá đơn
+    y = ys[-1] + 26
+    x = p.line(L + 4, y, "Cộng thành tiền (viết bằng chữ):", size=13, color=RED)
+    p.dots(x + 3, R, y, color=RED)
+    y += 22
+    p.dots(L + 4, R, y, color=RED, same_line=False)
+    y += 24
+    x = p.line(330, y, "Ngày", size=13, italic=True, color=RED)
+    xh = p.hand(x + 8, y - 1, "24", size=15, seed=91, conf=0.8, same_line=True)
+    x = p.line(xh + 8, y, "tháng", size=13, italic=True, color=RED, same_line=True)
+    xh = p.hand(x + 8, y - 1, "8", size=15, seed=92, conf=0.8, same_line=True)
+    p.line(xh + 8, y, "năm 2026", size=13, italic=True, color=RED, same_line=True)
+    y += 26
+    p.line(L + 30, y, "NGƯỜI NHẬN HÀNG", size=12, bold=True, color=RED)
+    p.line(370, y, "NGƯỜI LẬP PHIẾU", size=12, bold=True, color=RED, same_line=True)
+    return p
+
+
 def main():
     n = 0
-    for make in (congvan, bieumau, vanban):
+    for make in (congvan, bieumau, vanban, hoadon):
         p = make()
         p.save()
         p.save("_blur", im=degrade(p.im))
-        im, words = skew(p, 0.5)
-        p.save("_skew", im=im, words=words)
+        im, words, hand = skew(p, 0.5)
+        p.save("_skew", im=im, words=words, hand=hand)
         n += 3
     print("đã ghi %d trang %dx%d vào %s" % (n, W, H, OUT))
 
