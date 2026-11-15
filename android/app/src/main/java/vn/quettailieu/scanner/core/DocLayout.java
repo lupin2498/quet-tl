@@ -804,7 +804,9 @@ public final class DocLayout {
                 for (Seg l : longs) {
                     if (!l.h || sg.pos < l.a + hc || sg.pos > l.b - hc) continue;
                     double y = posAt(l, sg.pos), over = Math.max(2.0, 0.25 * hc) + l.t;
-                    if (sg.a < y - over && sg.b > y + over) {
+                    // đường dọc của bảng thấp (2 hàng cao < 2 cỡ chữ) cũng vắt qua đường ngang giữa nhưng hai đầu nằm đúng
+                    // trên hai đường kẻ ngang dài khác (đỉnh / đáy bảng): vẫn là đường kẻ
+                    if (sg.a < y - over && sg.b > y + over && !bridges(longs, l, sg, TOUCH_K * hc)) {
                         stroke = true;
                         break;
                     }
@@ -815,6 +817,21 @@ public final class DocLayout {
                 segs.remove(i);
             }
         }
+    }
+
+    /**
+     * Đoạn dọc sg nối hai đường kẻ ngang dài (khác đường skip mà nó vắt qua): đầu trên chạm một đường, đầu dưới chạm một
+     * đường khác (dung sai tol) — đường kẻ dọc của bảng, không phải nét chữ viết tay vắt qua đường kẻ.
+     */
+    static boolean bridges(ArrayList<Seg> longs, Seg skip, Seg sg, double tol) {
+        boolean top = false, bottom = false;
+        for (Seg l : longs) {
+            if (l == skip || !l.h || sg.pos < l.a - tol || sg.pos > l.b + tol) continue;
+            double y = posAt(l, sg.pos);
+            if (Math.abs(y - sg.a) <= tol) top = true;
+            if (Math.abs(y - sg.b) <= tol) bottom = true;
+        }
+        return top && bottom;
     }
 
     /** Chiều cao điển hình của khung từ (trung vị) * 0,6; def nếu không có từ. */

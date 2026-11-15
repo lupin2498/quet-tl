@@ -869,6 +869,19 @@ enum DocLayout {
         return out
     }
 
+    /// Đoạn dọc sg nối hai đường kẻ ngang dài (khác đường skip mà nó vắt qua): đầu trên chạm một đường, đầu dưới chạm một
+    /// đường khác (dung sai tol) — đường kẻ dọc của bảng, không phải nét chữ viết tay vắt qua đường kẻ.
+    static func bridges(_ longs: [Seg], _ skip: Seg, _ sg: Seg, _ tol: Double) -> Bool {
+        var top = false, bottom = false
+        for l in longs {
+            if l === skip || !l.h || sg.pos < l.a - tol || sg.pos > l.b + tol { continue }
+            let y = posAt(l, sg.pos)
+            if abs(y - sg.a) <= tol { top = true }
+            if abs(y - sg.b) <= tol { bottom = true }
+        }
+        return top && bottom
+    }
+
     /// Nét chữ viết tay / chữ số thẳng và mảnh (nét sổ của "l", "H", "1", nét gạch "—") trông như một đoạn kẻ ngắn. Đoạn ngắn
     /// (< 4 cỡ chữ) là nét chữ chứ không phải đường kẻ khi: màu mực khác hẳn mọi đường kẻ dài (>= 8 cỡ chữ) ở gần nó (bảng
     /// in đỏ, chữ viết bút xanh / đen; không có đường dài nào gần thì so với mọi đường dài của trang), hoặc (đoạn dọc) vắt
@@ -908,7 +921,9 @@ enum DocLayout {
                 for l in longs {
                     if !l.h || sg.pos < l.a + hc || sg.pos > l.b - hc { continue }
                     let y = posAt(l, sg.pos), over = JavaNum.max(2.0, 0.25 * hc) + l.t
-                    if sg.a < y - over && sg.b > y + over {
+                    // đường dọc của bảng thấp (2 hàng cao < 2 cỡ chữ) cũng vắt qua đường ngang giữa nhưng hai đầu nằm đúng
+                    // trên hai đường kẻ ngang dài khác (đỉnh / đáy bảng): vẫn là đường kẻ
+                    if sg.a < y - over && sg.b > y + over && !bridges(longs, l, sg, touchK * hc) {
                         stroke = true
                         break
                     }

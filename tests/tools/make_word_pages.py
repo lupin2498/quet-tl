@@ -16,6 +16,8 @@ Các trang:
                bằng chấm tròn mà "bộ nhận dạng" không đọc ra. <tên>.words.tsv chỉ có chữ in (lượt nhận dạng đầu bỏ sót
                chữ viết tay); chữ viết tay nằm ở <tên>.words2.tsv (kết quả lượt nhận dạng lại của ứng dụng, độ tin cậy
                thấp hơn). Đáp án: bảng đúng lưới, chữ viết tay trong đúng ô, không hình nào trong bảng.
+  wd_bangthap  phiếu thông tin chữ 14 pt có các bảng THẤP: bảng 2 hàng x 3 cột hàng cao 14 pt (đường kẻ dọc ngắn hơn 4 cỡ chữ
+               vắt qua đường ngang giữa — vẫn là đường kẻ của bảng, không phải nét chữ viết tay), bảng 3 hàng x 2 cột
 Biến thể (hậu tố): _blur (mờ + nhiễu + ánh sáng lệch), _skew (nghiêng 0,5 độ)
 
 Cách chạy: python3 tests/tools/make_word_pages.py <thư-mục> [cạnh-dài=2200]
@@ -601,6 +603,37 @@ def hoadon():
     return p
 
 
+def bangthap():
+    """Phiếu thông tin có bảng thấp: đường kẻ dọc của bảng 2 hàng (hàng cao 14 pt, chữ trang 14 pt) ngắn hơn 4 cỡ chữ và vắt
+    qua đường kẻ ngang giữa — trước đây bị coi nhầm là nét chữ viết tay vắt qua đường kẻ (DocLayout.dropStrokes) nên bảng
+    3 cột thành bảng 1 cột, chữ tiêu đề cột rơi ra ngoài bảng."""
+    p = Page("wd_bangthap")
+    L, R = 70.0, 538.0
+    p.line(L, 74, "PHIẾU THÔNG TIN HỌC VIÊN", size=16, bold=True, align="center", width_pt=R - L)
+    p.line(L, 100, "Thông tin cá nhân của học viên ghi theo giấy tờ tùy thân còn hiệu lực:", size=14)
+    xs = [L, L + 170, L + 320, R]
+    top = 112.0
+    ys = [top, top + 14, top + 28]
+    cell = p.table(xs, ys)
+    for c, t in enumerate(["Họ và tên", "Ngày sinh", "Quê quán"]):
+        p.cell_text(cell(c, 0), t, size=10, bold=True, align="center")
+    for c, t in enumerate(["Trần Thị Bình", "12/03/1990", "Hà Nam"]):
+        p.cell_text(cell(c, 1), t, size=10, align="center")
+    p.line(L, 166, "Tài khoản nhận học bổng (nếu có):", size=14)
+    top = 176.0
+    xs = [L, L + 200, R]
+    ys = [top + 16 * i for i in range(4)]
+    cell = p.table(xs, ys)
+    for r, (a, b) in enumerate([("Số tài khoản", "0123 456 789"), ("Ngân hàng", "Ngân hàng Mẫu"),
+                                ("Chi nhánh", "Thành phố Mẫu")]):
+        p.cell_text(cell(0, r), a, size=11)
+        p.cell_text(cell(1, r), b, size=11)
+    y = 266.0
+    for i in range(5):
+        p.line(L, y + 21 * i, "Học viên cam kết các thông tin kê khai ở trên là đúng sự thật, mục %d." % (i + 1), size=14)
+    return p
+
+
 def photo(path, seed=8):
     """Ảnh chụp hoá đơn: trang đặt xoay 1,6 độ trên mặt bàn gỗ sẫm, có bóng đổ mềm, ánh sáng lệch, nhiễu, JPEG."""
     rng = np.random.RandomState(seed)
@@ -633,7 +666,7 @@ def main():
         photo(sys.argv[sys.argv.index("--photo") + 1])
         return
     n = 0
-    for make in (congvan, bieumau, vanban, hoadon):
+    for make in (congvan, bieumau, vanban, hoadon, bangthap):
         p = make()
         p.save()
         p.save("_blur", im=degrade(p.im))
