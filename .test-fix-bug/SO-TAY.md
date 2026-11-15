@@ -1,103 +1,120 @@
 # Sổ tay kiểm thử: quet-tl
 <!-- Agent test-fix-bug tự cập nhật sau mỗi lần chạy. -->
 ## Lệnh và môi trường
-- Lệnh build / test / đối chiếu Java ↔ Swift / fuzz: mục "Lệnh thường dùng" trong CLAUDE.md (chạy được nguyên văn; lõi
-  Word + đối chiếu hai bản + fuzz Java hết ~2 phút, biên dịch algotest Swift ~50 giây).
+- Lệnh build / test / đối chiếu Java ↔ Swift / fuzz: mục "Lệnh thường dùng" trong CLAUDE.md (chạy được nguyên văn). Thời
+  gian tại chỗ (máy cloud 4 nhân): biên dịch algotest Swift ~95 giây, đối chiếu lõi Word (cw-in / cw-mid / cw-junk + spell)
+  ~2,5 phút, đối chiếu ảnh (`cmp`) ~8 phút, fuzz Java 86 giây / Swift 55 giây, Word (EvalWord + check_docx --render) ~45 giây.
 - Máy cloud không có Gradle / kho Maven của Google / máy ảo: kiểm biên dịch mã Android bằng aapt2 + javac với
   /usr/lib/android-sdk/platforms/android-23/android.jar (các lệnh đầu của build_apk.sh, ra thư mục tạm, không đụng
-  android/build, không sinh khoá); MlKitOcr (src/mlkit) không biên dịch được tại chỗ.
-- Swift 5.10 ở /opt/swift510 (LD_LIBRARY_PATH = usr/lib/x86_64-linux-gnu + usr/libexec/swift/lib, PATH thêm
-  usr/libexec/swift/bin); chương trình Swift phải nhận ĐƯỜNG DẪN TUYỆT ĐỐI (đường dẫn tương đối một thành phần làm sập).
+  android/build, không sinh khoá; đếm lambda = 0); MlKitOcr (src/mlkit) không biên dịch được tại chỗ.
+- Swift 5.10.1 ở /opt/swift510 (`export PATH=/opt/swift510/usr/bin:$PATH`); chương trình Swift phải nhận ĐƯỜNG DẪN TUYỆT ĐỐI.
+  Java nhận tham số có dấu cần `LC_ALL=C.UTF-8`.
+- Phông của máy CI khác máy tại chỗ làm lệch số đo bộ sinh ảnh (CI có DejaVuSans-Oblique từ fonts-dejavu-extra): cài cho
+  khớp rồi so `ci/android-build:core/flatten-cases.txt` với số tại chỗ trước khi tin biên an toàn.
 - LibreOffice tại chỗ là 24.2 (tính chiều cao hàng bảng kiểu cũ), CI dùng 26.2 như Word: check_docx.py tự dò và bù.
 - CI chỉ chạy bằng workflow_dispatch (công cụ GitHub actions_run_trigger, ref = nhánh làm việc; android.yml nhận
-  only / apis). Dispatch mới HUỶ lượt cùng workflow đang chạy trên cùng ref (concurrency theo workflow: Android và iOS
-  độc lập). Android đủ 3 máy ảo ~40 phút (build 4 phút + máy ảo ~35 phút song song), iOS ~15-25 phút.
+  only / apis). Dispatch mới HUỶ lượt cùng workflow đang chạy trên cùng ref. Android đủ 3 máy ảo ~50 phút, iOS ~15-25 phút.
 - Kết quả: `git fetch origin '+refs/heads/ci/*:refs/remotes/origin/ci/*'` rồi `git show origin/ci/<nhánh>:summary.md`;
   dòng commit của nhánh ci ghi `sha=<commit> status=<success|failure>` (+ ` partial` nếu lượt chạy có only).
-- Dữ liệu ML Kit THẬT để chạy lại lõi Word tại chỗ: ci/android-<api>:word_debug/ (biên bản 2 trang) và
-  word_debug_invoice/ (hoá đơn): p<i>.jpg + p<i>.words.tsv (+ p<i>.reread.jpg / p<i>.words2.tsv nếu có lượt 2) -> đổi jpg
-  sang ppm rồi `java -cp out EvalWord <thư-mục> <ra>` (-Dreread.dump=1 ghi ảnh nhận dạng lại); đối chiếu Java <-> Swift
-  bằng DumpCore --word / algotest --dump-word trên cùng thư mục. Ảnh JPEG lệch chút so với bitmap trên máy: quyết định
-  sát ngưỡng (gọt "1" đầu từ) có thể khác bản trên máy.
+- `git fetch --depth 1 origin <nhánh>` (dò sổ tay ở nhánh khác) làm repo thành bản nông: kiểm bằng
+  `git rev-parse --is-shallow-repository`, khôi phục bằng `git fetch --unshallow origin`.
+- Dữ liệu ML Kit THẬT: ci/android-<api>:word_debug*/ (p<i>.jpg + p<i>.words.tsv, .words2.tsv, hires: .ocr2400.words.tsv; 21
+  file .tsv, 3 323 từ). Lõi Word: đổi jpg sang ppm rồi `java -cp out EvalWord <thư-mục> <ra>`. Bộ sửa chính tả: chạy
+  `VietSpell.correctLines` trên từng trang .tsv (cột 5 = số dòng, cột 6 = chữ), in từng từ bị đổi rồi `diff` trước / sau —
+  mốc bản 1.7: 152 từ đổi.
+- Bộ nhớ đỉnh của một bộ lọc: chương trình JVM chỉ giữ một mảng điểm ảnh, dò nhị phân `-XX:+UseSerialGC -Xmx<n>m` nhỏ nhất
+  chạy xong (Làm phẳng 2480 x 3508: 115 MB, Thần kỳ 91 MB).
+- Công cụ đọc file ca thử: `Files.readAllLines` (Java) và `open()` mặc định (Python) tách dòng ở cả `\r` nằm trong từ rác —
+  đọc byte rồi tách theo `\n`.
+- Ảnh PPM 2480 x 3508 nặng 26 MB: vài bộ ca thử cỡ 3508 + ảnh kết quả (EvalFlatten có tham số thư mục ra) làm ĐẦY ổ tạm
+  (lượt 2: ~4 GB trong 40 phút) -> lượt đủ bộ đang chạy đỏ giả (EvalFlatten ném lỗi, fuzz 242 lỗi, Word 0 trang). Kiểm `df -h`
+  trước lượt đủ bộ, không ghi ảnh kết quả ở cỡ lớn trừ khi cần xem, xoá ngay sau khi đo; log có "No space left on device".
 ## Bẫy của dự án
 - [2026-11-14] make_release.sh chỉ xuất bộ cài khi sáu nhánh ci/* đạt ĐÚNG HEAD bằng lượt chạy đủ bước -> mọi commit (kể
-  cả sổ tay) phải nằm trước lượt CI cuối; không thêm commit "[skip ci]" sau lượt CI cuối. Lượt only=... nay ghi
-  " partial" và bị make_release.sh từ chối (commit 6b0ba93).
-- [2026-11-14] Kiểm thử máy ảo: task gốc mở bằng `am start -n` (không action) thì `start_app(launcher=True)` chồng một
-  MainActivity mới thay vì đưa màn hình đang dở trở lại -> bước cần rời ứng dụng rồi quay lại phải force-stop rồi mở bằng
-  ý định trình khởi chạy trước (như t_process_death, t_word_recreate).
+  cả sổ tay) phải nằm trước lượt CI cuối; lượt only=... ghi " partial" và bị từ chối (commit 6b0ba93).
+- [2026-11-14] Kiểm thử máy ảo: task gốc mở bằng `am start -n` thì `start_app(launcher=True)` chồng một MainActivity mới ->
+  bước cần rời ứng dụng rồi quay lại phải force-stop rồi mở bằng ý định trình khởi chạy (t_process_death, t_word_recreate).
 - [2026-11-14] Việc nền dài báo kết quả qua `if (Ui.alive(a)) done.run(...)` với Activity lúc bắt đầu -> Activity bị dựng
-  lại (cỡ chữ, "Không giữ hoạt động") là mất kết quả âm thầm. Chuyển sang Word đã sửa bằng WordExport.Task + attach /
-  detach (commit 0dfa7cf); Exporter (PDF / ảnh) vẫn theo mẫu cũ (nhanh nên ít gặp).
-- [2026-11-14] Máy ảo API 34 trên CI có lượt Pixel Launcher treo hẳn: hộp thoại "isn't responding" hiện lại vài giây một
-  lần, bấm Wait không hết -> 13/40 bước đỏ (lượt 30, 533deca; API 24 / 29 cùng lượt 40/40). Nay bấm "Close app" cho ANR
-  của ứng dụng khác (run_tests.py other_app_anr). Đỏ hàng loạt kiểu "Đợi X nhưng màn hình là Y" ngay từ bước đầu: xem
-  test.log có dòng "hộp thoại hệ thống" trước khi nghi sản phẩm.
-- [2026-11-14] check_docx.py giả định trang dọc khổ A4: trang ngang (sinh bằng make_word_pages.py sửa khổ) báo lỗi
-  "một section khổ A4" và thiếu các dòng nằm ngoài trang của đáp án — không phải lỗi sản phẩm (đã thử: bố cục, bảng,
-  kiểu chữ, vị trí dòng của trang ngang đều đạt).
-- [2026-11-15] ML Kit (máy ảo API 24 / 29 / 34) đọc chữ viết tay của hoá đơn NGAY LƯỢT ĐẦU nhưng gộp hai ô liền nhau thành
-  một từ vắt qua đường kẻ dọc ("25.00050.000", "Phần2", "2Må", "sCháo") -> 1.6 đưa cả hai vào một ô, ô bên cạnh trống. Đã
-  sửa: splitAcrossRules tách tại đường kẻ (tỷ lệ bề rộng mực, ưu tiên hai số đúng dạng) rồi phân tích lại. Kiểm thử máy ảo
-  trước đó vẫn ĐẠT vì đếm bằng khớp chuỗi con ("25.000" có trong "25.00050.000") -> nay khớp nguyên từ / nguyên số, ngưỡng
-  10/14. Bài học: dữ liệu tổng hợp "nhận dạng lý tưởng" không bao giờ gộp ô; phải chạy lại lõi trên dữ liệu ML Kit thật.
-- [2026-11-15] Vision (iOS 26.2 Simulator) và ML Kit đều đọc hết chữ viết tay của hoá đơn thử ở lượt đầu: đường đi nhận dạng
-  lại không tự chạy trên CI -> SelfTest iOS ép bằng WordExport.testDropFirstPass (bỏ các từ chữ viết tay của lượt đầu); máy
-  ảo: lượt 2 chỉ chạy ở trang biên bản (cụm chữ số / nét ký lượt đầu bỏ sót), dữ liệu ở word_debug/p<i>.reread.jpg.
-- [2026-11-15] Số dòng (Word.line) của lượt nhận dạng lại đếm lại từ 1 -> trùng số dòng chữ in -> estimateSkew (trang ít
-  đường kẻ) mất góc nghiêng. Đã sửa (lineBase); wd_ghichu + EvalWord kiểm skew_deg. Bộ sinh dữ liệu phải đánh số như bộ
-  nhận dạng thật (mỗi lượt từ 1).
-- [2026-11-15] dropStrokes (1.6) bỏ nhầm đường kẻ dọc của bảng 2 hàng hàng thấp (đoạn < 4 cỡ chữ vắt qua đường ngang giữa).
-  Đã sửa (bridges: hai đầu chạm hai đường ngang dài khác); trang wd_bangthap.
-- [2026-11-15] SelfTest iOS: bước tạo tài liệu tạm phải tự xoá (defer) — các bước đếm số tài liệu về sau (xoá tài liệu, danh
-  sách cuối, sau đợt kiểm thử lỗi) đỏ dây chuyền.
+  lại là mất kết quả âm thầm. Word đã sửa (WordExport.Task, 0dfa7cf); Exporter (PDF / ảnh) vẫn theo mẫu cũ.
+- [2026-11-14] Máy ảo API 34 có lượt Pixel Launcher treo hẳn ("isn't responding" hiện lại vài giây một lần): đỏ hàng loạt
+  kiểu "Đợi X nhưng màn hình là Y" ngay từ bước đầu — xem test.log có "hộp thoại hệ thống" trước khi nghi sản phẩm.
+- [2026-11-15] Máy ảo API 29 có lượt zygote chạy với heap ứng dụng 16 MB: hàng loạt bước "hết thời gian chờ xử lý" + logcat
+  `growth limit 16777216`; lượt 39 đỏ 13 bước, lượt 40 CÙNG MÃ đạt 43/43 với 0 dòng -> môi trường, chạy lại; run_tests.py
+  ghi chú "MÔI TRƯỜNG" vào summary.md khi gặp.
+- [2026-11-14] check_docx.py giả định trang dọc khổ A4: trang ngang báo lỗi "một section khổ A4" — không phải lỗi sản phẩm.
+- [2026-11-15] ML Kit đọc chữ viết tay của hai ô liền nhau thành MỘT từ vắt qua đường kẻ dọc ("25.00050.000"): đã sửa
+  (splitAcrossRules); bài test đếm bằng khớp nguyên từ. Dữ liệu "nhận dạng lý tưởng" không bao giờ gộp ô.
+- [2026-11-15] Số dòng (Word.line) của lượt nhận dạng lại đếm lại từ 1 (lineBase); bộ sinh dữ liệu phải đánh số như thật.
+- [2026-11-15] SelfTest iOS: bước tạo tài liệu tạm phải tự xoá (defer) — các bước đếm số tài liệu về sau đỏ dây chuyền.
+- [2026-11-15] VietSpell, "bộ nhớ đệm" của trang: âm tiết CÓ trong từ điển bị đổi theo từ khác nó một dấu lặp lại trên
+  CÙNG TRANG ("Giàng A Páo" -> "Giang" khi trang có "Hà Giang"). Các dòng KEEP của make_spell_cases.py chia 12 dòng một
+  trang nên không bắt được -> ca cần ngữ cảnh cả trang đặt vào `KEEP_PAGES` (commit 44e9194). Cùng cơ chế: địa danh cạnh
+  âm tiết viết hoa NGOÀI từ điển ("thôn Séo Lủng" -> "Lũng" khi trang có "LŨNG CÚ") — phép kiểm tên riêng nay không đòi từ
+  bên cạnh có trong từ điển.
+- [2026-11-15] VietSpell, bước "chỉ đổi khi chắc chắn" xét giữ nguyên một từ với phương án MỚI của từ bên cạnh: hai âm tiết
+  hiếm của một từ láy cùng bị đổi ("bụ bẫm" -> "bu bấm"). Đã sửa: cặp chữ ĐỌC ĐƯỢC là từ ghép mức 2 thì giữ (pairOrig).
+  Mức >= 1 làm mất lần sửa đúng trên dữ liệu thật ("tiễn hành" -> "tiến hành") — đừng nới.
+- [2026-11-15] Làm phẳng: cỡ chữ đo được (`an.hc * an.k`) KHÔNG tỉ lệ theo cỡ ảnh — cùng trang wv_folds: 0,86% cạnh dài ở
+  1400 (k = 1), 1,37% ở 3508 (k = 4), 1,33% ở 600. Mọi ngưỡng "bội số cỡ chữ" (DIRT_LINE, ZONE, gap) vì thế khác nhau giữa
+  cỡ CI (1000-2000) và cỡ ảnh kết quả thật (tới 3508). Bộ sinh vẽ nếp gấp sâu 30% = sát ngưỡng lõi tq (0,70): ở cỡ nhỏ làm
+  mờ còn ~27% nên vừa lọt, ở 3508 mẩu vệt thành "lõi nhạt" (nét đứt còn lại ở mọi bản từ 1.6).
+- [2026-11-15] Chạm đúp: bộ chặn theo thời gian phải tính từ lúc việc đầu XONG, không phải lúc bắt đầu (4f3b589); hộp thoại
+  chờ (ProgressDialog) không đi qua Ui.show — phải gọi Ui.waitShown() để BaseActivity bỏ cú chạm xếp hàng, và tác vụ chạy
+  thẳng từ nút phải tự chặn chạy trùng (Exporter.runWithProgress, 1939c00). Thêm nút / hộp thoại mới thì rà cả hai.
 ## Bản đồ phủ
-- Lõi Word (DocLayout / DocxWriter): JVM (EvalWord + check_docx --render), đối chiếu Java ↔ Swift (tổng hợp 2200 / 1300,
-  rác, ML Kit thật của 3 máy ảo: 141/141 file trùng, Tesseract, ảnh chụp), fuzz hai phía 0 lỗi. Trang tổng hợp (19 / cỡ):
-  công văn, biểu mẫu, văn bản, hoá đơn kẻ đỏ (+ _gop: hai ô gộp kiểu ML Kit), bảng thấp, ghi chú viết tay không bảng; mỗi
-  trang + _blur + _skew (EvalWord kiểm góc nghiêng). Khám phá tại chỗ (chưa vào CI): hoá đơn in đen + bút xanh, in xanh +
-  bút đen, cùng màu mực; trang đốm bẩn; trang khổ ngang; 1000-1400 điểm ảnh.
-- Chuyển sang Word Android (máy ảo, ML Kit thật): huỷ, chia sẻ, lưu vào máy qua DocumentsUI (ghi file thật nếu lái được
-  nút Save), dựng lại màn hình giữa chừng (cỡ chữ, không giữ hoạt động). Còn thiếu: tiến trình bị thu hồi giữa chừng.
-- Chuyển sang Word iOS: SelfTest trên Simulator (Vision, huỷ, chia sẻ, hoá đơn + lượt nhận dạng lại ép buộc). Còn thiếu:
-  iOS 15 (không có tiếng Việt), máy thật, ứng dụng xuống nền giữa lúc nhận dạng (Vision có thể không chạy được ở nền).
-- Chuyển sang Word hoá đơn (1.6): máy ảo t_word_invoice (ML Kit thật, khớp nguyên từ >= 10/14, bảng >= 11 x 6, <= 2 hình).
-- Phóng to hai ngón: máy ảo (t_pinch_zoom) + SelfTest iOS (testZoom, ảnh độ phân giải đầy đủ).
+- Làm phẳng: EvalFlatten bộ wavy 1400 + ca hồi quy 1000 / 1400 / 2000 (CI), EvalKeep 500-3000, đối chiếu Java ↔ Swift 175
+  ảnh, fuzz. Chạy tay lượt này (CHƯA vào CI, đỏ sẵn): cỡ 220 / 320 / 450 / 600 (không thêm ca đỏ so với bản trước), 3508
+  (wavy 85/88, ca hồi quy 104/110 — xem việc còn treo), trang nhiều vạch mảnh 600 / 1400 / 3508 (thời gian 2,5-4,0 giây ở
+  3508, không bùng nổ), bộ nhớ đỉnh. Còn thiếu: ảnh chụp thật có nếp gấp ở 3508; máy thật.
+- Kết hợp bộ lọc: FuzzCore (vài tập) + phép thử ngoài repo trên mọi tập con (mã / toggle / thứ tự CHAIN, = áp lần lượt,
+  geometric = false): 12 768 kiểm tra 0 lỗi. Giao diện bảng lọc: máy ảo.
+- VietSpell: check_spell.py (216 dòng giữ nguyên + 20 dòng phải sửa, cả hai bản), đối chiếu Java ↔ Swift spell.txt, fuzz;
+  chạy tay: ML Kit thật 3 323 từ, 300 trang lỗi có đáp án (sửa đúng 2 132 / hỏng 5 / sai khác 196), 2 039 từ văn bản đúng tự
+  viết (15 từ bị đổi ở 0f56fdc -> 5 sau ba bản sửa — việc còn treo). Còn thiếu: văn bản thật dài (truyện, báo) để đo tỷ lệ làm hỏng từ hiếm.
+- Lõi Word (DocLayout / DocxWriter): JVM (EvalWord + check_docx --render 284 + 159), đối chiếu Java ↔ Swift, fuzz hai phía.
+- Chuyển sang Word Android (máy ảo, ML Kit thật): huỷ, chia sẻ, lưu vào máy, dựng lại màn hình giữa chừng, hoá đơn, trang
+  lớn. iOS: SelfTest trên Simulator (Vision). Còn thiếu: tiến trình bị thu hồi giữa chừng; iOS 15; máy thật; xuống nền.
+- Chạm đúp (máy ảo t_double_tap): Quét, mở tài liệu, Sửa, Thêm, Xong, Chia sẻ; t_save_images: Lưu ảnh (mới, chưa chạy lần
+  nào trên máy ảo). Còn thiếu: chạm đúp MỤC trong hộp thoại (chạm thứ hai rơi xuống màn hình dưới), nút trong Editor /
+  Erase / Markup, iOS.
 ## Việc còn treo
-- [ ] Lưu Word vào máy: tiến trình bị thu hồi giữa lúc chuyển để lại file .docx rỗng ở nơi người dùng chọn (bộ chọn mở
-      TRƯỚC khi chuyển). Cách gọn: chuyển xong mới mở bộ chọn (như iOS), hoặc giữ quyền URI để dọn khi mở lại.
-- [ ] Exporter (PDF / ảnh) dùng chung cơ chế Task của WordExport nếu thấy mất kết quả khi dựng lại màn hình.
-- [ ] iOS: thử chuyển sang Word rồi chuyển ứng dụng xuống nền trên máy thật (trang nhận dạng ở nền có thành dạng ảnh?).
-- [ ] check_docx.py: hỗ trợ trang ngang / khổ Letter để đưa ca trang ngang vào CI.
-- [x] Word ở trang độ phân giải thấp (cạnh dài <= 1200): mất "-" giữa hai từ / đầu dòng — ĐÃ SỬA sau phiên kiểm thử:
-      nhánh onlyStrokes của dropRuleJunk chỉ tính đường kẻ đi qua phần trong khung (Java + Swift); CI kiểm thêm trang 1100
-      bằng `check_docx.py --content-only` (kiểu chữ ở ảnh nhỏ chỉ ghi lại).
-- [ ] Word ở trang độ phân giải thấp (<= 1400): nhận đậm / nghiêng kém (chữ cao ~10 điểm ảnh); 1300: "Số:" nghiêng đỏ
-      của wd_hoadon ra chữ đứng (chỉ thấy khi chạy check_docx ở 1300, CI không chạy cỡ này).
-- [ ] Chữ viết tay đọc NGAY lượt đầu (ML Kit / Vision thật) làm hỏng đo đậm của chữ in cùng trang (wd_hoadon_gop: tiêu đề
-      in đậm ra chữ thường) — nét tay dày đẩy mốc bề dày nét lên. check_docx chỉ ghi lại kiểu chữ của trang _gop.
-- [ ] Cụm mực trong ô bảng mà lượt 2 không đọc được bị BỎ (1.5 giữ dạng hình nhỏ): chữ số in lượt đầu bỏ sót ("7", "1" của
-      trang biên bản) có thể mất khỏi ô — quyết định thiết kế 1.6 ("ô bảng không chứa hình"); cần dữ liệu lượt 2 của
-      word_debug/ (máy ảo) để biết ML Kit đọc lại được bao nhiêu.
-- [ ] Lượt 2 gửi đi nhận dạng lại cả cụm mực NGOÀI bảng (nét ký mảnh): từ đọc bừa có độ tin cậy 0,3-0,5 thay hình bằng chữ
-      rác. Cân nhắc: ngoài bảng đòi MIN_CONF như lượt đầu (chưa có dữ liệu thật cho thấy lỗi, chưa sửa).
-- [ ] Chi phí lượt 2: thêm một lượt nhận dạng cả trang cho mỗi trang còn cụm mực chưa đọc (iOS "Word 3 trang" 10,5 s ->
-      14-18 s trên Simulator). Có thể cắt ảnh nhận dạng lại theo khung các cụm.
-- [ ] Gọt ký tự đầu "1" viết tay sát đường kẻ ô (dropRuleJunk, bề rộng chữ viết tay không khớp Times): "10.000" -> "0.000"
-      khi ảnh hơi khác (JPEG); phần đã tách thì không gọt (keepEnds).
-- [ ] Cỡ chữ khúc ngắn (< 4 ký tự) trong ô bị hút về cỡ chữ chính của trang (tol 35%): "Lớp" 12 pt ra 14 pt.
+- [ ] Làm phẳng ở 3508 (cỡ ảnh thật): vệt nếp gấp còn lại — wv_crumple 2,02% (đỏ từ bản 1.6: 2,30%), wv_flat_fold 5,10%,
+      wv_foldtable 4,48% (bước làm sạch giữ mẩu vệt <= 1,6 cỡ chữ như lõi nhạt); HỒI QUY của 0f56fdc: wv_folds 1,21 ->
+      2,14%, wv_formline 1,16 -> 2,66% (mẩu vệt ở khe giữa hai đoạn văn ngắn hơn DIRT_LINE x cỡ chữ đo được nên là "nội
+      dung", runOut không khớp lại được trong vùng quanh chữ nên không tới). Chỉ với nếp ĐẬM: sửa bộ sinh cho nếp sâu
+      15% thì bộ wavy 3508 đạt 88/88 ở cả hai bản; sâu 21%: bản 0f56fdc 88/88, bản trước 87/88 (bản mới sạch hơn). Cần: chuẩn hoá cỡ chữ theo cỡ ảnh, rồi đưa
+      EvalFlatten 3508 vào CI. Tái hiện: `make_wavy_images.py <ra> 3508`, `make_flatten_cases.py <ra> 3508`, EvalFlatten.
+- [ ] Làm phẳng 3508: trang biểu mẫu PHẲNG bị nắn 7,5 px (giới hạn 5,0), wv_flat_faint xoay ngang 6,9 px (có từ trước).
+- [ ] Làm phẳng: lưới nét đứt dày / vạch ngắn ngẫu nhiên không còn bị xoá (10% / 2,9% điểm nền còn lại ở 1400; bản trước
+      xoá sạch) — hệ quả của "giữ tông ngoài mặt nạ"; giấy ô li được nhận là bảng và làm đậm (có từ trước).
+- [ ] VietSpell: âm tiết hiếm đứng một mình không có từ ghép bảo vệ vẫn bị đổi ("cây trẩu" -> "trầu", "nổi mẩn" -> "mẫn",
+      "tré" -> "trẻ", "nghen" -> "nghẽn"): 415 / 2 493 âm tiết hiếm của từ điển khi đặt vào câu khung đúng. Quy tắc `rare`
+      (RARE = 650) — đổi thì phải đo lại ML Kit thật + 300 trang đáp án.
+- [ ] Chạm đúp "Lưu ảnh": bước máy ảo mới chưa chạy lần nào — đọc kết quả ở lượt CI kế tiếp.
+- [ ] Lưu Word vào máy: tiến trình bị thu hồi giữa lúc chuyển để lại file .docx rỗng ở nơi người dùng chọn.
+- [ ] Exporter (PDF / ảnh): Activity dựng lại giữa chừng thì mất kết quả; nay bấm lại trong lúc tác vụ cũ còn chạy chỉ
+      hiện "Đang xử lý..." (cờ running). Cách gọn: dùng cơ chế Task của WordExport.
+- [ ] iOS: chuyển sang Word rồi xuống nền trên máy thật. check_docx.py: hỗ trợ trang ngang / khổ Letter.
+- [ ] Word ở trang <= 1400: nhận đậm / nghiêng kém; chữ viết tay đọc ngay lượt đầu làm hỏng đo đậm của chữ in cùng trang;
+      cụm mực trong ô bảng lượt 2 không đọc được bị bỏ; lượt 2 nhận cả cụm ngoài bảng (chữ rác tin cậy 0,3-0,5); gọt "1"
+      viết tay sát đường kẻ ("10.000" -> "0.000" khi ảnh JPEG hơi khác); cỡ chữ khúc ngắn trong ô bị hút về cỡ chính.
 ## Ghi nhanh
-- Chuyển sang Word trên máy ảo: ~15 s / 2 trang ở API 34, ~19 s ở API 24 (ML Kit 7-10 s / trang, dàn trang 0,2-0,7 s); từ
-  1.6 có thêm lượt 2 ở trang còn cụm mực chưa đọc (thời gian từng trang: dòng QuetWord trong test.log, word_log()).
-- Trang dạng ảnh trong file Word ~0,4-0,6 MB / trang (JPEG 90, cạnh dài 2400); document.xml ~65 KB / trang có chữ.
-- Hoá đơn thử (word_invoice.jpg): iOS Vision 2,9-4,2 s, máy ảo 36-39 s cả bước (nhập ảnh + xử lý + chuyển).
+- Chuyển sang Word trên máy ảo: ~15 s / 2 trang ở API 34, ~19 s ở API 24; hoá đơn iOS Vision 2,9-4,2 s.
+- "Word trang lớn" (217 từ có dấu): ảnh đầy đủ / ảnh 2400 / file Word = 206 / 203 / 211 (API 24), 200 / 202 / 205 (API 34).
+- Làm phẳng trên JVM: 2480 x 3508 trang nhàu ~3-4 s (đo lúc máy bận tới 11 s), 990 x 1400 ~0,5-1 s, 424 x 600 ~0,3 s.
+- Lượt có thời lượng: xem `date` trước mỗi quyết định "bỏ vì hết giờ" (lượt 2 ước lượng trễ ~25 phút so với đồng hồ thật
+  nên suýt bỏ hai bản sửa); thay đổi cần chờ lượt đủ bộ đang chạy thì kiểm chứng song song trên bản sao `git archive HEAD`
+  rồi áp vào repo khi lượt kia đã đọc xong file liên quan (so `cmp` từng file với bản sao).
 ## Nhật ký
-- 2026-11-15 | nhánh ccr-a84dbcdc-md5mqy | Word 1.6 (hoá đơn kẻ đỏ có chữ viết tay, lượt nhận dạng lại) | tại chỗ:
-  check_docx 2200 --render 258 / 1100 146 kiểm tra 0 lỗi, đối chiếu Java <-> Swift tổng hợp + rác + ML Kit thật TRÙNG,
-  fuzz 150k / 129k 0 lỗi | sửa 5 lỗi (Cao: hai ô gộp một từ ML Kit; Trung bình: bảng thấp mất đường dọc, trang không bảng
-  mất khử nghiêng, Huỷ chờ hết lượt 2; Hạ tầng: SelfTest iOS để lại tài liệu, kiểm thử khớp chuỗi con) | 0 lần đỏ do môi
-  trường | ~2 giờ
-- 2026-11-14 | nhánh ccr-94c47273-h3s26m | Word + phóng to (bản 1.5), vòng đời Word, lưu Word vào máy | tại chỗ: lõi
-  11/11 bước + fuzz 400/250 vòng + Retouch 76/76, Làm phẳng 83/83, EvalKeep 40/40; iOS CI 129/129 (533deca) | sửa 2 lỗi
-  (Trung bình: mất kết quả Word khi màn hình dựng lại; Hạ tầng: lượt CI một phần được coi là đủ để phát hành) + bộ nhớ
-  khi lưu Word + 2 bước kiểm thử máy ảo mới | 1 lần đỏ do môi trường (API 34: Pixel Launcher treo) | ~2 giờ (kết quả CI cuối: xem báo cáo phiên)
+- 2026-11-15 (lượt 2 bản 1.7) | nhánh claude/new-session-unacb0 | Làm phẳng sau 0f56fdc (rà mã, cỡ 220-3508, vạch mảnh, bộ
+  nhớ), VietSpell, chạm đúp, kết hợp bộ lọc | tại chỗ đủ bộ fail=0: EvalSynth 6/6, Retouch 76/76, Làm phẳng 88/88 +
+  110/110 x 3, EvalKeep 41/41, Word 284 + 159, fuzz 163 580 / 137 976, đối chiếu Java <-> Swift 175 ảnh + lõi Word trùng,
+  check_spell đạt; CI trung gian trên 0f56fdc: 6/6 nhánh đạt, máy ảo 43/43 x 3 | sửa 4 lỗi (TB: họ "Giàng" bị đổi; TB-Cao: từ láy hiếm bị đổi cả hai âm tiết; Thấp-TB: địa danh "Séo Lủng"
+  bị đổi; TB: chạm đúp "Lưu ảnh" lưu hai lần) | ghi nhận: Làm phẳng 3508 còn vệt (chưa sửa) | 1 lần đỏ do môi trường (ổ tạm đầy vì dữ liệu 3508) | ~60 phút
+- 2026-11-15 (lượt 1 bản 1.7, bị dừng vì hết hạn mức) | Làm phẳng + VietSpell | F1 sửa (7279053), F2-F8 + V1 bàn giao
+  (V1 sửa ở 507bb74, F2 ở 0f56fdc) | sổ tay không kịp ghi -> từ nay ghi theo mốc.
+- 2026-11-15 | nhánh ccr-a84dbcdc-md5mqy | Word 1.6 (hoá đơn kẻ đỏ, lượt nhận dạng lại) | check_docx 258 + 146, đối chiếu
+  trùng, fuzz 150k / 129k | sửa 5 lỗi (Cao: hai ô gộp một từ ML Kit; TB: bảng thấp, khử nghiêng, Huỷ; Hạ tầng) | ~2 giờ
+- 2026-11-14 | nhánh ccr-94c47273-h3s26m | Word + phóng to (bản 1.5), vòng đời Word, lưu Word vào máy | lõi 11/11 bước,
+  Retouch 76/76, Làm phẳng 83/83, EvalKeep 40/40; iOS CI 129/129 | sửa 2 lỗi (TB: mất kết quả Word khi dựng lại màn hình;
+  Hạ tầng: lượt CI một phần được coi là đủ) | 1 lần đỏ do môi trường (API 34: Pixel Launcher treo) | ~2 giờ
