@@ -105,6 +105,7 @@ cmpword) rm -rf "$W"/cw-*
         run $d-swift "$A" --dump-word "$W/$d" "$W/$d-swift"
         run $d-cmp python3 $T/compare_core.py --word "$W/$d-java" "$W/$d-swift"
     done
+    [ -f $T/check_spell.py ] && run cw-spell python3 $T/check_spell.py "$W/cw-junk" "$W/cw-junk-java/spell.txt" "$W/cw-junk-swift/spell.txt"
     run cw-check python3 $T/check_docx.py "$W/cw-in" "$W/cw-in-swift/docx_a4"
     run cw-zip python3 $T/check_docx_zip.py "$W/cw-junk-swift" "$W/cw-junk-java" ;;
 esac; done
