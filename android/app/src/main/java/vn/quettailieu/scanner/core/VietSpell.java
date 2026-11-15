@@ -694,6 +694,23 @@ public final class VietSpell {
         return false;
     }
 
+    /**
+     * Từ ts[g] đứng liền (cùng dòng, giữa hai từ không có dấu ngắt câu) một CHỮ HOA ĐỨNG RIÊNG — tên đệm trong họ tên của
+     * nhiều dân tộc ("Giàng A Páo", "Vừ A Dính", "Y Ngông", "H Hen"): chữ đó không phải âm tiết viết hoa chữ đầu nên phép
+     * kiểm "đứng cạnh từ viết hoa chữ đầu khác" không thấy, và họ có trong từ điển ("Giàng") bị đổi theo từ khác một dấu
+     * lặp lại trên trang ("Hà Giang") nhờ bộ nhớ đệm.
+     */
+    static boolean besideInitial(Tok[] ts, int g) {
+        Tok t = ts[g];
+        if (g > 0 && !t.puncBefore && initial(ts[g - 1]) && !endsClause(ts[g - 1])) return true;
+        return g + 1 < ts.length && !ts[g + 1].puncBefore && !endsClause(t) && initial(ts[g + 1]);
+    }
+
+    /** Một chữ hoa đứng riêng (lõi của từ chỉ có một chữ cái viết hoa). */
+    static boolean initial(Tok t) {
+        return t.cap && t.post - t.pre == 1;
+    }
+
     /** Từ viết hoa chữ đầu (các chữ sau viết thường) hoặc một chữ hoa đứng riêng. */
     static boolean nameLike(Tok t) {
         if (!t.cap) return false;
@@ -1283,7 +1300,7 @@ public final class VietSpell {
                     int ctx = pk + qk - pKeep - qKeep + cache;
                     boolean rare = cost[t.sid] >= RARE && t.cCost[k] - cost[t.cSyl[k]] <= RARE_CHANNEL && !t.cap;
                     boolean name = t.casePat == CASE_TITLE && ((p != null && p.casePat == CASE_TITLE && p.status == ST_VALID)
-                            || (q != null && q.casePat == CASE_TITLE && q.status == ST_VALID));
+                            || (q != null && q.casePat == CASE_TITLE && q.status == ST_VALID) || besideInitial(ts, from + i));
                     ok = !name && costKeep - costNew >= MARGIN_VALID && (ctx >= CTX_SUPPORT || cache >= CACHE_SUPPORT || rare);
                 } else {
                     // từ viết hoa đúng hình dạng âm tiết mà từ điển không có thường là tên riêng ("ĐOA" của "ĐẮK ĐOA"): chỉ

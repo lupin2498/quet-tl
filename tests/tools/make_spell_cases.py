@@ -214,6 +214,18 @@ KEEP_TITLE = """dân tộc Tày, Nùng, Giáy, Giẻ Triêng và Bố Y ở vùn
 Giáy, Giẻ Triêng, Tà Ôi, Mạ, Co, Chơ Ro
 Vàng A Sử, Giàng A Phớn, Sùng Thị Mỷ"""
 
+# Trang đi CẢ TRANG (bộ nhớ đệm của trang dùng chung): tên riêng có trong từ điển nằm cùng trang với một từ hay gặp khác nó
+# đúng một dấu, lặp lại nhiều lần — họ "Giàng" trong danh sách của tỉnh "Hà Giang". Tên đệm là một chữ hoa đứng riêng ("A",
+# "Y") nên phép kiểm "đứng cạnh từ viết hoa chữ đầu khác" không thấy; bản trước đổi "Giàng A Páo" thành "Giang A Páo" (các
+# dòng KEEP ở trên chia 12 dòng một trang nên họ này không bao giờ đứng cùng trang với "Giang").
+KEEP_PAGES = ["""DANH SÁCH HỘ NGHÈO XÃ LŨNG CÚ, HUYỆN ĐỒNG VĂN, TỈNH HÀ GIANG
+1. Giàng A Páo, thôn Lô Lô Chải, tỉnh Hà Giang
+2. Giàng Mí Sính, thôn Thèn Pả, tỉnh Hà Giang
+3. Ông Giàng Seo Phử, thôn Thèn Pả, tỉnh Hà Giang
+4. Vàng Thị Mỷ, thôn Tả Giao Khâu, tỉnh Hà Giang
+5. Bà Giàng Thị Dính nhận hỗ trợ của Ủy ban nhân dân tỉnh Hà Giang
+6. Em Giàng A Lử, học sinh Trường Phổ thông dân tộc nội trú tỉnh Hà Giang"""]
+
 # Lỗi kiểu bộ nhận dạng thật (ML Kit trên máy ảo CI) -> chữ đúng: quy tắc thận trọng với tên riêng không được làm mất.
 FIX = [
     ("Hà Nộl, ngày 14 tháng 11 năm 2026", "Hà Nội, ngày 14 tháng 11 năm 2026"),
@@ -384,6 +396,13 @@ def main():
         n_keep += 1
     out.append("=====")
     expect.append("=====")
+    for page in KEEP_PAGES:
+        for ln in page.split("\n"):
+            out.append("\t".join(ln.split(" ")))
+            expect.append(out[-1])
+            n_keep += 1
+        out.append("=====")
+        expect.append("=====")
     for bad, good in FIX:
         out += ["\t".join(bad.split(" ")), "====="]
         expect += ["\t".join(good.split(" ")), "====="]

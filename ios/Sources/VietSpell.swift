@@ -621,6 +621,21 @@ final class VietSpell {
         return false
     }
 
+    /// Từ ts[g] đứng liền (cùng dòng, giữa hai từ không có dấu ngắt câu) một CHỮ HOA ĐỨNG RIÊNG — tên đệm trong họ tên
+    /// của nhiều dân tộc ("Giàng A Páo", "Vừ A Dính", "Y Ngông", "H Hen"): chữ đó không phải âm tiết viết hoa chữ đầu nên
+    /// phép kiểm "đứng cạnh từ viết hoa chữ đầu khác" không thấy, và họ có trong từ điển ("Giàng") bị đổi theo từ khác
+    /// một dấu lặp lại trên trang ("Hà Giang") nhờ bộ nhớ đệm.
+    static func besideInitial(_ ts: [Tok], _ g: Int) -> Bool {
+        let t = ts[g]
+        if g > 0 && !t.puncBefore && initial(ts[g - 1]) && !endsClause(ts[g - 1]) { return true }
+        return g + 1 < ts.count && !ts[g + 1].puncBefore && !endsClause(t) && initial(ts[g + 1])
+    }
+
+    /// Một chữ hoa đứng riêng (lõi của từ chỉ có một chữ cái viết hoa).
+    static func initial(_ t: Tok) -> Bool {
+        return t.cap && t.post - t.pre == 1
+    }
+
     /// Từ viết hoa chữ đầu (các chữ sau viết thường) hoặc một chữ hoa đứng riêng.
     static func nameLike(_ t: Tok) -> Bool {
         if !t.cap { return false }
@@ -1246,7 +1261,8 @@ final class VietSpell {
                     let rare = cost[t.sid] >= VietSpell.rare && t.cCost[k] - cost[t.cSyl[k]] <= VietSpell.rareChannel && !t.cap
                     let name = t.casePat == VietSpell.caseTitle
                         && ((p != nil && p!.casePat == VietSpell.caseTitle && p!.status == VietSpell.stValid)
-                            || (q != nil && q!.casePat == VietSpell.caseTitle && q!.status == VietSpell.stValid))
+                            || (q != nil && q!.casePat == VietSpell.caseTitle && q!.status == VietSpell.stValid)
+                            || VietSpell.besideInitial(ts, from + i))
                     ok = !name && costKeep - costNew >= VietSpell.marginValid
                         && (ctx >= VietSpell.ctxSupport || cache >= VietSpell.cacheSupport || rare)
                 } else {
