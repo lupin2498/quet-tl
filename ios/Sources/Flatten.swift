@@ -1824,6 +1824,13 @@ enum Flatten {
         var prof = [Int](repeating: 0, count: h), t1 = [Int](repeating: 0, count: h), t2 = [Int](repeating: 0, count: h)
         // đỉnh: (dải, y) — bản Java còn lưu độ mạnh của đỉnh nhưng không dùng tới
         var pS = [Int](), pY = [Float]()
+        // đỉnh "mảnh": quanh đỉnh, không cột nào của dải có quá thinH điểm mực (dòng chấm, gạch chân của biểu mẫu, nét gạch
+        // ngang — không có thân chữ). Vị trí đo được của nó (mép dưới lược đồ đã làm trơn) lệch khỏi chân chữ của nhãn đứng
+        // trước cùng dòng ("Họ và tên: ......"): chung một đường thì bước khớp trường coi chỗ chuyển nhãn -> dòng chấm là
+        // dòng bị gãy và nắn cong cả trang phẳng. Các đỉnh vẫn được nối thành một chuỗi như trước, nhưng mẫu mảnh và mẫu
+        // chữ của chuỗi thành hai đường riêng (mỗi đường một vị trí đích).
+        var pK = [Bool]()
+        let thinH = max(2, Int((0.45 * hc).rounded()))
         var np = 0
         var pFirst = [Int](repeating: 0, count: ns + 1)
         for s in 0..<ns {
@@ -1859,8 +1866,18 @@ enum Flatten {
                         break
                     }
                 }
+                var thin = true
+                let ya = max(0, y - 2 * m), yb = min(h - 1, y + 2 * m)
+                var x = 0
+                while x < sw && thin {
+                    var c = 0
+                    for q in ya...yb where ink[q * w + x0 + x] != 0 { c += 1 }
+                    if c > thinH { thin = false }
+                    x += 1
+                }
                 pS.append(s)
                 pY.append(cy)
+                pK.append(thin)
                 np += 1
             }
         }
@@ -1900,6 +1917,7 @@ enum Flatten {
         // mẫu tạm của từng dòng (theo chỉ số dòng tạm), chỉ đưa vào out nếu đủ dài
         var sLine = [Int](repeating: 0, count: np)
         var sX = [Float](repeating: 0, count: np), sY = [Float](repeating: 0, count: np)
+        var sK = [Bool](repeating: false, count: np)
         var nsamp = 0
         var nTmp = 0
         var keys = [Int64]()
@@ -1943,6 +1961,7 @@ enum Flatten {
                 sLine[nsamp] = aLine[li]
                 sX[nsamp] = xc
                 sY[nsamp] = y
+                sK[nsamp] = pK[p0 + p]
                 nsamp += 1
             }
             for p in p0..<p1 {
@@ -1960,20 +1979,29 @@ enum Flatten {
                 sLine[nsamp] = aLine[li]
                 sX[nsamp] = xc
                 sY[nsamp] = pY[p]
+                sK[nsamp] = pK[p]
                 nsamp += 1
             }
         }
-        // giữ dòng có >= 3 mẫu, đánh lại chỉ số
-        var cnt = [Int](repeating: 0, count: nTmp)
-        for i in 0..<nsamp { cnt[sLine[i]] += 1 }
-        var map = [Int](repeating: -1, count: nTmp)
+        // mỗi chuỗi: mẫu chữ và mẫu mảnh thành hai đường riêng; giữ đường có >= 3 mẫu, đánh lại chỉ số
+        var cnt = [Int](repeating: 0, count: nTmp), cntK = [Int](repeating: 0, count: nTmp)
+        for i in 0..<nsamp {
+            if sK[i] { cntK[sLine[i]] += 1 } else { cnt[sLine[i]] += 1 }
+        }
+        var map = [Int](repeating: -1, count: nTmp), mapK = [Int](repeating: -1, count: nTmp)
         var lines = 0
-        for t in 0..<nTmp where cnt[t] >= 3 {
-            map[t] = out.newLine()
-            lines += 1
+        for t in 0..<nTmp {
+            if cnt[t] >= 3 {
+                map[t] = out.newLine(false)
+                lines += 1
+            }
+            if cntK[t] >= 3 {
+                mapK[t] = out.newLine(true)
+                lines += 1
+            }
         }
         for i in 0..<nsamp {
-            let t = map[sLine[i]]
+            let t = sK[i] ? mapK[sLine[i]] : map[sLine[i]]
             if t >= 0 { out.add(t, sX[i], sY[i], 1) }
         }
         return lines
@@ -2033,8 +2061,16 @@ enum Flatten {
         var pitch: Float = 0
         /// Tỷ lệ trọng số mẫu còn được dùng sau lần khớp gần nhất.
         var kept: Float = 1
+        /// Đường "mảnh": các mẫu của nó đo theo dòng chấm / gạch chân của biểu mẫu (xem textLines), thấp hơn vị trí đo theo
+        /// chân chữ — không gộp (mergeLines) với đoạn dòng chữ thường nằm cùng hàng. Luôn có đúng count phần tử.
+        var thin = [Bool]()
 
         func newLine() -> Int {
+            return newLine(false)
+        }
+
+        func newLine(_ thinLine: Bool) -> Int {
+            thin.append(thinLine)
             let c = count
             count += 1
             return c
@@ -2052,7 +2088,7 @@ enum Flatten {
         func append(_ o: Lines, _ swap: Bool) {
             let base = count
             for i in 0..<o.n { add(base + o.line[i], swap ? o.ys[i] : o.xs[i], swap ? o.xs[i] : o.ys[i], o.wt[i]) }
-            count += o.count
+            for j in 0..<o.count { _ = newLine(o.thin[j]) }
         }
     }
 
@@ -2194,6 +2230,7 @@ enum Flatten {
             if x1[a] < x0[a] { continue }
             for b in (a + 1)..<nl {
                 if x1[b] < x0[b] || root[a] == root[b] { continue }
+                if ln.thin[a] != ln.thin[b] { continue }
                 if abs(cs[a] - cs[b]) > tol { continue }
                 let ra = root[a], rb = root[b]
                 var ok = true
@@ -2227,11 +2264,14 @@ enum Flatten {
             let r = root[j]
             if map[r] < 0 {
                 map[r] = m
+                // (mọi đường của một nhóm cùng loại; m <= j nên chưa ghi đè cờ nào còn phải đọc)
+                ln.thin[m] = ln.thin[j]
                 m += 1
             }
         }
         for i in 0..<ln.n { ln.line[i] = map[root[ln.line[i]]] }
         ln.count = m
+        ln.thin.removeSubrange(m...)
         return true
     }
 

@@ -14,6 +14,11 @@
                      lại nguyên dòng (gt/wv_notebook.rules: x0 x1 của vùng không có chữ, rồi toạ độ dọc các dòng kẻ trên
                      trang phẳng)
 
+  wv_flat_form       biểu mẫu PHẲNG: nhãn + dòng chấm / gạch chân liền để điền ("Họ và tên: ........") + đoạn văn. Dòng
+                     chấm, gạch chân nằm ở chân chữ — thấp hơn vị trí dòng chữ đo được của nhãn đứng trước; bản cũ nối
+                     nhãn với dòng chấm thành một dòng "bị gãy" rồi nắn cong trang phẳng (dịch tới 3-5 điểm ảnh, hàng
+                     lệch trung bình 1,0-1,5 điểm ảnh) — trang phẳng không được nắn méo
+
 Định dạng như make_wavy_images.py (dùng chung các hàm vẽ): <tên>.ppm + gt/ (trang phẳng, bản đồ biến dạng, thông tin đáp
 án) để chạy EvalFlatten; trang tên bắt đầu bằng wv_flat_ được EvalFlatten kiểm tra như trang phẳng đối chứng.
 Cách chạy: python3 tests/tools/make_flatten_cases.py <thư-mục> [cạnh-dài, mặc định 1400]
@@ -140,6 +145,31 @@ def notebook():
     return p, *mw.waves(np.random.RandomState(31), 0.007 * H, 0.6 * W), None
 
 
+def flat_form():
+    p = mw.Page()
+    header(p)
+    f = font(mw.FS, 22)
+    y = s(270)
+    for i, lb in enumerate(("Kính gửi:", "Họ và tên:", "Ngày sinh:", "Chức vụ:", "Đơn vị công tác:", "Lý do nghỉ:",
+                            "Thời gian:", "Nơi nghỉ:", "Điện thoại:")):
+        bb = p.text(s(100), y, lb, f)
+        x = bb[2] + s(10)
+        if i % 3 == 2:
+            # gạch chân liền, sát dưới chân chữ
+            yy = bb[3] + s(2)
+            p.d.line([(x, yy), (s(890), yy)], fill=mw.INK, width=max(1, s(2)))
+        else:
+            dots = ""
+            while p.d.textlength(dots + ".", font=f) < s(890) - x:
+                dots += "."
+            p.text(x, y, dots, f)
+        p.grow(s(100), bb[1], s(890), bb[3] + s(4))
+        y += s(58)
+    y = p.para(s(100), y + s(6), s(790), 5, seed=7) + s(40)
+    p.text(s(600), y, "NGƯỜI LÀM ĐƠN", font(mw.FB, 22))
+    return p, FLAT[0], FLAT[1], None
+
+
 CASES = [
     ("wv_stampover", lambda: stamp_over(True), 51),
     ("wv_flat_stamp", lambda: stamp_over(False), 51),
@@ -149,6 +179,7 @@ CASES = [
     ("wv_flat_fold", lambda: fold_table(False), 70),
     ("wv_slanttable", slant_table, 91),
     ("wv_notebook", notebook, 81),
+    ("wv_flat_form", flat_form, 95),
 ]
 
 for name, make, seed in CASES:

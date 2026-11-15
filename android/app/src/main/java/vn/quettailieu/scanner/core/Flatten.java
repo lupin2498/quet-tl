@@ -1776,6 +1776,13 @@ public final class Flatten {
         int[] pS = new int[cap];
         float[] pY = new float[cap];
         int[] pV = new int[cap];
+        // đỉnh "mảnh": quanh đỉnh, không cột nào của dải có quá thinH điểm mực (dòng chấm, gạch chân của biểu mẫu, nét gạch
+        // ngang — không có thân chữ). Vị trí đo được của nó (mép dưới lược đồ đã làm trơn) lệch khỏi chân chữ của nhãn đứng
+        // trước cùng dòng ("Họ và tên: ......"): chung một đường thì bước khớp trường coi chỗ chuyển nhãn -> dòng chấm là
+        // dòng bị gãy và nắn cong cả trang phẳng. Các đỉnh vẫn được nối thành một chuỗi như trước, nhưng mẫu mảnh và mẫu
+        // chữ của chuỗi thành hai đường riêng (mỗi đường một vị trí đích).
+        boolean[] pK = new boolean[cap];
+        int thinH = Math.max(2, Math.round(0.45f * hc));
         int[] pFirst = new int[ns + 1];
         for (int s = 0; s < ns; s++) {
             pFirst[s] = np;
@@ -1812,10 +1819,19 @@ public final class Flatten {
                     pS = java.util.Arrays.copyOf(pS, cap);
                     pY = java.util.Arrays.copyOf(pY, cap);
                     pV = java.util.Arrays.copyOf(pV, cap);
+                    pK = java.util.Arrays.copyOf(pK, cap);
+                }
+                boolean thin = true;
+                int ya = Math.max(0, y - 2 * m), yb = Math.min(h - 1, y + 2 * m);
+                for (int x = 0; x < sw && thin; x++) {
+                    int c = 0;
+                    for (int q = ya; q <= yb; q++) if (ink[q * w + x0 + x] != 0) c++;
+                    if (c > thinH) thin = false;
                 }
                 pS[np] = s;
                 pY[np] = cy;
                 pV[np] = v;
+                pK[np] = thin;
                 np++;
             }
         }
@@ -1851,6 +1867,7 @@ public final class Flatten {
         // mẫu tạm của từng dòng (theo chỉ số dòng tạm), chỉ đưa vào out nếu đủ dài
         int[] sLine = new int[np];
         float[] sX = new float[np], sY = new float[np];
+        boolean[] sK = new boolean[np];
         int nsamp = 0;
         int nTmp = 0;
         long[] keys = new long[64];
@@ -1894,6 +1911,7 @@ public final class Flatten {
                 sLine[nsamp] = aLine[li];
                 sX[nsamp] = xc;
                 sY[nsamp] = y;
+                sK[nsamp] = pK[p0 + p];
                 nsamp++;
             }
             for (int p = p0; p < p1; p++) {
@@ -1909,24 +1927,32 @@ public final class Flatten {
                 sLine[nsamp] = aLine[li];
                 sX[nsamp] = xc;
                 sY[nsamp] = pY[p];
+                sK[nsamp] = pK[p];
                 nsamp++;
             }
         }
-        // giữ dòng có >= 3 mẫu, đánh lại chỉ số
-        int[] cnt = new int[nTmp];
-        for (int i = 0; i < nsamp; i++) cnt[sLine[i]]++;
-        int[] map = new int[nTmp];
+        // mỗi chuỗi: mẫu chữ và mẫu mảnh thành hai đường riêng; giữ đường có >= 3 mẫu, đánh lại chỉ số
+        int[] cnt = new int[nTmp], cntK = new int[nTmp];
+        for (int i = 0; i < nsamp; i++) {
+            if (sK[i]) cntK[sLine[i]]++;
+            else cnt[sLine[i]]++;
+        }
+        int[] map = new int[nTmp], mapK = new int[nTmp];
         int lines = 0;
         for (int t = 0; t < nTmp; t++) {
+            map[t] = -1;
+            mapK[t] = -1;
             if (cnt[t] >= 3) {
-                map[t] = out.newLine();
+                map[t] = out.newLine(false);
                 lines++;
-            } else {
-                map[t] = -1;
+            }
+            if (cntK[t] >= 3) {
+                mapK[t] = out.newLine(true);
+                lines++;
             }
         }
         for (int i = 0; i < nsamp; i++) {
-            int t = map[sLine[i]];
+            int t = sK[i] ? mapK[sLine[i]] : map[sLine[i]];
             if (t >= 0) out.add(t, sX[i], sY[i], 1f);
         }
         return lines;
@@ -1983,8 +2009,19 @@ public final class Flatten {
         float pitch;
         /** Tỷ lệ trọng số mẫu còn được dùng sau lần khớp gần nhất. */
         float kept = 1f;
+        /**
+         * Đường "mảnh": các mẫu của nó đo theo dòng chấm / gạch chân của biểu mẫu (xem textLines), thấp hơn vị trí đo theo
+         * chân chữ — không gộp (mergeLines) với đoạn dòng chữ thường nằm cùng hàng.
+         */
+        boolean[] thin = new boolean[32];
 
         int newLine() {
+            return newLine(false);
+        }
+
+        int newLine(boolean thinLine) {
+            if (count == thin.length) thin = java.util.Arrays.copyOf(thin, count * 2);
+            thin[count] = thinLine;
             return count++;
         }
 
@@ -2007,7 +2044,7 @@ public final class Flatten {
         void append(Lines o, boolean swap) {
             int base = count;
             for (int i = 0; i < o.n; i++) add(base + o.line[i], swap ? o.ys[i] : o.xs[i], swap ? o.xs[i] : o.ys[i], o.wt[i]);
-            count += o.count;
+            for (int j = 0; j < o.count; j++) newLine(o.thin[j]);
         }
     }
 
@@ -2154,6 +2191,7 @@ public final class Flatten {
             if (x1[a] < x0[a]) continue;
             for (int b = a + 1; b < nl; b++) {
                 if (x1[b] < x0[b] || root[a] == root[b]) continue;
+                if (ln.thin[a] != ln.thin[b]) continue;
                 if (Math.abs(ln.cs[a] - ln.cs[b]) > tol) continue;
                 int ra = root[a], rb = root[b];
                 boolean ok = true;
@@ -2177,7 +2215,12 @@ public final class Flatten {
         int m = 0;
         for (int j = 0; j < nl; j++) {
             int r = root[j];
-            if (map[r] < 0) map[r] = m++;
+            if (map[r] < 0) {
+                map[r] = m;
+                // (mọi đường của một nhóm cùng loại; m <= j nên chưa ghi đè cờ nào còn phải đọc)
+                ln.thin[m] = ln.thin[j];
+                m++;
+            }
         }
         for (int i = 0; i < ln.n; i++) ln.line[i] = map[root[ln.line[i]]];
         ln.count = m;
