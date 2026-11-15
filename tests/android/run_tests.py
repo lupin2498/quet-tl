@@ -1341,7 +1341,9 @@ def t_save_images():
         raise AssertionError("Lưu ảnh trùng tên: %s -> %s" % (names, names2))
     # chạm đúp "Lưu ảnh" — nút chạy THẲNG một tác vụ kèm hộp thoại chờ, không qua hộp thoại chọn: tác vụ chỉ được chạy một
     # lần (thêm đúng 1 ảnh). Bản trước: hộp thoại chờ không ghi mốc cho BaseActivity.dispatchTouchEvent và
-    # Exporter.runWithProgress không chặn chạy trùng nên trên máy chậm lần chạm thứ hai lưu ảnh lần nữa.
+    # Exporter.runWithProgress không chặn chạy trùng nên trên máy chậm lần chạm thứ hai lưu ảnh lần nữa. Kịch bản monkey chèn
+    # từng sự kiện và chờ xử lý xong, nên chạm thứ hai bắt đầu SAU khi chạm đầu đã được xử lý: tác vụ ngắn (API 24: chép một
+    # file) xong trước đó — cờ "đang chạy" không chặn được, phải có bộ chặn theo thời gian từ lúc tác vụ xong.
     if not wait_cond(lambda: find(text="Lưu ảnh") is not None, 10):
         raise AssertionError("Không thấy nút 'Lưu ảnh' sau khi lưu xong")
     x, y = bounds(find(text="Lưu ảnh"))

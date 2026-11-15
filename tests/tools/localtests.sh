@@ -1,6 +1,12 @@
 #!/bin/bash
-# Bản sao tại chỗ của các bước kiểm thử thuật toán trong CI (android.yml job build + ios.yml job algo-linux).
-# Cách dùng: localtests.sh <repo> <thư-mục-làm-việc> [bước...]   (bước: synth retouch flatten keep word fuzz salgo sfuzz cmp cmpword)
+# Bản sao tại chỗ của các bước kiểm thử thuật toán trong CI (android.yml job build + ios.yml job algo-linux): in một dòng
+# cho mỗi bước ([tên] rc=<mã thoát> ... dòng cuối của log), log đầy đủ ở <thư-mục-làm-việc>/log/, cuối cùng "TỔNG: fail=0|1".
+# Cách dùng: tests/tools/localtests.sh <repo> <thư-mục-làm-việc> [bước...]
+#   bước: synth retouch flatten keep word fuzz salgo sfuzz cmp cmpword (mặc định: tất cả, ~25 phút trên máy 4 nhân;
+#   riêng cmp ~8 phút, biên dịch Swift ~100 giây)
+# Cần: Java, python3 + numpy + pillow + pypdf, phông DejaVu ĐỦ BỘ (fonts-dejavu-core + fonts-dejavu-extra — máy CI có
+# DejaVuSans-Oblique, thiếu thì số đo các ca Làm phẳng lệch so với CI) + fonts-liberation, LibreOffice + poppler (bước word),
+# Swift 5.10 ở /opt/swift510 hoặc trong PATH (các bước salgo sfuzz cmp cmpword). Thư mục làm việc nên nằm NGOÀI repo.
 set -u
 REPO=$(realpath "$1"); W=$(realpath -m "$2"); shift 2
 STEPS=${*:-synth retouch flatten keep word fuzz salgo sfuzz cmp cmpword}

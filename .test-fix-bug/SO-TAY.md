@@ -1,6 +1,10 @@
 # Sổ tay kiểm thử: quet-tl
 <!-- Agent test-fix-bug tự cập nhật sau mỗi lần chạy. -->
 ## Lệnh và môi trường
+- Mọi bước kiểm thử thuật toán của CI chạy tại chỗ bằng MỘT lệnh: `tests/tools/localtests.sh <repo> <tạm> [bước...]`
+  (đủ bộ ~25 phút); biên dịch mã Android: `tests/tools/android_compile.sh <repo> <tạm>`. Công cụ thử nghiệm ngoài repo của
+  bản 1.7 (ca đối kháng / săn lỗi Làm phẳng adv_cases.py, hunt_cases.py, make_faint.py, EvalAdv.java; đo chính tả SpellEval,
+  SpellAcc) còn trong lịch sử git: `git show 52acf4a:.test-fix-bug/dang-do-1.7/cong-cu/...`.
 - Lệnh build / test / đối chiếu Java ↔ Swift / fuzz: mục "Lệnh thường dùng" trong CLAUDE.md (chạy được nguyên văn). Thời
   gian tại chỗ (máy cloud 4 nhân): biên dịch algotest Swift ~95 giây, đối chiếu lõi Word (cw-in / cw-mid / cw-junk + spell)
   ~2,5 phút, đối chiếu ảnh (`cmp`) ~8 phút, fuzz Java 86 giây / Swift 55 giây, Word (EvalWord + check_docx --render) ~45 giây.
@@ -61,6 +65,12 @@
 - [2026-11-15] Chạm đúp: bộ chặn theo thời gian phải tính từ lúc việc đầu XONG, không phải lúc bắt đầu (4f3b589); hộp thoại
   chờ (ProgressDialog) không đi qua Ui.show — phải gọi Ui.waitShown() để BaseActivity bỏ cú chạm xếp hàng, và tác vụ chạy
   thẳng từ nút phải tự chặn chạy trùng (Exporter.runWithProgress, 1939c00). Thêm nút / hộp thoại mới thì rà cả hai.
+  Cờ "đang chạy" KHÔNG đủ: lượt CI 42 (chạy riêng bước mới, API 24) vẫn lưu 2 ảnh — tác vụ ngắn xong, hộp thoại chờ đóng,
+  rồi cú chạm thứ hai mới tới (kịch bản monkey chèn từng sự kiện kiểu chờ xử lý xong, nên chạm thứ hai luôn bắt đầu SAU khi
+  chạm đầu được xử lý hết; API 29 / 34 lưu qua MediaStore chậm hơn nên đạt nhờ may). Nay chặn thêm theo thời gian từ lúc
+  tác vụ XONG (REPEAT_GUARD_MS = 500).
+- [2026-11-15] Bước máy ảo MỚI nên được chạy riêng trước lượt CI cuối: dispatch android.yml với `only` = bước mới + các bước
+  nó cần trạng thái (vd. "Chụp đơn|Công cụ chỉnh sửa|Lưu tài liệu|Chia sẻ PDF|Lưu ảnh vào Thư viện") — ~7 phút thay vì 50.
 ## Bản đồ phủ
 - Làm phẳng: EvalFlatten bộ wavy 1400 + ca hồi quy 1000 / 1400 / 2000 (CI), EvalKeep 500-3000, đối chiếu Java ↔ Swift 175
   ảnh, fuzz. Chạy tay lượt này (CHƯA vào CI, đỏ sẵn): cỡ 220 / 320 / 450 / 600 (không thêm ca đỏ so với bản trước), 3508
@@ -90,7 +100,8 @@
 - [ ] VietSpell: âm tiết hiếm đứng một mình không có từ ghép bảo vệ vẫn bị đổi ("cây trẩu" -> "trầu", "nổi mẩn" -> "mẫn",
       "tré" -> "trẻ", "nghen" -> "nghẽn"): 415 / 2 493 âm tiết hiếm của từ điển khi đặt vào câu khung đúng. Quy tắc `rare`
       (RARE = 650) — đổi thì phải đo lại ML Kit thật + 300 trang đáp án.
-- [ ] Chạm đúp "Lưu ảnh": bước máy ảo mới chưa chạy lần nào — đọc kết quả ở lượt CI kế tiếp.
+- [ ] Chạm đúp "Lưu ảnh": lượt 42 (chạy riêng) API 24 đỏ (lưu 2 ảnh), API 29 / 34 đạt; đã thêm bộ chặn theo thời gian
+      từ lúc tác vụ xong — CHƯA chạy lại trên máy ảo: đọc bước "Lưu ảnh vào Thư viện" ở lượt CI kế tiếp (cả ba API).
 - [ ] Lưu Word vào máy: tiến trình bị thu hồi giữa lúc chuyển để lại file .docx rỗng ở nơi người dùng chọn.
 - [ ] Exporter (PDF / ảnh): Activity dựng lại giữa chừng thì mất kết quả; nay bấm lại trong lúc tác vụ cũ còn chạy chỉ
       hiện "Đang xử lý..." (cờ running). Cách gọn: dùng cơ chế Task của WordExport.

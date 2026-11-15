@@ -74,7 +74,9 @@ Giao diện tiếng Việt.
   - Các Activity (đều kế thừa `BaseActivity`: chặn mở trùng màn hình khi chạm đúp, `runWhenResumed`; chạm đúp nút mở hộp
     thoại: hộp thoại mở qua `Ui.show` — bộ chặn tính từ lúc hiện XONG — và `dispatchTouchEvent` bỏ cú chạm bắt đầu trước
     lúc đó; hộp thoại chờ `ProgressDialog` không qua `Ui.show` nên gọi `Ui.waitShown()`, và `Exporter.runWithProgress` bỏ
-    lần gọi mới khi tác vụ trước chưa xong — nút "Lưu ảnh" chạy thẳng tác vụ, chạm đúp không được lưu hai lần): `MainActivity`
+    lần gọi mới khi tác vụ trước chưa xong HOẶC vừa xong chưa quá `REPEAT_GUARD_MS` (tác vụ ngắn — lưu một ảnh nhỏ — xong
+    trước khi cú chạm thứ hai tới nên cờ "đang chạy" không đủ: máy ảo API 24 vẫn lưu hai ảnh) — nút "Lưu ảnh" chạy thẳng
+    tác vụ, chạm đúp không được lưu hai lần): `MainActivity`
     (trang chủ), `CameraActivity` (Camera2, Đơn/Hàng loạt), `CropActivity` + `CropView` (chỉnh 4 góc, kính lúp),
     `EditorActivity` + `PageStripView` (thanh công cụ ba nhóm Ảnh / Đánh dấu / Trang; lọc — ô "Kết hợp nhiều bộ lọc" bật
     chế độ chạm để thêm / bớt, tiêu đề bảng lọc hiện tên tập; xoay, cắt lại, so sánh,
@@ -190,6 +192,9 @@ Giao diện tiếng Việt.
   --pyvi <pyvi-0.1.1.whl>` (ghi cả hai bản sao; `--check` chỉ so). Tham số của mô hình nằm trong `VietSpell.java/.swift`
   (sửa cả hai); thận trọng hơn đầy đủ: văn bản đúng chính tả không được bị đổi — đổi quy tắc thì thêm dòng vào `KEEP` /
   `FIX` của `make_spell_cases.py` và thử cả danh sách tên riêng ngoài từ điển, cả dạng viết hoa toàn bộ.
+- Chạy lại tại chỗ mọi bước kiểm thử thuật toán của CI (JVM + Swift trên Linux, đối chiếu hai bản):
+  `tests/tools/localtests.sh <repo> <thư-mục-tạm-ngoài-repo> [bước...]` (xem đầu file: các bước, phông / công cụ cần có);
+  kiểm biên dịch mã Android không cần Gradle: `tests/tools/android_compile.sh <repo> <thư-mục-tạm>`.
 - Chạy riêng vài bước kiểm thử máy ảo: `gh workflow run android.yml --ref <nhánh> -f only='Xóa thông minh|Đánh dấu' -f apis='[34]'`
   (biến `TEST_ONLY` của `run_tests.py`; kết quả vẫn đẩy lên các nhánh `ci/android-*`).
 - Build iOS (macOS): `cd ios && xcodegen generate && xcodebuild -project QuetTaiLieu.xcodeproj -scheme QuetTaiLieu -sdk iphoneos -configuration Release CODE_SIGNING_ALLOWED=NO build`

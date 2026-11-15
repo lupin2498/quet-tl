@@ -1,6 +1,8 @@
 #!/bin/bash
-# Kiểm biên dịch mã ứng dụng Android (src/main, không có src/mlkit) với android-23.jar — không Gradle, không sinh khoá.
-# android_compile.sh <repo> <thư-mục-tạm>
+# Kiểm biên dịch mã ứng dụng Android (src/main, không có src/mlkit) với android-23.jar — không Gradle, không sinh khoá
+# (máy không có Gradle / kho Maven của Google; cần aapt2 + /usr/lib/android-sdk/platforms/android-23/android.jar:
+# apt-get install -y aapt android-sdk-platform-23). In số lớp biên dịch được và số lambda / method reference (phải là 0).
+# Cách dùng: tests/tools/android_compile.sh <repo> <thư-mục-tạm>
 set -euo pipefail
 REPO=$(realpath "$1"); OUT=$(realpath -m "$2")
 AJ=/usr/lib/android-sdk/platforms/android-23/android.jar
@@ -15,5 +17,5 @@ aapt2 link -I "$AJ" --manifest "$OUT/AndroidManifest.xml" --min-sdk-version 24 -
 find app/src/main/java "$OUT/gen" -name '*.java' > "$OUT/sources.txt"
 javac -nowarn -Xlint:-options -encoding UTF-8 -source 8 -target 8 -bootclasspath "$AJ" -classpath "$AJ" -d "$OUT/classes" @"$OUT/sources.txt" 2>&1 | grep -v "^Picked up" || true
 n=$(find "$OUT/classes" -name '*.class' | wc -l)
-echo "biên dịch: $n lớp; lambda/method ref: $(grep -rnE -- '->|::' app/src/main/java app/src/mlkit/java --include=*.java | grep -vE '^\S+:\s*[0-9]+:\s*(//|\*|/\*)' | grep -vE '//.*(->|::)|"[^"]*(->|::)[^"]*"' | wc -l)"
+echo "biên dịch: $n lớp; lambda/method ref: $(grep -rnE --include='*.java' -- '->|::' app/src/main/java app/src/mlkit/java | grep -vE '^\S+:\s*[0-9]+:\s*(//|\*|/\*)' | grep -vE '//.*(->|::)|"[^"]*(->|::)[^"]*"' | wc -l)"
 unzip -l "$OUT/base.apk" | grep -i "assets/" || true

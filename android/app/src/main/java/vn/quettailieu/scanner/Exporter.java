@@ -111,20 +111,29 @@ final class Exporter {
 
     /** Một tác vụ runWithProgress đang chạy, chưa báo xong (chỉ đọc / ghi trên luồng chính). */
     private static boolean running;
+    /** Thời điểm (uptimeMillis) tác vụ gần nhất bắt đầu / báo xong; 0 nếu chưa chạy tác vụ nào. */
+    private static long lastStartAt, lastDoneAt;
+    /** Lần gọi mới trong khoảng này sau khi tác vụ trước bắt đầu / xong là cú chạm thứ hai của một lần chạm đúp. */
+    private static final long REPEAT_GUARD_MS = 500;
 
     /**
-     * Chạy tác vụ nền kèm hộp thoại chờ. Hộp thoại chờ che cả màn hình nên trong lúc một tác vụ đang chạy không có lần bấm
-     * hợp lệ nào khác: lần gọi thứ hai là cú chạm thứ hai của một lần chạm đúp lên nút chạy thẳng tác vụ ("Lưu ảnh") lọt tới
-     * màn hình trước khi cửa sổ hộp thoại chờ nhận được chạm — bỏ, nếu không ảnh được lưu hai lần vào Thư viện và hai hộp
-     * thoại chờ chồng nhau (cùng loại lỗi với chạm đúp nút mở hộp thoại, xem Ui.show / BaseActivity.dispatchTouchEvent).
+     * Chạy tác vụ nền kèm hộp thoại chờ; trả về false nếu KHÔNG chạy. Hộp thoại chờ che cả màn hình nên trong lúc một tác vụ
+     * đang chạy không có lần bấm hợp lệ nào khác: lần gọi thứ hai là cú chạm thứ hai của một lần chạm đúp lên nút chạy thẳng
+     * tác vụ ("Lưu ảnh") lọt tới màn hình trước khi cửa sổ hộp thoại chờ nhận được chạm — bỏ, nếu không ảnh được lưu hai lần
+     * vào Thư viện và hai hộp thoại chờ chồng nhau (cùng loại lỗi với chạm đúp nút mở hộp thoại, xem Ui.show /
+     * BaseActivity.dispatchTouchEvent). Tác vụ NGẮN (lưu một ảnh nhỏ: vài chục mili-giây) thì xong — hộp thoại chờ đã đóng —
+     * trước khi cú chạm thứ hai tới, nên cờ "đang chạy" không đủ: lần gọi mới trong REPEAT_GUARD_MS sau khi tác vụ trước
+     * XONG cũng bị bỏ (máy ảo API 24: chạm đúp cách nhau 40 ms vẫn lưu hai ảnh khi chỉ có cờ).
      */
     @SuppressWarnings("deprecation")
-    static void runWithProgress(final Activity a, String msg, final Callable job, final Done done) {
+    static boolean runWithProgress(final Activity a, String msg, final Callable job, final Done done) {
+        long now = android.os.SystemClock.uptimeMillis();
         if (running) {
-            Ui.toast(a, "Đang xử lý, vui lòng đợi giây lát");
-            return;
+            // tác vụ trước chạy đã lâu (màn hình bị dựng lại giữa chừng nên không còn hộp thoại chờ): báo cho người dùng
+            if (now - lastStartAt >= REPEAT_GUARD_MS) Ui.toast(a, "Đang xử lý, vui lòng đợi giây lát");
+            return false;
         }
-        running = true;
+        if (lastDoneAt != 0 && now - lastDoneAt < REPEAT_GUARD_MS) return false;
         final ProgressDialog pd = new ProgressDialog(a, android.R.style.Theme_Material_Dialog_Alert);
         pd.setMessage(msg);
         pd.setCancelable(false);
@@ -134,29 +143,43 @@ final class Exporter {
         } catch (RuntimeException ignored) {
             // màn hình vừa đóng: vẫn chạy tác vụ, chỉ không hiện hộp thoại chờ
         }
-        Processor.EXEC.execute(new Runnable() {
-            @Override
-            public void run() {
-                Throwable err = null;
-                try {
-                    job.call();
-                } catch (Throwable t) {
-                    err = t;
-                }
-                final Throwable e = err;
-                Ui.MAIN.post(new Runnable() {
-                    @Override
-                    public void run() {
-                        running = false;
-                        try {
-                            pd.dismiss();
-                        } catch (Throwable ignored) {
-                        }
-                        if (Ui.alive(a)) done.run(e);
+        running = true;
+        lastStartAt = now;
+        try {
+            Processor.EXEC.execute(new Runnable() {
+                @Override
+                public void run() {
+                    Throwable err = null;
+                    try {
+                        job.call();
+                    } catch (Throwable t) {
+                        err = t;
                     }
-                });
+                    final Throwable e = err;
+                    Ui.MAIN.post(new Runnable() {
+                        @Override
+                        public void run() {
+                            running = false;
+                            lastDoneAt = android.os.SystemClock.uptimeMillis();
+                            try {
+                                pd.dismiss();
+                            } catch (Throwable ignored) {
+                            }
+                            if (Ui.alive(a)) done.run(e);
+                        }
+                    });
+                }
+            });
+        } catch (RuntimeException e) {
+            // không xếp được việc: không để cờ "đang chạy" kẹt lại (mọi lần xuất về sau sẽ bị bỏ)
+            running = false;
+            try {
+                pd.dismiss();
+            } catch (Throwable ignored) {
             }
-        });
+            throw e;
+        }
+        return true;
     }
 
     interface Callable {
@@ -269,7 +292,7 @@ final class Exporter {
         }
         final String title = d.title;
         final int sizeMode = pdfSize(a);
-        runWithProgress(a, "Đang lưu PDF…", new Callable() {
+        boolean started = runWithProgress(a, "Đang lưu PDF…", new Callable() {
             @Override
             public void call() throws Exception {
                 boolean ok = false;
@@ -294,6 +317,8 @@ final class Exporter {
                 Ui.toast(a, error == null ? "Đã lưu PDF" : "Lỗi lưu PDF: " + Ui.msg(error));
             }
         });
+        // không chạy (một tác vụ khác chưa xong): không để lại file rỗng ở nơi người dùng vừa chọn
+        if (!started) deleteTarget(cr, target);
     }
 
     static void deleteTarget(ContentResolver cr, Uri target) {
