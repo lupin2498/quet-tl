@@ -23,6 +23,8 @@ import javax.imageio.stream.MemoryCacheImageOutputStream;
  * mỗi trang <tên>.ppm + <tên>.words.tsv (kết quả "nhận dạng chữ" giả lập) -> <thư-mục-ra>/<tên>.docx, kèm một file
  * tat_ca.docx gồm mọi trang (kiểm tra tài liệu nhiều trang). Kết quả được kiểm bằng tests/tools/check_docx.py
  * (cấu trúc OOXML, bảng / chữ so với đáp án, dựng lại bằng LibreOffice để so vị trí từng từ).
+ * Có <tên>.words2.tsv (kết quả nhận dạng LẠI trên ảnh Result.rereadImage của lượt đầu, như ứng dụng làm) thì gộp các từ
+ * đó (lượt 2) rồi phân tích lại; -Dreread.dump=1: ghi ảnh nhận dạng lại của lượt đầu ra <thư-mục-ra>/<tên>.reread.png.
  * Cách chạy: java -cp out EvalWord <thư-mục-vào> <thư-mục-ra> [khổ: a4|letter|fit]
  */
 public class EvalWord {
@@ -33,8 +35,9 @@ public class EvalWord {
             if (t.length < 6) continue;
             DocLayout.Word wd = new DocLayout.Word(t[5], Float.parseFloat(t[0]), Float.parseFloat(t[1]), Float.parseFloat(t[2]),
                     Float.parseFloat(t[3]), Integer.parseInt(t[4]));
-            // cột thứ 7 (tuỳ chọn): độ tin cậy 0..1
+            // cột thứ 7 (tuỳ chọn): độ tin cậy 0..1; cột thứ 8 (tuỳ chọn): lượt nhận dạng (1 = nhận dạng lại)
             if (t.length > 6) wd.conf = Float.parseFloat(t[6]);
+            if (t.length > 7) wd.pass = Integer.parseInt(t[7].trim());
             out.add(wd);
         }
         return out;
@@ -91,6 +94,26 @@ public class EvalWord {
             List<DocLayout.Word> words = readWords(wf);
             long t0 = System.nanoTime();
             DocLayout.Result r = DocLayout.analyze(img[1], w, h, words, mode);
+            int reread = r.rereadN;
+            if (Boolean.getBoolean("reread.dump")) {
+                int[] rr = r.rereadImage();
+                if (rr != null) {
+                    BufferedImage bi = new BufferedImage(w, h, BufferedImage.TYPE_INT_RGB);
+                    bi.setRGB(0, 0, w, h, rr, 0, w);
+                    ImageIO.write(bi, "png", new File(out, name + ".reread.png"));
+                }
+            }
+            File wf2 = new File(in, name + ".words2.tsv");
+            int added = 0;
+            if (wf2.exists()) {
+                List<DocLayout.Word> w2 = readWords(wf2);
+                for (DocLayout.Word wd : w2) wd.pass = 1;
+                added = w2.size();
+                List<DocLayout.Word> all2 = new ArrayList<>(words);
+                all2.addAll(w2);
+                r.release();
+                r = DocLayout.analyze(img[1], w, h, all2, mode);
+            }
             long ms = (System.nanoTime() - t0) / 1000000;
             total += ms;
             pages++;
@@ -113,8 +136,8 @@ public class EvalWord {
                     cells += b.table.cells.size();
                 }
             }
-            System.out.println(String.format(Locale.US, "%s %dx%d: %d từ -> %d dòng, %d bảng (%d ô), %d hộp chữ, %d hình, %d đường kẻ rời, nghiêng %.2f độ, %d ms",
-                    name, w, h, words.size(), countParas(r.page), tables, cells, r.page.boxes.size(), r.page.pics.size(), r.page.rules.size(),
+            System.out.println(String.format(Locale.US, "%s %dx%d: %d từ (+%d nhận dạng lại, %d cụm chưa đọc) -> %d dòng, %d bảng (%d ô), %d hộp chữ, %d hình, %d đường kẻ rời, nghiêng %.2f độ, %d ms",
+                    name, w, h, words.size(), added, reread, countParas(r.page), tables, cells, r.page.boxes.size(), r.page.pics.size(), r.page.rules.size(),
                     Math.toDegrees(r.skew), ms));
         }
         if (!all.isEmpty()) {

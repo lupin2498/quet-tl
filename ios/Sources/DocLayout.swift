@@ -27,6 +27,9 @@ enum DocLayout {
         var line: Int
         /// Độ tin cậy 0..1 do bộ nhận dạng báo (1 nếu không biết); từ dưới minConf bị bỏ (thành hình nếu có mực).
         var conf: Float = 1
+        /// Lượt nhận dạng: 0 = cả trang; 1 = nhận dạng lại trên Result.rereadImage() (chỉ còn phần mực chữ chưa đọc được, đã
+        /// xoá đường kẻ) — chủ yếu là chữ viết tay trong ô bảng.
+        var pass = 0
 
         init(text: String, x0: Float, y0: Float, x1: Float, y1: Float, line: Int = -1) {
             self.text = text
@@ -84,6 +87,9 @@ enum DocLayout {
     static let maxPictures = 160
     /// Từ có độ tin cậy thấp hơn mức này coi như không đọc được.
     static let minConf: Float = 0.5
+    /// Từ đọc được ở lượt nhận dạng lại (trên ảnh chỉ còn mực chữ chưa đọc được, thường là chữ viết tay): chấp nhận độ tin
+    /// cậy thấp hơn — vùng đó chắc chắn có chữ, chữ đọc chưa chắc (sửa được) vẫn hơn ô trống / hình.
+    static let minConfCell: Float = 0.3
 
     @inline(__always) static func rnd(_ v: Double) -> Int {
         return JavaNum.toLong((v + 0.5).rounded(.down))
@@ -108,7 +114,7 @@ enum DocLayout {
     /// Từ đang xử lý: khung mực đo trên ảnh + các số đo.
     final class W {
         var text = ""
-        var glyphs = 0, idx = 0, line = 0
+        var glyphs = 0, idx = 0, line = 0, pass = 0
         var conf: Float = 1
         /// Khung của bộ nhận dạng (ảnh gốc).
         var ox0 = 0.0, oy0 = 0.0, ox1 = 0.0, oy1 = 0.0
@@ -137,6 +143,14 @@ enum DocLayout {
         var pos = 0.0, a = 0.0, b = 0.0, t = 0.0, slope = 0.0
         var drop = false
         var longest = 0.0
+        /// Màu mực của nét (tỷ phần đỏ / lục của tâm nét, độ sáng trung bình 0..255); kr < 0: không đo.
+        var kr = -1.0, kg = 0.0, kl = 0.0
+        /// Chỉ số (1..) của các đường kẻ trên ảnh phân tích tạo nên đoạn này (hKeep / vKeep).
+        var ids: [Int]? = nil
+        /// Tâm nét lệch nhiều khỏi đường thẳng / đường cong trơn (chữ viết tay vắt qua, cung con dấu...).
+        var crooked = false
+        /// Khúc nối của một đường kẻ dài (nhận nhờ thẳng hàng với đường đó): không xét như nét chữ.
+        var joined = false
     }
 
     final class TCell {
@@ -164,6 +178,8 @@ enum DocLayout {
         var emW = 0.0, emH = 0.0, size = 0.0
         var glyphs = 0
         var bold = false, italic = false, underline = false
+        /// Mọi từ đều từ lượt nhận dạng lại (chữ viết tay): chữ thường, cỡ không quá cỡ chữ chính của trang.
+        var reread = false
         var color = 0
     }
 
@@ -188,6 +204,85 @@ enum DocLayout {
         fileprivate var lq: [UInt8]?, cls: [UInt8]?
         fileprivate var bg: Enhancer.Bg?
         fileprivate var words: [W]?
+        /// Ảnh phân tích (k điểm ảnh gốc mỗi chiều): cụm mực chữ cần nhận dạng lại, đường kẻ đã nhận (nới 1 điểm).
+        fileprivate var k = 1, aw = 0, ah = 0
+        fileprivate var reread: [UInt8]?, rule: [UInt8]?
+        /// Số cụm mực chữ chưa đọc được (cần nhận dạng lại).
+        var rereadN = 0
+
+        /// Ảnh để nhận dạng lại (lượt 2, các từ trả về đặt Word.pass = 1 rồi phân tích lại cùng các từ lượt đầu): nền trắng,
+        /// chỉ còn các cụm mực chữ chưa đọc được — đường kẻ đã nhận và nét các từ đã đọc được xoá trắng (chữ viết tay đè lên
+        /// đường kẻ ô bảng làm bộ nhận dạng bỏ sót cả dòng), nền chuẩn hoá về trắng. Cùng kích thước ảnh trang (RGBX, byte
+        /// thứ tư = 255); nil nếu không có cụm nào.
+        func rereadImage() -> [UInt8]? {
+            guard let reread = reread, let rule = rule, let px = px, let lq = lq, let cls = cls, let bg = bg, rereadN > 0 else {
+                return nil
+            }
+            let w = self.w, h = self.h, k = self.k, aw = self.aw, ah = self.ah
+            var out = [UInt8](repeating: 255, count: w * h * 4)
+            var rowR = [Float](repeating: 0, count: w), rowG = [Float](repeating: 0, count: w)
+            var rowB = [Float](repeating: 0, count: w)
+            var any = false
+            out.withUnsafeMutableBufferPointer { o in
+                px.withUnsafeBufferPointer { p in
+                    for y in 0..<h {
+                        let ay = y / k
+                        if ay >= ah { break }
+                        var rowAny = false
+                        var ax = 0
+                        while ax < aw && !rowAny {
+                            rowAny = reread[ay * aw + ax] != 0
+                            ax += 1
+                        }
+                        if !rowAny { continue }
+                        bg.row(y, &rowR, &rowG, &rowB)
+                        for x in 0..<w {
+                            let ax = x / k
+                            if ax >= aw { break }
+                            let ai = ay * aw + ax
+                            if reread[ai] == 0 || rule[ai] != 0 { continue }
+                            let i = (y * w + x) * 4
+                            var r = JavaNum.toInt(Float(p[i]) * 255 / JavaNum.max(Float(1), rowR[x]) + 0.5)
+                            var g = JavaNum.toInt(Float(p[i + 1]) * 255 / JavaNum.max(Float(1), rowG[x]) + 0.5)
+                            var b = JavaNum.toInt(Float(p[i + 2]) * 255 / JavaNum.max(Float(1), rowB[x]) + 0.5)
+                            if r > 255 { r = 255 }
+                            if g > 255 { g = 255 }
+                            if b > 255 { b = 255 }
+                            o[i] = UInt8(truncatingIfNeeded: r)
+                            o[i + 1] = UInt8(truncatingIfNeeded: g)
+                            o[i + 2] = UInt8(truncatingIfNeeded: b)
+                            o[i + 3] = 255
+                            any = true
+                        }
+                    }
+                }
+                if !any { return }
+                guard let words = words else { return }
+                for wd in words {
+                    if wd.drop { continue }
+                    let ax0 = max(0, JavaNum.toInt(wd.ox0.rounded(.down)) - 2)
+                    let ay0 = max(0, JavaNum.toInt(wd.oy0.rounded(.down)) - 2)
+                    let ax1 = min(w, JavaNum.toInt(wd.ox1.rounded(.up)) + 2)
+                    let ay1 = min(h, JavaNum.toInt(wd.oy1.rounded(.up)) + 2)
+                    var y = ay0
+                    while y < ay1 {
+                        var x = ax0
+                        while x < ax1 {
+                            let i = y * w + x
+                            if Int(lq[i]) < 235 && (wd.colored || (cls[i] & 1) == 0) {
+                                o[i * 4] = 255
+                                o[i * 4 + 1] = 255
+                                o[i * 4 + 2] = 255
+                                o[i * 4 + 3] = 255
+                            }
+                            x += 1
+                        }
+                        y += 1
+                    }
+                }
+            }
+            return any ? out : nil
+        }
 
         /// Điểm ảnh RGBX của hình `pic` (kích thước (px1-px0) x (py1-py0), byte thứ tư = 255): cắt từ ảnh trang, chuẩn
         /// hoá nền về trắng, xoá nét chữ đen của các từ đã nhận dạng nằm trong vùng (chữ đó đã thành chữ Word — không
@@ -270,6 +365,8 @@ enum DocLayout {
             cls = nil
             bg = nil
             words = nil
+            reread = nil
+            rule = nil
         }
     }
 
@@ -417,7 +514,7 @@ enum DocLayout {
             let y0 = Double(JavaNum.min(o.y0, o.y1)), y1 = Double(JavaNum.max(o.y0, o.y1))
             if !(x1 - x0 >= 1.0) || !(y1 - y0 >= 2.0) { continue }
             if x1 <= 0 || y1 <= 0 || x0 >= Double(w) || y0 >= Double(h) { continue }
-            if o.conf < minConf { continue }
+            if o.conf < (o.pass > 0 ? minConfCell : minConf) { continue }
             let wd = W()
             wd.text = t
             wd.glyphs = max(1, WordFont.glyphCount(t))
@@ -427,6 +524,7 @@ enum DocLayout {
             wd.oy1 = JavaNum.min(Double(h), y1)
             wd.line = o.line
             wd.conf = o.conf
+            wd.pass = o.pass
             wd.idx = idx
             idx += 1
             ws.append(wd)
@@ -448,6 +546,9 @@ enum DocLayout {
             for wd in ws { measureWord(s, v, wd, inkLevel) }
         }
         dropRuleJunk(s, ws, &segs, inkLevel)
+        findLeaders(s, &ws, inkLevel)
+        // (Java: res.words là cùng một danh sách với ws — mảng Swift là giá trị nên gán lại sau khi thêm dòng chấm)
+        res.words = ws
 
         // ---- khử nghiêng
         let skew = estimateSkew(s, ws, segs)
@@ -474,6 +575,19 @@ enum DocLayout {
                     t.cells[ci].words.append(wd)
                 }
                 ti += 1
+            }
+        }
+        // từ của lượt nhận dạng lại có khung mực cao quá 2,6 lần cỡ chữ của trang: bộ nhận dạng đọc bừa một nét lớn (chữ ký,
+        // nét gạch) -> bỏ
+        let emPage = typicalEm(ws)
+        for wd in ws {
+            if wd.drop || wd.pass == 0 { continue }
+            if emPage > 0 && wd.y1 - wd.y0 > 2.6 * emPage { wd.drop = true }
+            if wd.drop && wd.table >= 0 {
+                let c = tables[wd.table].cells[wd.cell]
+                if let at = c.words.firstIndex(where: { $0 === wd }) { c.words.remove(at: at) }
+                wd.table = -1
+                wd.cell = -1
             }
         }
         // khung không có chữ (quanh một hình...) là hình vẽ, không phải bảng
@@ -528,7 +642,25 @@ enum DocLayout {
             r.t = JavaNum.max(0.25, sg.t * g.scale)
             page.rules.append(r)
         }
-        findPictures(s, ws, page, g)
+        if s.aw >= 16 && s.ah >= 16 {
+            // đường kẻ đã nhận (nới 1 điểm ảnh phân tích): xoá khỏi ảnh nhận dạng lại
+            let aw = s.aw, ah = s.ah
+            var rm = [UInt8](repeating: 0, count: aw * ah)
+            for y in 0..<ah {
+                for x in 0..<aw {
+                    let i = y * aw + x, a = s.hId[i], b = s.vId[i]
+                    if !((a > 0 && s.hKeep[a]) || (b > 0 && s.vKeep[b])) { continue }
+                    for yy in max(0, y - 1)...min(ah - 1, y + 1) {
+                        for xx in max(0, x - 1)...min(aw - 1, x + 1) { rm[yy * aw + xx] = 1 }
+                    }
+                }
+            }
+            res.k = s.k
+            res.aw = aw
+            res.ah = ah
+            res.rule = rm
+        }
+        findPictures(s, ws, tables, page, g, res)
         return res
     }
 
@@ -669,16 +801,49 @@ enum DocLayout {
         s.hKeep = [Bool](repeating: false, count: hs.n + 1)
         s.vKeep = [Bool](repeating: false, count: vs.n + 1)
         let maxThick = (tmax + 2) * k
+        var crooked = [Seg]()
         for r in 0..<hs.n {
             if let sg = refine(s, hs, r, true, maxThick, inkLevel) {
-                s.hKeep[r + 1] = true
-                out.append(sg)
+                sg.ids = [r + 1]
+                if sg.crooked {
+                    crooked.append(sg)
+                } else {
+                    s.hKeep[r + 1] = true
+                    out.append(sg)
+                }
             }
         }
         for r in 0..<vs.n {
             if let sg = refine(s, vs, r, false, maxThick, inkLevel) {
-                s.vKeep[r + 1] = true
-                out.append(sg)
+                sg.ids = [r + 1]
+                if sg.crooked {
+                    crooked.append(sg)
+                } else {
+                    s.vKeep[r + 1] = true
+                    out.append(sg)
+                }
+            }
+        }
+        // khúc đường kẻ bị chữ viết tay vắt qua nhiều chỗ (tâm nét lệch theo nét chữ) hoặc bị gãy ở nếp gấp: nhận khi gần
+        // thẳng hàng (trong dung sai lưới) với một đường kẻ dài đã nhận và nối tiếp nó (cùng một đường kẻ của bảng)
+        let nStraight = out.count
+        for c in crooked {
+            let mid = (c.a + c.b) / 2.0
+            for i in 0..<nStraight {
+                let l = out[i]
+                if l.h != c.h || l.b - l.a < 8.0 * s.hc { continue }
+                let gap = JavaNum.max(l.a - c.b, c.a - l.b)
+                if gap > 6.0 * s.hc || abs(posAt(l, mid) - c.pos) > snapK * s.hc { continue }
+                c.crooked = false
+                c.joined = true
+                c.slope = l.slope
+                if c.h {
+                    s.hKeep[c.ids![0]] = true
+                } else {
+                    s.vKeep[c.ids![0]] = true
+                }
+                out.append(c)
+                break
             }
         }
         // vệt tối sát mép ảnh (mép giấy / bóng mép máy quét) không phải đường kẻ
@@ -687,7 +852,69 @@ enum DocLayout {
             let lim = Double(sg.h ? h : w)
             return sg.pos < edge || sg.pos > lim - edge
         }
+        dropStrokes(s, &out)
         return out
+    }
+
+    /// Nét chữ viết tay / chữ số thẳng và mảnh (nét sổ của "l", "H", "1", nét gạch "—") trông như một đoạn kẻ ngắn. Đoạn ngắn
+    /// (< 4 cỡ chữ) là nét chữ chứ không phải đường kẻ khi: màu mực khác hẳn mọi đường kẻ dài (>= 8 cỡ chữ) ở gần nó (bảng
+    /// in đỏ, chữ viết bút xanh / đen; không có đường dài nào gần thì so với mọi đường dài của trang), hoặc (đoạn dọc) vắt
+    /// ngang qua một đường kẻ ngang dài (đường kẻ thật dừng ở chỗ giao). Bỏ đoạn đó và trả mực của nó về cho chữ (không còn
+    /// tính là đường kẻ khi đo chữ, cắt hình, nhận dạng lại).
+    static func dropStrokes(_ s: Scan, _ segs: inout [Seg]) {
+        let hc = s.hc
+        var longs = [Seg]()
+        for sg in segs where sg.b - sg.a >= 8.0 * hc && sg.kr >= 0 { longs.append(sg) }
+        if longs.isEmpty { return }
+        var near = [Seg]()
+        var i = segs.count - 1
+        while i >= 0 {
+            let sg = segs[i]
+            if sg.b - sg.a >= 4.0 * hc || sg.joined {
+                i -= 1
+                continue
+            }
+            var stroke = false
+            if sg.kr >= 0 {
+                // các đường dài cách đoạn này không quá 3 cỡ chữ (khung ô bảng quanh nó)
+                let mx = sg.h ? (sg.a + sg.b) / 2.0 : sg.pos, my = sg.h ? sg.pos : (sg.a + sg.b) / 2.0
+                near.removeAll()
+                for l in longs {
+                    let along = l.h ? mx : my, across = l.h ? my : mx
+                    let d = JavaNum.max(JavaNum.max(l.a - along, along - l.b), abs(across - posAt(l, along)))
+                    if d <= 3.0 * hc { near.append(l) }
+                }
+                if near.isEmpty { near.append(contentsOf: longs) }
+                stroke = true
+                for l in near where abs(l.kr - sg.kr) + abs(l.kg - sg.kg) <= 0.12 {
+                    stroke = false
+                    break
+                }
+            }
+            if !stroke && !sg.h {
+                for l in longs {
+                    if !l.h || sg.pos < l.a + hc || sg.pos > l.b - hc { continue }
+                    let y = posAt(l, sg.pos), over = JavaNum.max(2.0, 0.25 * hc) + l.t
+                    if sg.a < y - over && sg.b > y + over {
+                        stroke = true
+                        break
+                    }
+                }
+            }
+            if stroke {
+                if let ids = sg.ids {
+                    for id in ids {
+                        if sg.h {
+                            s.hKeep[id] = false
+                        } else {
+                            s.vKeep[id] = false
+                        }
+                    }
+                }
+                segs.remove(at: i)
+            }
+            i -= 1
+        }
     }
 
     /// Chiều cao điển hình của khung từ (trung vị) * 0,6; def nếu không có từ.
@@ -719,6 +946,8 @@ enum DocLayout {
         let denom = JavaNum.max(40.0, 255.0 - Double(inkLevel))
         var thin = 0, thick = 0, first = -1, last = -1
         var lastCov = -1
+        var sumR = 0, sumG = 0, sumB = 0
+        let px = s.px
         s.lq.withUnsafeBufferPointer { lq in
             for p in pStart..<pEnd {
                 let i = min(len - 1, p / k - a0)
@@ -758,6 +987,11 @@ enum DocLayout {
                         q += 1
                     }
                     thicks[thin] = Double(sum) / denom
+                    // màu mực tại điểm tối nhất của nét
+                    let ci4 = (horiz ? bq * w + p : p * w + bq) * 4
+                    sumR += Int(px[ci4])
+                    sumG += Int(px[ci4 + 1])
+                    sumB += Int(px[ci4 + 2])
                     thin += 1
                 }
             }
@@ -779,14 +1013,17 @@ enum DocLayout {
         let mid = Double(first + last + 1) / 2.0
         var res = [Double](repeating: 0, count: thin)
         for i in 0..<thin { res[i] = centers[i] - slope * (at[i] - mid) }
+        let resAt = res
         JavaNum.sort(&res)
         // đường kẻ thật thì thẳng: 80% tâm nét nằm trong dải hẹp quanh đường khớp (cung tròn của con dấu, nét chữ ký
         // lượn thì lệch nhiều điểm ảnh)
+        let spreadLim = JavaNum.max(2.0, 0.6 * Double(k) + 1.0)
         let spread = res[min(thin - 1, JavaNum.toInt(Double(thin) * 0.9))] - res[JavaNum.toInt(Double(thin) * 0.1)]
-        if spread > JavaNum.max(2.0, 0.6 * Double(k) + 1.0) { return nil }
         var tk = Array(thicks[0..<thin])
         JavaNum.sort(&tk)
         let sg = Seg()
+        // không đủ thẳng: chỉ nhận nếu là khúc nối dài của một đường kẻ dài đã nhận (findSegs)
+        sg.crooked = spread > spreadLim && !gentleCurve(at, resAt, thin, first, last, s.hc, spreadLim)
         sg.h = horiz
         sg.pos = res[thin / 2]
         sg.a = Double(first)
@@ -794,7 +1031,80 @@ enum DocLayout {
         sg.t = JavaNum.max(0.6, tk[thin / 2])
         sg.slope = slope
         sg.longest = sg.b - sg.a
+        let tot = sumR + sumG + sumB
+        if tot > 0 {
+            sg.kr = Double(sumR) / Double(tot)
+            sg.kg = Double(sumG) / Double(tot)
+            sg.kl = Double(tot) / (3.0 * Double(thin))
+        }
         return sg
+    }
+
+    /// Đường kẻ dài trên giấy cong / gợn nhẹ (trang chưa phẳng hẳn, mép giấy quăn): tâm nét lệch khỏi đường thẳng khớp vài
+    /// điểm ảnh nhưng vẫn bám sát một đường cong TRƠN, thoải. Chia đường thành các khúc dài ~3 cỡ chữ, trung vị độ lệch (so
+    /// với đường thẳng khớp) của mỗi khúc là một nút; đường trơn nội suy tuyến tính giữa các nút. Đạt khi 80% tâm nét nằm
+    /// trong dải hẹp quanh đường trơn (dải như của đường thẳng), độ võng của đường trơn không quá 1,5% chiều dài và các nút
+    /// kề nhau không gãy khúc (cung con dấu, nét chữ ký lượn cong gắt hơn nhiều); đường dài (>= 8 cỡ chữ) bị chữ viết tay
+    /// vắt qua nhiều chỗ chỉ cần 80% tâm nét nằm trong dải +-lim quanh đường trơn. at: vị trí dọc đường (tăng dần), r: độ lệch.
+    static func gentleCurve(_ at: [Double], _ r: [Double], _ n: Int, _ first: Int, _ last: Int, _ hc: Double, _ lim: Double) -> Bool {
+        let span = Double(last - first + 1)
+        let chunk = JavaNum.max(24.0, 3.0 * hc)
+        let m = JavaNum.toInt((span / chunk).rounded(.down))
+        if m < 3 || n < 8 { return false }
+        let step = span / Double(m)
+        var kx = [Double](repeating: 0, count: m), kv = [Double](repeating: 0, count: m)
+        var nk = 0
+        var i = 0
+        for c in 0..<m {
+            let lo = Double(first) + Double(c) * step, hi = Double(first) + Double(c + 1) * step
+            var buf = [Double]()
+            while i < n && at[i] < hi {
+                if at[i] >= lo { buf.append(r[i]) }
+                i += 1
+            }
+            let cnt = buf.count
+            if Double(cnt) < JavaNum.max(3.0, 0.3 * step) { continue }
+            JavaNum.sort(&buf)
+            kx[nk] = (lo + hi) / 2.0
+            kv[nk] = buf[cnt / 2]
+            nk += 1
+        }
+        if nk < 3 || nk * 10 < m * 7 { return false }
+        var vmin = kv[0], vmax = kv[0]
+        for c in 1..<nk {
+            vmin = JavaNum.min(vmin, kv[c])
+            vmax = JavaNum.max(vmax, kv[c])
+        }
+        if vmax - vmin > JavaNum.max(lim, 0.015 * span) { return false }
+        // gãy khúc: độ lệch của một nút so với trung điểm hai nút kề
+        var c = 1
+        while c + 1 < nk {
+            let t = (kx[c] - kx[c - 1]) / (kx[c + 1] - kx[c - 1])
+            let mid = kv[c - 1] + (kv[c + 1] - kv[c - 1]) * t
+            if abs(kv[c] - mid) > JavaNum.max(lim, 0.04 * (kx[c + 1] - kx[c - 1])) { return false }
+            c += 1
+        }
+        var d = [Double](repeating: 0, count: n)
+        var seg = 0, inl = 0
+        for q in 0..<n {
+            let x = at[q]
+            var sv: Double
+            if x <= kx[0] {
+                sv = kv[0]
+            } else if x >= kx[nk - 1] {
+                sv = kv[nk - 1]
+            } else {
+                while seg + 1 < nk - 1 && x > kx[seg + 1] { seg += 1 }
+                let t = (x - kx[seg]) / (kx[seg + 1] - kx[seg])
+                sv = kv[seg] + (kv[seg + 1] - kv[seg]) * t
+            }
+            d[q] = r[q] - sv
+            if abs(d[q]) <= lim { inl += 1 }
+        }
+        JavaNum.sort(&d)
+        let spread = d[min(n - 1, JavaNum.toInt(Double(n) * 0.9))] - d[JavaNum.toInt(Double(n) * 0.1)]
+        if spread <= lim { return true }
+        return span >= 8.0 * hc && inl * 10 >= n * 8
     }
 
     // MARK: đo từ
@@ -1437,6 +1747,192 @@ enum DocLayout {
         }
     }
 
+    /// Dòng chấm (dòng điền "........" của biểu mẫu) mà bộ nhận dạng không đọc ra: chuỗi >= 5 chấm nhỏ (<= 0,3 cỡ chữ) nằm
+    /// ngang thẳng hàng, cách nhau không quá 0,9 cỡ chữ (khe đều), ngoài khung các từ và đường kẻ, không sát mép ảnh; chuỗi
+    /// ngắn (< 12 chấm) phải đứng cạnh một từ của cùng dòng -> thêm một "từ" gồm các dấu chấm phủ đúng bề rộng đó (số dấu
+    /// chấm theo bề rộng dấu chấm Times New Roman ở cỡ chữ điển hình của trang). Không có bước này dòng chấm thành hình
+    /// trong Word. Chấm bị chữ viết tay đè lên dính vào nét chữ nên chuỗi tách làm hai bên chữ viết tay (chữ đó được nhận
+    /// dạng lại riêng).
+    static func findLeaders(_ s: Scan, _ ws: inout [W], _ inkLevel: Int) {
+        let aw = s.aw, ah = s.ah, k = s.k
+        if aw < 16 || ah < 16 || ws.count > 6000 { return }
+        let nA = aw * ah
+        var m = [UInt8](repeating: 0, count: nA), nearR = [UInt8](repeating: 0, count: nA)
+        var any = 0
+        for i in 0..<nA {
+            let a = s.hId[i], b = s.vId[i]
+            if (a > 0 && s.hKeep[a]) || (b > 0 && s.vKeep[b]) {
+                // sát đường kẻ (2 điểm ảnh phân tích): mẩu vụn của đường kẻ, không phải dấu chấm
+                let x = i % aw, y = i / aw
+                for yy in max(0, y - 2)...min(ah - 1, y + 2) {
+                    for xx in max(0, x - 2)...min(aw - 1, x + 2) { nearR[yy * aw + xx] = 1 }
+                }
+                continue
+            }
+            if Int(s.amin[i]) >= s.tq { continue }
+            m[i] = 1
+            any += 1
+        }
+        if any == 0 { return }
+        let kd = Double(k)
+        let hcA = s.hc / kd
+        // khung các từ (khung của bộ nhận dạng lẫn khung mực, nới thêm: khung của bộ nhận dạng có thể hụt mất đỉnh / chân
+        // chữ, phần chữ thò ra ngoài khung không được thành "dấu chấm")
+        let padY = max(1, JavaNum.wrap32(JavaNum.round(0.2 * hcA)))
+        for wd in ws {
+            if wd.drop { continue }
+            let x0 = max(0, JavaNum.toInt((JavaNum.min(wd.ox0, wd.x0) / kd).rounded(.down)) - 1)
+            let y0 = max(0, JavaNum.toInt((JavaNum.min(wd.oy0, wd.y0) / kd).rounded(.down)) - padY)
+            let x1 = min(aw, JavaNum.toInt((JavaNum.max(wd.ox1, wd.x1) / kd).rounded(.up)) + 1)
+            let y1 = min(ah, JavaNum.toInt((JavaNum.max(wd.oy1, wd.y1) / kd).rounded(.up)) + padY)
+            var y = y0
+            while y < y1 {
+                var x = x0
+                while x < x1 {
+                    m[y * aw + x] = 0
+                    x += 1
+                }
+                y += 1
+            }
+        }
+        let dotMax = max(2, JavaNum.wrap32(JavaNum.round(0.3 * hcA)))
+        var lab = [UInt8](repeating: 0, count: nA)
+        var queue = [Int](repeating: 0, count: nA)
+        var dots = [[Int]]()   // [x0, y0, x1, y1] (ảnh phân tích, kể cả hai đầu)
+        for start in 0..<nA {
+            if m[start] == 0 || lab[start] != 0 { continue }
+            var head = 0, tail = 0
+            queue[tail] = start
+            tail += 1
+            lab[start] = 1
+            var minX = aw, maxX = -1, minY = ah, maxY = -1
+            var small = true
+            while head < tail {
+                let i = queue[head]
+                head += 1
+                let x = i % aw, y = i / aw
+                if x < minX { minX = x }
+                if x > maxX { maxX = x }
+                if y < minY { minY = y }
+                if y > maxY { maxY = y }
+                if maxX - minX >= dotMax || maxY - minY >= dotMax || nearR[i] != 0 { small = false }
+                for dy in -1...1 {
+                    let yy = y + dy
+                    if yy < 0 || yy >= ah { continue }
+                    for dx in -1...1 {
+                        let xx = x + dx
+                        if xx < 0 || xx >= aw { continue }
+                        let j = yy * aw + xx
+                        if m[j] != 0 && lab[j] == 0 {
+                            lab[j] = 1
+                            queue[tail] = j
+                            tail += 1
+                        }
+                    }
+                }
+            }
+            if small { dots.append([minX, minY, maxX, maxY]) }
+        }
+        if dots.count < 5 { return }
+        JavaNum.stableSort(&dots) { a, b in
+            if a[0] != b[0] { return a[0] < b[0] ? -1 : 1 }
+            return a[1] < b[1] ? -1 : (a[1] > b[1] ? 1 : 0)
+        }
+        let nd = dots.count
+        var used = [Bool](repeating: false, count: nd)
+        let tolY = JavaNum.max(1.0, 0.15 * hcA), gapMax = JavaNum.max(2.0, 0.9 * hcA)
+        var em0 = typicalEm(ws)
+        if !(em0 > 0) { em0 = 1.4 * s.hc }
+        let adv = Double(WordFont.advanceUnits(".", WordFont.regular)) / WordFont.upm
+        let inkDot = Double(natInkUnits(".")) / WordFont.upm
+        var idx = 0
+        for wd in ws { idx = max(idx, wd.idx + 1) }
+        var chain = [Int](repeating: 0, count: nd)
+        for i in 0..<nd {
+            if used[i] { continue }
+            var n = 0
+            chain[n] = i
+            n += 1
+            var last = i
+            while true {
+                let L = dots[last]
+                let cy = Double(L[1] + L[3]) / 2.0
+                var best = -1
+                var bestGap = Double.greatestFiniteMagnitude
+                var j = last + 1
+                while j < nd {
+                    let D = dots[j]
+                    if Double(D[0]) > Double(L[2]) + gapMax + 1 { break }
+                    if used[j] {
+                        j += 1
+                        continue
+                    }
+                    let gap = Double(D[0] - L[2] - 1)
+                    if gap < 0 || gap > gapMax || abs(Double(D[1] + D[3]) / 2.0 - cy) > tolY {
+                        j += 1
+                        continue
+                    }
+                    if gap < bestGap {
+                        bestGap = gap
+                        best = j
+                    }
+                    j += 1
+                }
+                if best < 0 { break }
+                chain[n] = best
+                n += 1
+                last = best
+            }
+            if n < 5 { continue }
+            // cách đều: khe lớn nhất không quá 2,5 lần khe trung vị (+1 điểm ảnh) — chấm thật đều tay / đều máy
+            var sg = [Double](repeating: 0, count: n - 1)
+            for q in 1..<n { sg[q - 1] = Double(dots[chain[q]][0] - dots[chain[q - 1]][2] - 1) }
+            JavaNum.sort(&sg)
+            if sg[n - 2] > 2.5 * sg[(n - 1) / 2] + 1.0 { continue }
+            var x0 = Int(Int32.max), y0 = Int(Int32.max), x1 = -1, y1 = -1
+            for q in 0..<n {
+                let D = dots[chain[q]]
+                used[chain[q]] = true
+                x0 = min(x0, D[0])
+                y0 = min(y0, D[1])
+                x1 = max(x1, D[2])
+                y1 = max(y1, D[3])
+            }
+            let fx0 = Double(x0 * k), fx1 = Double((x1 + 1) * k), fy0 = Double(y0 * k), fy1 = Double((y1 + 1) * k)
+            // vệt lấm tấm ở mép giấy / mép máy quét không phải dòng chấm; dòng chấm ngắn phải đứng cạnh chữ của cùng dòng
+            // (nhãn "Họ tên: ....", "Số: ....") — dòng chấm dài (>= 12 chấm) thì có thể đứng một mình
+            if fy0 < 0.02 * Double(s.h) || fy1 > 0.98 * Double(s.h) || fx0 < 0.01 * Double(s.w) || fx1 > 0.99 * Double(s.w) { continue }
+            if n < 12 {
+                let cyF = (fy0 + fy1) / 2.0
+                var beside = false
+                for o in ws {
+                    if o.drop || cyF < o.oy0 || cyF > o.oy1 + 0.25 * (o.oy1 - o.oy0) { continue }
+                    if JavaNum.max(o.ox0 - fx1, fx0 - o.ox1) <= 4.0 * em0 {
+                        beside = true
+                        break
+                    }
+                }
+                if !beside { continue }
+            }
+            let count = max(3, JavaNum.wrap32(rnd(((fx1 - fx0) / em0 - inkDot) / adv)) + 1)
+            let wd = W()
+            wd.text = String(repeating: ".", count: count)
+            wd.glyphs = count
+            wd.ox0 = fx0
+            wd.oy0 = JavaNum.max(0.0, fy0 - 1.0)
+            wd.ox1 = JavaNum.min(Double(s.w), fx1)
+            wd.oy1 = JavaNum.min(Double(s.h), fy1 + 1.0)
+            wd.line = -1
+            wd.idx = idx
+            idx += 1
+            measureWord(s, wd, inkLevel)
+            if wd.inkN <= 0 { continue }
+            // chân dấu chấm nằm trên đường chân chữ
+            wd.base = wd.y1
+            ws.append(wd)
+        }
+    }
+
     // MARK: khử nghiêng
 
     /// Góc nghiêng của trang (radian, dương = nội dung quay theo chiều kim đồng hồ): từ đường kẻ, không có thì từ dòng chữ.
@@ -1507,15 +2003,26 @@ enum DocLayout {
         let mid = (sg.a + sg.b) / 2.0, half = (sg.b - sg.a) / 2.0
         let x = sg.h ? mid : sg.pos, y = sg.h ? sg.pos : mid
         let nx = s.rx(x, y), ny = s.ry(x, y)
+        // độ dốc riêng còn lại sau khi quay cả trang (hướng (1, slope) / (slope, 1) quay góc -skew)
+        let sl = sg.slope
         if sg.h {
             sg.pos = ny
             sg.a = nx - half
             sg.b = nx + half
+            let den = s.cs + sl * s.sn
+            sg.slope = abs(den) > 1e-9 ? (sl * s.cs - s.sn) / den : 0.0
         } else {
             sg.pos = nx
             sg.a = ny - half
             sg.b = ny + half
+            let den = s.cs - sl * s.sn
+            sg.slope = abs(den) > 1e-9 ? (sl * s.cs + s.sn) / den : 0.0
         }
+    }
+
+    /// Vị trí (ngang: y, dọc: x) của đường kẻ tại toạ độ t dọc theo nó, tính cả độ dốc riêng (đường hơi nghiêng / cong).
+    @inline(__always) static func posAt(_ sg: Seg, _ t: Double) -> Double {
+        return sg.pos + sg.slope * (t - (sg.a + sg.b) / 2.0)
     }
 
     static func deskewWord(_ s: Scan, _ wd: W) {
@@ -1575,9 +2082,19 @@ enum DocLayout {
                     if r.b - r.a > c.longest {
                         c.longest = r.b - r.a
                         c.t = r.t
+                        c.slope = r.slope
+                        c.kr = r.kr
+                        c.kg = r.kg
+                        c.kl = r.kl
                     }
+                    c.ids = joinIds(c.ids, r.ids)
                 } else {
                     let c = seg(r.h, center, r.a, r.b, r.t)
+                    c.slope = r.slope
+                    c.kr = r.kr
+                    c.kg = r.kg
+                    c.kl = r.kl
+                    c.ids = joinIds(nil, r.ids)
                     cur = c
                     out.append(c)
                 }
@@ -1586,6 +2103,12 @@ enum DocLayout {
         }
         out.removeAll { $0.b - $0.a < minLen }
         return out
+    }
+
+    static func joinIds(_ a: [Int]?, _ b: [Int]?) -> [Int]? {
+        guard let b = b, !b.isEmpty else { return a }
+        guard let a = a, !a.isEmpty else { return b }
+        return a + b
     }
 
     static func ufFind(_ p: inout [Int], _ start: Int) -> Int {
@@ -1628,6 +2151,21 @@ enum DocLayout {
         return false
     }
 
+    /// v nằm ngoài khoảng [đầu, cuối] của dãy vị trí đã sắp xếp (dãy có ít hơn 2 phần tử: luôn ngoài).
+    static func outside(_ sorted: [Double], _ v: Double) -> Bool {
+        return sorted.count < 2 || v < sorted[0] || v > sorted[sorted.count - 1]
+    }
+
+    /// Đầu mút (end, tại vị trí along của đường vuông góc) chạm một đường kẻ của `segs` tính theo vị trí cục bộ của đường
+    /// đó (đường hơi nghiêng: vị trí trung vị của nó cách xa đầu mút nhưng tại đúng chỗ giao thì chạm).
+    static func meets(_ segs: [Seg], _ end: Double, _ along: Double, _ tol: Double) -> Bool {
+        for sg in segs {
+            if along < sg.a - tol || along > sg.b + tol { continue }
+            if abs(posAt(sg, along) - end) <= tol { return true }
+        }
+        return false
+    }
+
     /// Đường kẻ phủ cạnh lưới [lo, hi] tại vị trí pos (>= edgeCover): trả về đoạn phủ nhiều nhất, nil nếu không đủ.
     static func cover(_ segs: [Seg], _ pos: Double, _ lo: Double, _ hi: Double, _ snap: Double) -> Seg? {
         var len = 0.0, bestO = 0.0
@@ -1659,14 +2197,24 @@ enum DocLayout {
         for hgt in hs { ysRaw.append(hgt.pos) }
         let xs0 = uniqueSorted(xsRaw, snap), ys0 = uniqueSorted(ysRaw, snap)
         // đường lưới: vị trí đường kẻ + đầu mút đường kẻ không chạm đường vuông góc nào
+        // (đầu mút lơ lửng nằm GIỮA hai đường vuông góc: đường kẻ bị đứt ở chỗ chữ viết tay đè lên, không phải mép một ô
+        // riêng -> không thêm đường lưới; viền ô vẫn tính theo độ phủ của đường kẻ trên cạnh ô)
         var extraX = [Double](), extraY = [Double]()
         for hgt in hs {
-            if !near(xs0, hgt.a, touch) && !near(extraX, hgt.a, touch) { extraX.append(hgt.a) }
-            if !near(xs0, hgt.b, touch) && !near(extraX, hgt.b, touch) { extraX.append(hgt.b) }
+            if !near(xs0, hgt.a, touch) && !meets(vs, hgt.a, hgt.pos, touch) && outside(xs0, hgt.a) && !near(extraX, hgt.a, touch) {
+                extraX.append(hgt.a)
+            }
+            if !near(xs0, hgt.b, touch) && !meets(vs, hgt.b, hgt.pos, touch) && outside(xs0, hgt.b) && !near(extraX, hgt.b, touch) {
+                extraX.append(hgt.b)
+            }
         }
         for v in vs {
-            if !near(ys0, v.a, touch) && !near(extraY, v.a, touch) { extraY.append(v.a) }
-            if !near(ys0, v.b, touch) && !near(extraY, v.b, touch) { extraY.append(v.b) }
+            if !near(ys0, v.a, touch) && !meets(hs, v.a, v.pos, touch) && outside(ys0, v.a) && !near(extraY, v.a, touch) {
+                extraY.append(v.a)
+            }
+            if !near(ys0, v.b, touch) && !meets(hs, v.b, v.pos, touch) && outside(ys0, v.b) && !near(extraY, v.b, touch) {
+                extraY.append(v.b)
+            }
         }
         for x in xs0 { extraX.append(x) }
         for y in ys0 { extraY.append(y) }
@@ -1831,7 +2379,9 @@ enum DocLayout {
             let hgt = hs[i]
             for q in 0..<nv {
                 let v = vs[q]
-                if v.pos >= hgt.a - touch && v.pos <= hgt.b + touch && hgt.pos >= v.a - touch && hgt.pos <= v.b + touch {
+                // vị trí cục bộ tại chỗ giao (đường hơi nghiêng / cong: mép bảng ở góc giấy quăn)
+                let vx = posAt(v, hgt.pos), hy = posAt(hgt, vx)
+                if vx >= hgt.a - touch && vx <= hgt.b + touch && hy >= v.a - touch && hy <= v.b + touch {
                     ufUnion(&uf, i, nh + q)
                 }
             }
@@ -2046,8 +2596,10 @@ enum DocLayout {
                 }
                 pt.emH = wmedian(ems)
                 pt.color = colored * 2 > pt.glyphs ? col : 0
-                // nghiêng: nắn nghiêng làm hình chiếu sắc hơn hẳn so với để nguyên
-                pt.italic = s0 > 0 && pt.glyphs >= 3 && JavaNum.max(s1, s2) > 1.025 * s0
+                pt.reread = true
+                for wd in pt.ws where wd.pass == 0 { pt.reread = false }
+                // nghiêng: nắn nghiêng làm hình chiếu sắc hơn hẳn so với để nguyên (chữ viết tay: không xét)
+                pt.italic = !pt.reread && s0 > 0 && pt.glyphs >= 3 && JavaNum.max(s1, s2) > 1.025 * s0
                 for wd in pt.ws { wd.italic = pt.italic }
                 parts.append(pt)
             }
@@ -2061,14 +2613,14 @@ enum DocLayout {
         var ratios = [(Double, Double)]()
         for pt in parts {
             let em = pt.emW > 0 ? pt.emW : pt.emH
-            if !(em >= 14.0) { continue }
+            if !(em >= 14.0) || pt.reread { continue }
             for wd in pt.ws where wd.stroke > 0 && wd.glyphs >= 2 { ratios.append((wd.stroke / em, Double(wd.glyphs))) }
         }
         let ref = wmedian(ratios)
         if ref > 0 {
             for pt in parts {
                 let em = pt.emW > 0 ? pt.emW : pt.emH
-                if !(em >= 14.0) { continue }
+                if !(em >= 14.0) || pt.reread { continue }
                 var boldG = 0, tot = 0
                 for wd in pt.ws {
                     if !(wd.stroke > 0) || wd.glyphs < 2 { continue }
@@ -2101,7 +2653,7 @@ enum DocLayout {
         for pt in parts {
             for wd in pt.ws { setMetrics(wd, WordFont.style(wd.bold, pt.italic)) }
             pt.emW = widthEm(pt)
-            if pt.emW > 0 && pt.emH > 0 && pt.glyphs >= 12 { rho.append((pt.emW / pt.emH, Double(pt.glyphs))) }
+            if pt.emW > 0 && pt.emH > 0 && pt.glyphs >= 12 && !pt.reread { rho.append((pt.emW / pt.emH, Double(pt.glyphs))) }
         }
         // hệ số trang: em theo bề rộng / em theo chiều cao (1 với Times New Roman; khác 1 khi phông gốc rộng / hẹp hơn)
         let k = rho.count >= 3 ? clampD(wmedian(rho), 0.8, 1.25) : 1.0
@@ -2123,7 +2675,7 @@ enum DocLayout {
                 em = hgt / WordFont.capHeight * k
             }
             pt.size = clampD(em * g.scale, 4.0, 96.0)
-            if pt.glyphs >= 12 { sizes.append((pt.size, Double(pt.glyphs))) }
+            if pt.glyphs >= 12 && !pt.reread { sizes.append((pt.size, Double(pt.glyphs))) }
         }
         // ---- gom cỡ chữ: lần lượt lấy cỡ nhiều chữ nhất, hút các khúc lệch <= 6% về nó
         var modes = [Double]()
@@ -2167,6 +2719,8 @@ enum DocLayout {
             } else {
                 pt.size = JavaNum.max(4.0, Double(rnd(pt.size * 2.0)) / 2.0)
             }
+            // chữ viết tay: nét to, cao thấp tuỳ tay -> không lớn hơn cỡ chữ chính của trang (ô bảng không phình ra)
+            if pt.reread && !modes.isEmpty { pt.size = JavaNum.min(pt.size, modes[0]) }
         }
         for r in rows {
             r.size = 0
@@ -2522,9 +3076,13 @@ enum DocLayout {
         return rest
     }
 
-    /// Hình: mực còn lại sau khi bỏ đường kẻ và khung các từ đã nhận dạng (con dấu, chữ ký, ảnh, chữ viết tay không đọc
-    /// được). Gom các nét gần nhau thành vùng; vùng quá nhỏ (đốm bẩn, dấu câu sót) bỏ qua.
-    static func findPictures(_ s: Scan, _ ws: [W], _ page: WordDoc.Page, _ g: Geometry) {
+    /// Mực còn lại sau khi bỏ đường kẻ và khung các từ đã nhận dạng (con dấu, chữ ký, ảnh, chữ viết tay chưa đọc được): gom
+    /// các nét gần nhau thành cụm; cụm quá nhỏ (đốm bẩn, dấu câu sót) và vệt sát mép ảnh bỏ qua. Cụm có một nét liền lớn
+    /// theo cả hai chiều (>= 2,6 cỡ chữ: vòng con dấu, logo, chữ ký to, hình vẽ) là HÌNH. Các cụm còn lại là chữ (viết tay /
+    /// in) mà bộ nhận dạng chưa đọc được: đánh dấu để nhận dạng lại (Result.rereadImage); cụm chữ nằm trong ô bảng KHÔNG BAO
+    /// GIỜ thành hình (bảng Word chỉ chứa chữ: đọc lại được thì thành chữ trong ô, không thì bỏ), cụm chữ ngoài bảng vẫn giữ
+    /// dạng hình để không mất nội dung.
+    static func findPictures(_ s: Scan, _ ws: [W], _ tables: [Tbl], _ page: WordDoc.Page, _ g: Geometry, _ res: Result?) {
         let aw = s.aw, ah = s.ah, k = s.k
         if aw < 16 || ah < 16 { return }
         let nA = aw * ah
@@ -2583,47 +3141,89 @@ enum DocLayout {
         let ink = m
         guard let bb = Retouch.bounds(m, aw, ah) else { return }
         let hcA = s.hc / kd
-        let d = max(1, JavaNum.wrap32(JavaNum.round(hcA * 0.6)))
-        Retouch.dilate(&m, aw, ah, d, bb)
-        var lab = [UInt8](repeating: 0, count: nA)
+        // nét liền lớn theo cả hai chiều (trước khi nở): vòng con dấu, logo, chữ ký to, hình vẽ
+        var lab = [Int](repeating: 0, count: nA)
         var queue = [Int](repeating: 0, count: nA)
-        var boxes = [PBox]()
-        let edge = max(2, JavaNum.wrap32(JavaNum.round(0.012 * Double(max(aw, ah)))))
+        var big = [UInt8](repeating: 0, count: nA)
+        let bigLim = 2.6 * hcA
         for start in 0..<nA {
-            if m[start] == 0 || lab[start] != 0 { continue }
+            if ink[start] == 0 || lab[start] != 0 { continue }
             var head = 0, tail = 0
             queue[tail] = start
             tail += 1
             lab[start] = 1
+            var minX = aw, maxX = -1, minY = ah, maxY = -1
+            while head < tail {
+                let i = queue[head]
+                head += 1
+                let x = i % aw, y = i / aw
+                if x < minX { minX = x }
+                if x > maxX { maxX = x }
+                if y < minY { minY = y }
+                if y > maxY { maxY = y }
+                for dy in -1...1 {
+                    let yy = y + dy
+                    if yy < 0 || yy >= ah { continue }
+                    for dx in -1...1 {
+                        let xx = x + dx
+                        if xx < 0 || xx >= aw { continue }
+                        let j = yy * aw + xx
+                        if ink[j] != 0 && lab[j] == 0 {
+                            lab[j] = 1
+                            queue[tail] = j
+                            tail += 1
+                        }
+                    }
+                }
+            }
+            if Double(maxX - minX + 1) >= bigLim && Double(maxY - minY + 1) >= bigLim {
+                for q in 0..<tail { big[queue[q]] = 1 }
+            }
+        }
+        for i in 0..<nA { lab[i] = 0 }
+        let d = max(1, JavaNum.wrap32(JavaNum.round(hcA * 0.6)))
+        Retouch.dilate(&m, aw, ah, d, bb)
+        var boxes = [PBox]()
+        let edge = max(2, JavaNum.wrap32(JavaNum.round(0.012 * Double(max(aw, ah)))))
+        var cluster = 0
+        for start in 0..<nA {
+            if m[start] == 0 || lab[start] != 0 { continue }
+            var head = 0, tail = 0
+            cluster += 1
+            queue[tail] = start
+            tail += 1
+            lab[start] = cluster
             var minX = aw, maxX = -1, minY = ah, maxY = -1, cnt = 0
+            var graphic = false
             while head < tail {
                 let i = queue[head]
                 head += 1
                 let x = i % aw, y = i / aw
                 if ink[i] != 0 {
                     cnt += 1
+                    if big[i] != 0 { graphic = true }
                     if x < minX { minX = x }
                     if x > maxX { maxX = x }
                     if y < minY { minY = y }
                     if y > maxY { maxY = y }
                 }
                 if x > 0 && m[i - 1] != 0 && lab[i - 1] == 0 {
-                    lab[i - 1] = 1
+                    lab[i - 1] = cluster
                     queue[tail] = i - 1
                     tail += 1
                 }
                 if x + 1 < aw && m[i + 1] != 0 && lab[i + 1] == 0 {
-                    lab[i + 1] = 1
+                    lab[i + 1] = cluster
                     queue[tail] = i + 1
                     tail += 1
                 }
                 if y > 0 && m[i - aw] != 0 && lab[i - aw] == 0 {
-                    lab[i - aw] = 1
+                    lab[i - aw] = cluster
                     queue[tail] = i - aw
                     tail += 1
                 }
                 if y + 1 < ah && m[i + aw] != 0 && lab[i + aw] == 0 {
-                    lab[i + aw] = 1
+                    lab[i + aw] = cluster
                     queue[tail] = i + aw
                     tail += 1
                 }
@@ -2631,18 +3231,43 @@ enum DocLayout {
             if maxX < 0 { continue }
             let bw = maxX - minX + 1, bh = maxY - minY + 1
             // quá nhỏ (đốm bẩn, dấu chấm / dấu thanh sót) thì bỏ; từ cỡ một ký tự trở lên mà bộ nhận dạng bỏ sót thì giữ
-            // (kể cả ký tự hẹp như số 1: cao cỡ một chữ, đủ mực) dưới dạng hình để không mất nội dung
+            // (kể cả ký tự hẹp như số 1: cao cỡ một chữ, đủ mực)
             if Double(max(bw, bh)) < 0.9 * hcA || cnt < 8 { continue }
             let tallGlyph = Double(bh) >= 0.9 * hcA && Double(bh) <= 2.5 * hcA && Double(bw) >= JavaNum.max(2.0, 0.18 * hcA)
                 && Double(cnt) >= 0.12 * hcA * hcA
             if !tallGlyph && (Double(min(bw, bh)) < 0.45 * hcA || Double(bw) * Double(bh) < 0.6 * hcA * hcA) { continue }
-            // vệt nằm sát mép ảnh: bóng mép giấy / mép bàn lọt vào — dải mỏng hoặc dài chạy dọc mép thì bỏ; hình gọn
-            // (dấu tích, con dấu sát lề) thì giữ
+            // vệt nằm sát mép ảnh: bóng mép giấy / mép bàn, vết bẩn của máy quét — dải mỏng, dài chạy dọc mép hoặc cụm nhỏ
+            // (dưới 4 cỡ chữ) thì bỏ; hình lớn sát lề (con dấu, logo) thì giữ
             let atV = minX < edge || maxX >= aw - edge, atH = minY < edge || maxY >= ah - edge
-            if (atV || atH) && Double(min(bw, bh)) < 1.0 * hcA { continue }
+            if (atV || atH) && (Double(min(bw, bh)) < 1.0 * hcA || Double(max(bw, bh)) < 4.0 * hcA) { continue }
             if atV && bh >= 4 * bw { continue }
             if atH && bw >= 4 * bh { continue }
-            boxes.append(PBox(x0: minX, y0: minY, x1: maxX, y1: maxY, cnt: cnt))
+            boxes.append(PBox(x0: minX, y0: minY, x1: maxX, y1: maxY, cnt: cnt, cluster: cluster, graphic: graphic))
+        }
+        // cụm chữ (không phải hình): nhận dạng lại; trong ô bảng thì không thành hình
+        var nReread = 0
+        var rr = [Bool](repeating: false, count: cluster + 1)
+        var bi = boxes.count - 1
+        while bi >= 0 {
+            let b = boxes[bi]
+            if b.graphic {
+                bi -= 1
+                continue
+            }
+            rr[b.cluster] = true
+            nReread += 1
+            let mx = Double((b.x0 + b.x1 + 1) * k) / 2.0, my = Double((b.y0 + b.y1 + 1) * k) / 2.0
+            let nx = s.rx(mx, my), ny = s.ry(mx, my)
+            var inTable = false
+            for t in tables where cellOfPoint(t, nx, ny) >= 0 { inTable = true }
+            if inTable { boxes.remove(at: bi) }
+            bi -= 1
+        }
+        if let res = res, nReread > 0 {
+            var reread = [UInt8](repeating: 0, count: nA)
+            for i in 0..<nA where lab[i] > 0 && rr[lab[i]] { reread[i] = 1 }
+            res.reread = reread
+            res.rereadN = nReread
         }
         // nhiều quá (trang nhiễu): chỉ giữ các vùng lớn nhất
         JavaNum.stableSort(&boxes) { a, b in
@@ -2677,5 +3302,7 @@ enum DocLayout {
     /// Khung một vùng mực (điểm ảnh phân tích, hai đầu đều tính) + số điểm mực.
     private struct PBox {
         var x0: Int, y0: Int, x1: Int, y1: Int, cnt: Int
+        /// Mã cụm (nhãn trên ảnh phân tích) và cờ "hình" (có nét liền lớn theo cả hai chiều).
+        var cluster: Int, graphic: Bool
     }
 }

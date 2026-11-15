@@ -1386,7 +1386,7 @@ func parseFloatJava(_ t: String) -> Float {
     return Float(s) ?? 0
 }
 
-/// Các từ của <tên>.words.tsv: x0 y0 x1 y1 dòng chữ [độ-tin-cậy], ngăn bằng tab. Tách dòng / trường theo byte như
+/// Các từ của <tên>.words.tsv: x0 y0 x1 y1 dòng chữ [độ-tin-cậy [lượt]], ngăn bằng tab. Tách dòng / trường theo byte như
 /// DumpCore.readWords (String.split của Java: giữ trường rỗng ở giữa, bỏ trường rỗng ở cuối dòng).
 func readWordsTSV(_ path: String) -> [DocLayout.Word]? {
     guard let d = FileManager.default.contents(atPath: path) else { return nil }
@@ -1399,6 +1399,7 @@ func readWordsTSV(_ path: String) -> [DocLayout.Word]? {
         let wd = DocLayout.Word(text: f[5], x0: parseFloatJava(f[0]), y0: parseFloatJava(f[1]), x1: parseFloatJava(f[2]),
                                 y1: parseFloatJava(f[3]), line: Int(JavaNum.trim(f[4])) ?? -1)
         if f.count > 6 { wd.conf = parseFloatJava(f[6]) }
+        if f.count > 7 { wd.pass = Int(JavaNum.trim(f[7])) ?? 0 }
         out.append(wd)
     }
     return out
@@ -1778,11 +1779,20 @@ func runDumpWord(_ inDir: String, _ outDir: String) -> Int32 {
             print("không đọc được \(n)")
             return 2
         }
+        let words2 = readWordsTSV("\(inDir)/\(name).words2.tsv")
+        if let w2 = words2 { for wd in w2 { wd.pass = 1 } }
         nPages += 1
         for m in 0..<3 {
             let tag = "\(name) \(wordModes[m])"
             var t0 = Date()
-            let r = DocLayout.analyze(img.rgba, img.w, img.h, words, m)
+            var r = DocLayout.analyze(img.rgba, img.w, img.h, words, m)
+            // ảnh nhận dạng lại của lượt đầu (mã băm điểm ảnh) rồi phân tích lại cùng các từ lượt 2 (nếu có)
+            let rr = r.rereadImage()
+            let rereadLine = "reread \(tag) \(r.rereadN) " + (rr == nil ? "none" : hex16(fnv(rr!)))
+            if let w2 = words2 {
+                r.release()
+                r = DocLayout.analyze(img.rgba, img.w, img.h, words + w2, m)
+            }
             tAna += Date().timeIntervalSince(t0)
             let page = r.page
             t0 = Date()
@@ -1814,6 +1824,7 @@ func runDumpWord(_ inDir: String, _ outDir: String) -> Int32 {
             s += " blocks=\(page.blocks.count) tableBlocks=\(nTables) paras=\(nParas) boxes=\(page.boxes.count) pics=\(page.pics.count)"
             s += " rules=\(page.rules.count) xml=\(xml.count) \(hex16(fnv(xml)))"
             lines.append(s)
+            lines.append(rereadLine)
             lines.append(contentsOf: picLines)
             let docx = DocxWriter.write(pages: [page], title: name, isoTime: wordTime, deflate: tinyDeflate)
             writeFile("\(outDir)/docx_\(wordModes[m])/\(name).docx", [UInt8](docx))

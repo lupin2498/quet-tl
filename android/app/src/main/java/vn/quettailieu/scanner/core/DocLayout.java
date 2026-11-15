@@ -32,6 +32,11 @@ public final class DocLayout {
         public int line = -1;
         /** Độ tin cậy 0..1 do bộ nhận dạng báo (1 nếu không biết); từ dưới MIN_CONF bị bỏ (thành hình nếu có mực). */
         public float conf = 1f;
+        /**
+         * Lượt nhận dạng: 0 = cả trang; 1 = nhận dạng lại trên Result.rereadImage() (chỉ còn phần mực chữ chưa đọc được, đã
+         * xoá đường kẻ) — chủ yếu là chữ viết tay trong ô bảng.
+         */
+        public int pass;
 
         public Word() {}
 
@@ -91,6 +96,11 @@ public final class DocLayout {
     static final int MAX_PICTURES = 160;
     /** Từ có độ tin cậy thấp hơn mức này coi như không đọc được. */
     static final float MIN_CONF = 0.5f;
+    /**
+     * Từ đọc được ở lượt nhận dạng lại (trên ảnh chỉ còn mực chữ chưa đọc được, thường là chữ viết tay): chấp nhận độ tin
+     * cậy thấp hơn — vùng đó chắc chắn có chữ, chữ đọc chưa chắc (sửa được) vẫn hơn ô trống / hình.
+     */
+    static final float MIN_CONF_CELL = 0.3f;
 
     static long rnd(double v) {
         return (long) Math.floor(v + 0.5);
@@ -115,7 +125,7 @@ public final class DocLayout {
     /** Từ đang xử lý: khung mực đo trên ảnh + các số đo. */
     static final class W {
         String text;
-        int glyphs, idx, line;
+        int glyphs, idx, line, pass;
         float conf = 1f;
         /** Khung của bộ nhận dạng (ảnh gốc). */
         double ox0, oy0, ox1, oy1;
@@ -144,6 +154,14 @@ public final class DocLayout {
         double pos, a, b, t, slope;
         boolean drop;
         double longest;
+        /** Màu mực của nét (tỷ phần đỏ / lục của tâm nét, độ sáng trung bình 0..255); kr < 0: không đo. */
+        double kr = -1, kg, kl;
+        /** Chỉ số (1..) của các đường kẻ trên ảnh phân tích tạo nên đoạn này (hKeep / vKeep). */
+        int[] ids;
+        /** Tâm nét lệch nhiều khỏi đường thẳng / đường cong trơn (chữ viết tay vắt qua, cung con dấu...). */
+        boolean crooked;
+        /** Khúc nối của một đường kẻ dài (nhận nhờ thẳng hàng với đường đó): không xét như nét chữ. */
+        boolean joined;
     }
 
     static final class TCell {
@@ -171,6 +189,8 @@ public final class DocLayout {
         double emW, emH, size;
         int glyphs;
         boolean bold, italic, underline;
+        /** Mọi từ đều từ lượt nhận dạng lại (chữ viết tay): chữ thường, cỡ không quá cỡ chữ chính của trang. */
+        boolean reread;
         int color;
     }
 
@@ -195,6 +215,63 @@ public final class DocLayout {
         byte[] lq, cls;
         Enhancer.Bg bg;
         ArrayList<W> words;
+        /** Ảnh phân tích (k điểm ảnh gốc mỗi chiều): cụm mực chữ cần nhận dạng lại, đường kẻ đã nhận (nới 1 điểm). */
+        int k = 1, aw, ah;
+        byte[] reread, rule;
+        /** Số cụm mực chữ chưa đọc được (cần nhận dạng lại). */
+        public int rereadN;
+
+        /**
+         * Ảnh để nhận dạng lại (lượt 2, các từ trả về đặt Word.pass = 1 rồi phân tích lại cùng các từ lượt đầu): nền trắng,
+         * chỉ còn các cụm mực chữ chưa đọc được — đường kẻ đã nhận và nét các từ đã đọc được xoá trắng (chữ viết tay đè lên
+         * đường kẻ ô bảng làm bộ nhận dạng bỏ sót cả dòng), nền chuẩn hoá về trắng. Cùng kích thước ảnh trang (ARGB);
+         * null nếu không có cụm nào.
+         */
+        public int[] rereadImage() {
+            if (reread == null || rule == null || px == null || rereadN == 0) return null;
+            int[] out = new int[w * h];
+            java.util.Arrays.fill(out, 0xFFFFFFFF);
+            float[] rowR = new float[w], rowG = new float[w], rowB = new float[w];
+            boolean any = false;
+            for (int y = 0; y < h; y++) {
+                int ay = y / k;
+                if (ay >= ah) break;
+                boolean rowAny = false;
+                for (int ax = 0; ax < aw && !rowAny; ax++) rowAny = reread[ay * aw + ax] != 0;
+                if (!rowAny) continue;
+                bg.row(y, rowR, rowG, rowB);
+                for (int x = 0; x < w; x++) {
+                    int ax = x / k;
+                    if (ax >= aw) break;
+                    int ai = ay * aw + ax;
+                    if (reread[ai] == 0 || rule[ai] != 0) continue;
+                    int c = px[y * w + x];
+                    int r = (int) (((c >> 16) & 255) * 255f / Math.max(1f, rowR[x]) + 0.5f);
+                    int g = (int) (((c >> 8) & 255) * 255f / Math.max(1f, rowG[x]) + 0.5f);
+                    int b = (int) ((c & 255) * 255f / Math.max(1f, rowB[x]) + 0.5f);
+                    if (r > 255) r = 255;
+                    if (g > 255) g = 255;
+                    if (b > 255) b = 255;
+                    out[y * w + x] = 0xFF000000 | (r << 16) | (g << 8) | b;
+                    any = true;
+                }
+            }
+            if (!any) return null;
+            if (words != null) {
+                for (W wd : words) {
+                    if (wd.drop) continue;
+                    int ax0 = Math.max(0, (int) Math.floor(wd.ox0) - 2), ay0 = Math.max(0, (int) Math.floor(wd.oy0) - 2);
+                    int ax1 = Math.min(w, (int) Math.ceil(wd.ox1) + 2), ay1 = Math.min(h, (int) Math.ceil(wd.oy1) + 2);
+                    for (int y = ay0; y < ay1; y++) {
+                        for (int x = ax0; x < ax1; x++) {
+                            int i = y * w + x;
+                            if ((lq[i] & 255) < 235 && (wd.colored || (cls[i] & 1) == 0)) out[i] = 0xFFFFFFFF;
+                        }
+                    }
+                }
+            }
+            return out;
+        }
 
         /**
          * Điểm ảnh ARGB của hình `pic` (kích thước (px1-px0) x (py1-py0)): cắt từ ảnh trang, chuẩn hoá nền về trắng,
@@ -246,6 +323,8 @@ public final class DocLayout {
             cls = null;
             bg = null;
             words = null;
+            reread = null;
+            rule = null;
         }
     }
 
@@ -360,7 +439,7 @@ public final class DocLayout {
                 double x0 = Math.min(o.x0, o.x1), x1 = Math.max(o.x0, o.x1), y0 = Math.min(o.y0, o.y1), y1 = Math.max(o.y0, o.y1);
                 if (!(x1 - x0 >= 1.0) || !(y1 - y0 >= 2.0)) continue;
                 if (x1 <= 0 || y1 <= 0 || x0 >= w || y0 >= h) continue;
-                if (o.conf < MIN_CONF) continue;
+                if (o.conf < (o.pass > 0 ? MIN_CONF_CELL : MIN_CONF)) continue;
                 W wd = new W();
                 wd.text = t;
                 wd.glyphs = Math.max(1, WordFont.glyphCount(t));
@@ -370,6 +449,7 @@ public final class DocLayout {
                 wd.oy1 = Math.min(h, y1);
                 wd.line = o.line;
                 wd.conf = o.conf;
+                wd.pass = o.pass;
                 wd.idx = idx++;
                 ws.add(wd);
             }
@@ -389,6 +469,7 @@ public final class DocLayout {
         // ---- đo từng từ trên ảnh gốc
         for (W wd : ws) measureWord(s, wd, inkLevel);
         dropRuleJunk(s, ws, segs, inkLevel);
+        findLeaders(s, ws, inkLevel);
 
         // ---- khử nghiêng
         double skew = estimateSkew(s, ws, segs);
@@ -415,6 +496,18 @@ public final class DocLayout {
                     wd.cell = ci;
                     t.cells.get(ci).words.add(wd);
                 }
+            }
+        }
+        // từ của lượt nhận dạng lại có khung mực cao quá 2,6 lần cỡ chữ của trang: bộ nhận dạng đọc bừa một nét lớn (chữ ký,
+        // nét gạch) -> bỏ
+        double emPage = typicalEm(ws);
+        for (W wd : ws) {
+            if (wd.drop || wd.pass == 0) continue;
+            if (emPage > 0 && wd.y1 - wd.y0 > 2.6 * emPage) wd.drop = true;
+            if (wd.drop && wd.table >= 0) {
+                tables.get(wd.table).cells.get(wd.cell).words.remove(wd);
+                wd.table = -1;
+                wd.cell = -1;
             }
         }
         // khung không có chữ (quanh một hình...) là hình vẽ, không phải bảng
@@ -464,7 +557,25 @@ public final class DocLayout {
             r.t = Math.max(0.25, sg.t * g.scale);
             page.rules.add(r);
         }
-        findPictures(s, ws, page, g);
+        if (s.aw >= 16 && s.ah >= 16) {
+            // đường kẻ đã nhận (nới 1 điểm ảnh phân tích): xoá khỏi ảnh nhận dạng lại
+            int aw = s.aw, ah = s.ah;
+            byte[] rm = new byte[aw * ah];
+            for (int y = 0; y < ah; y++) {
+                for (int x = 0; x < aw; x++) {
+                    int i = y * aw + x, a = s.hId[i], b = s.vId[i];
+                    if (!((a > 0 && s.hKeep[a]) || (b > 0 && s.vKeep[b]))) continue;
+                    for (int yy = Math.max(0, y - 1); yy <= Math.min(ah - 1, y + 1); yy++) {
+                        for (int xx = Math.max(0, x - 1); xx <= Math.min(aw - 1, x + 1); xx++) rm[yy * aw + xx] = 1;
+                    }
+                }
+            }
+            res.k = s.k;
+            res.aw = aw;
+            res.ah = ah;
+            res.rule = rm;
+        }
+        findPictures(s, ws, tables, page, g, res);
         return res;
     }
 
@@ -585,18 +696,47 @@ public final class DocLayout {
         s.hKeep = new boolean[hs.n + 1];
         s.vKeep = new boolean[vs.n + 1];
         int maxThick = (tmax + 2) * k;
+        ArrayList<Seg> crooked = new ArrayList<>();
         for (int r = 0; r < hs.n; r++) {
             Seg sg = refine(s, hs, r, true, maxThick, inkLevel);
             if (sg != null) {
-                s.hKeep[r + 1] = true;
-                out.add(sg);
+                sg.ids = new int[]{r + 1};
+                if (sg.crooked) {
+                    crooked.add(sg);
+                } else {
+                    s.hKeep[r + 1] = true;
+                    out.add(sg);
+                }
             }
         }
         for (int r = 0; r < vs.n; r++) {
             Seg sg = refine(s, vs, r, false, maxThick, inkLevel);
             if (sg != null) {
-                s.vKeep[r + 1] = true;
-                out.add(sg);
+                sg.ids = new int[]{r + 1};
+                if (sg.crooked) {
+                    crooked.add(sg);
+                } else {
+                    s.vKeep[r + 1] = true;
+                    out.add(sg);
+                }
+            }
+        }
+        // khúc đường kẻ bị chữ viết tay vắt qua nhiều chỗ (tâm nét lệch theo nét chữ) hoặc bị gãy ở nếp gấp: nhận khi gần
+        // thẳng hàng (trong dung sai lưới) với một đường kẻ dài đã nhận và nối tiếp nó (cùng một đường kẻ của bảng)
+        int nStraight = out.size();
+        for (Seg c : crooked) {
+            double mid = (c.a + c.b) / 2.0;
+            for (int i = 0; i < nStraight; i++) {
+                Seg l = out.get(i);
+                if (l.h != c.h || l.b - l.a < 8.0 * s.hc) continue;
+                double gap = Math.max(l.a - c.b, c.a - l.b);
+                if (gap > 6.0 * s.hc || Math.abs(posAt(l, mid) - c.pos) > SNAP_K * s.hc) continue;
+                c.crooked = false;
+                c.joined = true;
+                c.slope = l.slope;
+                (c.h ? s.hKeep : s.vKeep)[c.ids[0]] = true;
+                out.add(c);
+                break;
             }
         }
         // vệt tối sát mép ảnh (mép giấy / bóng mép máy quét) không phải đường kẻ
@@ -606,7 +746,60 @@ public final class DocLayout {
             double lim = sg.h ? h : w;
             if (sg.pos < edge || sg.pos > lim - edge) out.remove(i);
         }
+        dropStrokes(s, out);
         return out;
+    }
+
+    /**
+     * Nét chữ viết tay / chữ số thẳng và mảnh (nét sổ của "l", "H", "1", nét gạch "—") trông như một đoạn kẻ ngắn. Đoạn ngắn
+     * (< 4 cỡ chữ) là nét chữ chứ không phải đường kẻ khi: màu mực khác hẳn mọi đường kẻ dài (>= 8 cỡ chữ) ở gần nó (bảng
+     * in đỏ, chữ viết bút xanh / đen; không có đường dài nào gần thì so với mọi đường dài của trang), hoặc (đoạn dọc) vắt
+     * ngang qua một đường kẻ ngang dài (đường kẻ thật dừng ở chỗ giao). Bỏ đoạn đó và trả mực của nó về cho chữ (không còn
+     * tính là đường kẻ khi đo chữ, cắt hình, nhận dạng lại).
+     */
+    static void dropStrokes(Scan s, ArrayList<Seg> segs) {
+        double hc = s.hc;
+        ArrayList<Seg> longs = new ArrayList<>();
+        for (Seg sg : segs) if (sg.b - sg.a >= 8.0 * hc && sg.kr >= 0) longs.add(sg);
+        if (longs.isEmpty()) return;
+        ArrayList<Seg> near = new ArrayList<>();
+        for (int i = segs.size() - 1; i >= 0; i--) {
+            Seg sg = segs.get(i);
+            if (sg.b - sg.a >= 4.0 * hc || sg.joined) continue;
+            boolean stroke = false;
+            if (sg.kr >= 0) {
+                // các đường dài cách đoạn này không quá 3 cỡ chữ (khung ô bảng quanh nó)
+                double mx = sg.h ? (sg.a + sg.b) / 2.0 : sg.pos, my = sg.h ? sg.pos : (sg.a + sg.b) / 2.0;
+                near.clear();
+                for (Seg l : longs) {
+                    double along = l.h ? mx : my, across = l.h ? my : mx;
+                    double d = Math.max(Math.max(l.a - along, along - l.b), Math.abs(across - posAt(l, along)));
+                    if (d <= 3.0 * hc) near.add(l);
+                }
+                if (near.isEmpty()) near.addAll(longs);
+                stroke = true;
+                for (Seg l : near) {
+                    if (Math.abs(l.kr - sg.kr) + Math.abs(l.kg - sg.kg) <= 0.12) {
+                        stroke = false;
+                        break;
+                    }
+                }
+            }
+            if (!stroke && !sg.h) {
+                for (Seg l : longs) {
+                    if (!l.h || sg.pos < l.a + hc || sg.pos > l.b - hc) continue;
+                    double y = posAt(l, sg.pos), over = Math.max(2.0, 0.25 * hc) + l.t;
+                    if (sg.a < y - over && sg.b > y + over) {
+                        stroke = true;
+                        break;
+                    }
+                }
+            }
+            if (stroke) {
+                if (sg.ids != null) for (int id : sg.ids) (sg.h ? s.hKeep : s.vKeep)[id] = false;
+                segs.remove(i);
+            }
+        }
     }
 
     /** Chiều cao điển hình của khung từ (trung vị) * 0,6; def nếu không có từ. */
@@ -640,6 +833,7 @@ public final class DocLayout {
         double denom = Math.max(40.0, 255.0 - inkLevel);
         int thin = 0, thick = 0, first = -1, last = -1;
         int lastCov = -1;
+        long sumR = 0, sumG = 0, sumB = 0;
         for (int p = pStart; p < pEnd; p++) {
             int i = Math.min(len - 1, p / k - a0);
             // chỗ đường kẻ đứt trên ảnh phân tích: lấy tâm của vị trí có mực gần nhất phía trước
@@ -671,6 +865,11 @@ public final class DocLayout {
                 int sum = 0;
                 for (int q = Math.max(0, q0 - 1); q <= Math.min(lim - 1, q1 + 1); q++) sum += 255 - (s.lq[horiz ? q * w + p : p * w + q] & 255);
                 thicks[thin] = sum / denom;
+                // màu mực tại điểm tối nhất của nét
+                int col = s.px[horiz ? bq * w + p : p * w + bq];
+                sumR += (col >> 16) & 255;
+                sumG += (col >> 8) & 255;
+                sumB += col & 255;
                 thin++;
             }
         }
@@ -691,14 +890,17 @@ public final class DocLayout {
         double mid = (first + last + 1) / 2.0;
         double[] res = new double[thin];
         for (int i = 0; i < thin; i++) res[i] = centers[i] - slope * (at[i] - mid);
+        double[] resAt = java.util.Arrays.copyOf(res, thin);
         java.util.Arrays.sort(res);
         // đường kẻ thật thì thẳng: 80% tâm nét nằm trong dải hẹp quanh đường khớp (cung tròn của con dấu, nét chữ ký
         // lượn thì lệch nhiều điểm ảnh)
+        double spreadLim = Math.max(2.0, 0.6 * k + 1.0);
         double spread = res[Math.min(thin - 1, (int) (thin * 0.9))] - res[(int) (thin * 0.1)];
-        if (spread > Math.max(2.0, 0.6 * k + 1.0)) return null;
         double[] tk = java.util.Arrays.copyOf(thicks, thin);
         java.util.Arrays.sort(tk);
         Seg sg = new Seg();
+        // không đủ thẳng: chỉ nhận nếu là khúc nối dài của một đường kẻ dài đã nhận (findSegs)
+        sg.crooked = spread > spreadLim && !gentleCurve(at, resAt, thin, first, last, s.hc, spreadLim);
         sg.h = horiz;
         sg.pos = res[thin / 2];
         sg.a = first;
@@ -706,7 +908,81 @@ public final class DocLayout {
         sg.t = Math.max(0.6, tk[thin / 2]);
         sg.slope = slope;
         sg.longest = sg.b - sg.a;
+        long tot = sumR + sumG + sumB;
+        if (tot > 0) {
+            sg.kr = (double) sumR / tot;
+            sg.kg = (double) sumG / tot;
+            sg.kl = tot / (3.0 * thin);
+        }
         return sg;
+    }
+
+    /**
+     * Đường kẻ dài trên giấy cong / gợn nhẹ (trang chưa phẳng hẳn, mép giấy quăn): tâm nét lệch khỏi đường thẳng khớp vài
+     * điểm ảnh nhưng vẫn bám sát một đường cong TRƠN, thoải. Chia đường thành các khúc dài ~3 cỡ chữ, trung vị độ lệch (so
+     * với đường thẳng khớp) của mỗi khúc là một nút; đường trơn nội suy tuyến tính giữa các nút. Đạt khi 80% tâm nét nằm
+     * trong dải hẹp quanh đường trơn (dải như của đường thẳng), độ võng của đường trơn không quá 1,5% chiều dài và các nút
+     * kề nhau không gãy khúc (cung con dấu, nét chữ ký lượn cong gắt hơn nhiều). at: vị trí dọc đường (tăng dần), r: độ lệch.
+     */
+    static boolean gentleCurve(double[] at, double[] r, int n, int first, int last, double hc, double lim) {
+        double span = last - first + 1;
+        double chunk = Math.max(24.0, 3.0 * hc);
+        int m = (int) Math.floor(span / chunk);
+        if (m < 3 || n < 8) return false;
+        double step = span / m;
+        double[] kx = new double[m], kv = new double[m];
+        int nk = 0;
+        double[] buf = new double[n];
+        int i = 0;
+        for (int c = 0; c < m; c++) {
+            double lo = first + c * step, hi = first + (c + 1) * step;
+            int cnt = 0;
+            while (i < n && at[i] < hi) {
+                if (at[i] >= lo) buf[cnt++] = r[i];
+                i++;
+            }
+            if (cnt < Math.max(3.0, 0.3 * step)) continue;
+            java.util.Arrays.sort(buf, 0, cnt);
+            kx[nk] = (lo + hi) / 2.0;
+            kv[nk] = buf[cnt / 2];
+            nk++;
+        }
+        if (nk < 3 || nk * 10 < m * 7) return false;
+        double vmin = kv[0], vmax = kv[0];
+        for (int c = 1; c < nk; c++) {
+            vmin = Math.min(vmin, kv[c]);
+            vmax = Math.max(vmax, kv[c]);
+        }
+        if (vmax - vmin > Math.max(lim, 0.015 * span)) return false;
+        // gãy khúc: độ lệch của một nút so với trung điểm hai nút kề
+        for (int c = 1; c + 1 < nk; c++) {
+            double t = (kx[c] - kx[c - 1]) / (kx[c + 1] - kx[c - 1]);
+            double mid = kv[c - 1] + (kv[c + 1] - kv[c - 1]) * t;
+            if (Math.abs(kv[c] - mid) > Math.max(lim, 0.04 * (kx[c + 1] - kx[c - 1]))) return false;
+        }
+        double[] d = new double[n];
+        int seg = 0, inl = 0;
+        for (int q = 0; q < n; q++) {
+            double x = at[q];
+            double sv;
+            if (x <= kx[0]) {
+                sv = kv[0];
+            } else if (x >= kx[nk - 1]) {
+                sv = kv[nk - 1];
+            } else {
+                while (seg + 1 < nk - 1 && x > kx[seg + 1]) seg++;
+                double t = (x - kx[seg]) / (kx[seg + 1] - kx[seg]);
+                sv = kv[seg] + (kv[seg + 1] - kv[seg]) * t;
+            }
+            d[q] = r[q] - sv;
+            if (Math.abs(d[q]) <= lim) inl++;
+        }
+        java.util.Arrays.sort(d);
+        double spread = d[Math.min(n - 1, (int) (n * 0.9))] - d[(int) (n * 0.1)];
+        if (spread <= lim) return true;
+        // đường dài (>= 8 cỡ chữ: chỉ có thể là đường kẻ) bị chữ viết tay vắt qua nhiều chỗ: nét chữ dính vào làm lệch tâm
+        // nét ở các chỗ giao -> chỉ cần 80% tâm nét nằm trong dải +-lim quanh đường trơn
+        return span >= 8.0 * hc && inl * 10 >= n * 8;
     }
 
     // ================================================================== đo từ
@@ -1307,6 +1583,169 @@ public final class DocLayout {
         }
     }
 
+    /**
+     * Dòng chấm (dòng điền "........" của biểu mẫu) mà bộ nhận dạng không đọc ra: chuỗi >= 5 chấm nhỏ (<= 0,3 cỡ chữ) nằm
+     * ngang thẳng hàng, cách nhau không quá 0,9 cỡ chữ (khe đều), ngoài khung các từ và đường kẻ, không sát mép ảnh; chuỗi
+     * ngắn (< 12 chấm) phải đứng cạnh một từ của cùng dòng -> thêm một "từ" gồm các dấu chấm phủ đúng bề rộng đó (số dấu
+     * chấm theo bề rộng dấu chấm Times New Roman ở cỡ chữ điển hình của trang). Không có bước này dòng chấm thành hình
+     * trong Word. Chấm bị chữ viết tay đè lên dính vào nét chữ nên chuỗi tách làm hai bên chữ viết tay (chữ đó được nhận
+     * dạng lại riêng).
+     */
+    static void findLeaders(Scan s, ArrayList<W> ws, int inkLevel) {
+        int aw = s.aw, ah = s.ah, k = s.k;
+        if (aw < 16 || ah < 16 || ws.size() > 6000) return;
+        int nA = aw * ah;
+        byte[] m = new byte[nA];
+        int any = 0;
+        for (int i = 0; i < nA; i++) {
+            if ((s.amin[i] & 255) >= s.tq) continue;
+            int a = s.hId[i], b = s.vId[i];
+            if ((a > 0 && s.hKeep[a]) || (b > 0 && s.vKeep[b])) continue;
+            m[i] = 1;
+            any++;
+        }
+        if (any == 0) return;
+        double hcA = s.hc / k;
+        // khung các từ (khung của bộ nhận dạng lẫn khung mực, nới thêm: khung của bộ nhận dạng có thể hụt mất đỉnh / chân
+        // chữ, phần chữ thò ra ngoài khung không được thành "dấu chấm")
+        int padY = Math.max(1, (int) Math.round(0.2 * hcA));
+        for (W wd : ws) {
+            if (wd.drop) continue;
+            int x0 = Math.max(0, (int) Math.floor(Math.min(wd.ox0, wd.x0) / k) - 1);
+            int y0 = Math.max(0, (int) Math.floor(Math.min(wd.oy0, wd.y0) / k) - padY);
+            int x1 = Math.min(aw, (int) Math.ceil(Math.max(wd.ox1, wd.x1) / k) + 1);
+            int y1 = Math.min(ah, (int) Math.ceil(Math.max(wd.oy1, wd.y1) / k) + padY);
+            for (int y = y0; y < y1; y++) for (int x = x0; x < x1; x++) m[y * aw + x] = 0;
+        }
+        int dotMax = Math.max(2, (int) Math.round(0.3 * hcA));
+        int[] lab = new int[nA], queue = new int[nA];
+        ArrayList<int[]> dots = new ArrayList<>();   // {x0, y0, x1, y1} (ảnh phân tích, kể cả hai đầu)
+        for (int start = 0; start < nA; start++) {
+            if (m[start] == 0 || lab[start] != 0) continue;
+            int head = 0, tail = 0;
+            queue[tail++] = start;
+            lab[start] = 1;
+            int minX = aw, maxX = -1, minY = ah, maxY = -1;
+            boolean small = true;
+            while (head < tail) {
+                int i = queue[head++];
+                int x = i % aw, y = i / aw;
+                if (x < minX) minX = x;
+                if (x > maxX) maxX = x;
+                if (y < minY) minY = y;
+                if (y > maxY) maxY = y;
+                if (maxX - minX >= dotMax || maxY - minY >= dotMax) small = false;
+                for (int dy = -1; dy <= 1; dy++) {
+                    int yy = y + dy;
+                    if (yy < 0 || yy >= ah) continue;
+                    for (int dx = -1; dx <= 1; dx++) {
+                        int xx = x + dx;
+                        if (xx < 0 || xx >= aw) continue;
+                        int j = yy * aw + xx;
+                        if (m[j] != 0 && lab[j] == 0) {
+                            lab[j] = 1;
+                            queue[tail++] = j;
+                        }
+                    }
+                }
+            }
+            if (small) dots.add(new int[]{minX, minY, maxX, maxY});
+        }
+        if (dots.size() < 5) return;
+        Collections.sort(dots, new Comparator<int[]>() {
+            @Override
+            public int compare(int[] a, int[] b) {
+                if (a[0] != b[0]) return a[0] < b[0] ? -1 : 1;
+                return a[1] < b[1] ? -1 : (a[1] > b[1] ? 1 : 0);
+            }
+        });
+        int nd = dots.size();
+        boolean[] used = new boolean[nd];
+        double tolY = Math.max(1.0, 0.15 * hcA), gapMax = Math.max(2.0, 0.9 * hcA);
+        double em0 = typicalEm(ws);
+        if (!(em0 > 0)) em0 = 1.4 * s.hc;
+        double adv = WordFont.advanceUnits(".", WordFont.REGULAR) / WordFont.UPM;
+        double inkDot = natInkUnits(".") / WordFont.UPM;
+        int idx = 0;
+        for (W wd : ws) idx = Math.max(idx, wd.idx + 1);
+        int[] chain = new int[nd];
+        for (int i = 0; i < nd; i++) {
+            if (used[i]) continue;
+            int n = 0;
+            chain[n++] = i;
+            int last = i;
+            while (true) {
+                int[] L = dots.get(last);
+                double cy = (L[1] + L[3]) / 2.0;
+                int best = -1;
+                double bestGap = Double.MAX_VALUE;
+                for (int j = last + 1; j < nd; j++) {
+                    int[] D = dots.get(j);
+                    if (D[0] > L[2] + gapMax + 1) break;
+                    if (used[j]) continue;
+                    double gap = D[0] - L[2] - 1;
+                    if (gap < 0 || gap > gapMax || Math.abs((D[1] + D[3]) / 2.0 - cy) > tolY) continue;
+                    if (gap < bestGap) {
+                        bestGap = gap;
+                        best = j;
+                    }
+                }
+                if (best < 0) break;
+                chain[n++] = best;
+                last = best;
+            }
+            if (n < 5) continue;
+            // cách đều: khe lớn nhất không quá 2,5 lần khe trung vị (+1 điểm ảnh) — chấm thật đều tay / đều máy
+            double[] gaps = new double[n - 1];
+            for (int q = 1; q < n; q++) gaps[q - 1] = dots.get(chain[q])[0] - dots.get(chain[q - 1])[2] - 1;
+            double[] sg = gaps.clone();
+            java.util.Arrays.sort(sg);
+            if (sg[n - 2] > 2.5 * sg[(n - 1) / 2] + 1.0) continue;
+            int x0 = Integer.MAX_VALUE, y0 = Integer.MAX_VALUE, x1 = -1, y1 = -1;
+            for (int q = 0; q < n; q++) {
+                int[] D = dots.get(chain[q]);
+                used[chain[q]] = true;
+                x0 = Math.min(x0, D[0]);
+                y0 = Math.min(y0, D[1]);
+                x1 = Math.max(x1, D[2]);
+                y1 = Math.max(y1, D[3]);
+            }
+            double fx0 = x0 * k, fx1 = (x1 + 1) * k, fy0 = y0 * k, fy1 = (y1 + 1) * k;
+            // vệt lấm tấm ở mép giấy / mép máy quét không phải dòng chấm; dòng chấm ngắn phải đứng cạnh chữ của cùng dòng
+            // (nhãn "Họ tên: ....", "Số: ....") — dòng chấm dài (>= 12 chấm) thì có thể đứng một mình
+            if (fy0 < 0.02 * s.h || fy1 > 0.98 * s.h || fx0 < 0.01 * s.w || fx1 > 0.99 * s.w) continue;
+            if (n < 12) {
+                double cyF = (fy0 + fy1) / 2.0;
+                boolean beside = false;
+                for (W o : ws) {
+                    if (o.drop || cyF < o.oy0 || cyF > o.oy1 + 0.25 * (o.oy1 - o.oy0)) continue;
+                    if (Math.max(o.ox0 - fx1, fx0 - o.ox1) <= 4.0 * em0) {
+                        beside = true;
+                        break;
+                    }
+                }
+                if (!beside) continue;
+            }
+            int count = Math.max(3, (int) rnd(((fx1 - fx0) / em0 - inkDot) / adv) + 1);
+            StringBuilder sb = new StringBuilder();
+            for (int q = 0; q < count; q++) sb.append('.');
+            W wd = new W();
+            wd.text = sb.toString();
+            wd.glyphs = count;
+            wd.ox0 = fx0;
+            wd.oy0 = Math.max(0.0, fy0 - 1.0);
+            wd.ox1 = Math.min(s.w, fx1);
+            wd.oy1 = Math.min(s.h, fy1 + 1.0);
+            wd.line = -1;
+            wd.idx = idx++;
+            measureWord(s, wd, inkLevel);
+            if (wd.inkN <= 0) continue;
+            // chân dấu chấm nằm trên đường chân chữ
+            wd.base = wd.y1;
+            ws.add(wd);
+        }
+    }
+
     // ================================================================== khử nghiêng
 
     /** Góc nghiêng của trang (radian, dương = nội dung quay theo chiều kim đồng hồ): từ đường kẻ, không có thì từ dòng chữ. */
@@ -1384,15 +1823,26 @@ public final class DocLayout {
         double mid = (sg.a + sg.b) / 2.0, half = (sg.b - sg.a) / 2.0;
         double x = sg.h ? mid : sg.pos, y = sg.h ? sg.pos : mid;
         double nx = s.rx(x, y), ny = s.ry(x, y);
+        // độ dốc riêng còn lại sau khi quay cả trang (hướng (1, slope) / (slope, 1) quay góc -skew)
+        double sl = sg.slope;
         if (sg.h) {
             sg.pos = ny;
             sg.a = nx - half;
             sg.b = nx + half;
+            double den = s.cs + sl * s.sn;
+            sg.slope = Math.abs(den) > 1e-9 ? (sl * s.cs - s.sn) / den : 0.0;
         } else {
             sg.pos = nx;
             sg.a = ny - half;
             sg.b = ny + half;
+            double den = s.cs - sl * s.sn;
+            sg.slope = Math.abs(den) > 1e-9 ? (sl * s.cs + s.sn) / den : 0.0;
         }
+    }
+
+    /** Vị trí (ngang: y, dọc: x) của đường kẻ tại toạ độ t dọc theo nó, tính cả độ dốc riêng (đường hơi nghiêng / cong). */
+    static double posAt(Seg sg, double t) {
+        return sg.pos + sg.slope * (t - (sg.a + sg.b) / 2.0);
     }
 
     static void deskewWord(Scan s, W wd) {
@@ -1455,9 +1905,19 @@ public final class DocLayout {
                     if (r.b - r.a > cur.longest) {
                         cur.longest = r.b - r.a;
                         cur.t = r.t;
+                        cur.slope = r.slope;
+                        cur.kr = r.kr;
+                        cur.kg = r.kg;
+                        cur.kl = r.kl;
                     }
+                    cur.ids = joinIds(cur.ids, r.ids);
                 } else {
                     cur = seg(r.h, center, r.a, r.b, r.t);
+                    cur.slope = r.slope;
+                    cur.kr = r.kr;
+                    cur.kg = r.kg;
+                    cur.kl = r.kl;
+                    cur.ids = joinIds(null, r.ids);
                     out.add(cur);
                 }
             }
@@ -1465,6 +1925,14 @@ public final class DocLayout {
         }
         for (int q = out.size() - 1; q >= 0; q--) if (out.get(q).b - out.get(q).a < minLen) out.remove(q);
         return out;
+    }
+
+    static int[] joinIds(int[] a, int[] b) {
+        if (b == null || b.length == 0) return a;
+        if (a == null || a.length == 0) return b.clone();
+        int[] o = java.util.Arrays.copyOf(a, a.length + b.length);
+        System.arraycopy(b, 0, o, a.length, b.length);
+        return o;
     }
 
     static int ufFind(int[] p, int i) {
@@ -1512,6 +1980,23 @@ public final class DocLayout {
         return false;
     }
 
+    /** v nằm ngoài khoảng [đầu, cuối] của dãy vị trí đã sắp xếp (dãy có ít hơn 2 phần tử: luôn ngoài). */
+    static boolean outside(double[] sorted, double v) {
+        return sorted.length < 2 || v < sorted[0] || v > sorted[sorted.length - 1];
+    }
+
+    /**
+     * Đầu mút (end, tại vị trí along của đường vuông góc) chạm một đường kẻ của `segs` tính theo vị trí cục bộ của đường
+     * đó (đường hơi nghiêng: vị trí trung vị của nó cách xa đầu mút nhưng tại đúng chỗ giao thì chạm).
+     */
+    static boolean meets(ArrayList<Seg> segs, double end, double along, double tol) {
+        for (Seg sg : segs) {
+            if (along < sg.a - tol || along > sg.b + tol) continue;
+            if (Math.abs(posAt(sg, along) - end) <= tol) return true;
+        }
+        return false;
+    }
+
     /** Đường kẻ phủ cạnh lưới [lo, hi] tại vị trí pos (>= EDGE_COVER): trả về đoạn phủ nhiều nhất, null nếu không đủ. */
     static Seg cover(ArrayList<Seg> segs, double pos, double lo, double hi, double snap) {
         double len = 0, bestO = 0;
@@ -1543,14 +2028,16 @@ public final class DocLayout {
         for (Seg hgt : hs) ysRaw.add(hgt.pos);
         double[] xs0 = uniqueSorted(xsRaw, snap), ys0 = uniqueSorted(ysRaw, snap);
         // đường lưới: vị trí đường kẻ + đầu mút đường kẻ không chạm đường vuông góc nào
+        // (đầu mút lơ lửng nằm GIỮA hai đường vuông góc: đường kẻ bị đứt ở chỗ chữ viết tay đè lên, không phải mép một ô
+        // riêng -> không thêm đường lưới; viền ô vẫn tính theo độ phủ của đường kẻ trên cạnh ô)
         ArrayList<Double> extraX = new ArrayList<>(), extraY = new ArrayList<>();
         for (Seg hgt : hs) {
-            if (!nearA(xs0, hgt.a, touch) && !near(extraX, hgt.a, touch)) extraX.add(hgt.a);
-            if (!nearA(xs0, hgt.b, touch) && !near(extraX, hgt.b, touch)) extraX.add(hgt.b);
+            if (!nearA(xs0, hgt.a, touch) && !meets(vs, hgt.a, hgt.pos, touch) && outside(xs0, hgt.a) && !near(extraX, hgt.a, touch)) extraX.add(hgt.a);
+            if (!nearA(xs0, hgt.b, touch) && !meets(vs, hgt.b, hgt.pos, touch) && outside(xs0, hgt.b) && !near(extraX, hgt.b, touch)) extraX.add(hgt.b);
         }
         for (Seg v : vs) {
-            if (!nearA(ys0, v.a, touch) && !near(extraY, v.a, touch)) extraY.add(v.a);
-            if (!nearA(ys0, v.b, touch) && !near(extraY, v.b, touch)) extraY.add(v.b);
+            if (!nearA(ys0, v.a, touch) && !meets(hs, v.a, v.pos, touch) && outside(ys0, v.a) && !near(extraY, v.a, touch)) extraY.add(v.a);
+            if (!nearA(ys0, v.b, touch) && !meets(hs, v.b, v.pos, touch) && outside(ys0, v.b) && !near(extraY, v.b, touch)) extraY.add(v.b);
         }
         for (double x : xs0) extraX.add(x);
         for (double y : ys0) extraY.add(y);
@@ -1677,7 +2164,9 @@ public final class DocLayout {
             Seg hgt = hs.get(i);
             for (int q = 0; q < nv; q++) {
                 Seg v = vs.get(q);
-                if (v.pos >= hgt.a - touch && v.pos <= hgt.b + touch && hgt.pos >= v.a - touch && hgt.pos <= v.b + touch) ufUnion(uf, i, nh + q);
+                // vị trí cục bộ tại chỗ giao (đường hơi nghiêng / cong: mép bảng ở góc giấy quăn)
+                double vx = posAt(v, hgt.pos), hy = posAt(hgt, vx);
+                if (vx >= hgt.a - touch && vx <= hgt.b + touch && hy >= v.a - touch && hy <= v.b + touch) ufUnion(uf, i, nh + q);
             }
         }
         ArrayList<Tbl> tables = new ArrayList<>();
@@ -1897,8 +2386,10 @@ public final class DocLayout {
                 }
                 pt.emH = wmedian(ems);
                 pt.color = colored * 2 > pt.glyphs ? col : 0;
-                // nghiêng: nắn nghiêng làm hình chiếu sắc hơn hẳn so với để nguyên
-                pt.italic = s0 > 0 && pt.glyphs >= 3 && Math.max(s1, s2) > 1.025 * s0;
+                pt.reread = true;
+                for (W wd : pt.ws) if (wd.pass == 0) pt.reread = false;
+                // nghiêng: nắn nghiêng làm hình chiếu sắc hơn hẳn so với để nguyên (chữ viết tay: không xét)
+                pt.italic = !pt.reread && s0 > 0 && pt.glyphs >= 3 && Math.max(s1, s2) > 1.025 * s0;
                 for (W wd : pt.ws) wd.italic = pt.italic;
                 parts.add(pt);
             }
@@ -1912,14 +2403,14 @@ public final class DocLayout {
         ArrayList<double[]> ratios = new ArrayList<>();
         for (Part pt : parts) {
             double em = pt.emW > 0 ? pt.emW : pt.emH;
-            if (!(em >= 14.0)) continue;
+            if (!(em >= 14.0) || pt.reread) continue;
             for (W wd : pt.ws) if (wd.stroke > 0 && wd.glyphs >= 2) ratios.add(new double[]{wd.stroke / em, wd.glyphs});
         }
         double ref = wmedian(ratios);
         if (ref > 0) {
             for (Part pt : parts) {
                 double em = pt.emW > 0 ? pt.emW : pt.emH;
-                if (!(em >= 14.0)) continue;
+                if (!(em >= 14.0) || pt.reread) continue;
                 int boldG = 0, tot = 0;
                 for (W wd : pt.ws) {
                     if (!(wd.stroke > 0) || wd.glyphs < 2) continue;
@@ -1948,7 +2439,7 @@ public final class DocLayout {
         for (Part pt : parts) {
             for (W wd : pt.ws) setMetrics(wd, WordFont.style(wd.bold, pt.italic));
             pt.emW = widthEm(pt);
-            if (pt.emW > 0 && pt.emH > 0 && pt.glyphs >= 12) rho.add(new double[]{pt.emW / pt.emH, pt.glyphs});
+            if (pt.emW > 0 && pt.emH > 0 && pt.glyphs >= 12 && !pt.reread) rho.add(new double[]{pt.emW / pt.emH, pt.glyphs});
         }
         // hệ số trang: em theo bề rộng / em theo chiều cao (1 với Times New Roman; khác 1 khi phông gốc rộng / hẹp hơn)
         double k = rho.size() >= 3 ? clampD(wmedian(rho), 0.8, 1.25) : 1.0;
@@ -1966,7 +2457,7 @@ public final class DocLayout {
                 em = hgt / WordFont.CAP_HEIGHT * k;
             }
             pt.size = clampD(em * g.scale, 4.0, 96.0);
-            if (pt.glyphs >= 12) sizes.add(new double[]{pt.size, pt.glyphs});
+            if (pt.glyphs >= 12 && !pt.reread) sizes.add(new double[]{pt.size, pt.glyphs});
         }
         // ---- gom cỡ chữ: lần lượt lấy cỡ nhiều chữ nhất, hút các khúc lệch <= 6% về nó
         ArrayList<Double> modes = new ArrayList<>();
@@ -2009,6 +2500,8 @@ public final class DocLayout {
             }
             if (pick > 0) pt.size = pick;
             else pt.size = Math.max(4.0, rnd(pt.size * 2.0) / 2.0);
+            // chữ viết tay: nét to, cao thấp tuỳ tay -> không lớn hơn cỡ chữ chính của trang (ô bảng không phình ra)
+            if (pt.reread && !modes.isEmpty()) pt.size = Math.min(pt.size, modes.get(0));
         }
         for (Row r : rows) {
             r.size = 0;
@@ -2369,10 +2862,14 @@ public final class DocLayout {
     }
 
     /**
-     * Hình: mực còn lại sau khi bỏ đường kẻ và khung các từ đã nhận dạng (con dấu, chữ ký, ảnh, chữ viết tay không đọc
-     * được). Gom các nét gần nhau thành vùng; vùng quá nhỏ (đốm bẩn, dấu câu sót) bỏ qua.
+     * Mực còn lại sau khi bỏ đường kẻ và khung các từ đã nhận dạng (con dấu, chữ ký, ảnh, chữ viết tay chưa đọc được): gom
+     * các nét gần nhau thành cụm; cụm quá nhỏ (đốm bẩn, dấu câu sót) và vệt sát mép ảnh bỏ qua. Cụm có một nét liền lớn
+     * theo cả hai chiều (>= 2,6 cỡ chữ: vòng con dấu, logo, chữ ký to, hình vẽ) là HÌNH. Các cụm còn lại là chữ (viết tay /
+     * in) mà bộ nhận dạng chưa đọc được: đánh dấu để nhận dạng lại (Result.rereadImage); cụm chữ nằm trong ô bảng KHÔNG BAO
+     * GIỜ thành hình (bảng Word chỉ chứa chữ: đọc lại được thì thành chữ trong ô, không thì bỏ), cụm chữ ngoài bảng vẫn giữ
+     * dạng hình để không mất nội dung.
      */
-    static void findPictures(Scan s, ArrayList<W> ws, WordDoc.Page page, Geometry g) {
+    static void findPictures(Scan s, ArrayList<W> ws, ArrayList<Tbl> tables, WordDoc.Page page, Geometry g, Result res) {
         int aw = s.aw, ah = s.ah, k = s.k;
         if (aw < 16 || ah < 16) return;
         int nA = aw * ah;
@@ -2420,58 +2917,116 @@ public final class DocLayout {
         int[] bb = Retouch.bounds(m, aw, ah);
         if (bb == null) return;
         double hcA = s.hc / k;
-        int d = Math.max(1, (int) Math.round(hcA * 0.6));
-        Retouch.dilate(m, aw, ah, d, bb);
+        // nét liền lớn theo cả hai chiều (trước khi nở): vòng con dấu, logo, chữ ký to, hình vẽ
         int[] lab = new int[nA], queue = new int[nA];
-        ArrayList<int[]> boxes = new ArrayList<>();   // {x0, y0, x1, y1, số điểm mực}
-        int edge = Math.max(2, (int) Math.round(0.012 * Math.max(aw, ah)));
+        byte[] big = new byte[nA];
+        double bigLim = 2.6 * hcA;
         for (int start = 0; start < nA; start++) {
-            if (m[start] == 0 || lab[start] != 0) continue;
+            if (ink[start] == 0 || lab[start] != 0) continue;
             int head = 0, tail = 0;
             queue[tail++] = start;
             lab[start] = 1;
+            int minX = aw, maxX = -1, minY = ah, maxY = -1;
+            while (head < tail) {
+                int i = queue[head++];
+                int x = i % aw, y = i / aw;
+                if (x < minX) minX = x;
+                if (x > maxX) maxX = x;
+                if (y < minY) minY = y;
+                if (y > maxY) maxY = y;
+                for (int dy = -1; dy <= 1; dy++) {
+                    int yy = y + dy;
+                    if (yy < 0 || yy >= ah) continue;
+                    for (int dx = -1; dx <= 1; dx++) {
+                        int xx = x + dx;
+                        if (xx < 0 || xx >= aw) continue;
+                        int j = yy * aw + xx;
+                        if (ink[j] != 0 && lab[j] == 0) {
+                            lab[j] = 1;
+                            queue[tail++] = j;
+                        }
+                    }
+                }
+            }
+            if (maxX - minX + 1 >= bigLim && maxY - minY + 1 >= bigLim) for (int q = 0; q < tail; q++) big[queue[q]] = 1;
+        }
+        java.util.Arrays.fill(lab, 0);
+        int d = Math.max(1, (int) Math.round(hcA * 0.6));
+        Retouch.dilate(m, aw, ah, d, bb);
+        ArrayList<int[]> boxes = new ArrayList<>();   // {x0, y0, x1, y1, số điểm mực, mã cụm, hình?}
+        int edge = Math.max(2, (int) Math.round(0.012 * Math.max(aw, ah)));
+        int cluster = 0;
+        for (int start = 0; start < nA; start++) {
+            if (m[start] == 0 || lab[start] != 0) continue;
+            int head = 0, tail = 0;
+            cluster++;
+            queue[tail++] = start;
+            lab[start] = cluster;
             int minX = aw, maxX = -1, minY = ah, maxY = -1, cnt = 0;
+            boolean graphic = false;
             while (head < tail) {
                 int i = queue[head++];
                 int x = i % aw, y = i / aw;
                 if (ink[i] != 0) {
                     cnt++;
+                    if (big[i] != 0) graphic = true;
                     if (x < minX) minX = x;
                     if (x > maxX) maxX = x;
                     if (y < minY) minY = y;
                     if (y > maxY) maxY = y;
                 }
                 if (x > 0 && m[i - 1] != 0 && lab[i - 1] == 0) {
-                    lab[i - 1] = 1;
+                    lab[i - 1] = cluster;
                     queue[tail++] = i - 1;
                 }
                 if (x + 1 < aw && m[i + 1] != 0 && lab[i + 1] == 0) {
-                    lab[i + 1] = 1;
+                    lab[i + 1] = cluster;
                     queue[tail++] = i + 1;
                 }
                 if (y > 0 && m[i - aw] != 0 && lab[i - aw] == 0) {
-                    lab[i - aw] = 1;
+                    lab[i - aw] = cluster;
                     queue[tail++] = i - aw;
                 }
                 if (y + 1 < ah && m[i + aw] != 0 && lab[i + aw] == 0) {
-                    lab[i + aw] = 1;
+                    lab[i + aw] = cluster;
                     queue[tail++] = i + aw;
                 }
             }
             if (maxX < 0) continue;
             int bw = maxX - minX + 1, bh = maxY - minY + 1;
             // quá nhỏ (đốm bẩn, dấu chấm / dấu thanh sót) thì bỏ; từ cỡ một ký tự trở lên mà bộ nhận dạng bỏ sót thì giữ
-            // (kể cả ký tự hẹp như số 1: cao cỡ một chữ, đủ mực) dưới dạng hình để không mất nội dung
+            // (kể cả ký tự hẹp như số 1: cao cỡ một chữ, đủ mực)
             if (Math.max(bw, bh) < 0.9 * hcA || cnt < 8) continue;
             boolean tallGlyph = bh >= 0.9 * hcA && bh <= 2.5 * hcA && bw >= Math.max(2.0, 0.18 * hcA) && cnt >= 0.12 * hcA * hcA;
             if (!tallGlyph && (Math.min(bw, bh) < 0.45 * hcA || (double) bw * bh < 0.6 * hcA * hcA)) continue;
-            // vệt nằm sát mép ảnh: bóng mép giấy / mép bàn lọt vào — dải mỏng hoặc dài chạy dọc mép thì bỏ; hình gọn
-            // (dấu tích, con dấu sát lề) thì giữ
+            // vệt nằm sát mép ảnh: bóng mép giấy / mép bàn, vết bẩn của máy quét — dải mỏng, dài chạy dọc mép hoặc cụm nhỏ
+            // (dưới 4 cỡ chữ) thì bỏ; hình lớn sát lề (con dấu, logo) thì giữ
             boolean atV = minX < edge || maxX >= aw - edge, atH = minY < edge || maxY >= ah - edge;
-            if ((atV || atH) && Math.min(bw, bh) < 1.0 * hcA) continue;
+            if ((atV || atH) && (Math.min(bw, bh) < 1.0 * hcA || Math.max(bw, bh) < 4.0 * hcA)) continue;
             if (atV && bh >= 4 * bw) continue;
             if (atH && bw >= 4 * bh) continue;
-            boxes.add(new int[]{minX, minY, maxX, maxY, cnt});
+            boxes.add(new int[]{minX, minY, maxX, maxY, cnt, cluster, graphic ? 1 : 0});
+        }
+        // cụm chữ (không phải hình): nhận dạng lại; trong ô bảng thì không thành hình
+        byte[] reread = null;
+        int nReread = 0;
+        boolean[] rr = new boolean[cluster + 1];
+        for (int bi = boxes.size() - 1; bi >= 0; bi--) {
+            int[] b = boxes.get(bi);
+            if (b[6] != 0) continue;
+            rr[b[5]] = true;
+            nReread++;
+            double mx = (b[0] + b[2] + 1) * k / 2.0, my = (b[1] + b[3] + 1) * k / 2.0;
+            double nx = s.rx(mx, my), ny = s.ry(mx, my);
+            boolean inTable = false;
+            for (Tbl t : tables) if (cellOfPoint(t, nx, ny) >= 0) inTable = true;
+            if (inTable) boxes.remove(bi);
+        }
+        if (res != null && nReread > 0) {
+            reread = new byte[nA];
+            for (int i = 0; i < nA; i++) if (lab[i] > 0 && rr[lab[i]]) reread[i] = 1;
+            res.reread = reread;
+            res.rereadN = nReread;
         }
         // nhiều quá (trang nhiễu): chỉ giữ các vùng lớn nhất
         Collections.sort(boxes, new Comparator<int[]>() {

@@ -274,7 +274,7 @@ public class DumpCore {
         return Integer.parseInt(s.trim());
     }
 
-    /** Các từ của <tên>.words.tsv: x0 y0 x1 y1 dòng chữ [độ-tin-cậy], ngăn bằng tab (như EvalWord.readWords). */
+    /** Các từ của <tên>.words.tsv: x0 y0 x1 y1 dòng chữ [độ-tin-cậy [lượt]], ngăn bằng tab (như EvalWord.readWords). */
     static List<DocLayout.Word> readWords(File f) throws IOException {
         List<DocLayout.Word> out = new ArrayList<>();
         for (String line : readLines(f)) {
@@ -283,6 +283,7 @@ public class DumpCore {
             DocLayout.Word wd = new DocLayout.Word(t[5], Float.parseFloat(t[0]), Float.parseFloat(t[1]), Float.parseFloat(t[2]),
                     Float.parseFloat(t[3]), parseIntStrict(t[4]));
             if (t.length > 6) wd.conf = Float.parseFloat(t[6]);
+            if (t.length > 7) wd.pass = parseIntStrict(t[7]);
             out.add(wd);
         }
         return out;
@@ -601,7 +602,8 @@ public class DumpCore {
      * Với mỗi trang <tên>.ppm + <tên>.words.tsv và mỗi khổ giấy: mô hình trang (<tên>.<khổ>.model.txt), document.xml của
      * tài liệu một trang (<tên>.<khổ>.document.xml), file .docx (docx_<khổ>/<tên>.docx); với từng hình: khung cắt + mã băm
      * điểm ảnh của Result.picture; với tài liệu gồm mọi trang: nội dung từng phần của DOCX (all.<khổ>/...) +
-     * docx_<khổ>/tat_ca.docx. Các dòng tóm tắt ghi vào word_results.txt.
+     * docx_<khổ>/tat_ca.docx. Các dòng tóm tắt ghi vào word_results.txt. Lượt nhận dạng lại như ứng dụng: mã băm ảnh
+     * Result.rereadImage của lượt đầu; có <tên>.words2.tsv (kết quả nhận dạng lại) thì phân tích lại cùng các từ đó.
      */
     static void dumpWord(File in, File out) throws Exception {
         out.mkdirs();
@@ -625,11 +627,32 @@ public class DumpCore {
             int[][] img = readPPM(new File(in, n));
             int w = img[0][0], h = img[0][1];
             List<DocLayout.Word> words = readWords(wf);
+            File wf2 = new File(in, name + ".words2.tsv");
+            List<DocLayout.Word> words2 = wf2.exists() ? readWords(wf2) : null;
+            if (words2 != null) for (DocLayout.Word wd : words2) wd.pass = 1;
             nPages++;
             for (int m = 0; m < 3; m++) {
                 String tag = name + " " + WORD_MODES[m];
                 long t0 = System.nanoTime();
                 DocLayout.Result r = DocLayout.analyze(img[1], w, h, words, m);
+                // ảnh nhận dạng lại của lượt đầu (mã băm điểm ảnh) rồi phân tích lại cùng các từ lượt 2 (nếu có)
+                int[] rr = r.rereadImage();
+                long rh = 0xcbf29ce484222325L;
+                if (rr != null) {
+                    for (int c : rr) {
+                        rh = fnv(rh, c >> 16);
+                        rh = fnv(rh, c >> 8);
+                        rh = fnv(rh, c);
+                        rh = fnv(rh, c >>> 24);
+                    }
+                }
+                String rereadLine = "reread " + tag + " " + r.rereadN + " " + (rr == null ? "none" : hex16(rh));
+                if (words2 != null) {
+                    List<DocLayout.Word> both = new ArrayList<>(words);
+                    both.addAll(words2);
+                    r.release();
+                    r = DocLayout.analyze(img[1], w, h, both, m);
+                }
                 tAna += System.nanoTime() - t0;
                 WordDoc.Page page = r.page;
                 t0 = System.nanoTime();
@@ -668,6 +691,7 @@ public class DumpCore {
                         + " lines=" + r.lines + " blocks=" + page.blocks.size() + " tableBlocks=" + nTables + " paras=" + nParas + " boxes="
                         + page.boxes.size() + " pics=" + page.pics.size() + " rules=" + page.rules.size() + " xml=" + xml.length + " "
                         + hex16(fnv(xml)));
+                pw.println(rereadLine);
                 for (String s : picLines) pw.println(s);
                 writeBytes(new File(out, "docx_" + WORD_MODES[m] + "/" + name + ".docx"), DocxWriter.toBytes(one, name, WORD_TIME));
                 all.get(m).add(page);
