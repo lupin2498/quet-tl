@@ -156,7 +156,8 @@ enum WordExport {
     }
 
     /// Một trang: nhận dạng chữ -> dàn trang; không đọc được chữ thì trang đó vào Word dưới dạng ảnh.
-    static func convertPage(_ url: URL, sizeMode: Int, stats: inout Stats) throws -> WordDoc.Page {
+    /// cancel (có thể nil): hỏi lại nút Huỷ trước lượt nhận dạng lại (thêm một lượt Vision mất vài giây) -> ném Cancelled.
+    static func convertPage(_ url: URL, sizeMode: Int, stats: inout Stats, cancel: CancelFlag? = nil) throws -> WordDoc.Page {
         guard let full = ImageOps.loadCG(url) else { throw ImageOps.OpError(message: "Không đọc được ảnh trang") }
         let cg = ImageOps.scaledCG(full, maxDim: maxLong)
         var words = [DocLayout.Word]()
@@ -171,6 +172,8 @@ enum WordExport {
         var page: WordDoc.Page?
         if !words.isEmpty, let px = ImageOps.rgbaPixels(cg, maxDim: CGFloat(max(cg.width, cg.height))) {
             var r = DocLayout.analyze(px.data, px.w, px.h, words, sizeMode)
+            // người dùng đã bấm Huỷ trong lúc nhận dạng lượt đầu: dừng ngay, không chạy thêm lượt nhận dạng lại
+            if r.rereadN > 0 && cancel?.isCancelled == true { throw Cancelled() }
             // lượt 2: nhận dạng lại phần mực chữ chưa đọc được (chữ viết tay trong ô bảng...) trên ảnh chỉ còn phần mực đó,
             // đường kẻ đã xoá; các từ đọc được điền vào đúng ô / dòng khi phân tích lại (lỗi thì giữ kết quả lượt đầu)
             if r.rereadN > 0, let img = r.rereadImage(), let cg2 = ImageOps.cgImage(rgba: img, w: px.w, h: px.h),
@@ -236,7 +239,7 @@ enum WordExport {
             progress?(i, total)
             // ảnh trang + mảng điểm ảnh của từng trang được giải phóng ngay sau khi xong trang đó
             let page: WordDoc.Page = try autoreleasepool {
-                try convertPage(url, sizeMode: job.pdfSize, stats: &stats)
+                try convertPage(url, sizeMode: job.pdfSize, stats: &stats, cancel: cancel)
             }
             pages.append(page)
         }

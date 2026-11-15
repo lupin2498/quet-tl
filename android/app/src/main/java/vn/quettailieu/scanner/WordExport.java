@@ -190,8 +190,12 @@ final class WordExport {
         }
     }
 
-    /** Một trang: nhận dạng chữ -> dàn trang; lỗi ở bước nào thì trang đó vào Word dưới dạng ảnh. */
-    static WordDoc.Page convertPage(File f, int sizeMode, Ocr.Engine eng, Stats st, int index, File debugDir) throws IOException {
+    /**
+     * Một trang: nhận dạng chữ -> dàn trang; lỗi ở bước nào thì trang đó vào Word dưới dạng ảnh. pr (có thể null): hỏi lại
+     * nút Huỷ trước lượt nhận dạng lại (một lượt nhận dạng nữa trên máy chậm mất vài giây) -> ném Cancelled.
+     */
+    static WordDoc.Page convertPage(File f, int sizeMode, Ocr.Engine eng, Stats st, int index, File debugDir, Progress pr, int total)
+            throws IOException {
         long t0 = System.currentTimeMillis();
         Bitmap bmp;
         try {
@@ -218,6 +222,8 @@ final class WordExport {
                     int[] px = new int[w * h];
                     bmp.getPixels(px, 0, w, 0, 0, w, h);
                     DocLayout.Result r = DocLayout.analyze(px, w, h, words, sizeMode);
+                    // người dùng đã bấm Huỷ trong lúc nhận dạng lượt đầu: dừng ngay, không chạy thêm lượt nhận dạng lại
+                    if (r.rereadN > 0 && pr != null && !pr.page(index, total)) throw new Cancelled();
                     // lượt 2: nhận dạng lại phần mực chữ chưa đọc được (chữ viết tay trong ô bảng...) trên ảnh chỉ còn phần
                     // mực đó, đường kẻ đã xoá; các từ đọc được điền vào đúng ô / dòng khi phân tích lại
                     List<DocLayout.Word> words2 = reread(eng, r, w, h, index, debugDir);
@@ -246,6 +252,8 @@ final class WordExport {
                         st.tables += tables;
                         st.pictures += r.page.pics.size();
                     }
+                } catch (Cancelled c) {
+                    throw c;
                 } catch (Throwable t) {
                     // thiếu bộ nhớ / dữ liệu bất thường: trang này vào Word dưới dạng ảnh
                     Log.w(TAG, "trang " + (index + 1) + ": dàn trang lỗi", t);
@@ -299,7 +307,7 @@ final class WordExport {
         try {
             for (int i = 0; i < pageFiles.size(); i++) {
                 if (pr != null && !pr.page(i, pageFiles.size())) throw new Cancelled();
-                pages.add(convertPage(pageFiles.get(i), sizeMode, eng, st, i, debugDir));
+                pages.add(convertPage(pageFiles.get(i), sizeMode, eng, st, i, debugDir, pr, pageFiles.size()));
             }
         } finally {
             if (eng != null) eng.close();

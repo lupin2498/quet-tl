@@ -1863,7 +1863,7 @@ final class SelfTest {
             let folded = ImageOps.fold(text)
             let want = ["bien ban", "thiet bi", "may in laser", "man hinh", "ban phim", "mh-003", "mh-052", "ben giao", "ben nhan", "cong ty"]
             let hit = want.filter { folded.contains($0) }
-            log("   \(label): \(r.stats.words) từ, \(r.stats.lines) dòng trên \(r.stats.textPages)/\(r.stats.pages) trang; khớp \(hit.count)/\(want.count) cụm từ mẫu; tiếng Việt: \(r.stats.vietnamese)")
+            log("   \(label): \(r.stats.words) từ (+\(r.stats.reread) từ nhận dạng lại), \(r.stats.lines) dòng trên \(r.stats.textPages)/\(r.stats.pages) trang, \(r.stats.pictures) hình; khớp \(hit.count)/\(want.count) cụm từ mẫu; tiếng Việt: \(r.stats.vietnamese)")
             check(r.stats.textPages == r.stats.pages && hit.count >= 7 && tables >= 1,
                   "\(label): chữ đọc đúng (\(hit.count)/\(want.count) cụm từ mẫu), \(r.stats.textPages)/\(r.stats.pages) trang có chữ, bảng thành bảng Word (\(tables))")
         } catch {
