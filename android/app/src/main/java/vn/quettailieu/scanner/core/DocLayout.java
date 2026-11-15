@@ -101,6 +101,8 @@ public final class DocLayout {
      * cậy thấp hơn — vùng đó chắc chắn có chữ, chữ đọc chưa chắc (sửa được) vẫn hơn ô trống / hình.
      */
     static final float MIN_CONF_CELL = 0.3f;
+    /** Số dòng của bộ nhận dạng lớn hơn mức này (dữ liệu hỏng) giữ nguyên, không dời theo lượt (không tràn số). */
+    static final int LINE_LIMIT = 1 << 20;
 
     static long rnd(double v) {
         return (long) Math.floor(v + 0.5);
@@ -446,6 +448,13 @@ public final class DocLayout {
         // ---- các từ: bỏ từ rỗng / khung hỏng
         ArrayList<W> ws = new ArrayList<>();
         if (words != null) {
+            // số dòng của bộ nhận dạng chỉ có nghĩa trong MỘT lượt (lượt nhận dạng lại đếm dòng lại từ 1): dời số dòng của
+            // lượt 2 ra sau mọi dòng của lượt đầu, không thì estimateSkew gộp dòng chữ viết tay với dòng chữ in cùng số
+            // (khớp đường thẳng qua hai dòng cách xa nhau -> trang nghiêng không được khử nghiêng)
+            int lineBase = 0;
+            for (Word o : words) {
+                if (o != null && o.pass == 0 && o.line >= lineBase && o.line < LINE_LIMIT) lineBase = o.line + 1;
+            }
             int idx = 0;
             for (Word o : words) {
                 if (o == null || o.text == null) continue;
@@ -462,7 +471,7 @@ public final class DocLayout {
                 wd.oy0 = Math.max(0.0, y0);
                 wd.ox1 = Math.min(w, x1);
                 wd.oy1 = Math.min(h, y1);
-                wd.line = o.line;
+                wd.line = o.pass > 0 && o.line >= 0 && o.line < LINE_LIMIT ? o.line + lineBase : o.line;
                 wd.conf = o.conf;
                 wd.pass = o.pass;
                 wd.idx = idx++;

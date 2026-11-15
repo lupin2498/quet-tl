@@ -90,6 +90,8 @@ enum DocLayout {
     /// Từ đọc được ở lượt nhận dạng lại (trên ảnh chỉ còn mực chữ chưa đọc được, thường là chữ viết tay): chấp nhận độ tin
     /// cậy thấp hơn — vùng đó chắc chắn có chữ, chữ đọc chưa chắc (sửa được) vẫn hơn ô trống / hình.
     static let minConfCell: Float = 0.3
+    /// Số dòng của bộ nhận dạng lớn hơn mức này (dữ liệu hỏng) giữ nguyên, không dời theo lượt (không tràn số).
+    static let lineLimit = 1 << 20
 
     @inline(__always) static func rnd(_ v: Double) -> Int {
         return JavaNum.toLong((v + 0.5).rounded(.down))
@@ -519,6 +521,11 @@ enum DocLayout {
 
         // ---- các từ: bỏ từ rỗng / khung hỏng
         var ws = [W]()
+        // số dòng của bộ nhận dạng chỉ có nghĩa trong MỘT lượt (lượt nhận dạng lại đếm dòng lại từ 1): dời số dòng của lượt 2
+        // ra sau mọi dòng của lượt đầu, không thì estimateSkew gộp dòng chữ viết tay với dòng chữ in cùng số (khớp đường
+        // thẳng qua hai dòng cách xa nhau -> trang nghiêng không được khử nghiêng)
+        var lineBase = 0
+        for o in words where o.pass == 0 && o.line >= lineBase && o.line < lineLimit { lineBase = o.line + 1 }
         var idx = 0
         for o in words {
             let t = JavaNum.trim(o.text)
@@ -535,7 +542,7 @@ enum DocLayout {
             wd.oy0 = JavaNum.max(0.0, y0)
             wd.ox1 = JavaNum.min(Double(w), x1)
             wd.oy1 = JavaNum.min(Double(h), y1)
-            wd.line = o.line
+            wd.line = o.pass > 0 && o.line >= 0 && o.line < lineLimit ? o.line + lineBase : o.line
             wd.conf = o.conf
             wd.pass = o.pass
             wd.idx = idx

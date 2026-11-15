@@ -16,9 +16,11 @@ Các trang:
                bằng chấm tròn mà "bộ nhận dạng" không đọc ra. <tên>.words.tsv chỉ có chữ in (lượt nhận dạng đầu bỏ sót
                chữ viết tay); chữ viết tay nằm ở <tên>.words2.tsv (kết quả lượt nhận dạng lại của ứng dụng, độ tin cậy
                thấp hơn). Đáp án: bảng đúng lưới, chữ viết tay trong đúng ô, không hình nào trong bảng.
+  wd_ghichu    giấy đề nghị không bảng: chữ in + bút phê viết tay (words2.tsv); góc nghiêng ước lượng theo dòng chữ
   wd_bangthap  phiếu thông tin chữ 14 pt có các bảng THẤP: bảng 2 hàng x 3 cột hàng cao 14 pt (đường kẻ dọc ngắn hơn 4 cỡ chữ
                vắt qua đường ngang giữa — vẫn là đường kẻ của bảng, không phải nét chữ viết tay), bảng 3 hàng x 2 cột
-Biến thể (hậu tố): _blur (mờ + nhiễu + ánh sáng lệch), _skew (nghiêng 0,5 độ)
+Biến thể (hậu tố): _blur (mờ + nhiễu + ánh sáng lệch), _skew (nghiêng 0,5 độ; đáp án ghi skew_deg, EvalWord kiểm góc
+nghiêng ước lượng). Số dòng của words2.tsv đếm lại từ 1 như lượt nhận dạng thứ hai của bộ nhận dạng thật.
 
 Cách chạy: python3 tests/tools/make_word_pages.py <thư-mục> [cạnh-dài=2200]
            python3 tests/tools/make_word_pages.py <thư-mục-tạm> 1500 --photo <ảnh.jpg>
@@ -287,7 +289,7 @@ class Page:
         self.d.rectangle([px(x0), px(y0), px(x1), px(y1)], outline=INK, width=max(1, int(round(px(lw)))))
 
     # ------------------------------------------------------------------ ghi file
-    def save(self, suffix="", im=None, words=None, seed=5, hand=None):
+    def save(self, suffix="", im=None, words=None, seed=5, hand=None, skew_deg=0.0):
         im = im if im is not None else self.im.filter(ImageFilter.GaussianBlur(0.5))
         words = words if words is not None else self.words
         hand = hand if hand is not None else self.hand_words
@@ -302,15 +304,18 @@ class Page:
                 bot = by + px(size) * 0.23 + j()
                 f.write("%.1f\t%.1f\t%.1f\t%.1f\t%d\t%s\n" % (x0 - 1 + j(), top, x1 + 1 + j(), bot, ln, text))
         # chữ viết tay: kết quả nhận dạng LẠI (lượt 2 trên ảnh Result.rereadImage): khung theo mực nới vài điểm ảnh,
-        # độ tin cậy thấp hơn chữ in
+        # độ tin cậy thấp hơn chữ in; số dòng đếm lại từ 1 như bộ nhận dạng thật (mỗi lượt nhận dạng tự đánh số dòng của
+        # nó -> trùng số với dòng chữ in của lượt đầu)
         if hand:
+            renum = {}
             with open(os.path.join(OUT, name + ".words2.tsv"), "w", encoding="utf-8") as f:
                 for (x0, y0, x1, y1, ln, text, size, bx, by, adv), conf in zip(hand, self.hand_conf):
                     j = lambda: rng.uniform(-2.0, 2.0) * max(1.0, K / 2.6)
-                    f.write("%.1f\t%.1f\t%.1f\t%.1f\t%d\t%s\t%.3f\n" % (x0 - 2 + j(), y0 - 2 + j(), x1 + 2 + j(), y1 + 2 + j(), ln,
+                    ln2 = renum.setdefault(ln, len(renum) + 1)
+                    f.write("%.1f\t%.1f\t%.1f\t%.1f\t%d\t%s\t%.3f\n" % (x0 - 2 + j(), y0 - 2 + j(), x1 + 2 + j(), y1 + 2 + j(), ln2,
                                                                        text, conf))
         gt = {"name": name, "w": W, "h": H, "pt": K, "lines": self.lines, "tables": self.tables, "pictures": self.pictures,
-              "rules": self.rules}
+              "rules": self.rules, "skew_deg": skew_deg}
         with open(os.path.join(OUT, name + ".gt.json"), "w", encoding="utf-8") as f:
             json.dump(gt, f, ensure_ascii=False, indent=1)
 
@@ -634,6 +639,28 @@ def bangthap():
     return p
 
 
+def ghichu():
+    """Giấy đề nghị không có bảng: vài dòng chữ in + bút phê viết tay (lượt nhận dạng lại). Không có đường kẻ dài nên góc
+    nghiêng ước lượng theo dòng chữ của bộ nhận dạng — số dòng của lượt 2 đếm lại từ 1, trước đây trùng số dòng chữ in nên
+    trang nghiêng không được khử nghiêng (đầu dòng lệch dần trong Word)."""
+    p = Page("wd_ghichu")
+    L, R = 70.0, 538.0
+    p.line(L, 80, "GIẤY ĐỀ NGHỊ", size=16, bold=True, align="center", width_pt=R - L)
+    y = 120.0
+    for t in ["Kính gửi phòng Hành chính của công ty về việc cấp văn phòng phẩm.",
+              "Bộ phận Kế toán đề nghị cấp thêm giấy in khổ A4 và bút bi cho quý bốn.",
+              "Số lượng cụ thể xin xem bảng kê đính kèm theo giấy đề nghị này."]:
+        p.line(L, y, t, size=13)
+        y += 22
+    y += 30
+    for i, t in enumerate(["Đồng ý cấp đủ số lượng", "Chuyển kho xuất ngay trong tuần", "Lưu ý ghi sổ theo dõi",
+                           "Ký nhận đầy đủ khi lấy hàng"]):
+        p.hand(L + 10, y, t, size=17, seed=41 + i, conf=0.8)
+        y += 34
+    p.line(L, y + 20, "Người đề nghị", size=13, italic=True)
+    return p
+
+
 def photo(path, seed=8):
     """Ảnh chụp hoá đơn: trang đặt xoay 1,6 độ trên mặt bàn gỗ sẫm, có bóng đổ mềm, ánh sáng lệch, nhiễu, JPEG."""
     rng = np.random.RandomState(seed)
@@ -666,12 +693,12 @@ def main():
         photo(sys.argv[sys.argv.index("--photo") + 1])
         return
     n = 0
-    for make in (congvan, bieumau, vanban, hoadon, bangthap):
+    for make in (congvan, bieumau, vanban, hoadon, bangthap, ghichu):
         p = make()
         p.save()
         p.save("_blur", im=degrade(p.im))
         im, words, hand = skew(p, 0.5)
-        p.save("_skew", im=im, words=words, hand=hand)
+        p.save("_skew", im=im, words=words, hand=hand, skew_deg=0.5)
         n += 3
     print("đã ghi %d trang %dx%d vào %s" % (n, W, H, OUT))
 

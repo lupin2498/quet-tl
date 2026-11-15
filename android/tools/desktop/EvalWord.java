@@ -95,7 +95,9 @@ public class EvalWord {
             long t0 = System.nanoTime();
             DocLayout.Result r = DocLayout.analyze(img[1], w, h, words, mode);
             int reread = r.rereadN;
-            if (Boolean.getBoolean("reread.dump")) {
+            String dump = System.getProperty("reread.dump", "");
+            // -Dreread.dump=1 (như ghi ở đầu tệp) hoặc =true; Boolean.getBoolean chỉ nhận "true" nên "=1" trước đây không ghi gì
+            if (dump.equals("1") || dump.equalsIgnoreCase("true")) {
                 int[] rr = r.rereadImage();
                 if (rr != null) {
                     BufferedImage bi = new BufferedImage(w, h, BufferedImage.TYPE_INT_RGB);
@@ -139,6 +141,17 @@ public class EvalWord {
             System.out.println(String.format(Locale.US, "%s %dx%d: %d từ (+%d nhận dạng lại, %d cụm chưa đọc) -> %d dòng, %d bảng (%d ô), %d hộp chữ, %d hình, %d đường kẻ rời, nghiêng %.2f độ, %d ms",
                     name, w, h, words.size(), added, reread, countParas(r.page), tables, cells, r.page.boxes.size(), r.page.pics.size(), r.page.rules.size(),
                     Math.toDegrees(r.skew), ms));
+            // đáp án có góc xoay của trang (make_word_pages.py: skew_deg, trang xoay ngược chiều kim đồng hồ) -> góc khử
+            // nghiêng ước lượng phải khớp (sai 0,15 độ: đầu dòng của trang A4 lệch ~1 pt)
+            Double want = skewOf(new File(in, name + ".gt.json"));
+            if (want != null) {
+                double got = Math.toDegrees(r.skew);
+                skewChecks++;
+                if (Math.abs(got + want) > 0.15) {
+                    skewFails++;
+                    System.out.println(String.format(Locale.US, "FAIL %s: góc nghiêng ước lượng %.2f độ, cần %.2f độ", name, got, -want));
+                }
+            }
         }
         if (!all.isEmpty()) {
             FileOutputStream fo = new FileOutputStream(new File(out, "tat_ca.docx"));
@@ -146,5 +159,23 @@ public class EvalWord {
             fo.close();
         }
         System.out.println(String.format(Locale.US, "EvalWord: %d trang, phân tích trung bình %d ms/trang", pages, pages == 0 ? 0 : total / pages));
+        if (skewChecks > 0) {
+            System.out.println(String.format(Locale.US, "EvalWord: góc nghiêng ước lượng đúng %d/%d trang", skewChecks - skewFails, skewChecks));
+        }
+        if (skewFails > 0) System.exit(1);
+    }
+
+    static int skewChecks, skewFails;
+
+    /** Góc xoay (độ) ghi trong đáp án <tên>.gt.json ("skew_deg"); null nếu không có đáp án / không ghi góc. */
+    static Double skewOf(File gt) {
+        if (!gt.exists()) return null;
+        try {
+            String js = new String(java.nio.file.Files.readAllBytes(gt.toPath()), "UTF-8");
+            java.util.regex.Matcher m = java.util.regex.Pattern.compile("\"skew_deg\"\\s*:\\s*(-?[0-9.eE+-]+)").matcher(js);
+            return m.find() ? Double.valueOf(m.group(1)) : null;
+        } catch (Exception e) {
+            return null;
+        }
     }
 }

@@ -78,8 +78,10 @@ Giao diện tiếng Việt.
   bảng gấp nếp sâu, giấy vở kẻ dòng; trang `wv_flat_*` là trang phẳng đối chứng) — chạy bằng `EvalFlatten`.
   Chuyển sang Word: `make_word_pages.py` vẽ công văn / biểu mẫu / văn bản / hoá đơn kẻ đỏ có chữ viết tay (`wd_hoadon`:
   đường kẻ võng, mép nghiêng, dòng chấm, logo; chữ viết tay ở `<tên>.words2.tsv` = lượt nhận dạng lại) / phiếu có bảng thấp
-  (`wd_bangthap`: bảng 2 hàng cao 14 pt, đường kẻ dọc ngắn vắt qua đường ngang giữa vẫn là đường kẻ) (+ bản mờ, bản
-  nghiêng) bằng Liberation Serif kèm `<tên>.words.tsv` ("nhận dạng chữ" lý tưởng) và đáp án `<tên>.gt.json`; `--photo
+  (`wd_bangthap`: bảng 2 hàng cao 14 pt, đường kẻ dọc ngắn vắt qua đường ngang giữa vẫn là đường kẻ) / giấy đề nghị không bảng
+  có bút phê viết tay (`wd_ghichu`: góc nghiêng ước lượng theo dòng chữ) (+ bản mờ, bản nghiêng: đáp án ghi `skew_deg`,
+  `EvalWord` kiểm góc khử nghiêng, sai quá 0,15 độ thì thoát mã 1; `words2.tsv` đánh số dòng lại từ 1 như lượt nhận dạng thứ
+  hai thật) bằng Liberation Serif kèm `<tên>.words.tsv` ("nhận dạng chữ" lý tưởng) và đáp án `<tên>.gt.json`; `--photo
   <ảnh.jpg>` ghi ảnh chụp hoá đơn trên bàn (`tests/images/word_invoice.jpg`, bản sao ở `ios/Resources/TestImages/`: bước
   máy ảo "Chuyển sang Word hoá đơn..." chạy ML Kit thật, SelfTest iOS chạy Vision); `make_word_junk.py` sinh trang có kết
   quả nhận dạng đầy rác; `check_docx.py` kiểm file Word (cấu trúc OOXML, bảng / chữ / kiểu chữ so với đáp án, không hình

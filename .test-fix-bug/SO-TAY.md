@@ -52,6 +52,23 @@
       bằng `check_docx.py --content-only` (kiểu chữ ở ảnh nhỏ chỉ ghi lại).
 - [ ] Word ở trang độ phân giải thấp (<= 1400): nhận đậm / nghiêng kém (chữ cao ~10 điểm ảnh).
 ## Ghi nhanh
+- [2026-11-15] 1.6: dropStrokes coi đường kẻ dọc NGẮN (< 4 cỡ chữ) vắt qua đường ngang dài là nét chữ viết tay -> bảng 2 hàng
+  hàng thấp (14 pt, chữ trang 14 pt) mất đường dọc trong, thành bảng 1 cột (1.5 đúng). Sửa: bridges() — hai đầu chạm hai
+  đường ngang dài khác thì vẫn là đường kẻ. Trang hồi quy wd_bangthap (make_word_pages.py).
+- [2026-11-15] EvalWord -Dreread.dump=1 (như tài liệu ghi) không ghi gì: Boolean.getBoolean chỉ nhận "true".
+- [2026-11-15] 1.6: số dòng (Word.line) của lượt nhận dạng lại đếm lại từ 1 (ML Kit / Vision mỗi lần gọi) -> trùng số dòng
+  chữ in -> estimateSkew (trang không có đường kẻ dài) khớp đường thẳng qua hai dòng xa nhau -> góc 0, trang nghiêng không
+  được khử nghiêng (đầu dòng lệch bậc thang trong Word). Dữ liệu tổng hợp không lộ vì hand() dùng chung bộ đếm dòng với
+  chữ in. Sửa: dời số dòng lượt 2 ra sau lượt đầu (lineBase). Test: wd_ghichu + EvalWord kiểm skew_deg.
+- [2026-11-15] SelfTest iOS checkWordInvoice để lại 1 tài liệu -> 3 kiểm tra đếm số tài liệu về sau đỏ (129 đạt, 3 lỗi, run
+  35). Bước kiểm thử tạo tài liệu tạm phải tự xoá (defer).
+- [2026-11-15] Vision (iOS 26.2 Simulator) đọc hết chữ viết tay của hoá đơn ngay lượt đầu (+0 từ nhận dạng lại): bảng 12 x 6,
+  14/14 chữ viết tay, 2 hình (logo + "Số:"), 4,2 s.
+- [2026-11-15] logcat.txt của CI lấy lúc cuối, bộ đệm đã xoay vòng: dòng QuetWord (thời gian từng trang, số từ nhận dạng
+  lại) mất -> run_tests.py word_log() ghi vào test.log ngay sau mỗi lần chuyển.
+- [2026-11-15] Lượt 2 gửi đi nhận dạng lại MỌI cụm mực chữ chưa đọc, cả ngoài bảng (nét chữ ký mảnh dưới "BÊN NHẬN" của
+  trang biên bản thử): bộ nhận dạng đọc ra chữ (độ tin cậy >= 0,3) thì nét ký mất hình, thành chữ rác — cần dữ liệu ML Kit
+  thật (t_word nay kéo thêm p<i>.reread.jpg / p<i>.words2.tsv).
 - Chuyển sang Word trên máy ảo: ~15 s / 2 trang ở API 34, ~19 s ở API 24 (ML Kit 7-10 s / trang, dàn trang 0,2-0,7 s).
 - Trang dạng ảnh trong file Word ~0,4-0,6 MB / trang (JPEG 90, cạnh dài 2400); document.xml ~65 KB / trang có chữ.
 ## Nhật ký
