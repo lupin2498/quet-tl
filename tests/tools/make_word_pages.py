@@ -19,6 +19,9 @@ Các trang:
 Biến thể (hậu tố): _blur (mờ + nhiễu + ánh sáng lệch), _skew (nghiêng 0,5 độ)
 
 Cách chạy: python3 tests/tools/make_word_pages.py <thư-mục> [cạnh-dài=2200]
+           python3 tests/tools/make_word_pages.py <thư-mục-tạm> 1500 --photo <ảnh.jpg>
+             -> chỉ ghi "ảnh chụp" hoá đơn wd_hoadon đặt hơi nghiêng trên mặt bàn (1200 x 1600, như các ảnh thử khác) để
+                kiểm thử chuyển sang Word trên máy ảo / Simulator với bộ nhận dạng chữ thật (tests/images/word_invoice.jpg)
 """
 import json
 import math
@@ -598,7 +601,37 @@ def hoadon():
     return p
 
 
+def photo(path, seed=8):
+    """Ảnh chụp hoá đơn: trang đặt xoay 1,6 độ trên mặt bàn gỗ sẫm, có bóng đổ mềm, ánh sáng lệch, nhiễu, JPEG."""
+    rng = np.random.RandomState(seed)
+    p = hoadon()
+    page = p.im.filter(ImageFilter.GaussianBlur(0.6))
+    BW, BH = 1200, 1600
+    yy, xx = np.mgrid[0:BH, 0:BW].astype(np.float32)
+    grain = np.sin(xx * 0.045 + np.sin(yy * 0.011) * 3.0) * 9.0 + rng.randn(BH, BW) * 5.0
+    bg = np.stack([96 + grain, 66 + grain * 0.8, 44 + grain * 0.6], axis=2)
+    canvas = Image.fromarray(np.clip(bg, 0, 255).astype(np.uint8))
+    pw = 1000
+    ph = int(round(pw * H / W))
+    pg = page.resize((pw, ph), Image.LANCZOS).convert("RGBA")
+    pg = pg.rotate(1.6, resample=Image.BICUBIC, expand=True, fillcolor=(0, 0, 0, 0))
+    ox, oy = (BW - pg.width) // 2, (BH - pg.height) // 2 + 10
+    shadow = Image.new("L", pg.size, 0)
+    shadow.paste(pg.split()[3], (0, 0))
+    shadow = shadow.filter(ImageFilter.GaussianBlur(14))
+    canvas.paste((22, 16, 12), (ox + 10, oy + 14), shadow.point(lambda v: v * 0.55))
+    canvas.paste(pg, (ox, oy), pg)
+    a = np.asarray(canvas).astype(np.float32)
+    light = 0.86 + 0.16 * (0.7 * xx / BW + 0.3 * (1 - yy / BH))
+    a = a * light[:, :, None] + rng.randn(BH, BW, 1) * 2.5
+    Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)).save(path, quality=90)
+    print("đã ghi ảnh chụp hoá đơn %s (%dx%d)" % (path, BW, BH))
+
+
 def main():
+    if "--photo" in sys.argv:
+        photo(sys.argv[sys.argv.index("--photo") + 1])
+        return
     n = 0
     for make in (congvan, bieumau, vanban, hoadon):
         p = make()

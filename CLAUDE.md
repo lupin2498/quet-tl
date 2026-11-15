@@ -13,10 +13,15 @@ Giao diện tiếng Việt.
     khử nhiễu / làm nét / dọn mép, `Flatten` bộ lọc "Làm phẳng": làm sạch (chỉ giữ nét mực, giữ + làm rõ lưới bảng) rồi dò
     dòng chữ / đường kẻ bảng bị uốn lượn, khớp trường dịch chuyển trơn (bình phương tối thiểu trên lưới, gradient liên hợp)
     và nắn lại ảnh — kích thước ảnh giữ nguyên, `PdfWriter`; chuyển sang Word: `DocLayout` phân tích ảnh trang + các từ do
-    bộ nhận dạng chữ trả về -> đường kẻ bảng (gộp, lưới, ô gộp), đo từng từ theo số đo phông Times New Roman của `WordFont`
-    (cỡ, đậm, nghiêng, gạch chân, màu), khử nghiêng, lọc rác của bộ nhận dạng, xếp dòng / hộp chữ, phần mực không đọc được
-    thành hình; `WordDoc` là mô hình trang; `DocxWriter` ghi DOCX — mỗi dòng một đoạn chiều cao chính xác, bảng Word thật,
-    hình / đường kẻ neo theo trang, tự ghi zip).
+    bộ nhận dạng chữ trả về -> đường kẻ bảng (gộp, lưới, ô gộp; đường kẻ màu / hơi cong / nghiêng cục bộ — `gentleCurve`,
+    `posAt`; khúc bị chữ viết tay vắt qua nhận khi thẳng hàng với đường dài; nét chữ thẳng khác màu / vắt qua đường kẻ không
+    phải đường kẻ — `dropStrokes`), đo từng từ theo số đo phông Times New Roman của `WordFont`
+    (cỡ, đậm, nghiêng, gạch chân, màu), khử nghiêng, lọc rác của bộ nhận dạng, dòng chấm không đọc ra thành chữ "....."
+    (`findLeaders`), xếp dòng / hộp chữ; mực chưa đọc được: cụm có nét liền lớn (logo, con dấu, chữ ký to) thành hình, cụm
+    chữ được đánh dấu để NHẬN DẠNG LẠI (`Result.rereadImage()`: ảnh chỉ còn các cụm đó, đường kẻ + chữ đã đọc xoá trắng; từ
+    lượt 2 mang `Word.pass = 1`, nhận độ tin cậy từ `MIN_CONF_CELL`, chữ thường, cỡ không quá cỡ chính của trang) — cụm
+    chữ trong ô bảng KHÔNG BAO GIỜ thành hình; `WordDoc` là mô hình trang; `DocxWriter` ghi DOCX — mỗi dòng một đoạn chiều
+    cao chính xác, bảng Word thật, hình / đường kẻ neo theo trang, tự ghi zip).
   - Các Activity (đều kế thừa `BaseActivity`: chặn mở trùng màn hình khi chạm đúp, `runWhenResumed`): `MainActivity`
     (trang chủ), `CameraActivity` (Camera2, Đơn/Hàng loạt), `CropActivity` + `CropView` (chỉnh 4 góc, kính lúp),
     `EditorActivity` + `PageStripView` (thanh công cụ ba nhóm Ảnh / Đánh dấu / Trang; lọc, xoay, cắt lại, so sánh,
@@ -24,7 +29,9 @@ Giao diện tiếng Việt.
     `EraseActivity` + `EraseView` (Xóa thông minh), `MarkupActivity` + `MarkView` (Đánh dấu; `MarkRender` vẽ chung cho
     màn hình chỉnh sửa và ảnh kết quả), `DocumentActivity` (Thêm / Sửa / Chia sẻ / Word / Lưu PDF / Lưu ảnh).
   - Chuyển sang Word: `WordExport` (từng trang: ảnh kết quả cạnh dài tối đa 2400 -> nhận dạng chữ, trang dưới 1600 điểm
-    ảnh được phóng lên trước -> `DocLayout` -> `DocxWriter`; trang không đọc được chữ vào Word dạng ảnh; hộp thoại chờ có
+    ảnh được phóng lên trước -> `DocLayout` -> còn cụm mực chữ chưa đọc thì nhận dạng lại trên `rereadImage()` và phân tích
+    lại cùng các từ lượt 2 -> `DocxWriter`; bản debug ghi `cache/word_debug/p<i>.jpg|.words.tsv|.reread.jpg|.words2.tsv`;
+    trang không đọc được chữ vào Word dạng ảnh; hộp thoại chờ có
     nút Huỷ; lần chuyển đang chạy là `WordExport.Task` sống ngoài Activity — `DocumentActivity` gắn lại trong `onResume`
     và gỡ trong `onDestroy`, nên màn hình bị dựng lại giữa chừng vẫn hiện lại hộp thoại chờ và nhận kết quả). Bộ nhận dạng chữ là ML Kit Text Recognition (mô hình La-tinh đóng kèm, chạy trên máy) — thư viện ngoài DUY
     NHẤT; lớp nối `MlKitOcr` nằm ở `app/src/mlkit/java` và được `Ocr` nạp theo tên lớp, nên `build_apk.sh` (không Gradle,
@@ -44,7 +51,8 @@ Giao diện tiếng Việt.
     nhàu tổng hợp có đáp án hình học), `EvalKeep` (Làm phẳng giữ dấu thanh / chấm / đường kẻ mảnh trên ảnh chụp tài liệu
     phẳng cạnh dài 500-1754 điểm ảnh, không nắn méo trang phẳng tổng hợp nhiều cỡ), `FuzzCore` (kiểm thử độ bền), `DumpCore`
     (xuất kết quả để đối chiếu với bản Swift), `EvalWord` (chuyển các trang `<tên>.ppm` + `<tên>.words.tsv` — kết quả
-    "nhận dạng chữ" cho sẵn — sang .docx; kiểm bằng `tests/tools/check_docx.py`).
+    "nhận dạng chữ" cho sẵn; có `<tên>.words2.tsv` thì gộp làm lượt nhận dạng lại như ứng dụng; `-Dreread.dump=true` ghi
+    ảnh nhận dạng lại — sang .docx; kiểm bằng `tests/tools/check_docx.py`).
 - `ios/` — bản iOS (Swift/UIKit, CoreImage), dự án sinh bằng XcodeGen (`ios/project.yml`).
   - `ios/Sources/DocDetector.swift`, `Enhancer.swift`, `Retouch.swift`, `Flatten.swift`, `DocLayout.swift`, `DocxWriter.swift`,
     `WordDoc.swift` port 1-1 từ bản Java (sửa thuật toán thì sửa cả hai; CI so từng điểm ảnh / từng ký tự XML giữa hai
@@ -68,10 +76,14 @@ Giao diện tiếng Việt.
   nhàu / gấp nếp / gợn sóng `wv_*.ppm` kèm đáp án trong thư mục con `gt/` (trang phẳng, bản đồ biến dạng, vị trí nếp gấp...);
   `make_flatten_cases.py` sinh các ca hồi quy cùng định dạng (con dấu đè lên bảng, chữ viết bút xanh dưới tiêu đề in đen,
   bảng gấp nếp sâu, giấy vở kẻ dòng; trang `wv_flat_*` là trang phẳng đối chứng) — chạy bằng `EvalFlatten`.
-  Chuyển sang Word: `make_word_pages.py` vẽ công văn / biểu mẫu / văn bản (+ bản mờ, bản nghiêng) bằng Liberation Serif kèm
-  `<tên>.words.tsv` ("nhận dạng chữ" lý tưởng) và đáp án `<tên>.gt.json`; `make_word_junk.py` sinh trang có kết quả nhận
-  dạng đầy rác; `check_docx.py` kiểm file Word (cấu trúc OOXML, bảng / chữ / kiểu chữ so với đáp án; `--render`: dựng lại
-  bằng LibreOffice + poppler và đo độ lệch vị trí từng dòng); `check_docx_zip.py` kiểm gói .docx bất kỳ; `gen_word_font.py`
+  Chuyển sang Word: `make_word_pages.py` vẽ công văn / biểu mẫu / văn bản / hoá đơn kẻ đỏ có chữ viết tay (`wd_hoadon`:
+  đường kẻ võng, mép nghiêng, dòng chấm, logo; chữ viết tay ở `<tên>.words2.tsv` = lượt nhận dạng lại) (+ bản mờ, bản
+  nghiêng) bằng Liberation Serif kèm `<tên>.words.tsv` ("nhận dạng chữ" lý tưởng) và đáp án `<tên>.gt.json`; `--photo
+  <ảnh.jpg>` ghi ảnh chụp hoá đơn trên bàn (`tests/images/word_invoice.jpg`, bản sao ở `ios/Resources/TestImages/`: bước
+  máy ảo "Chuyển sang Word hoá đơn..." chạy ML Kit thật, SelfTest iOS chạy Vision); `make_word_junk.py` sinh trang có kết
+  quả nhận dạng đầy rác; `check_docx.py` kiểm file Word (cấu trúc OOXML, bảng / chữ / kiểu chữ so với đáp án, không hình
+  nào trong bảng, dòng chấm so không kể số dấu chấm; `--render`: dựng lại bằng LibreOffice + poppler và đo độ lệch vị trí
+  từng dòng); `check_docx_zip.py` kiểm gói .docx bất kỳ; `gen_word_font.py`
   sinh bảng số đo phông; `make_release.sh` xuất bộ cài từ kết quả CI (xem cuối file).
 
 ## Lệnh thường dùng

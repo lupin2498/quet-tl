@@ -7,7 +7,11 @@ thêm văn bản, brush, khảm, hình mờ); Tiêu đề trang; Cắt dán nhi�
 cho giấy mấp mô / gấp nếp / nhàu: nắn thẳng lại dòng chữ và đường kẻ bảng bị uốn lượn, chỉ giữ nội dung + bảng biểu, xoá bóng mờ
 nếp gấp, vết tay, ngón tay giữ giấy. Bản 1.5 thêm **Chuyển sang Word (.docx)**: nhận dạng chữ ngay trên máy (không cần mạng)
 rồi dựng lại trang đúng bố cục — chữ đúng vị trí và cỡ, bảng kẻ thành bảng Word, con dấu / chữ ký giữ dạng hình — và
-**phóng to bằng hai ngón** (tới 6 lần, kéo để xem, chạm đúp) trong trình chỉnh sửa, kể cả khi đang chọn bộ lọc.
+**phóng to bằng hai ngón** (tới 6 lần, kéo để xem, chạm đúp) trong trình chỉnh sửa, kể cả khi đang chọn bộ lọc. Bản 1.6
+nâng cấp Chuyển sang Word: bảng kẻ màu (hoá đơn in đỏ), đường kẻ hơi cong / mép giấy quăn, chữ viết tay đè lên đường kẻ
+vẫn thành **bảng Word thật đúng số hàng / cột**; phần chữ (cả chữ viết tay) mà lượt nhận dạng đầu bỏ sót được **nhận dạng
+lại** trên ảnh chỉ còn phần mực đó rồi **điền chữ vào đúng ô** — ô bảng không còn chứa ảnh; dòng chấm của biểu mẫu thành
+chữ "......"; chỉ logo / con dấu / chữ ký lớn giữ dạng hình.
 
 - Android: thư mục [`android/`](android/) — xem [android/README.md](android/README.md).
 - iOS: thư mục [`ios/`](ios/) — Swift/UIKit, iOS 15+. Bộ tìm mép `DocDetector.swift` là bản port từ Java

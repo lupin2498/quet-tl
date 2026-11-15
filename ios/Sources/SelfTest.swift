@@ -1734,6 +1734,7 @@ final class SelfTest {
         docIds.append(d.id)
         checkPdf(d, label: "PDF 3 trang")
         checkWord(d, label: "Word 3 trang")
+        checkWordInvoice()
         // ghi bộ lọc mẫu để xem
         if let p = d.pages.first, let w = p.warp, let cg = ImageOps.loadCG(DocStore.shared.url(d, w)) {
             let small = ImageOps.scaledCG(cg, maxDim: 600)
@@ -1867,6 +1868,63 @@ final class SelfTest {
                   "\(label): chữ đọc đúng (\(hit.count)/\(want.count) cụm từ mẫu), \(r.stats.textPages)/\(r.stats.pages) trang có chữ, bảng thành bảng Word (\(tables))")
         } catch {
             check(false, "\(label): \(error.localizedDescription)")
+        }
+    }
+
+    /// Hoá đơn in đỏ có chữ viết tay (ảnh chụp tổng hợp word_invoice: bảng 6 cột x 12 hàng kẻ đỏ hơi võng, mép phải nghiêng,
+    /// chữ viết tay mực xanh đè lên đường kẻ ô, dòng chấm, logo): sang Word phải thành bảng Word đúng lưới, chữ viết tay
+    /// thành chữ trong ô (lượt nhận dạng lại), không ảnh nào thay cho bảng (chỉ còn logo).
+    private func checkWordInvoice() {
+        guard let img = SelfTest.testImage("word_invoice") else {
+            check(false, "đọc ảnh thử word_invoice")
+            return
+        }
+        let d = DocStore.shared.create(draft: true)
+        let norm = ImageOps.normalized(img, maxDim: ImageOps.maxSrc)
+        let q = norm.cgImage.flatMap { ImageOps.detect($0) }
+        do {
+            _ = try DocStore.shared.addPage(d, image: norm, quad: q, auto: true)
+            let dir = DocStore.shared.dir(d)
+            d.pages[0] = try ImageOps.render(dir: dir, page: d.pages[0])
+            d.draft = false
+            d.modified = Date()
+            DocStore.shared.save(d)
+            docIds.append(d.id)
+            let job = try ImageOps.exportJob(doc: d)
+            let t0 = Date()
+            let r = try WordExport.make(job: job)
+            let ms = Int(Date().timeIntervalSince(t0) * 1000)
+            try r.data.write(to: SelfTest.outDir.appendingPathComponent("word_invoice.docx"))
+            let parts = SelfTest.unzip(r.data)
+            let xml = parts["word/document.xml"].flatMap { String(data: $0, encoding: .utf8) } ?? ""
+            let media = parts.keys.filter { $0.hasPrefix("word/media/") }.count
+            // bảng lớn nhất: số hàng (w:tr) và số cột lưới (w:gridCol)
+            var rows = 0, cols = 0, cellText = ""
+            for chunk in xml.components(separatedBy: "<w:tbl>").dropFirst() {
+                let tbl = chunk.components(separatedBy: "</w:tbl>").first ?? ""
+                let tr = tbl.components(separatedBy: "<w:tr>").count - 1
+                if tr > rows {
+                    rows = tr
+                    cols = tbl.components(separatedBy: "<w:gridCol ").count - 1
+                }
+                var rest = Substring(tbl)
+                while let a = rest.range(of: "<w:t") {
+                    rest = rest[a.upperBound...]
+                    guard let gt = rest.range(of: ">"), let end = rest.range(of: "</w:t>") else { break }
+                    if gt.upperBound <= end.lowerBound { cellText += String(rest[gt.upperBound..<end.lowerBound]) + " " }
+                    rest = rest[end.upperBound...]
+                }
+            }
+            let folded = ImageOps.fold(cellText)
+            let want = ["heo", "cai", "tho", "phan", "chao", "25.000", "50.000", "10.000", "20.000", "40.000", "80.000", "30.000",
+                        "60.000", "210.000"]
+            let hit = want.filter { folded.contains($0) }
+            log("   Word hoá đơn: \(r.stats.words) từ (+\(r.stats.reread) từ nhận dạng lại), bảng lớn nhất \(rows) hàng x \(cols) cột, \(media) hình, chữ viết tay trong ô \(hit.count)/\(want.count), \(ms) ms")
+            check(rows >= 11 && cols == 6, "Word hoá đơn: bảng kẻ đỏ thành bảng Word \(rows) hàng x \(cols) cột (cần >= 11 x 6)")
+            check(media <= 2, "Word hoá đơn: \(media) hình (chỉ logo, không ảnh thay cho bảng / chữ viết tay)")
+            check(hit.count >= 7, "Word hoá đơn: chữ viết tay thành chữ trong ô (\(hit.count)/\(want.count): \(hit.joined(separator: ", ")))")
+        } catch {
+            check(false, "Word hoá đơn: \(error.localizedDescription)")
         }
     }
 

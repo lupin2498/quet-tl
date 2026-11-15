@@ -602,6 +602,64 @@ def wait_chooser(timeout=25):
     return None
 
 
+def word_tables(data):
+    """Các bảng trong file Word: [(số hàng, số cột lưới, chữ các ô bỏ dấu)], và khung (pt) của các hình neo theo trang."""
+    import zipfile
+    import xml.etree.ElementTree as ET
+    root = ET.fromstring(zipfile.ZipFile(io.BytesIO(data)).read("word/document.xml"))
+    out = []
+    for t in root.iter(WORD_NS + "tbl"):
+        grid = t.find(WORD_NS + "tblGrid")
+        cols = len(grid.findall(WORD_NS + "gridCol")) if grid is not None else 0
+        text = " | ".join("".join(x.text or "" for x in tc.iter(WORD_NS + "t")) for tc in t.iter(WORD_NS + "tc"))
+        out.append((len(t.findall(WORD_NS + "tr")), cols, strip_accents(text)))
+    return out
+
+
+def t_word_invoice():
+    """Chuyển sang Word một hoá đơn in đỏ có chữ viết tay (ảnh chụp tổng hợp word_invoice.jpg: bảng 6 cột x 12 hàng kẻ đỏ
+    hơi võng / mép phải nghiêng, chữ viết tay mực xanh đè lên đường kẻ ô, dòng chấm, logo) bằng ML Kit thật: bảng phải
+    thành bảng Word đúng lưới, chữ viết tay thành chữ trong ô (lượt nhận dạng lại), không ảnh nào thay cho bảng."""
+    doc_id = import_to_editor(["word_invoice.jpg"])
+    wait_doc(doc_id, lambda d: len(d["pages"]) == 1 and all(p.get("out") for p in d["pages"]), 120, "xử lý trang hoá đơn")
+    time.sleep(1.5)
+    tap(desc="Xong")
+    wait_activity("DocumentActivity", 25)
+    time.sleep(2.0)
+    run_as("rm -f cache/share/*.docx cache/share/*.part cache/word_debug/*")
+    tap(text="Word")
+    time.sleep(1.0)
+    tap(text="Chia sẻ file Word")
+    name = wait_share_file(".docx", 300)
+    if not name:
+        raise AssertionError("Không thấy file Word của hoá đơn")
+    shot("word_invoice_share")
+    data = pull_file("cache/share/" + name)
+    open(os.path.join(OUT, "word_invoice.docx"), "wb").write(data)
+    close_chooser()
+    # dữ liệu gỡ lỗi: ảnh trang, ảnh nhận dạng lại + các từ của hai lượt
+    os.makedirs(os.path.join(OUT, "word_debug_invoice"), exist_ok=True)
+    for f in ("p0.jpg", "p0.words.tsv", "p0.reread.jpg", "p0.words2.tsv"):
+        blob = pull_file("cache/word_debug/" + f)
+        if blob:
+            open(os.path.join(OUT, "word_debug_invoice", f), "wb").write(blob)
+    lines, tables, rows, cols, media = validate_docx(data, 1)
+    tbs = word_tables(data)
+    big = max(tbs, key=lambda t: t[0]) if tbs else (0, 0, "")
+    want = ["heo", "cai", "tho", "phan", "chao", "25.000", "50.000", "10.000", "20.000", "40.000", "80.000", "30.000", "60.000",
+            "210.000"]
+    hit = [w for w in want if w in big[2]]
+    log("Word hoá đơn: %d byte, %d dòng chữ, bảng lớn nhất %d hàng x %d cột, %d hình; chữ viết tay trong ô %d/%d (%s)" % (
+        len(data), len(lines), big[0], big[1], media, len(hit), len(want), ", ".join(hit)))
+    notes.append("Word hoá đơn: bảng %d x %d, %d hình, chữ viết tay trong ô %d/%d" % (big[0], big[1], media, len(hit), len(want)))
+    if big[0] < 11 or big[1] != 6:
+        raise AssertionError("Word hoá đơn: bảng kẻ đỏ không thành bảng Word đúng lưới (lớn nhất %d hàng x %d cột, cần >= 11 x 6)" % (big[0], big[1]))
+    if media > 2:
+        raise AssertionError("Word hoá đơn: %d hình (chỉ được còn logo — không ảnh thay cho bảng / chữ viết tay)" % media)
+    if len(hit) < 7:
+        raise AssertionError("Word hoá đơn: chữ viết tay trong ô chỉ đọc được %d/%d (%s)" % (len(hit), len(want), ", ".join(hit)))
+
+
 def t_word_recreate():
     """Màn hình tài liệu bị dựng lại giữa lúc chuyển sang Word (đổi cỡ chữ; "Không giữ hoạt động" + rời ứng dụng rồi quay
     lại): hộp thoại chờ phải hiện lại trên màn hình mới và khi xong bảng chia sẻ vẫn mở với file Word hợp lệ. Trước đây kết
@@ -3145,6 +3203,7 @@ def main():
     step("Nhập nhiều ảnh", t_import_multi)
     step("Chuyển sang Word (nhận dạng chữ, bảng, huỷ, chia sẻ / lưu)", t_word_export)
     step("Chuyển sang Word khi màn hình bị dựng lại (cỡ chữ, không giữ hoạt động)", t_word_recreate)
+    step("Chuyển sang Word hoá đơn kẻ đỏ có chữ viết tay (bảng Word thật, chữ trong ô)", t_word_invoice)
     step("Phóng to bằng hai ngón (trình chỉnh sửa, bộ lọc)", t_pinch_zoom)
     step("Bộ lọc mới + lời nhắc ngón tay", t_filters_new)
     step("Bộ lọc Làm phẳng (giấy nhàu, gấp nếp)", t_flatten)
