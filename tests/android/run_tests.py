@@ -3489,6 +3489,10 @@ def screen_size():
 
 def main():
     log("device:", sh("getprop ro.build.version.release").strip(), sh("getprop ro.build.version.sdk").strip(), sh("wm size").strip(), sh("wm density").strip())
+    # giới hạn heap của máy ảo (ứng dụng khai largeHeap nên giới hạn = dalvik.vm.heapsize lúc zygote khởi động) — xem ghi chú
+    # "MÔI TRƯỜNG" cuối hàm
+    log("heap: dalvik.vm.heapsize=%s dalvik.vm.heapgrowthlimit=%s" % (sh("getprop dalvik.vm.heapsize").strip() or "?",
+                                                                      sh("getprop dalvik.vm.heapgrowthlimit").strip() or "?"))
     step("Cài đặt", t_install)
     step("Mở ứng dụng", t_launch)
     step("Chụp đơn + màn hình cắt", t_single_scan)
@@ -3538,6 +3542,13 @@ def main():
 
     adb_log = adb("logcat", "-d", "-v", "threadtime", timeout=120)
     open(os.path.join(OUT, "logcat.txt"), "w").write(adb_log)
+    # Máy ảo trên CI có lượt zygote khởi động với heap mặc định 16 MB (lượt 39, API 29: 13 bước xử lý ảnh lớn đỏ kiểu "hết
+    # thời gian chờ xử lý", logcat 350 dòng OutOfMemoryError "growth limit 16777216"; chạy lại cùng mã thì đạt 43/43) — ghi
+    # rõ vào kết quả để không nghi nhầm sản phẩm
+    oom16 = sum(1 for l in adb_log.splitlines() if "growth limit 16777216" in l)
+    if oom16:
+        notes.append("MÔI TRƯỜNG: máy ảo chạy với heap ứng dụng chỉ 16 MB (%d dòng OutOfMemoryError \"growth limit 16777216\" "
+                     "trong logcat) — các bước xử lý ảnh lớn đỏ vì thiếu bộ nhớ, không phải lỗi sản phẩm: chạy lại lượt này" % oom16)
     app_log = "\n".join(l for l in adb_log.splitlines() if PKG in l or "AndroidRuntime" in l or "quettailieu" in l or " E " in l)
     open(os.path.join(OUT, "logcat_app.txt"), "w").write(app_log)
     open(os.path.join(OUT, "crash.txt"), "w").write(crash_buffer())

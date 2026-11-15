@@ -1,3 +1,4 @@
+import vn.quettailieu.scanner.core.Enhancer;
 import vn.quettailieu.scanner.core.Flatten;
 
 import java.io.File;
@@ -17,7 +18,11 @@ import java.util.Locale;
  * <li>độ sạch: điểm ứng với nền giấy (xa nét mực) phải trắng — gồm cả vùng vệt nếp gấp, vân tay;</li>
  * <li>giữ nội dung: điểm ứng với lõi nét chữ / đường kẻ phải còn đậm; con dấu đỏ, chữ ký xanh còn màu; đường kẻ bảng
  * (hrule / vrule của đáp án) phải còn liền: mỗi đường >= 90% chiều dài có điểm tối của ảnh kết quả ứng với nó (bảng chụp
- * nghiêng có vùng in mờ: bản cũ để lại nét đứt).</li>
+ * nghiêng có vùng in mờ: bản cũ để lại nét đứt); gạch chân liền của biểu mẫu ghi trong đáp án như hrule cũng vậy (bản cũ
+ * coi gạch chân mảnh trên trang gợn sóng là vệt nếp gấp và xoá);</li>
+ * <li>chữ in mờ / chữ bút chì (khung "faint" của đáp án — chữ nhạt đều, không có lõi nét đậm): so với "nắn + Thần kỳ" trên
+ * cùng ảnh (cùng trường nắn), điểm Thần kỳ còn tối (&lt; 200) trong các khung đó không được thành trắng (&gt;= 228) ở Làm
+ * phẳng quá 3% (bản cũ để trắng mọi thứ ngoài mặt nạ nét mực: mất cả đoạn in mờ).</li>
  * </ul>
  * Cách chạy: java -cp out EvalFlatten <thư-mục-ảnh> [thư-mục-ghi-kết-quả] (đáp án ở <thư-mục-ảnh>/gt/).
  * Mã thoát khác 0 nếu có kiểm tra không đạt.
@@ -39,6 +44,8 @@ public class EvalFlatten {
         float[] fx, fy;
         int[] box;
         List<int[]> hrule = new ArrayList<>(), vrule = new ArrayList<>(), crease = new ArrayList<>(), print = new ArrayList<>();
+        /** Khung (x0 y0 x1 y1, toạ độ trang phẳng) chứa chữ in mờ / chữ bút chì. */
+        List<int[]> faint = new ArrayList<>();
         int[] stamp, sign, finger;
     }
 
@@ -67,6 +74,7 @@ public class EvalFlatten {
                 case "vrule": p.vrule.add(v); break;
                 case "crease": p.crease.add(v); break;
                 case "print": p.print.add(v); break;
+                case "faint": p.faint.add(v); break;
                 case "stamp": p.stamp = v; break;
                 case "sign": p.sign = v; break;
                 case "finger": p.finger = v; break;
@@ -245,6 +253,14 @@ public class EvalFlatten {
                 ruleCov = new boolean[rules.length][Math.max(1, rx1 - rx0)];
             }
             int paper = 0, dirt = 0, core = 0, kept = 0, regP = 0, regD = 0, red0 = 0, red1 = 0, blue0 = 0, blue1 = 0;
+            // chữ in mờ / bút chì: ảnh đối chứng "nắn + Thần kỳ" (Làm phẳng kết hợp với Thần kỳ chỉ nắn rồi để Thần kỳ làm rõ —
+            // cùng trường nắn với Flatten.apply nên so được từng điểm ảnh)
+            int[] ref = null;
+            int fink = 0, flost = 0;
+            if (!p.faint.isEmpty()) {
+                ref = p.px.clone();
+                Enhancer.apply(ref, w, h, Enhancer.combine(new int[]{Enhancer.FLATTEN, Enhancer.MAGIC_PRO}));
+            }
             // độ liền của đường kẻ bảng: điểm (theo chiều dài đường, toạ độ trang phẳng) có điểm tối của ảnh kết quả ứng với nó
             int tb = Math.max(2, Math.round(4f * Math.max(w, h) / 1400f));
             boolean[][] covH = new boolean[p.hrule.size()][], covV = new boolean[p.vrule.size()][];
@@ -259,6 +275,10 @@ public class EvalFlatten {
                     if (gx < 3 || gy < 3 || gx >= w - 3 || gy >= h - 3) continue;
                     int o = out[v * w + u];
                     int ol = lum(o);
+                    if (ref != null && lum(ref[v * w + u]) < 200 && inBoxes(p.faint, gx, gy)) {
+                        fink++;
+                        if (ol >= 228) flost++;
+                    }
                     if (ol < 215) {
                         for (int r = 0; r < covH.length; r++) {
                             int[] hr = p.hrule.get(r);
@@ -342,6 +362,12 @@ public class EvalFlatten {
                 System.out.printf(Locale.US, "            đường kẻ bảng liền: thấp nhất %.1f%% (%s)%n", 100f * worst, worstAt);
                 check(worst >= 0.9f, String.format(Locale.US, "%s: đường kẻ bảng còn liền (thấp nhất %.1f%%, %s)", name, 100f * worst, worstAt));
             }
+            if (ref != null) {
+                float lostPct = fink > 0 ? 100f * flost / fink : 100f;
+                System.out.printf(Locale.US, "            chữ in mờ / bút chì: mất %.2f%% so với Thần kỳ (%d/%d điểm)%n", lostPct, flost, fink);
+                check(fink >= 200 && lostPct <= 3f, String.format(Locale.US, "%s: chữ in mờ / bút chì còn như bộ lọc Thần kỳ (mất %.2f%% trên %d điểm)",
+                        name, lostPct, fink));
+            }
             if (regP > 0) check(regPct <= 1.5f, String.format(Locale.US, "%s: hết vệt nếp gấp / vân tay (%.2f%%)", name, regPct));
             if (!blank) check(keptPct >= 93f, String.format(Locale.US, "%s: giữ nét chữ / đường kẻ (%.1f%%)", name, keptPct));
             if (red0 > 50) check(red1 * 100 >= red0 * 85, name + ": giữ con dấu đỏ (" + red0 + " -> " + red1 + ")");
@@ -391,6 +417,13 @@ public class EvalFlatten {
             }
         }
         return m;
+    }
+
+    static boolean inBoxes(List<int[]> boxes, int x, int y) {
+        for (int[] b : boxes) {
+            if (x >= b[0] && x <= b[2] && y >= b[1] && y <= b[3]) return true;
+        }
+        return false;
     }
 
     /** Điểm trang phẳng (x, y) nằm trong vùng vệt nếp gấp (cách đường nếp <= 8 điểm ảnh) hoặc vết vân tay. */

@@ -9,9 +9,11 @@ package vn.quettailieu.scanner.core;
  * lượn, khớp một trường dịch chuyển trơn (bình phương tối thiểu trên lưới, năng lượng uốn nhỏ) rồi nắn lại ẢNH GỐC để
  * dòng chữ / đường kẻ thẳng. Trang chụp xoay ngang (dòng chữ chạy dọc) được nhận ra tự động.</li>
  * <li>làm rõ trên ảnh đã nắn theo cách của "Thần kỳ" (nền trắng, chữ đậm, giữ mọi nét — kể cả nét nhạt, dấu thanh,
- * đường kẻ mảnh) rồi xoá vệt nếp gấp / dòng kẻ in sẵn của giấy vở (vạch nhạt, mảnh, thẳng, dài, không sát nét mực).
- * Bản trước chỉ giữ những gì nhận ra là nét mực: chữ in nhạt, dấu thanh tách khỏi thân chữ, đường kẻ chéo (trang chụp
- * nghiêng) bị xoá thành nét đứt.</li>
+ * đường kẻ mảnh, chữ in mờ đều, chữ bút chì) rồi chỉ xoá những gì NHẬN RA là vết bẩn (dirtBlocks): vệt nếp gấp / dòng kẻ
+ * in sẵn của giấy vở (vạch nhạt, mảnh, thẳng, chạy tới mép ảnh hoặc chéo), mạng vệt của giấy nhàu, bóng đổ, vân tay, và
+ * "nút" chỗ hai vệt cắt nhau (dropKnots). Các bản trước chỉ giữ những gì nhận ra là nét mực (mọi thứ ngoài mặt nạ giữ
+ * thành trắng): chữ in mờ đều / chữ bút chì — không có lõi nét đậm — mất cả đoạn, gạch chân mảnh của biểu mẫu trên
+ * trang gợn sóng bị coi là vệt nếp gấp.</li>
  * </ol>
  * Kích thước ảnh giữ nguyên. Bản Swift (Flatten.swift) port 1-1 từ file này; CI so từng điểm ảnh giữa hai bản nên
  * chỉ dùng phép tính cơ bản (+ - * / sqrt, floor) với cùng thứ tự.
@@ -62,8 +64,9 @@ public final class Flatten {
     static final float TONE_BP = 0.20f, TONE_WP = 0.86f;
     /**
      * Vùng quanh chữ (bội số cỡ chữ, ngang / dọc quanh ô có lõi nét chữ) giữ nguyên tông "Thần kỳ" dù bước làm sạch coi là
-     * nền: dấu thanh / dấu mũ tách khỏi thân chữ, phần nhạt của nét chữ mờ, khúc đường kẻ sát chữ. Ngoài vùng này, điểm
-     * bước làm sạch không giữ (vệt nếp gấp, vân tay, bóng mờ, dòng kẻ in sẵn của giấy vở) thành trắng.
+     * nền và dù nằm trong ô vết bẩn: dấu thanh / dấu mũ tách khỏi thân chữ, phần nhạt của nét chữ mờ, khúc đường kẻ sát
+     * chữ. Ngoài vùng này, điểm bước làm sạch không giữ cũng giữ tông đó, trừ khi thuộc ô vết bẩn nhận ra được (vệt nếp
+     * gấp, vân tay, bóng mờ, dòng kẻ in sẵn của giấy vở — dirtBlocks) thì thành trắng.
      */
     static final float ZONE_X = 0.4f, ZONE_Y = 0.7f;
     /** Mặt nạ "mực lỏng" (tối hơn 0,90) để tìm đường kẻ bảng mảnh / nhạt. */
@@ -127,7 +130,11 @@ public final class Flatten {
 
     /** Ngưỡng làm sạch {tq, dq} theo độ đậm phổ biến của chữ trên trang. */
     static int[] thresholds(byte[] lq, int w, int h) {
-        int mode = inkMode(lq, w, h);
+        return thresholds(inkMode(lq, w, h));
+    }
+
+    /** mode: độ đậm phổ biến của tâm nét chữ (inkMode; -1 = trang không đủ chữ). */
+    static int[] thresholds(int mode) {
         int tq = SEED_Q, dq = DARK_Q;
         if (mode >= 0) {
             tq = Math.max(SEED_Q, Math.min(SEED_MAX_Q, mode + SEED_OFFSET_Q));
@@ -147,8 +154,8 @@ public final class Flatten {
     /**
      * Làm sạch một bản sao (chỉ còn nét mực — vệt nếp gấp, vân tay, bóng mờ, dòng kẻ in sẵn thành trắng; quyết định trên
      * hình học gốc, nơi vệt nếp gấp còn là vạch thẳng) rồi:
-     * keepMask: mặt nạ giữ = điểm bản sao còn giữ + vùng quanh chữ (ZONE_X / ZONE_Y — dấu thanh, nét nhạt, khúc đường kẻ
-     * sát chữ mà bước làm sạch bỏ);
+     * keepMask: mặt nạ giữ — mức 2 = điểm bản sao còn giữ (nét mực), mức 1 = vùng quanh chữ (ZONE_X / ZONE_Y — dấu thanh,
+     * nét nhạt, khúc đường kẻ sát chữ mà bước làm sạch bỏ), 0 = còn lại;
      * dewarp: dò dòng chữ, đường kẻ bảng trên bản sao và khớp trường nắn (null nếu không đủ dữ liệu / trang đã phẳng).
      */
     static Prep prepare(int[] px, int w, int h, boolean keepMask, boolean dewarp) {
@@ -176,7 +183,8 @@ public final class Flatten {
             for (int y = 0; y < h; y++) {
                 int off = y * w, boff = (y / d) * bw;
                 for (int x = 0; x < w; x++) {
-                    if (cp[off + x] != 0xFFFFFFFF || zone[boff + x / d] != 0) keep[off + x] = 1;
+                    if (cp[off + x] != 0xFFFFFFFF) keep[off + x] = 2;
+                    else if (zone[boff + x / d] != 0) keep[off + x] = 1;
                 }
             }
             txt = null;
@@ -189,7 +197,8 @@ public final class Flatten {
 
     /**
      * Làm rõ theo cách của "Thần kỳ" (chuẩn hoá theo nền giấy, đường cong tông tách mực / giấy, giữ màu mực thật, làm nét):
-     * điểm trong mặt nạ giữ giữ tông đó — nét chữ (kể cả nét nhạt, dấu thanh) không bị bỏ; điểm ngoài mặt nạ thành trắng.
+     * điểm trong mặt nạ giữ giữ tông đó — nét chữ (kể cả nét nhạt, dấu thanh) không bị bỏ; điểm ngoài mặt nạ cũng giữ tông
+     * đó (chữ in mờ đều, chữ bút chì, gạch chân mảnh), chỉ điểm thuộc ô vết bẩn nhận ra được (dirtBlocks) thành trắng.
      * Đường kẻ bảng (lưới) luôn được giữ và làm đậm như bản trước (bảng kẻ nhạt / mảnh vẫn rõ). an: phân tích trên cùng hình
      * học (ảnh chưa nắn); null = ảnh đã nắn — phân tích lại: đường kẻ giờ đã thẳng được nhận lại thành lưới và giữ trọn
      * (trang chụp nghiêng / cong: trên ảnh gốc đường kẻ chéo không thành lưới, bước làm sạch chỉ giữ khúc sát chữ — nét đứt).
@@ -200,7 +209,8 @@ public final class Flatten {
         byte[] lq = new byte[n];
         byte[] cls = new byte[n];
         normalize(px, w, h, bg, lq, cls);
-        int tq = thresholds(lq, w, h)[0];
+        int mode = inkMode(lq, w, h);
+        int tq = thresholds(mode)[0];
         // vệt nếp gấp đậm vắt ngang bảng cũng thẳng ra sau khi nắn, trông như đường kẻ — nhưng nó chạy tiếp ra ngoài bảng tới
         // mép giấy, đường kẻ thật dừng ở viền bảng: bỏ đường thò quá xa ra ngoài lưới (overhang)
         if (an == null) an = analyze(lq, w, h, tq, true);
@@ -242,7 +252,7 @@ public final class Flatten {
                         // khúc nhạt của một đường kẻ thuộc lưới (bảng in mờ dần về một phía, ánh sáng không đều): không đủ
                         // đậm để làm đậm như đường kẻ, nhưng vẫn giữ theo tông Thần kỳ — không thành nét đứt. Chỉ trong dải
                         // quanh đường tâm: vệt nếp gấp nhạt dính vào đường kẻ (cùng thành phần liên thông) không được giữ theo
-                        if (keep[i] == 0 && (lq[i] & 255) < WEAK_Q && (cls[i] & 1) == 0 && an.ruleC[roff + ax] != 0) keep[i] = 1;
+                        if (keep[i] != 2 && (lq[i] & 255) < WEAK_Q && (cls[i] & 1) == 0 && an.ruleC[roff + ax] != 0) keep[i] = 2;
                         continue;
                     }
                     int c = px[i];
@@ -253,24 +263,705 @@ public final class Flatten {
                     float gn = rk == 2 ? an.ruleGain2 : an.ruleGain;
                     int v = lut[idx(1f - gn * (1f - lum), LUT_SCALE, LUT_N)];
                     ruleV[i] = (byte) (v == 255 ? 254 : v);
-                    keep[i] = 1;
+                    keep[i] = 2;
                 }
             }
         }
+        // ngoài mặt nạ giữ: giữ tông Thần kỳ (chữ in mờ đều, chữ bút chì — không có lõi nét nên không có vùng giữ — vẫn còn như
+        // ở bộ lọc Thần kỳ); chỉ vết bẩn nhận ra được mới thành trắng
+        int d = cleanBlock(w, h);
+        int dbw = (w + d - 1) / d;
+        float hcFull = an.hc > 0f ? an.hc * an.k : Math.max(w, h) / 90f;
+        byte[] dirt = dirtBlocks(lq, keep, w, h, d, hcFull);
+        if (dirt != null) dropKnots(keep, dirt, ruleV, lq, cls, (mode >= 0 ? mode : KNOT_MODE_Q) + KNOT_OFFSET_Q, w, h, d, hcFull);
         lq = null;
         cls = null;
         Enhancer.tonePro(px, w, h, bg, Enhancer.PRO_BP, Enhancer.PRO_WP, Enhancer.PRO_GAMMA);
-        for (int i = 0; i < n; i++) {
-            if (keep[i] == 0) {
-                px[i] = 0xFFFFFFFF;
-            } else if (ruleV != null && ruleV[i] != 0) {
-                int v = ruleV[i] & 255, c = px[i];
-                // tối hơn trong hai cách (tông Thần kỳ / đường kẻ làm đậm), giữ màu nếu tông Thần kỳ đã tối hơn
-                if (v < (((c >> 16) & 255) * 299 + ((c >> 8) & 255) * 587 + (c & 255) * 114) / 1000) px[i] = 0xFF000000 | (v << 16) | (v << 8) | v;
+        for (int y = 0; y < h; y++) {
+            int off = y * w, boff = (y / d) * dbw;
+            for (int x = 0; x < w; x++) {
+                int i = off + x;
+                if (keep[i] == 0) {
+                    if (dirt != null && dirt[boff + x / d] != 0) px[i] = 0xFFFFFFFF;
+                } else if (ruleV != null && ruleV[i] != 0) {
+                    int v = ruleV[i] & 255, c = px[i];
+                    // tối hơn trong hai cách (tông Thần kỳ / đường kẻ làm đậm), giữ màu nếu tông Thần kỳ đã tối hơn
+                    if (v < (((c >> 16) & 255) * 299 + ((c >> 8) & 255) * 587 + (c & 255) * 114) / 1000) px[i] = 0xFF000000 | (v << 16) | (v << 8) | v;
+                }
             }
         }
         Retouch.sharpen(px, w, h, Enhancer.PRO_SHARPEN);
         Retouch.cleanEdges(px, w, h);
+    }
+
+    /**
+     * Vết bẩn ngoài mặt nạ giữ (bội số cỡ chữ). Xét các cụm điểm hơi tối ngoài mặt nạ giữ (thành phần liên thông của các ô có
+     * điểm tối hơn LOOSE_Q, bỏ quầng mờ sát nét mực):
+     * <ul>
+     * <li>VẠCH: khúc vạch mảnh, thẳng (cả cụm, hoặc phần của cụm nằm trong một ô vuông cạnh DIRT_CELL: dài quá DIRT_LINE, độ
+     * lệch chuẩn theo hướng hẹp không quá DIRT_THIN) là vệt nếp gấp / dòng kẻ in sẵn của giấy vở khi kéo dài theo đúng hướng
+     * của nó — qua chữ, đường kẻ, các mẩu vạch khác, không đứt quãng giấy trắng quá DIRT_GAP — thì chạy tới MÉP ẢNH và ở quãng
+     * cuối sát mép vẫn còn thấy chính vạch đó; hoặc khi nó dài quá DIRT_SKEW_LEN mà chéo so với hai trục của trang (xem
+     * DIRT_SKEW). Gạch chân biểu mẫu, đường kẻ rời, nét gạch của chữ nằm theo dòng chữ và dừng giữa trang nên là nội dung
+     * — kể cả khi có vệt nếp gấp cắt ngang qua. Đường kéo dài được khớp lại liên tục theo các điểm của vạch gặp trên đường
+     * đi nên bám được vạch qua cả trang; dải quanh nó (rộng bằng vạch) thành vết bẩn ở những chỗ hai bên dải là giấy
+     * trắng, nét mực hoặc vạch khác — mẩu vệt nếp gấp trong ô bảng, giữa các chữ, chỗ hai vệt cắt nhau; chỗ vạch đi qua một
+     * cụm nhạt khác (chữ in mờ, chữ bút chì, gạch chân) thì để nguyên.</li>
+     * <li>MẢNG: cụm trải rộng theo cả hai chiều quá DIRT_BIG (mạng vệt nếp gấp của giấy nhàu, bóng đổ, vân tay), dài quá
+     * DIRT_LONG mà không thẳng mảnh (vệt nếp gấp cong), hoặc là dải chéo dài (DIRT_ELONG) là vết bẩn — trừ những phần của nó
+     * mà khi bỏ các vạch đã nhận ra thì còn lại là cụm gọn cỡ chữ (chữ in mờ / chữ bút chì dính vào vệt nếp gấp) hoặc là
+     * vạch mảnh nằm ngang / dọc không chạy tới mép (gạch chân nối liền với vệt nếp gấp — xem DIRT_KEEP_PCT).</li>
+     * </ul>
+     * Cụm gọn cỡ chữ / từ (không quá DIRT_LINE) luôn là nội dung: chữ cao ~1 cỡ chữ có độ lệch chuẩn theo chiều cao ~0,29 cỡ
+     * chữ.
+     */
+    static final float DIRT_BIG = 5f, DIRT_LONG = 12f, DIRT_LINE = 1.6f, DIRT_THIN = 0.15f, DIRT_GAP = 1f, DIRT_CELL = 3f;
+    /**
+     * Khúc vạch mảnh dài quá DIRT_SKEW_LEN cỡ chữ mà CHÉO so với hai trục của trang (độ dốc theo trục chính lớn hơn
+     * DIRT_SKEW ~ 10 độ) là vệt nếp gấp dù không chạy tới mép (vệt của giấy nhàu dừng ở chỗ giao với vệt khác): gạch chân,
+     * đường kẻ, nét gạch của nội dung nằm ngang / dọc theo dòng chữ.
+     */
+    static final float DIRT_SKEW = 0.18f, DIRT_SKEW_LEN = 2.5f;
+    /**
+     * Dải chéo (như trên) không mảnh nhưng dài gấp >= 4 lần bề ngang (tỷ số trị riêng >= DIRT_ELONG) cũng là vệt nếp gấp —
+     * vệt kèm bóng một phía; cụm chữ in mờ / chữ bút chì nằm theo dòng chữ nên không chéo.
+     */
+    static final double DIRT_ELONG = 16.0;
+    /**
+     * Nửa bề rộng dải vết bẩn quanh một vạch = DIRT_HALF lần độ lệch chuẩn theo hướng hẹp của khúc vạch (vạch rộng đều W có
+     * độ lệch chuẩn W / căn 12), không nhỏ hơn dải dò; hai bên dải, trong DIRT_SIDE điểm ảnh, phải không còn điểm nhạt nào
+     * khác (tối hơn WEAK_Q — còn thấy sau khi làm rõ) thì chỗ đó của dải mới thành vết bẩn.
+     */
+    static final double DIRT_HALF = 1.73;
+    static final int DIRT_SIDE = 2;
+    /**
+     * Đường kéo dài của một vạch được khớp lại theo các điểm của vạch gặp trên đường đi, điểm cũ nhẹ dần (hệ số
+     * 1 - 1 / (DIRT_MEM cỡ chữ) mỗi bước có điểm mới): bám được vệt nếp gấp hơi cong / gãy khúc ở chỗ giao với nếp khác.
+     */
+    static final double DIRT_MEM = 4.0;
+    /**
+     * Phần còn lại của một mảng (sau khi bỏ các vạch đã nhận ra) vẫn là nội dung khi ít nhất DIRT_KEEP_PCT % số ô của nó nằm
+     * trong các ô vuông chứa một khúc vạch mảnh KHÔNG phải vệt nếp gấp (không chạy tới mép, không chéo): gạch chân biểu mẫu
+     * / đường kẻ rời nối liền với vệt nếp gấp cắt qua nó (chỗ cắt không đủ đậm để thành "nút" tách hai bên), kể cả khi còn
+     * hơi uốn lượn vì trang chưa nắn hết.
+     */
+    static final int DIRT_KEEP_PCT = 60;
+
+    /**
+     * Vết bẩn ngoài nội dung, trên lưới ô d x d (xem DIRT_*): thành phần liên thông (8 hướng) của các ô có điểm hơi tối (tối
+     * hơn LOOSE_Q) nằm ngoài mặt nạ giữ (keep = 0). Trả về mảng ô (khác 0 = vết bẩn; 3 = nằm trên hai dải vết bẩn cắt nhau
+     * — xem dropKnots), null nếu không có.
+     */
+    static byte[] dirtBlocks(byte[] lq, byte[] keep, int w, int h, int d, float hcFull) {
+        int bw = (w + d - 1) / d, bh = (h + d - 1) / d, nb = bw * bh;
+        byte[] blk = new byte[nb];
+        boolean any = false;
+        for (int y = 0; y < h; y++) {
+            int off = y * w, boff = (y / d) * bw;
+            for (int x = 0; x < w; x++) {
+                int i = off + x;
+                if ((lq[i] & 255) >= LOOSE_Q || keep[i] != 0) continue;
+                // viền mờ sát nét mực (quầng khử răng cưa quanh đường kẻ bảng, nét chữ) không tính: nó nối mẩu vệt nếp gấp
+                // trong ô bảng với khung ô thành một cụm không còn dạng vạch
+                if (halo(keep, w, h, x, y)) continue;
+                blk[boff + x / d] = 1;
+                any = true;
+            }
+        }
+        if (!any) return null;
+        // out: 1 = vết bẩn, 2 = nằm trên đường kéo dài của một vạch (chờ xét hai bên dải)
+        byte[] out = new byte[nb];
+        // hướng của dải vết bẩn đầu tiên phủ ô (xem dirCode); DIR_CROSS = ô nằm trên hai dải cắt nhau
+        byte[] dirA = new byte[nb];
+        byte[] seen = new byte[nb];
+        int[] queue = new int[nb];
+        double thin2 = (double) (DIRT_THIN * hcFull) * (double) (DIRT_THIN * hcFull);
+        // khúc vạch mảnh chờ xét: ci = {ngang (1) / dọc (0), vị trí đầu + số ô của thành phần trong queue, ô vuông chứa khúc
+        // (-1 = cả thành phần), đầu + cuối theo trục chính (điểm ảnh)}; cq = {n, Σx, Σy, Σx², Σy², Σxy} của các ô thuộc khúc,
+        // toạ độ điểm ảnh NHÂN ĐÔI (tâm ô d x d là số nguyên). Các ô của mọi thành phần nằm nối tiếp nhau trong queue; các
+        // khúc của cùng một thành phần nằm liền nhau.
+        int nc = 0;
+        int[] ci = new int[6 * 64];
+        long[] cq = new long[6 * 64];
+        // mảng: {vị trí đầu, số ô} trong queue
+        int nbig = 0, maxBig = 0;
+        int[] big = new int[4 * 16];
+        int base = 0;
+        // thống kê theo ô vuông cạnh cz (ô lưới) của thành phần đang xét
+        int cz = Math.max(2, Math.round(DIRT_CELL * hcFull / d));
+        int cgw = bw / cz + 1, cgh = bh / cz + 1, ncell = cgw * cgh;
+        int[] stamp = new int[ncell], cn = new int[ncell], cx0 = new int[ncell], cx1 = new int[ncell], cy0 = new int[ncell],
+                cy1 = new int[ncell], touched = new int[ncell], cmark = new int[ncell];
+        long[] csx = new long[ncell], csy = new long[ncell], csxx = new long[ncell], csyy = new long[ncell], csxy = new long[ncell];
+        int comp = 0;
+        for (int start = 0; start < nb; start++) {
+            if (blk[start] == 0 || seen[start] != 0) continue;
+            comp++;
+            int head = base, tail = base;
+            queue[tail++] = start;
+            seen[start] = 1;
+            int minX = bw, maxX = -1, minY = bh, maxY = -1;
+            long sx = 0, sy = 0, sxx = 0, syy = 0, sxy = 0;
+            while (head < tail) {
+                int i = queue[head++];
+                int x = i % bw, y = i / bw;
+                if (x < minX) minX = x;
+                if (x > maxX) maxX = x;
+                if (y < minY) minY = y;
+                if (y > maxY) maxY = y;
+                sx += x;
+                sy += y;
+                sxx += (long) x * x;
+                syy += (long) y * y;
+                sxy += (long) x * y;
+                for (int dy = -1; dy <= 1; dy++) {
+                    int yy = y + dy;
+                    if (yy < 0 || yy >= bh) continue;
+                    for (int dx = -1; dx <= 1; dx++) {
+                        int xx = x + dx;
+                        if (xx < 0 || xx >= bw) continue;
+                        int j = yy * bw + xx;
+                        if (blk[j] != 0 && seen[j] == 0) {
+                            seen[j] = 1;
+                            queue[tail++] = j;
+                        }
+                    }
+                }
+            }
+            int first = base, cnt = tail - base;
+            base = tail;
+            int cw = (maxX - minX + 1) * d, ch = (maxY - minY + 1) * d;
+            int ext = Math.max(cw, ch), nar = Math.min(cw, ch);
+            if (ext <= DIRT_LINE * hcFull) continue;
+            boolean isBig = nar > DIRT_BIG * hcFull;
+            if (!isBig) {
+                // cả thành phần là một vạch thẳng mảnh?
+                double nq = cnt;
+                double mx = sx / nq, my = sy / nq;
+                double cxx = sxx / nq - mx * mx, cyy = syy / nq - my * my, cxy = sxy / nq - mx * my;
+                double tr = cxx + cyy, det = cxx * cyy - cxy * cxy;
+                double disc = Math.sqrt(Math.max(0.0, tr * tr * 0.25 - det));
+                double l1 = tr * 0.5 + disc, l2 = Math.max(tr * 0.5 - disc, 0.0833);
+                boolean horiz = cw >= ch;
+                double den = horiz ? l1 - cyy : l1 - cxx;
+                if (l2 * d * d <= thin2 && den > 1e-9) {
+                    if (nc * 6 == ci.length) {
+                        ci = java.util.Arrays.copyOf(ci, nc * 12);
+                        cq = java.util.Arrays.copyOf(cq, nc * 12);
+                    }
+                    ci[nc * 6] = horiz ? 1 : 0;
+                    ci[nc * 6 + 1] = first;
+                    ci[nc * 6 + 2] = cnt;
+                    ci[nc * 6 + 3] = -1;
+                    ci[nc * 6 + 4] = (horiz ? minX : minY) * d;
+                    ci[nc * 6 + 5] = Math.min((horiz ? w : h) - 1, (horiz ? maxX : maxY) * d + d - 1);
+                    pieceSums(cq, nc * 6, d, cnt, sx, sy, sxx, syy, sxy);
+                    nc++;
+                    continue;
+                }
+                double sl = den > 1e-9 ? cxy / den : 0.0;
+                isBig = ext > DIRT_LONG * hcFull
+                        || ((sl > DIRT_SKEW || sl < -DIRT_SKEW) && ext > DIRT_SKEW_LEN * hcFull && l1 >= DIRT_ELONG * l2);
+            }
+            int bigAt = -1;
+            if (isBig) {
+                if (nbig * 4 == big.length) big = java.util.Arrays.copyOf(big, nbig * 8);
+                big[nbig * 4] = first;
+                big[nbig * 4 + 1] = cnt;
+                big[nbig * 4 + 2] = nc;
+                bigAt = nbig;
+                nbig++;
+                if (cnt > maxBig) maxBig = cnt;
+            }
+            // thành phần không thẳng mảnh (hai vệt nếp gấp cắt nhau, vệt dính mẩu khác, vệt dính chữ in mờ, mạng vệt của giấy
+            // nhàu): xét từng khúc trong ô vuông cạnh cz
+            int nt = 0;
+            for (int q = first; q < tail; q++) {
+                int i = queue[q];
+                int x = i % bw, y = i / bw;
+                int c = (y / cz) * cgw + x / cz;
+                if (stamp[c] != comp) {
+                    stamp[c] = comp;
+                    cn[c] = 0;
+                    csx[c] = 0;
+                    csy[c] = 0;
+                    csxx[c] = 0;
+                    csyy[c] = 0;
+                    csxy[c] = 0;
+                    cx0[c] = x;
+                    cx1[c] = x;
+                    cy0[c] = y;
+                    cy1[c] = y;
+                    touched[nt++] = c;
+                }
+                cn[c]++;
+                csx[c] += x;
+                csy[c] += y;
+                csxx[c] += (long) x * x;
+                csyy[c] += (long) y * y;
+                csxy[c] += (long) x * y;
+                if (x < cx0[c]) cx0[c] = x;
+                if (x > cx1[c]) cx1[c] = x;
+                if (y < cy0[c]) cy0[c] = y;
+                if (y > cy1[c]) cy1[c] = y;
+            }
+            boolean mark = false;
+            for (int t = 0; t < nt; t++) {
+                int c = touched[t];
+                int pw = (cx1[c] - cx0[c] + 1) * d, ph = (cy1[c] - cy0[c] + 1) * d;
+                if (Math.max(pw, ph) <= DIRT_LINE * hcFull) continue;
+                double nq = cn[c];
+                double mx = csx[c] / nq, my = csy[c] / nq;
+                double cxx = csxx[c] / nq - mx * mx, cyy = csyy[c] / nq - my * my, cxy = csxy[c] / nq - mx * my;
+                double tr = cxx + cyy, det = cxx * cyy - cxy * cxy;
+                double disc = Math.sqrt(Math.max(0.0, tr * tr * 0.25 - det));
+                double l1 = tr * 0.5 + disc, l2 = Math.max(tr * 0.5 - disc, 0.0833);
+                boolean horiz = pw >= ph;
+                double den = horiz ? l1 - cyy : l1 - cxx;
+                if (den <= 1e-9) continue;
+                if (l2 * d * d > thin2) {
+                    // khúc không mảnh: dải chéo dài (vệt nếp gấp kèm bóng) là vết bẩn ngay
+                    double sl = cxy / den;
+                    if ((sl > DIRT_SKEW || sl < -DIRT_SKEW) && Math.max(pw, ph) > DIRT_SKEW_LEN * hcFull && l1 >= DIRT_ELONG * l2) {
+                        cmark[c] = comp;
+                        mark = true;
+                    }
+                    continue;
+                }
+                if (nc * 6 == ci.length) {
+                    ci = java.util.Arrays.copyOf(ci, nc * 12);
+                    cq = java.util.Arrays.copyOf(cq, nc * 12);
+                }
+                ci[nc * 6] = horiz ? 1 : 0;
+                ci[nc * 6 + 1] = first;
+                ci[nc * 6 + 2] = cnt;
+                ci[nc * 6 + 3] = c;
+                ci[nc * 6 + 4] = (horiz ? cx0[c] : cy0[c]) * d;
+                ci[nc * 6 + 5] = Math.min((horiz ? w : h) - 1, (horiz ? cx1[c] : cy1[c]) * d + d - 1);
+                pieceSums(cq, nc * 6, d, cn[c], csx[c], csy[c], csxx[c], csyy[c], csxy[c]);
+                nc++;
+            }
+            if (bigAt >= 0) big[bigAt * 4 + 3] = nc;
+            if (mark) {
+                for (int q = first; q < tail; q++) {
+                    int i = queue[q];
+                    if (cmark[(i / bw / cz) * cgw + (i % bw) / cz] == comp) out[i] = 1;
+                }
+            }
+        }
+        // ---- vạch: khúc nào là vệt nếp gấp; dải quanh đường kéo dài của nó (tới chỗ còn thấy vạch cuối cùng) chờ xét
+        int gap = Math.max(2, Math.round(DIRT_GAP * hcFull)), rad = Math.max(1, Math.round(DIRT_THIN * hcFull));
+        int[] pathA = new int[Math.max(w, h)], pathB = new int[Math.max(w, h)];
+        boolean[] flag = new boolean[nc];
+        double[] fit = new double[6], ln = new double[4];
+        double decay = Math.max(0.0, 1.0 - 1.0 / (DIRT_MEM * hcFull));
+        for (int c = 0; c < nc; c++) {
+            boolean horiz = ci[c * 6] != 0;
+            int lo = ci[c * 6 + 4], hi = ci[c * 6 + 5];
+            for (int q = 0; q < 6; q++) fit[q] = cq[c * 6 + q];
+            lineFit(fit, horiz, ln);
+            double m = ln[2];
+            int mr = Math.max(rad, (int) Math.floor(DIRT_HALF * Math.sqrt(ln[3]) * 0.5 + 0.5));
+            int ra = runOut(lq, keep, w, h, horiz, fit, ln, decay, lo - 1, -1, gap, rad, pathA);
+            for (int q = 0; q < 6; q++) fit[q] = cq[c * 6 + q];
+            lineFit(fit, horiz, ln);
+            int rb = runOut(lq, keep, w, h, horiz, fit, ln, decay, hi + 1, 1, gap, rad, pathB);
+            boolean skew = (m > DIRT_SKEW || m < -DIRT_SKEW) && hi - lo + 1 > DIRT_SKEW_LEN * hcFull;
+            if (ra < 0 && rb < 0 && !skew) continue;
+            flag[c] = true;
+            markPath(out, w, h, d, bw, horiz, lo - 1, -1, ra >= 0 ? ra : -1 - ra, mr, pathA);
+            markPath(out, w, h, d, bw, horiz, hi + 1, 1, rb >= 0 ? rb : -1 - rb, mr, pathB);
+        }
+        // mọi ô của chính các khúc vạch là vết bẩn (mỗi thành phần duyệt một lần)
+        for (int c = 0; c < nc; ) {
+            int first = ci[c * 6 + 1], cnt = ci[c * 6 + 2];
+            boolean anyF = false, whole = false;
+            comp++;
+            int e = c;
+            for (; e < nc && ci[e * 6 + 1] == first; e++) {
+                if (!flag[e]) continue;
+                anyF = true;
+                if (ci[e * 6 + 3] < 0) whole = true;
+                else cmark[ci[e * 6 + 3]] = comp;
+            }
+            if (anyF) {
+                for (int q = first; q < first + cnt; q++) {
+                    int i = queue[q];
+                    if (whole || cmark[(i / bw / cz) * cgw + (i % bw) / cz] == comp) out[i] = 1;
+                }
+            }
+            c = e;
+        }
+        // dải quanh đường kéo dài: thành vết bẩn ở chỗ hai bên dải không còn điểm nhạt nào khác ngoài các vạch
+        for (int c = 0; c < nc; c++) {
+            if (!flag[c]) continue;
+            boolean horiz = ci[c * 6] != 0;
+            int lo = ci[c * 6 + 4], hi = ci[c * 6 + 5];
+            for (int q = 0; q < 6; q++) fit[q] = cq[c * 6 + q];
+            lineFit(fit, horiz, ln);
+            int mr = Math.max(rad, (int) Math.floor(DIRT_HALF * Math.sqrt(ln[3]) * 0.5 + 0.5));
+            int code = dirCode(horiz, ln[2]);
+            int ra = runOut(lq, keep, w, h, horiz, fit, ln, decay, lo - 1, -1, gap, rad, pathA);
+            confirmPath(lq, keep, out, dirA, code, w, h, d, bw, horiz, lo - 1, -1, ra >= 0 ? ra : -1 - ra, mr, pathA);
+            for (int q = 0; q < 6; q++) fit[q] = cq[c * 6 + q];
+            lineFit(fit, horiz, ln);
+            int rb = runOut(lq, keep, w, h, horiz, fit, ln, decay, hi + 1, 1, gap, rad, pathB);
+            confirmPath(lq, keep, out, dirA, code, w, h, d, bw, horiz, hi + 1, 1, rb >= 0 ? rb : -1 - rb, mr, pathB);
+        }
+        boolean found = false;
+        for (int i = 0; i < nb; i++) {
+            if (out[i] == 2) out[i] = 0;
+            else if (out[i] != 0) found = true;
+        }
+        // ---- mảng: vết bẩn, trừ các cụm gọn cỡ chữ còn lại sau khi bỏ các ô vạch (chữ in mờ / bút chì dính vào vệt nếp gấp)
+        if (nbig > 0) {
+            int[] q2 = new int[maxBig];
+            for (int g = 0; g < nbig; g++) {
+                int first = big[g * 4], end = first + big[g * 4 + 1];
+                // ô vuông chứa một khúc vạch mảnh không phải vệt nếp gấp (không chạy tới mép, không chéo)
+                comp++;
+                for (int e = big[g * 4 + 2]; e < big[g * 4 + 3]; e++) {
+                    if (flag[e] || ci[e * 6 + 3] < 0) continue;
+                    for (int q = 0; q < 6; q++) fit[q] = cq[e * 6 + q];
+                    lineFit(fit, ci[e * 6] != 0, ln);
+                    if (ln[2] <= DIRT_SKEW && ln[2] >= -DIRT_SKEW) cmark[ci[e * 6 + 3]] = comp;
+                }
+                for (int q = first; q < end; q++) seen[queue[q]] = 2;
+                for (int q = first; q < end; q++) {
+                    int s0 = queue[q];
+                    if (seen[s0] != 2) continue;
+                    seen[s0] = 1;
+                    if (out[s0] != 0) continue;
+                    int head = 0, tail = 0;
+                    q2[tail++] = s0;
+                    int minX = bw, maxX = -1, minY = bh, maxY = -1;
+                    int good = 0;
+                    while (head < tail) {
+                        int i = q2[head++];
+                        int x = i % bw, y = i / bw;
+                        if (x < minX) minX = x;
+                        if (x > maxX) maxX = x;
+                        if (y < minY) minY = y;
+                        if (y > maxY) maxY = y;
+                        if (cmark[(y / cz) * cgw + x / cz] == comp) good++;
+                        for (int dy = -1; dy <= 1; dy++) {
+                            int yy = y + dy;
+                            if (yy < 0 || yy >= bh) continue;
+                            for (int dx = -1; dx <= 1; dx++) {
+                                int xx = x + dx;
+                                if (xx < 0 || xx >= bw) continue;
+                                int j = yy * bw + xx;
+                                if (seen[j] == 2 && out[j] == 0) {
+                                    seen[j] = 1;
+                                    q2[tail++] = j;
+                                }
+                            }
+                        }
+                    }
+                    if (Math.max(maxX - minX + 1, maxY - minY + 1) * d <= DIRT_LINE * hcFull) continue;
+                    if (good * 100 >= DIRT_KEEP_PCT * tail) continue;
+                    found = true;
+                    for (int t = 0; t < tail; t++) out[q2[t]] = 1;
+                }
+            }
+        }
+        if (!found) return null;
+        // ô nằm trên hai dải cắt nhau: mức 3 (xem dropKnots)
+        for (int i = 0; i < nb; i++) if (dirA[i] == DIR_CROSS && out[i] != 0) out[i] = 3;
+        return out;
+    }
+
+    /**
+     * "Nút" vệt nếp gấp: chỗ hai vệt cắt nhau tối gấp đôi nên qua ngưỡng lõi nét — bước làm sạch giữ nó như một cụm chữ nhỏ
+     * (kèm vùng quanh chữ), còn lại thành đốm hình chữ X trên trang nhàu. Cụm điểm mặt nạ giữ mức 2 (liên thông 8 hướng) là
+     * nút khi đủ mọi điều kiện:
+     * <ul>
+     * <li>gọn (khung không quá KNOT_MAX cỡ chữ), không có mực màu / điểm đường kẻ bảng;</li>
+     * <li>có điểm nằm trên hai dải vết bẩn cắt nhau (ô mức 3 của dirtBlocks) và ít nhất KNOT_COVER % số điểm nằm trong ô
+     * vết bẩn — chữ thật bị một vệt cắt ngang chỉ có một dải đi qua và phần lớn nét nằm ngoài dải; dấu chấm / dấu thanh nằm
+     * trọn trong MỘT dải cũng không tính;</li>
+     * <li>nhạt hơn hẳn mực của trang: điểm tối nhất không tối hơn knotQ = độ đậm phổ biến của tâm nét chữ (inkMode; trang
+     * không đủ chữ: KNOT_MODE_Q) + KNOT_OFFSET_Q — chữ số / chữ cái có nét trùng hướng hai vệt ("7", "H") tối hơn nhiều;</li>
+     * <li>đứng riêng: trong phạm vi vùng quanh chữ (ZONE_X / ZONE_Y) quanh khung của cụm không có nội dung nào khác — nét mực
+     * của mặt nạ giữ (trừ đường kẻ bảng) hay quá KNOT_STRAY điểm nhạt không thuộc ô vết bẩn (chữ in mờ, dấu thanh nhạt): nút
+     * nằm sát chữ được để nguyên như trước.</li>
+     * </ul>
+     * Nút bị bỏ khỏi mặt nạ giữ, các ô của nó (và viền 2 điểm ảnh) thành vết bẩn, vùng quanh chữ (mức 1) trong phạm vi đó mất
+     * hiệu lực (điểm trong ô vết bẩn — các nhánh của hai vệt — thành trắng).
+     */
+    static final float KNOT_MAX = 3f;
+    static final int KNOT_COVER = 80;
+    static final int KNOT_MODE_Q = 64, KNOT_OFFSET_Q = 40;
+    static final int KNOT_STRAY = 3;
+
+    static void dropKnots(byte[] keep, byte[] dirt, byte[] ruleV, byte[] lq, byte[] cls, int knotQ, int w, int h, int d, float hcFull) {
+        int bw = (w + d - 1) / d;
+        int maxDim = Math.max(3, Math.round(KNOT_MAX * hcFull));
+        int zx = Math.round(ZONE_X * hcFull) + d + 1, zy = Math.round(ZONE_Y * hcFull) + d + 1;
+        // seen: 1 = thuộc cụm đã xét và không phải nút, 2 = nút đã bỏ, 3 = cụm đang xét
+        byte[] seen = null;
+        int[] queue = null;
+        for (int y = 0; y < h; y++) {
+            int off = y * w, boff = (y / d) * bw;
+            for (int x = 0; x < w; x++) {
+                int s = off + x;
+                if (keep[s] != 2 || dirt[boff + x / d] != 3) continue;
+                if (seen == null) {
+                    seen = new byte[w * h];
+                    queue = new int[maxDim * maxDim + 1];
+                }
+                if (seen[s] != 0) continue;
+                int head = 0, tail = 0, cov = 0, minQ = 255;
+                queue[tail++] = s;
+                seen[s] = 3;
+                int x0 = x, x1 = x, y0 = y, y1 = y;
+                boolean bad = false;
+                while (head < tail && !bad) {
+                    int i = queue[head++];
+                    int cx = i % w, cy = i / w;
+                    if ((ruleV != null && ruleV[i] != 0) || (cls[i] & 1) != 0) {
+                        bad = true;
+                        break;
+                    }
+                    if (dirt[(cy / d) * bw + cx / d] != 0) cov++;
+                    if ((lq[i] & 255) < minQ) minQ = lq[i] & 255;
+                    for (int dy = -1; dy <= 1 && !bad; dy++) {
+                        int yy = cy + dy;
+                        if (yy < 0 || yy >= h) continue;
+                        for (int dx = -1; dx <= 1; dx++) {
+                            int xx = cx + dx;
+                            if (xx < 0 || xx >= w) continue;
+                            int j = yy * w + xx;
+                            if (keep[j] != 2 || seen[j] == 3) continue;
+                            // dính vào cụm đã bị loại (cụm lớn duyệt dở) hoặc vượt khung: không phải nút
+                            if (xx < x0) x0 = xx;
+                            if (xx > x1) x1 = xx;
+                            if (yy < y0) y0 = yy;
+                            if (yy > y1) y1 = yy;
+                            if (seen[j] != 0 || x1 - x0 + 1 > maxDim || y1 - y0 + 1 > maxDim) {
+                                bad = true;
+                                break;
+                            }
+                            seen[j] = 3;
+                            queue[tail++] = j;
+                        }
+                    }
+                }
+                // đứng riêng: quanh khung của cụm (phạm vi vùng quanh chữ) không có nội dung nào khác — nét mực của mặt nạ giữ
+                // (trừ đường kẻ bảng), hay quá KNOT_STRAY điểm nhạt không thuộc ô vết bẩn (chữ in mờ, dấu thanh nhạt)
+                boolean lone = true;
+                int faintN = 0;
+                if (!bad) {
+                    int ya = Math.max(0, y0 - zy), yb = Math.min(h - 1, y1 + zy);
+                    int xa = Math.max(0, x0 - zx), xb = Math.min(w - 1, x1 + zx);
+                    for (int yy = ya; yy <= yb && lone; yy++) {
+                        int o2 = yy * w, b2 = (yy / d) * bw;
+                        for (int xx = xa; xx <= xb; xx++) {
+                            int j = o2 + xx;
+                            if (seen[j] == 3) continue;
+                            if (keep[j] == 2) {
+                                if (ruleV == null || ruleV[j] == 0) {
+                                    lone = false;
+                                    break;
+                                }
+                            } else if ((lq[j] & 255) < WEAK_Q && dirt[b2 + xx / d] == 0 && ++faintN > KNOT_STRAY) {
+                                lone = false;
+                                break;
+                            }
+                        }
+                    }
+                }
+                if (bad || !lone || cov * 100 < KNOT_COVER * tail || minQ < knotQ) {
+                    for (int q = 0; q < tail; q++) seen[queue[q]] = 1;
+                    continue;
+                }
+                for (int q = 0; q < tail; q++) {
+                    int i = queue[q];
+                    keep[i] = 0;
+                    seen[i] = 2;
+                    int cx = i % w, cy = i / w;
+                    int by0 = Math.max(0, cy - 2) / d, by1 = Math.min(h - 1, cy + 2) / d;
+                    int bx0 = Math.max(0, cx - 2) / d, bx1 = Math.min(w - 1, cx + 2) / d;
+                    for (int by = by0; by <= by1; by++) {
+                        for (int bx = bx0; bx <= bx1; bx++) {
+                            if (dirt[by * bw + bx] == 0) dirt[by * bw + bx] = 1;
+                        }
+                    }
+                }
+                int ya = Math.max(0, y0 - zy), yb = Math.min(h - 1, y1 + zy);
+                int xa = Math.max(0, x0 - zx), xb = Math.min(w - 1, x1 + zx);
+                for (int yy = ya; yy <= yb; yy++) {
+                    for (int xx = xa; xx <= xb; xx++) {
+                        if (keep[yy * w + xx] == 1) keep[yy * w + xx] = 0;
+                    }
+                }
+            }
+        }
+    }
+
+    /** Điểm (x, y) nằm sát (8 hướng, kể cả chính nó) một điểm thuộc nét mực của mặt nạ giữ (mức 2). */
+    static boolean halo(byte[] keep, int w, int h, int x, int y) {
+        for (int dy = -1; dy <= 1; dy++) {
+            int yy = y + dy;
+            if (yy < 0 || yy >= h) continue;
+            for (int dx = -1; dx <= 1; dx++) {
+                int xx = x + dx;
+                if (xx >= 0 && xx < w && keep[yy * w + xx] == 2) return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Ghi vào cq[o..o+5] các tổng {n, Σx, Σy, Σx², Σy², Σxy} theo toạ độ điểm ảnh nhân đôi của n ô d x d có tổng toạ độ ô
+     * (sx, sy, sxx, syy, sxy): tâm ô (x, y) là điểm (2 * x * d + d - 1, 2 * y * d + d - 1).
+     */
+    static void pieceSums(long[] cq, int o, int d, long n, long sx, long sy, long sxx, long syy, long sxy) {
+        long a = 2L * d, b = d - 1;
+        cq[o] = n;
+        cq[o + 1] = a * sx + b * n;
+        cq[o + 2] = a * sy + b * n;
+        cq[o + 3] = a * a * sxx + 2 * a * b * sx + b * b * n;
+        cq[o + 4] = a * a * syy + 2 * a * b * sy + b * b * n;
+        cq[o + 5] = a * a * sxy + a * b * (sx + sy) + b * b * n;
+    }
+
+    /**
+     * Đường thẳng (trục chính) của tập điểm có các tổng fit = {n, Σx, Σy, Σx², Σy², Σxy} (toạ độ điểm ảnh nhân đôi): ln =
+     * {tâm theo trục chính, tâm theo trục phụ (nhân đôi), độ dốc theo trục chính, phương sai theo hướng hẹp (nhân bốn)}.
+     * Độ dốc giữ giá trị cũ khi tập điểm không xác định được hướng.
+     */
+    static void lineFit(double[] fit, boolean horiz, double[] ln) {
+        double nq = fit[0];
+        double mx = fit[1] / nq, my = fit[2] / nq;
+        double cxx = fit[3] / nq - mx * mx, cyy = fit[4] / nq - my * my, cxy = fit[5] / nq - mx * my;
+        double tr = cxx + cyy, det = cxx * cyy - cxy * cxy;
+        double disc = Math.sqrt(Math.max(0.0, tr * tr * 0.25 - det));
+        double l1 = tr * 0.5 + disc;
+        double den = horiz ? l1 - cyy : l1 - cxx;
+        ln[0] = horiz ? mx : my;
+        ln[1] = horiz ? my : mx;
+        if (den > 1e-9) ln[2] = cxy / den;
+        ln[3] = Math.max(tr * 0.5 - disc, 0.0);
+    }
+
+    /**
+     * Kéo dài một khúc vạch mảnh (ngang: horiz; fit / ln: các tổng và đường thẳng của khúc — xem lineFit) từ vị trí from theo
+     * chiều dir (+1 / -1) dọc trục chính: tại mỗi bước xét dải +-rad quanh đường thẳng; path ghi toạ độ theo trục phụ của
+     * từng bước. Điểm hơi tối ngoài mặt nạ giữ (không sát nét mực) gặp trong dải là điểm của chính vạch: được cộng vào fit
+     * (các tổng cũ nhân decay) và đường thẳng được khớp lại, nên đường đi bám theo vạch dù khúc ban đầu ngắn. Trả về số bước
+     * đã đi (>= 0) nếu vạch chạy tới mép ảnh mà trong 2 * gap bước cuối còn thấy điểm của vạch; nếu gặp quãng giấy trắng
+     * (không điểm nào tối hơn LOOSE_Q trong dải — nét mực cũng tính là còn dấu vết) dài quá gap, hoặc tới mép mà quãng
+     * cuối chỉ có nét mực (nhãn chữ đứng trước gạch chân, sát mép ảnh), thì trả về -1 - (số bước tới chỗ còn thấy điểm
+     * của vạch cuối cùng).
+     */
+    static int runOut(byte[] lq, byte[] keep, int w, int h, boolean horiz, double[] fit, double[] ln, double decay, int from,
+                      int dir, int gap, int rad, int[] path) {
+        int lim = horiz ? w : h, lim2 = horiz ? h : w;
+        int n = 0, blank = 0, last = 0;
+        for (int a = from; a >= 0 && a < lim; a += dir) {
+            int b = (int) Math.floor((ln[1] + ln[2] * (2.0 * a - ln[0])) * 0.5 + 0.5);
+            if (b < 0 || b >= lim2) break;
+            path[n++] = b;
+            boolean ev = false, add = false;
+            for (int t = -rad; t <= rad; t++) {
+                int bb = b + t;
+                if (bb < 0 || bb >= lim2) continue;
+                int x = horiz ? a : bb, y = horiz ? bb : a;
+                int i = y * w + x;
+                if ((lq[i] & 255) >= LOOSE_Q) continue;
+                ev = true;
+                if (keep[i] != 0 || halo(keep, w, h, x, y)) continue;
+                if (!add) {
+                    add = true;
+                    for (int q = 0; q < 6; q++) fit[q] *= decay;
+                }
+                double px = 2.0 * x, py = 2.0 * y;
+                fit[0] += 1.0;
+                fit[1] += px;
+                fit[2] += py;
+                fit[3] += px * px;
+                fit[4] += py * py;
+                fit[5] += px * py;
+            }
+            if (ev) {
+                blank = 0;
+                if (add) {
+                    last = n;
+                    lineFit(fit, horiz, ln);
+                }
+            } else if (++blank > gap) {
+                return -1 - last;
+            }
+        }
+        return n - last <= 2 * gap ? n : -1 - last;
+    }
+
+    /** Đánh dấu "chờ xét" (2) các ô chưa là vết bẩn dọc n bước đầu của một đường runOut (dải +-rad quanh path). */
+    static void markPath(byte[] dirt, int w, int h, int d, int bw, boolean horiz, int from, int dir, int n, int rad, int[] path) {
+        for (int k = 0; k < n; k++) {
+            int a = from + dir * k, b = path[k];
+            for (int t = -rad; t <= rad; t++) {
+                int bb = b + t;
+                if (bb < 0 || bb >= (horiz ? h : w)) continue;
+                int c = horiz ? (bb / d) * bw + a / d : (a / d) * bw + bb / d;
+                if (dirt[c] == 0) dirt[c] = 2;
+            }
+        }
+    }
+
+    /**
+     * Dọc n bước đầu của một đường runOut: dải +-rad quanh path thành vết bẩn (1) ở những bước mà hai bên dải, trong
+     * DIRT_SIDE điểm ảnh, không có điểm nhạt nào khác — điểm tối hơn WEAK_Q ngoài mặt nạ giữ, không sát nét mực, không thuộc
+     * ô vết bẩn / ô nằm trên đường kéo dài của một vạch (dirt khác 0): chỗ vạch đi qua chữ in mờ, gạch chân... để nguyên.
+     */
+    static void confirmPath(byte[] lq, byte[] keep, byte[] dirt, byte[] dirA, int code, int w, int h, int d, int bw, boolean horiz,
+                            int from, int dir, int n, int rad, int[] path) {
+        int lim2 = horiz ? h : w;
+        for (int k = 0; k < n; k++) {
+            int a = from + dir * k, b = path[k];
+            boolean clear = true;
+            for (int s = rad + 1; s <= rad + DIRT_SIDE && clear; s++) {
+                for (int sg = -1; sg <= 1; sg += 2) {
+                    int bb = b + sg * s;
+                    if (bb < 0 || bb >= lim2) continue;
+                    int x = horiz ? a : bb, y = horiz ? bb : a;
+                    int i = y * w + x;
+                    if ((lq[i] & 255) < WEAK_Q && keep[i] == 0 && dirt[(y / d) * bw + x / d] == 0 && !halo(keep, w, h, x, y)) {
+                        clear = false;
+                        break;
+                    }
+                }
+            }
+            if (!clear) continue;
+            for (int t = -rad; t <= rad; t++) {
+                int bb = b + t;
+                if (bb < 0 || bb >= lim2) continue;
+                int c = horiz ? (bb / d) * bw + a / d : (a / d) * bw + bb / d;
+                dirt[c] = 1;
+                if (dirA[c] == 0) dirA[c] = (byte) code;
+                else if (dirA[c] != code && dirA[c] != DIR_CROSS && dirCross(dirA[c], code)) dirA[c] = DIR_CROSS;
+            }
+        }
+    }
+
+    /** Mã hướng của một vạch (1..66): ngang (1..33) / dọc (34..66) + độ dốc theo trục chính lượng tử 1/8, cắt ở +-2. */
+    static final int DIR_CROSS = 100;
+
+    static int dirCode(boolean horiz, double m) {
+        int k = (int) Math.floor(m * 8.0 + 0.5);
+        if (k < -16) k = -16;
+        if (k > 16) k = 16;
+        return (horiz ? 1 : 34) + k + 16;
+    }
+
+    /** Hai vạch có mã hướng a, b cắt nhau (lệch hướng quá ~20 độ: sin² > 0,117)? */
+    static boolean dirCross(int a, int b) {
+        int ka = (a <= 33 ? a - 1 : a - 34) - 16, kb = (b <= 33 ? b - 1 : b - 34) - 16;
+        int ax = a <= 33 ? 8 : ka, ay = a <= 33 ? ka : 8;
+        int bx = b <= 33 ? 8 : kb, by = b <= 33 ? kb : 8;
+        int cr = ax * by - ay * bx;
+        return cr * cr * 1000 > 117 * (ax * ax + ay * ay) * (bx * bx + by * by);
     }
 
     /** Cạnh ô (điểm ảnh) của các mặt nạ khối trong bước làm sạch. */
@@ -2378,8 +3069,8 @@ public final class Flatten {
     }
 
     /**
-     * mask (khác null, w x h): nắn cùng trường — điểm ra được bật nếu một trong bốn điểm vào dùng để nội suy (trọng số khác
-     * 0) bật; ngoài ảnh = tắt.
+     * mask (khác null, w x h): nắn cùng trường — điểm ra nhận mức lớn nhất của bốn điểm vào dùng để nội suy (trọng số khác
+     * 0); ngoài ảnh = 0.
      */
     static void remap(int[] px, int w, int h, Field f, byte[] mask) {
         if (px == null || f == null || f.dx == null || f.dy == null || w < 2 || h < 2 || px.length < w * h) return;
@@ -2435,19 +3126,20 @@ public final class Flatten {
         return out;
     }
 
-    /** Mặt nạ tại điểm lấy mẫu (sx, sy): 1 nếu một trong bốn điểm có trọng số nội suy khác 0 bật; ngoài ảnh = 0. */
+    /** Mặt nạ tại điểm lấy mẫu (sx, sy): mức lớn nhất trong bốn điểm có trọng số nội suy khác 0; ngoài ảnh = 0. */
     static byte sampleMask(byte[] m, int w, int h, float sx, float sy) {
         if (!(sx > -1f && sy > -1f && sx < w && sy < h)) return 0;
         int x0 = (int) Math.floor(sx), y0 = (int) Math.floor(sy);
         int ax = (int) ((sx - x0) * 256f), ay = (int) ((sy - y0) * 256f);
         int x1 = ax > 0 ? x0 + 1 : x0, y1 = ay > 0 ? y0 + 1 : y0;
+        byte best = 0;
         for (int yy = y0; yy <= y1; yy++) {
             if (yy < 0 || yy >= h) continue;
             for (int xx = x0; xx <= x1; xx++) {
-                if (xx >= 0 && xx < w && m[yy * w + xx] != 0) return 1;
+                if (xx >= 0 && xx < w && m[yy * w + xx] > best) best = m[yy * w + xx];
             }
         }
-        return 0;
+        return best;
     }
 
     private static int pick(int[] src, int w, int h, int x, int y) {

@@ -13,8 +13,19 @@ Giao diện tiếng Việt.
     khử nhiễu / làm nét / dọn mép, `Flatten` bộ lọc "Làm phẳng" (bản 1.7): `prepare` làm sạch một BẢN SAO trên hình học gốc
     (chỉ giữ nét mực; vệt nếp gấp còn là vạch thẳng nên nhận ra được) -> mặt nạ giữ (điểm bản sao còn giữ + vùng quanh chữ
     `ZONE_X/ZONE_Y`: dấu thanh, nét nhạt) + dò dòng chữ / đường kẻ bảng uốn lượn, khớp trường dịch chuyển trơn (bình phương
-    tối thiểu trên lưới, gradient liên hợp) -> nắn ẢNH GỐC cùng mặt nạ (`remap(..., mask)`) -> `enhance`: tông "Thần kỳ"
-    (`Enhancer.tonePro`, hằng `PRO_*`) cho điểm trong mặt nạ, trắng ngoài mặt nạ; lưới bảng nhận lại trên ảnh đã nắn (đường
+    tối thiểu trên lưới, gradient liên hợp) -> nắn ẢNH GỐC cùng mặt nạ (`remap(..., mask)`; mặt nạ ba mức: 2 nét mực, 1 vùng quanh
+    chữ, 0 còn lại) -> `enhance`: tông "Thần kỳ" (`Enhancer.tonePro`, hằng `PRO_*`) cho MỌI điểm, kể cả ngoài mặt nạ (chữ in
+    mờ đều, chữ bút chì, gạch chân mảnh của biểu mẫu — không có lõi nét đậm nên không vào mặt nạ — còn như ở Thần kỳ; các bản
+    trước để trắng mọi thứ ngoài mặt nạ nên mất cả đoạn in mờ); chỉ ô NHẬN RA là vết bẩn mới thành trắng (`dirtBlocks`, hằng
+    `DIRT_*`, xét các cụm điểm hơi tối ngoài mặt nạ: VẠCH mảnh thẳng là vệt nếp gấp / dòng kẻ in sẵn khi kéo dài theo hướng
+    của nó — `runOut`, khớp lại liên tục theo điểm của vạch — thì chạy tới mép ảnh, hoặc khi nó chéo quá ~10 độ; gạch chân /
+    đường kẻ rời / nét gạch nằm theo dòng chữ và dừng giữa trang là nội dung, kể cả khi nối liền với vệt nếp gấp cắt qua
+    (`DIRT_KEEP_PCT`); MẢNG lớn — mạng vệt của giấy nhàu, bóng đổ, vân tay — là vết bẩn trừ phần còn lại gọn cỡ chữ) cùng
+    "nút" chỗ hai vệt nếp gấp cắt nhau (`dropKnots`, hằng `KNOT_*`: cụm nhỏ mà bước làm sạch giữ nhầm như chữ — phải nằm
+    trên hai dải vết bẩn cắt nhau, nhạt hơn hẳn mực của trang, đứng riêng không sát nội dung nào; nút sát chữ để nguyên).
+    Hạn chế đã biết: chữ in mờ nằm NGAY trên vệt nếp gấp mất phần nằm trong dải vệt (10-40% số điểm của dòng đó); nét bút
+    chì chéo dài (gạch bỏ, mũi tên) bị coi là vệt nếp gấp; gạch chân nhạt gần như trùng với một nếp gấp chạy dọc theo nó bị
+    xoá cùng nếp; biểu mẫu chỉ có nhãn + gạch chân trên giấy gợn mạnh chưa nắn thẳng hết ở ảnh lớn. Lưới bảng nhận lại trên ảnh đã nắn (đường
     kẻ chéo giờ đã thẳng; khúc nhạt của đường kẻ thuộc lưới vẫn giữ — chỉ trong dải quanh đường tâm `Analysis.ruleC`, vệt nếp
     gấp nhạt dính vào đường kẻ thì không; đường thò quá `OVERHANG` cỡ chữ ra ngoài lưới là vệt nếp gấp) và làm đậm như bản cũ
     (`ruleKind`). Dò lưới (`grid`): hai điều kiện chống vệt nếp gấp không được loại đường kẻ thật của bảng in mờ một phía —
@@ -83,8 +94,8 @@ Giao diện tiếng Việt.
   - `DocStore.open()` trả về MỘT đối tượng `Doc` dùng chung cho mọi màn hình đang mở tài liệu đó (không nạp bản sao
     riêng rồi ghi đè nhau); tài liệu đã xoá thì `save()` bỏ qua. Bản nháp bị bỏ dở được khôi phục khi mở lại ứng dụng.
   - `tools/desktop/` — chạy thuật toán trên JVM: `TestDetect`, `EvalSynth` (so với toạ độ thật), `EvalRetouch` (gỡ ngón tay,
-    xoá thông minh, bộ lọc mới trên trang tổng hợp), `EvalFlatten` (Làm phẳng: độ thẳng / độ sạch / giữ nội dung trên trang
-    nhàu tổng hợp có đáp án hình học), `EvalKeep` (Làm phẳng giữ dấu thanh / chấm / đường kẻ mảnh trên ảnh chụp tài liệu
+    xoá thông minh, bộ lọc mới trên trang tổng hợp), `EvalFlatten` (Làm phẳng: độ thẳng / độ sạch / giữ nội dung — kể cả chữ in mờ, gạch
+    chân — trên trang nhàu tổng hợp có đáp án hình học), `EvalKeep` (Làm phẳng giữ dấu thanh / chấm / đường kẻ mảnh trên ảnh chụp tài liệu
     phẳng cạnh dài 500-1754 điểm ảnh, không nắn méo trang phẳng tổng hợp nhiều cỡ), `FuzzCore` (kiểm thử độ bền), `DumpCore`
     (xuất kết quả để đối chiếu với bản Swift), `EvalWord` (chuyển các trang `<tên>.ppm` + `<tên>.words.tsv` — kết quả
     "nhận dạng chữ" cho sẵn; có `<tên>.words2.tsv` thì gộp làm lượt nhận dạng lại như ứng dụng; `-Dreread.dump=true` ghi
@@ -116,8 +127,11 @@ Giao diện tiếng Việt.
   Java ↔ Swift trên cùng dữ liệu tổng hợp), `check_pdfs.py` (kiểm tra PDF bằng pypdf). `make_wavy_images.py` sinh trang
   nhàu / gấp nếp / gợn sóng `wv_*.ppm` kèm đáp án trong thư mục con `gt/` (trang phẳng, bản đồ biến dạng, vị trí nếp gấp...);
   `make_flatten_cases.py` sinh các ca hồi quy cùng định dạng (con dấu đè lên bảng, chữ viết bút xanh dưới tiêu đề in đen,
-  bảng gấp nếp sâu, bảng chụp nghiêng có vùng in mờ `wv_slanttable`, giấy vở kẻ dòng; trang `wv_flat_*` là trang phẳng đối
-  chứng) — chạy bằng `EvalFlatten` (kiểm cả độ liền đường kẻ bảng: mỗi đường >= 90%). `EvalKeep` so Làm phẳng với Thần kỳ.
+  bảng gấp nếp sâu, bảng chụp nghiêng có vùng in mờ `wv_slanttable`, giấy vở kẻ dòng; đoạn in mờ đều + chữ bút chì
+  `wv_faint` / `wv_flat_faint` — đáp án ghi khung `faint`; biểu mẫu đã điền có gạch chân liền mảnh màu xám, gấp tư
+  `wv_formline` — gạch chân ghi như `hrule`; trang `wv_flat_*` là trang phẳng đối chứng) — chạy bằng `EvalFlatten` (kiểm cả
+  độ liền đường kẻ bảng / gạch chân: mỗi đường >= 90%; chữ trong khung `faint` so với "nắn + Thần kỳ": mất không quá 3%).
+  `EvalKeep` so Làm phẳng với Thần kỳ.
   Chuyển sang Word: `make_word_pages.py` vẽ công văn / biểu mẫu / văn bản / hoá đơn kẻ đỏ có chữ viết tay (`wd_hoadon`:
   đường kẻ võng, mép nghiêng, dòng chấm, logo; chữ viết tay ở `<tên>.words2.tsv` = lượt nhận dạng lại) / phiếu có bảng thấp
   (`wd_bangthap`: bảng 2 hàng cao 14 pt, đường kẻ dọc ngắn vắt qua đường ngang giữa vẫn là đường kẻ) / giấy đề nghị không bảng

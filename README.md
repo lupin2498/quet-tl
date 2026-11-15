@@ -13,8 +13,10 @@ vẫn thành **bảng Word thật đúng số hàng / cột**; phần chữ (c�
 lại** trên ảnh chỉ còn phần mực đó rồi **điền chữ vào đúng ô** — ô bảng không còn chứa ảnh; dòng chấm của biểu mẫu thành
 chữ "......"; chỉ logo / con dấu / chữ ký lớn giữ dạng hình. Bản 1.7 sửa **Làm phẳng** cho trang chụp nghiêng / cong có
 vùng in mờ (bản trước làm mất dấu thanh, chữ nhạt và biến đường kẻ bảng thành nét đứt — bộ nhận dạng chữ đọc sai dấu theo):
-giờ trang được nắn thẳng trước rồi làm rõ theo tông **Thần kỳ** (giữ mọi nét, đường kẻ liền), vẫn xoá vệt nếp gấp / vân tay
-xa chữ; và cho phép **kết hợp nhiều bộ lọc** trên một ảnh (bật "Kết hợp nhiều bộ lọc" trong bảng lọc rồi chạm để thêm / bớt,
+giờ trang được nắn thẳng trước rồi làm rõ theo tông **Thần kỳ** (giữ mọi nét, đường kẻ liền) — kể cả **chữ in mờ đều, chữ
+bút chì, gạch chân mảnh của biểu mẫu** mà bản trước xoá mất — và chỉ xoá những gì nhận ra là vết bẩn: vệt nếp gấp, dòng kẻ in
+sẵn của giấy vở, bóng đổ, vân tay, đốm chỗ hai vệt nếp gấp cắt nhau trên giấy nhàu (hạn chế: chữ in mờ nằm ngay trên một vệt
+nếp gấp mất phần bị vệt đè; nét bút chì chéo dài như gạch bỏ / mũi tên bị coi là vệt nếp gấp); và cho phép **kết hợp nhiều bộ lọc** trên một ảnh (bật "Kết hợp nhiều bộ lọc" trong bảng lọc rồi chạm để thêm / bớt,
 vd. Làm phẳng + Thần kỳ, Làm phẳng + Đen trắng — áp theo thứ tự cố định: xoá nét bút / khử nhiễu / nắn phẳng trước, tông
 màu sau). Chuyển sang Word ở bản 1.7 bớt sai chính tả: chữ nhận dạng được **sửa chính tả tiếng Việt** trước khi dàn trang
 (dấu thanh / dấu mũ đọc sai, đ thành d, I / l lẫn nhau...; tên riêng, địa danh ngoài từ điển như Đắk Lắk, Bắc Kạn, Krông
