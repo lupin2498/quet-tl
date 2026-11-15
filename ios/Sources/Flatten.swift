@@ -212,7 +212,8 @@ enum Flatten {
             let k = an.k, aw = an.aw, ah = an.ah
             let hasR = an.rule != nil, hasR2 = an.rule2 != nil
             if hasR || hasR2 {
-                let rule = an.rule ?? [], rule2 = an.rule2 ?? []
+                let rule = an.rule ?? [], rule2 = an.rule2 ?? [], ruleC = an.ruleC ?? []
+                let hasC = an.ruleC != nil
                 ruleV = [UInt8](repeating: 0, count: n)
                 var rowR = [Float](repeating: 1, count: w)
                 var rowG = [Float](repeating: 1, count: w)
@@ -227,6 +228,7 @@ enum Flatten {
                         let ax = xs / k
                         if ax >= aw { break }
                         rowRule = (hasR && rule[roff + ax] != 0) || (hasR2 && rule2[roff + ax] != 0)
+                            || (hasC && ruleC[roff + ax] != 0)
                         xs += 1
                     }
                     if !rowRule { continue }
@@ -240,8 +242,12 @@ enum Flatten {
                         let rk = ruleKind(lq, cls, w, h, x, y, m1, m2, an, tq)
                         if rk == 0 {
                             // khúc nhạt của một đường kẻ thuộc lưới (bảng in mờ dần về một phía, ánh sáng không đều): không
-                            // đủ đậm để làm đậm như đường kẻ, nhưng vẫn giữ theo tông Thần kỳ — không thành nét đứt
-                            if keep[i] == 0 && Int(lq[i]) < weakQ && (cls[i] & 1) == 0 && (m1 || m2) { keep[i] = 1 }
+                            // đủ đậm để làm đậm như đường kẻ, nhưng vẫn giữ theo tông Thần kỳ — không thành nét đứt. Chỉ
+                            // trong dải quanh đường tâm: vệt nếp gấp nhạt dính vào đường kẻ (cùng thành phần liên thông)
+                            // không được giữ theo
+                            if keep[i] == 0 && Int(lq[i]) < weakQ && (cls[i] & 1) == 0 && hasC && ruleC[roff + ax] != 0 {
+                                keep[i] = 1
+                            }
                             continue
                         }
                         let p = row + x * 4
@@ -587,6 +593,9 @@ enum Flatten {
         /// (thêm đường kẻ mảnh / nhạt); nil nếu không có. Điểm trong mặt nạ tối hơn ruleQ / ruleQ2, hoặc có độ đậm hiệu
         /// dụng (cộng điểm sát bên tối nhất) tối hơn ruleQE / ruleQE2, được giữ và làm đậm.
         var rule: [UInt8]? = nil, rule2: [UInt8]? = nil
+        /// Dải quanh đường tâm của các đường kẻ thuộc lưới (cả hai mặt nạ; nil nếu không có): đường tâm làm trơn bằng trung
+        /// vị trượt nên phủ cả chỗ đường kẻ in mờ bị đứt và không lệch theo vệt nếp gấp / nét chữ dính vào đường kẻ.
+        var ruleC: [UInt8]? = nil
         var ruleQ = Flatten.protectQ, ruleQ2 = Flatten.protectQ, ruleQE = 0, ruleQE2 = 0
         /// Hệ số làm đậm đường kẻ của từng mặt nạ (1 = giữ nguyên tông).
         var ruleGain: Float = 1, ruleGain2: Float = 1
@@ -644,9 +653,10 @@ enum Flatten {
     }
 
     /// Lưới bảng trên mặt nạ m (ảnh phân tích): đường kẻ ngang / dọc dài, mảnh, đủ thẳng; chỉ giữ "lõi lưới" — mỗi đường
-    /// cắt ít nhất 2 đường vuông góc còn lại, độ đậm không nhạt hơn hẳn các đường khác của bảng, tổng cộng >= 3 đường
-    /// một hướng và >= 2 đường hướng kia; cắt bỏ phần thò ra ngoài các giao điểm. Ghi mặt nạ + mẫu đường tâm vào an.
-    /// Trả về true nếu có lưới.
+    /// cắt ít nhất 2 đường vuông góc còn lại, độ đậm không nhạt hơn hẳn các đường khác của bảng (trừ đường nhạt dừng đúng
+    /// ở hai đường vuông góc ngoài cùng: đường kẻ in mờ của chính bảng đó), tổng cộng >= 3 đường một hướng và >= 2 đường
+    /// hướng kia; cắt bỏ phần thò ra ngoài các giao điểm (đầu nào dừng ở đầu mút chung của bảng thì giữ trọn). Ghi mặt nạ,
+    /// dải đường tâm (an.ruleC) + mẫu đường tâm vào an. Trả về true nếu có lưới.
     static func grid(_ an: Analysis, _ m: [UInt8], _ amin: [UInt8], _ lab: inout [Int], _ queue: inout [Int],
                      _ primary: Bool, _ dropOverhang: Bool) -> Bool {
         let aw = an.aw, ah = an.ah, nA = aw * ah
@@ -670,16 +680,31 @@ enum Flatten {
         // lưới: cặp (đường ngang, đường dọc) có điểm chung
         let nh = hs.n, nv = vs.n
         var pair = [Bool](repeating: false, count: nh * nv)
+        // phạm vi giao nhau của từng cặp: theo x (dọc theo đường ngang) và theo y (dọc theo đường dọc)
+        var pxLo = [Int](repeating: Int(Int32.max), count: nh * nv), pxHi = [Int](repeating: -1, count: nh * nv)
+        var pyLo = [Int](repeating: Int(Int32.max), count: nh * nv), pyHi = [Int](repeating: -1, count: nh * nv)
         for i in 0..<nA where hId[i] != 0 && vId[i] != 0 {
-            pair[(hId[i] - 1) * nv + vId[i] - 1] = true
+            let p = (hId[i] - 1) * nv + vId[i] - 1
+            pair[p] = true
+            let x = i % aw, y = i / aw
+            if x < pxLo[p] { pxLo[p] = x }
+            if x > pxHi[p] { pxHi[p] = x }
+            if y < pyLo[p] { pyLo[p] = y }
+            if y > pyHi[p] { pyHi[p] = y }
         }
-        // lõi lưới: lặp loại đường cắt < 2 đường vuông góc còn lại, hoặc nhạt hơn hẳn các đường kẻ khác của bảng
-        // (vệt nếp gấp vắt qua bảng in đậm) theo cả độ đậm lẫn độ đậm hiệu dụng (đường kẻ mảnh ở ảnh nhỏ nằm vắt qua 2 hàng
-        // điểm ảnh thì từng hàng nhạt nhưng tổng vẫn đậm như các đường khác); cần >= 3 đường một hướng và >= 2 đường hướng kia
+        // lõi lưới: lặp loại đường cắt < 2 đường vuông góc còn lại, hoặc nhạt hơn hẳn các đường kẻ khác của bảng theo cả độ
+        // đậm lẫn độ đậm hiệu dụng (đường kẻ mảnh ở ảnh nhỏ nằm vắt qua 2 hàng điểm ảnh thì từng hàng nhạt nhưng tổng vẫn
+        // đậm như các đường khác) — vệt nếp gấp vắt qua bảng in đậm. Ngoại lệ: đường nhạt mà HAI ĐẦU đều dừng đúng ở đường
+        // vuông góc ngoài cùng nó cắt (lệch không quá margin) và cắt >= 2 đường đậm là đường kẻ của chính bảng đó in mờ /
+        // thiếu sáng một phía (viền trái của bảng mờ dần) — loại nó thì mọi đường kẻ ngang mất giao điểm bên trái; vệt nếp
+        // gấp thì chạy tiếp qua đường kẻ, mẩu vệt nếp gấp trong bảng thì dừng lưng chừng giữa ô. Cần >= 3 đường một hướng
+        // và >= 2 đường hướng kia.
         var gH = [Bool](repeating: false, count: nh), gV = [Bool](repeating: false, count: nv)
         for a in 0..<nh { gH[a] = hs.ok[a] }
         for b in 0..<nv { gV[b] = vs.ok[b] }
         var lim = 255, limE = 255
+        let over = Int((overhang * hc).rounded())
+        let margin = 2 * tmax + 2
         var changed = true
         while changed {
             changed = false
@@ -699,18 +724,34 @@ enum Flatten {
             limE = dkE[nd / 2] + ruleDarkSpreadQ
             for a in 0..<nh {
                 if !gH[a] { continue }
-                var c = 0
-                for b in 0..<nv where gV[b] && pair[a * nv + b] { c += 1 }
-                if c < 2 || (hs.dark[a] > lim && hs.darkE[a] > limE) {
+                var c = 0, cs = 0, lo = Int(Int32.max), hi = -1
+                for b in 0..<nv {
+                    let p = a * nv + b
+                    if !gV[b] || !pair[p] { continue }
+                    c += 1
+                    if !(vs.dark[b] > lim && vs.darkE[b] > limE) { cs += 1 }
+                    if pxLo[p] < lo { lo = pxLo[p] }
+                    if pxHi[p] > hi { hi = pxHi[p] }
+                }
+                let faint = hs.dark[a] > lim && hs.darkE[a] > limE
+                if c < 2 || (faint && (cs < 2 || lo - hs.a0[a] > margin || hs.a1[a] - hi > margin)) {
                     gH[a] = false
                     changed = true
                 }
             }
             for b in 0..<nv {
                 if !gV[b] { continue }
-                var c = 0
-                for a in 0..<nh where gH[a] && pair[a * nv + b] { c += 1 }
-                if c < 2 || (vs.dark[b] > lim && vs.darkE[b] > limE) {
+                var c = 0, cs = 0, lo = Int(Int32.max), hi = -1
+                for a in 0..<nh {
+                    let p = a * nv + b
+                    if !gH[a] || !pair[p] { continue }
+                    c += 1
+                    if !(hs.dark[a] > lim && hs.darkE[a] > limE) { cs += 1 }
+                    if pyLo[p] < lo { lo = pyLo[p] }
+                    if pyHi[p] > hi { hi = pyHi[p] }
+                }
+                let faint = vs.dark[b] > lim && vs.darkE[b] > limE
+                if c < 2 || (faint && (cs < 2 || lo - vs.a0[b] > margin || vs.a1[b] - hi > margin)) {
                     gV[b] = false
                     changed = true
                 }
@@ -733,19 +774,42 @@ enum Flatten {
             if y < vLo[b] { vLo[b] = y }
             if y > vHi[b] { vHi[b] = y }
         }
-        let margin = 2 * tmax + 2
+        // đầu mút chung của các đường cùng hướng (viền bảng, kể cả khi đường viền in mờ không dò ra): đường kẻ của bảng dừng ở
+        // đó, vệt nếp gấp chạy tiếp. Đường chỉ bị coi là thò ra ngoài khi vượt cả giao điểm ngoài cùng của chính nó lẫn đầu
+        // mút chung quá overhang cỡ chữ
+        let refH = commonEnds(hs, gH, nh), refV = commonEnds(vs, gV, nv)
+        var hOutLo = [Bool](repeating: false, count: nh), hOutHi = [Bool](repeating: false, count: nh)
+        var vOutLo = [Bool](repeating: false, count: nv), vOutHi = [Bool](repeating: false, count: nv)
+        for a in 0..<nh where gH[a] {
+            hOutLo[a] = hLo[a] - hs.a0[a] > over && refH.0 - hs.a0[a] > over
+            hOutHi[a] = hs.a1[a] - hHi[a] > over && hs.a1[a] - refH.1 > over
+        }
+        for b in 0..<nv where gV[b] {
+            vOutLo[b] = vLo[b] - vs.a0[b] > over && refV.0 - vs.a0[b] > over
+            vOutHi[b] = vs.a1[b] - vHi[b] > over && vs.a1[b] - refV.1 > over
+        }
         if dropOverhang {
-            let over = Int((overhang * hc).rounded())
-            for a in 0..<nh where gH[a] && (hLo[a] - hs.a0[a] > over || hs.a1[a] - hHi[a] > over) { gH[a] = false }
-            for b in 0..<nv where gV[b] && (vLo[b] - vs.a0[b] > over || vs.a1[b] - vHi[b] > over) { gV[b] = false }
+            for a in 0..<nh where gH[a] && (hOutLo[a] || hOutHi[a]) { gH[a] = false }
+            for b in 0..<nv where gV[b] && (vOutLo[b] || vOutHi[b]) { gV[b] = false }
+        }
+        // phần được giữ của mỗi đường: tới giao điểm ngoài cùng (+ margin) — phần thò ra ngoài bị cắt; riêng đầu nào dừng đúng
+        // ở đầu mút chung của bảng (lệch không quá margin) thì giữ tới hết đầu đó: đường viền bên ấy in mờ, không dò ra thì
+        // khúc ngoài giao điểm cuối vẫn là đường kẻ của bảng
+        for a in 0..<nh where gH[a] {
+            hLo[a] = abs(hs.a0[a] - refH.0) <= margin ? hs.a0[a] : hLo[a] - margin
+            hHi[a] = abs(hs.a1[a] - refH.1) <= margin ? hs.a1[a] : hHi[a] + margin
+        }
+        for b in 0..<nv where gV[b] {
+            vLo[b] = abs(vs.a0[b] - refV.0) <= margin ? vs.a0[b] : vLo[b] - margin
+            vHi[b] = abs(vs.a1[b] - refV.1) <= margin ? vs.a1[b] : vHi[b] + margin
         }
         var rule = [UInt8](repeating: 0, count: nA)
         var anyRule = false
         for i in 0..<nA {
             let x = i % aw, y = i / aw
             let a = hId[i] - 1, b = vId[i] - 1
-            let onH = a >= 0 && gH[a] && x >= hLo[a] - margin && x <= hHi[a] + margin
-            let onV = b >= 0 && gV[b] && y >= vLo[b] - margin && y <= vHi[b] + margin
+            let onH = a >= 0 && gH[a] && x >= hLo[a] && x <= hHi[a]
+            let onV = b >= 0 && gV[b] && y >= vLo[b] && y <= vHi[b]
             if onH || onV {
                 rule[i] = 1
                 anyRule = true
@@ -754,6 +818,15 @@ enum Flatten {
         if !anyRule { return false }
         let rb = Retouch.bounds(rule, aw, ah)
         Retouch.dilate(&rule, aw, ah, 1, rb)
+        var ruleC = an.ruleC ?? [UInt8](repeating: 0, count: nA)
+        let rad = max(2, Int(hc.rounded())), half = max(1, tmax / 2)
+        for a in 0..<nh where gH[a] {
+            hs.band(a, max(hs.a0[a], hLo[a]), min(hs.a1[a], hHi[a]), rad, half, true, aw, ah, &ruleC)
+        }
+        for b in 0..<nv where gV[b] {
+            vs.band(b, max(vs.a0[b], vLo[b]), min(vs.a1[b], vHi[b]), rad, half, false, aw, ah, &ruleC)
+        }
+        an.ruleC = ruleC
         // chỉ giữ điểm không nhạt hơn hẳn các đường kẻ của bảng (vệt nếp gấp dính vào đường kẻ thì không); làm đậm theo
         // độ đậm trung vị của cả bảng
         let med = lim - ruleDarkSpreadQ
@@ -773,12 +846,28 @@ enum Flatten {
         if !primary { return true }
         let win = 2 * max(2, Int(hc.rounded())) + 1
         for a in 0..<nh where gH[a] {
-            hs.sample(a, max(hs.a0[a], hLo[a] - margin), min(hs.a1[a], hHi[a] + margin), an.stride, win, true, an.hr)
+            hs.sample(a, max(hs.a0[a], hLo[a]), min(hs.a1[a], hHi[a]), an.stride, win, true, an.hr)
         }
         for b in 0..<nv where gV[b] {
-            vs.sample(b, max(vs.a0[b], vLo[b] - margin), min(vs.a1[b], vHi[b] + margin), an.stride, win, false, an.vr)
+            vs.sample(b, max(vs.a0[b], vLo[b]), min(vs.a1[b], vHi[b]), an.stride, win, false, an.vr)
         }
         return true
+    }
+
+    /// Đầu mút chung (đầu, cuối) của các đường còn trong lưới (g): phân vị 1/4 của các đầu a0 và 3/4 của các cuối a1 (làm
+    /// tròn về phía trong) — tới một phần tư số đường là vệt nếp gấp chạy dài hơn thì vẫn ra đúng viền bảng.
+    static func commonEnds(_ rs: Rules, _ g: [Bool], _ n: Int) -> (Int, Int) {
+        var lo = [Int](), hi = [Int]()
+        for i in 0..<n where g[i] {
+            lo.append(rs.a0[i])
+            hi.append(rs.a1[i])
+        }
+        let m = lo.count
+        if m == 0 { return (0, 0) }
+        lo.sort()
+        hi.sort()
+        let q = min(m - 1, (m + 3) / 4)
+        return (lo[q], hi[m - 1 - q])
     }
 
     /// Các đường kẻ dài tìm được trên một hướng: khoảng a0..a1 theo chiều dọc đường, đường tâm cen (cov = 0: thiếu).
@@ -825,6 +914,42 @@ enum Flatten {
                 } else {
                     out.add(ln, med, Float(a), 2)
                 }
+            }
+        }
+
+        /// Đánh dấu vào out (ảnh aw x ah) dải rộng 2 * half + 1 quanh đường tâm của đường r trong [s, e]; đường tâm tại mỗi
+        /// vị trí = trung vị các tâm trong cửa sổ +-rad (bỏ chỗ đứt) — chỗ đường kẻ đứt vẫn được phủ, mẩu nét dính vào
+        /// đường kẻ không kéo lệch dải.
+        func band(_ r: Int, _ s: Int, _ e: Int, _ rad: Int, _ half: Int, _ horiz: Bool, _ aw: Int, _ ah: Int,
+                  _ out: inout [UInt8]) {
+            let c = cen[r]
+            let v = cov[r]
+            let base = a0[r]
+            var buf = [Float](repeating: 0, count: 2 * rad + 1)
+            var a = s
+            while a <= e {
+                var m = 0
+                var t = a - rad
+                while t <= a + rad {
+                    if !(t < s || t > e || v[t - base] == 0) {
+                        buf[m] = c[t - base]
+                        m += 1
+                    }
+                    t += 1
+                }
+                if m > 0 {
+                    Flatten.sortSmall(&buf, m)
+                    let mid = Int(buf[m / 2] + 0.5)
+                    for d in -half...half {
+                        let b = mid + d
+                        if horiz {
+                            if b >= 0 && b < ah { out[b * aw + a] = 1 }
+                        } else if b >= 0 && b < aw {
+                            out[a * aw + b] = 1
+                        }
+                    }
+                }
+                a += 1
             }
         }
     }

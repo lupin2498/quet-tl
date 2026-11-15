@@ -228,7 +228,8 @@ public final class Flatten {
                 for (int x = 0; x < w && !rowRule; x++) {
                     int ax = x / k;
                     if (ax >= aw) break;
-                    rowRule = (an.rule != null && an.rule[roff + ax] != 0) || (an.rule2 != null && an.rule2[roff + ax] != 0);
+                    rowRule = (an.rule != null && an.rule[roff + ax] != 0) || (an.rule2 != null && an.rule2[roff + ax] != 0)
+                            || an.ruleC[roff + ax] != 0;
                 }
                 if (!rowRule) continue;
                 bg.row(y, rowR, rowG, rowB);
@@ -239,11 +240,9 @@ public final class Flatten {
                     int rk = ruleKind(lq, cls, w, h, x, y, roff + ax, an, tq);
                     if (rk == 0) {
                         // khúc nhạt của một đường kẻ thuộc lưới (bảng in mờ dần về một phía, ánh sáng không đều): không đủ
-                        // đậm để làm đậm như đường kẻ, nhưng vẫn giữ theo tông Thần kỳ — không thành nét đứt
-                        if (keep[i] == 0 && (lq[i] & 255) < WEAK_Q && (cls[i] & 1) == 0
-                                && ((an.rule != null && an.rule[roff + ax] != 0) || (an.rule2 != null && an.rule2[roff + ax] != 0))) {
-                            keep[i] = 1;
-                        }
+                        // đậm để làm đậm như đường kẻ, nhưng vẫn giữ theo tông Thần kỳ — không thành nét đứt. Chỉ trong dải
+                        // quanh đường tâm: vệt nếp gấp nhạt dính vào đường kẻ (cùng thành phần liên thông) không được giữ theo
+                        if (keep[i] == 0 && (lq[i] & 255) < WEAK_Q && (cls[i] & 1) == 0 && an.ruleC[roff + ax] != 0) keep[i] = 1;
                         continue;
                     }
                     int c = px[i];
@@ -542,6 +541,11 @@ public final class Flatten {
          * dụng (cộng điểm sát bên tối nhất) tối hơn ruleQE / ruleQE2, được giữ và làm đậm.
          */
         byte[] rule, rule2;
+        /**
+         * Dải quanh đường tâm của các đường kẻ thuộc lưới (cả hai mặt nạ; null nếu không có): đường tâm làm trơn bằng trung
+         * vị trượt nên phủ cả chỗ đường kẻ in mờ bị đứt và không lệch theo vệt nếp gấp / nét chữ dính vào đường kẻ.
+         */
+        byte[] ruleC;
         int ruleQ = PROTECT_Q, ruleQ2 = PROTECT_Q, ruleQE = 0, ruleQE2 = 0;
         /** Hệ số làm đậm đường kẻ của từng mặt nạ (1 = giữ nguyên tông). */
         float ruleGain = 1f, ruleGain2 = 1f;
@@ -606,9 +610,10 @@ public final class Flatten {
 
     /**
      * Lưới bảng trên mặt nạ m (ảnh phân tích): đường kẻ ngang / dọc dài, mảnh, đủ thẳng; chỉ giữ "lõi lưới" — mỗi đường
-     * cắt ít nhất 2 đường vuông góc còn lại, độ đậm không nhạt hơn hẳn các đường khác của bảng, tổng cộng >= 3 đường
-     * một hướng và >= 2 đường hướng kia; cắt bỏ phần thò ra ngoài các giao điểm. Ghi mặt nạ + mẫu đường tâm vào an.
-     * Trả về true nếu có lưới.
+     * cắt ít nhất 2 đường vuông góc còn lại, độ đậm không nhạt hơn hẳn các đường khác của bảng (trừ đường nhạt dừng đúng
+     * ở hai đường vuông góc ngoài cùng: đường kẻ in mờ của chính bảng đó), tổng cộng >= 3 đường một hướng và >= 2 đường
+     * hướng kia; cắt bỏ phần thò ra ngoài các giao điểm (đầu nào dừng ở đầu mút chung của bảng thì giữ trọn). Ghi mặt nạ,
+     * dải đường tâm (an.ruleC) + mẫu đường tâm vào an. Trả về true nếu có lưới.
      */
     static boolean grid(Analysis an, byte[] m, byte[] amin, int[] lab, int[] queue, boolean primary, boolean overhang) {
         int aw = an.aw, ah = an.ah, nA = aw * ah;
@@ -634,17 +639,38 @@ public final class Flatten {
         // lưới: cặp (đường ngang, đường dọc) có điểm chung
         int nh = hs.n, nv = vs.n;
         boolean[] pair = new boolean[nh * nv];
-        for (int i = 0; i < nA; i++) {
-            if (hId[i] != 0 && vId[i] != 0) pair[(hId[i] - 1) * nv + vId[i] - 1] = true;
+        // phạm vi giao nhau của từng cặp: theo x (dọc theo đường ngang) và theo y (dọc theo đường dọc)
+        int[] pxLo = new int[nh * nv], pxHi = new int[nh * nv], pyLo = new int[nh * nv], pyHi = new int[nh * nv];
+        for (int p = 0; p < nh * nv; p++) {
+            pxLo[p] = Integer.MAX_VALUE;
+            pxHi[p] = -1;
+            pyLo[p] = Integer.MAX_VALUE;
+            pyHi[p] = -1;
         }
-        // lõi lưới: lặp loại đường cắt < 2 đường vuông góc còn lại, hoặc nhạt hơn hẳn các đường kẻ khác của bảng
-        // (vệt nếp gấp vắt qua bảng in đậm) theo cả độ đậm lẫn độ đậm hiệu dụng (đường kẻ mảnh ở ảnh nhỏ nằm vắt qua 2 hàng
-        // điểm ảnh thì từng hàng nhạt nhưng tổng vẫn đậm như các đường khác); cần >= 3 đường một hướng và >= 2 đường hướng kia
+        for (int i = 0; i < nA; i++) {
+            if (hId[i] == 0 || vId[i] == 0) continue;
+            int p = (hId[i] - 1) * nv + vId[i] - 1;
+            pair[p] = true;
+            int x = i % aw, y = i / aw;
+            if (x < pxLo[p]) pxLo[p] = x;
+            if (x > pxHi[p]) pxHi[p] = x;
+            if (y < pyLo[p]) pyLo[p] = y;
+            if (y > pyHi[p]) pyHi[p] = y;
+        }
+        // lõi lưới: lặp loại đường cắt < 2 đường vuông góc còn lại, hoặc nhạt hơn hẳn các đường kẻ khác của bảng theo cả độ
+        // đậm lẫn độ đậm hiệu dụng (đường kẻ mảnh ở ảnh nhỏ nằm vắt qua 2 hàng điểm ảnh thì từng hàng nhạt nhưng tổng vẫn
+        // đậm như các đường khác) — vệt nếp gấp vắt qua bảng in đậm. Ngoại lệ: đường nhạt mà HAI ĐẦU đều dừng đúng ở đường
+        // vuông góc ngoài cùng nó cắt (lệch không quá margin) và cắt >= 2 đường đậm là đường kẻ của chính bảng đó in mờ /
+        // thiếu sáng một phía (viền trái của bảng mờ dần) — loại nó thì mọi đường kẻ ngang mất giao điểm bên trái; vệt nếp
+        // gấp thì chạy tiếp qua đường kẻ, mẩu vệt nếp gấp trong bảng thì dừng lưng chừng giữa ô. Cần >= 3 đường một hướng
+        // và >= 2 đường hướng kia.
         boolean[] gH = new boolean[nh], gV = new boolean[nv];
         for (int a = 0; a < nh; a++) gH[a] = hs.ok[a];
         for (int b = 0; b < nv; b++) gV[b] = vs.ok[b];
         int[] dk = new int[nh + nv];
         int lim = 255, limE = 255;
+        int over = Math.round(OVERHANG * hc);
+        int margin = 2 * tmax + 2;
         boolean changed = true;
         while (changed) {
             changed = false;
@@ -661,18 +687,34 @@ public final class Flatten {
             limE = dk[nd / 2] + RULE_DARK_SPREAD_Q;
             for (int a = 0; a < nh; a++) {
                 if (!gH[a]) continue;
-                int c = 0;
-                for (int b = 0; b < nv; b++) if (gV[b] && pair[a * nv + b]) c++;
-                if (c < 2 || (hs.dark[a] > lim && hs.darkE[a] > limE)) {
+                int c = 0, cs = 0, lo = Integer.MAX_VALUE, hi = -1;
+                for (int b = 0; b < nv; b++) {
+                    int p = a * nv + b;
+                    if (!gV[b] || !pair[p]) continue;
+                    c++;
+                    if (!(vs.dark[b] > lim && vs.darkE[b] > limE)) cs++;
+                    if (pxLo[p] < lo) lo = pxLo[p];
+                    if (pxHi[p] > hi) hi = pxHi[p];
+                }
+                boolean faint = hs.dark[a] > lim && hs.darkE[a] > limE;
+                if (c < 2 || (faint && (cs < 2 || lo - hs.a0[a] > margin || hs.a1[a] - hi > margin))) {
                     gH[a] = false;
                     changed = true;
                 }
             }
             for (int b = 0; b < nv; b++) {
                 if (!gV[b]) continue;
-                int c = 0;
-                for (int a = 0; a < nh; a++) if (gH[a] && pair[a * nv + b]) c++;
-                if (c < 2 || (vs.dark[b] > lim && vs.darkE[b] > limE)) {
+                int c = 0, cs = 0, lo = Integer.MAX_VALUE, hi = -1;
+                for (int a = 0; a < nh; a++) {
+                    int p = a * nv + b;
+                    if (!gH[a] || !pair[p]) continue;
+                    c++;
+                    if (!(hs.dark[a] > lim && hs.darkE[a] > limE)) cs++;
+                    if (pyLo[p] < lo) lo = pyLo[p];
+                    if (pyHi[p] > hi) hi = pyHi[p];
+                }
+                boolean faint = vs.dark[b] > lim && vs.darkE[b] > limE;
+                if (c < 2 || (faint && (cs < 2 || lo - vs.a0[b] > margin || vs.a1[b] - hi > margin))) {
                     gV[b] = false;
                     changed = true;
                 }
@@ -702,29 +744,62 @@ public final class Flatten {
             if (y < vLo[b]) vLo[b] = y;
             if (y > vHi[b]) vHi[b] = y;
         }
-        int margin = 2 * tmax + 2;
+        // đầu mút chung của các đường cùng hướng (viền bảng, kể cả khi đường viền in mờ không dò ra): đường kẻ của bảng dừng ở
+        // đó, vệt nếp gấp chạy tiếp. Đường chỉ bị coi là thò ra ngoài khi vượt cả giao điểm ngoài cùng của chính nó lẫn đầu
+        // mút chung quá OVERHANG cỡ chữ
+        int[] refH = commonEnds(hs, gH, nh, dk), refV = commonEnds(vs, gV, nv, dk);
+        boolean[] hOutLo = new boolean[nh], hOutHi = new boolean[nh], vOutLo = new boolean[nv], vOutHi = new boolean[nv];
+        for (int a = 0; a < nh; a++) {
+            if (!gH[a]) continue;
+            hOutLo[a] = hLo[a] - hs.a0[a] > over && refH[0] - hs.a0[a] > over;
+            hOutHi[a] = hs.a1[a] - hHi[a] > over && hs.a1[a] - refH[1] > over;
+        }
+        for (int b = 0; b < nv; b++) {
+            if (!gV[b]) continue;
+            vOutLo[b] = vLo[b] - vs.a0[b] > over && refV[0] - vs.a0[b] > over;
+            vOutHi[b] = vs.a1[b] - vHi[b] > over && vs.a1[b] - refV[1] > over;
+        }
         if (overhang) {
-            int over = Math.round(OVERHANG * hc);
             for (int a = 0; a < nh; a++) {
-                if (gH[a] && (hLo[a] - hs.a0[a] > over || hs.a1[a] - hHi[a] > over)) gH[a] = false;
+                if (gH[a] && (hOutLo[a] || hOutHi[a])) gH[a] = false;
             }
             for (int b = 0; b < nv; b++) {
-                if (gV[b] && (vLo[b] - vs.a0[b] > over || vs.a1[b] - vHi[b] > over)) gV[b] = false;
+                if (gV[b] && (vOutLo[b] || vOutHi[b])) gV[b] = false;
             }
+        }
+        // phần được giữ của mỗi đường: tới giao điểm ngoài cùng (+ margin) — phần thò ra ngoài bị cắt; riêng đầu nào dừng đúng
+        // ở đầu mút chung của bảng (lệch không quá margin) thì giữ tới hết đầu đó: đường viền bên ấy in mờ, không dò ra thì
+        // khúc ngoài giao điểm cuối vẫn là đường kẻ của bảng
+        for (int a = 0; a < nh; a++) {
+            if (!gH[a]) continue;
+            hLo[a] = Math.abs(hs.a0[a] - refH[0]) <= margin ? hs.a0[a] : hLo[a] - margin;
+            hHi[a] = Math.abs(hs.a1[a] - refH[1]) <= margin ? hs.a1[a] : hHi[a] + margin;
+        }
+        for (int b = 0; b < nv; b++) {
+            if (!gV[b]) continue;
+            vLo[b] = Math.abs(vs.a0[b] - refV[0]) <= margin ? vs.a0[b] : vLo[b] - margin;
+            vHi[b] = Math.abs(vs.a1[b] - refV[1]) <= margin ? vs.a1[b] : vHi[b] + margin;
         }
         byte[] rule = new byte[nA];
         boolean anyRule = false;
         for (int i = 0; i < nA; i++) {
             int x = i % aw, y = i / aw;
             int a = hId[i] - 1, b = vId[i] - 1;
-            if ((a >= 0 && gH[a] && x >= hLo[a] - margin && x <= hHi[a] + margin)
-                    || (b >= 0 && gV[b] && y >= vLo[b] - margin && y <= vHi[b] + margin)) {
+            if ((a >= 0 && gH[a] && x >= hLo[a] && x <= hHi[a]) || (b >= 0 && gV[b] && y >= vLo[b] && y <= vHi[b])) {
                 rule[i] = 1;
                 anyRule = true;
             }
         }
         if (!anyRule) return false;
         Retouch.dilate(rule, aw, ah, 1, Retouch.bounds(rule, aw, ah));
+        if (an.ruleC == null) an.ruleC = new byte[nA];
+        int rad = Math.max(2, Math.round(hc)), half = Math.max(1, tmax / 2);
+        for (int a = 0; a < nh; a++) {
+            if (gH[a]) hs.band(a, Math.max(hs.a0[a], hLo[a]), Math.min(hs.a1[a], hHi[a]), rad, half, true, aw, ah, an.ruleC);
+        }
+        for (int b = 0; b < nv; b++) {
+            if (gV[b]) vs.band(b, Math.max(vs.a0[b], vLo[b]), Math.min(vs.a1[b], vHi[b]), rad, half, false, aw, ah, an.ruleC);
+        }
         // chỉ giữ điểm không nhạt hơn hẳn các đường kẻ của bảng (vệt nếp gấp dính vào đường kẻ thì không); làm đậm theo
         // độ đậm trung vị của cả bảng
         int med = lim - RULE_DARK_SPREAD_Q;
@@ -743,12 +818,31 @@ public final class Flatten {
         if (!primary) return true;
         int win = 2 * Math.max(2, Math.round(hc)) + 1;
         for (int a = 0; a < nh; a++) {
-            if (gH[a]) hs.sample(a, Math.max(hs.a0[a], hLo[a] - margin), Math.min(hs.a1[a], hHi[a] + margin), an.stride, win, true, an.hr);
+            if (gH[a]) hs.sample(a, Math.max(hs.a0[a], hLo[a]), Math.min(hs.a1[a], hHi[a]), an.stride, win, true, an.hr);
         }
         for (int b = 0; b < nv; b++) {
-            if (gV[b]) vs.sample(b, Math.max(vs.a0[b], vLo[b] - margin), Math.min(vs.a1[b], vHi[b] + margin), an.stride, win, false, an.vr);
+            if (gV[b]) vs.sample(b, Math.max(vs.a0[b], vLo[b]), Math.min(vs.a1[b], vHi[b]), an.stride, win, false, an.vr);
         }
         return true;
+    }
+
+    /**
+     * Đầu mút chung {đầu, cuối} của các đường còn trong lưới (g): phân vị 1/4 của các đầu a0 và 3/4 của các cuối a1 (làm
+     * tròn về phía trong) — tới một phần tư số đường là vệt nếp gấp chạy dài hơn thì vẫn ra đúng viền bảng. buf: mảng tạm
+     * (>= n phần tử).
+     */
+    static int[] commonEnds(Rules rs, boolean[] g, int n, int[] buf) {
+        int m = 0;
+        for (int i = 0; i < n; i++) if (g[i]) buf[m++] = rs.a0[i];
+        if (m == 0) return new int[]{0, 0};
+        java.util.Arrays.sort(buf, 0, m);
+        int q = Math.min(m - 1, (m + 3) / 4);
+        int lo = buf[q];
+        m = 0;
+        for (int i = 0; i < n; i++) if (g[i]) buf[m++] = rs.a1[i];
+        java.util.Arrays.sort(buf, 0, m);
+        int hi = buf[m - 1 - q];
+        return new int[]{lo, hi};
     }
 
     /** Các đường kẻ dài tìm được trên một hướng: khoảng a0..a1 theo chiều dọc đường, đường tâm cen (cov = 0: thiếu). */
@@ -804,6 +898,36 @@ public final class Flatten {
                 if (ln < 0) ln = out.newLine();
                 if (horiz) out.add(ln, a, med, 2f);
                 else out.add(ln, med, a, 2f);
+            }
+        }
+
+        /**
+         * Đánh dấu vào out (ảnh aw x ah) dải rộng 2 * half + 1 quanh đường tâm của đường r trong [s, e]; đường tâm tại mỗi vị
+         * trí = trung vị các tâm trong cửa sổ +-rad (bỏ chỗ đứt) — chỗ đường kẻ đứt vẫn được phủ, mẩu nét dính vào đường kẻ
+         * không kéo lệch dải.
+         */
+        void band(int r, int s, int e, int rad, int half, boolean horiz, int aw, int ah, byte[] out) {
+            float[] c = cen[r];
+            int[] v = cov[r];
+            int base = a0[r];
+            float[] buf = new float[2 * rad + 1];
+            for (int a = s; a <= e; a++) {
+                int m = 0;
+                for (int t = a - rad; t <= a + rad; t++) {
+                    if (t < s || t > e || v[t - base] == 0) continue;
+                    buf[m++] = c[t - base];
+                }
+                if (m == 0) continue;
+                sortSmall(buf, m);
+                int mid = (int) (buf[m / 2] + 0.5f);
+                for (int d = -half; d <= half; d++) {
+                    int b = mid + d;
+                    if (horiz) {
+                        if (b >= 0 && b < ah) out[b * aw + a] = 1;
+                    } else if (b >= 0 && b < aw) {
+                        out[a * aw + b] = 1;
+                    }
+                }
             }
         }
     }

@@ -338,20 +338,33 @@ public class EvalRetouch {
                 if (f == null && still == null) still = n;
                 if (f != null && moved == null) moved = n;
             }
-            // ảnh xem trước của Xóa thông minh (geometric = false: chỉ làm sạch, không dời điểm ảnh): trang không cần nắn thì
-            // trùng kết quả lọc; trang có nắn thì chỉ khác ở bước nắn — nắn theo trường của kết quả lọc rồi làm nét
-            // (Retouch.sharpen 48, như Flatten.apply) phải ra đúng kết quả lọc (nét xoá trên ảnh xem trước = trên ảnh trước nắn)
+            // ảnh xem trước của Xóa thông minh (geometric = false: chỉ làm rõ, không dời điểm ảnh): trang không cần nắn thì
+            // trùng kết quả lọc. Trang có nắn: từ bản 1.7 bộ lọc nắn ẢNH GỐC rồi mới làm rõ (trước đó làm sạch rồi mới nắn) nên
+            // ảnh xem trước — làm rõ trên ảnh chưa nắn — không còn trùng từng điểm ảnh với kết quả; đem nắn nó theo trường của
+            // kết quả lọc thì phải khớp kết quả (nét xoá vẽ trên ảnh xem trước nằm đúng chỗ trên ảnh trước nắn): không có vùng
+            // nào khác hẳn (lệch > 96 mức xám ở dưới 0,05% điểm ảnh) và nét mực trùng nhau >= 97%
             for (String n : new String[]{still, moved}) {
                 if (n == null) continue;
                 Img g = load(in, n);
                 Enhancer.apply(g.px, g.w, g.h, Enhancer.FLATTEN, false);
                 Flatten.Field f = FLAT_FIELD.get(n);
-                if (f != null) {
-                    Flatten.remap(g.px, g.w, g.h, f);
-                    Retouch.sharpen(g.px, g.w, g.h, 48);
+                Img full = flattened(in, n);
+                if (f == null) {
+                    check(Arrays.equals(g.px, full.px), n + ": Làm phẳng không nắn (xem trước Xóa thông minh) trùng kết quả lọc");
+                    continue;
                 }
-                check(Arrays.equals(g.px, flattened(in, n).px), n + ": Làm phẳng không nắn (xem trước Xóa thông minh) "
-                        + (f == null ? "trùng kết quả lọc" : "+ nắn theo trường của kết quả lọc trùng kết quả lọc"));
+                Flatten.remap(g.px, g.w, g.h, f);
+                int big = 0, inkF = 0, inkP = 0, both = 0;
+                for (int i = 0; i < g.px.length; i++) {
+                    int lf = lum(full.px[i]), lp = lum(g.px[i]);
+                    if (Math.abs(lf - lp) > 96) big++;
+                    if (lf < 128) inkF++;
+                    if (lp < 128) inkP++;
+                    if (lf < 128 && lp < 128) both++;
+                }
+                float bigPct = 100f * big / g.px.length, common = 100f * both / Math.max(1, Math.max(inkF, inkP));
+                check(bigPct <= 0.05f && common >= 97f, String.format(Locale.US, "%s: Làm phẳng không nắn (xem trước Xóa thông minh) + nắn "
+                        + "theo trường của kết quả lọc khớp kết quả lọc (lệch hẳn %.3f%% điểm ảnh, nét mực trùng %.1f%%)", n, bigPct, common));
             }
         }
 
