@@ -487,11 +487,95 @@ enum DocLayout {
         }
     }
 
+    // MARK: sửa chính tả
+
+    private static let spellerLock = NSLock()
+    private static var spellerValue: VietSpell?
+
+    /// Đặt bộ sửa chính tả áp cho chữ của bộ nhận dạng ở các lần phân tích sau (nil: không sửa).
+    static func setSpeller(_ s: VietSpell?) {
+        spellerLock.lock()
+        spellerValue = s
+        spellerLock.unlock()
+    }
+
+    static func getSpeller() -> VietSpell? {
+        spellerLock.lock()
+        defer { spellerLock.unlock() }
+        return spellerValue
+    }
+
+    /// Float.compare của Java: -0.0 < 0.0, NaN lớn hơn mọi số và bằng NaN.
+    static func floatCompare(_ a: Float, _ b: Float) -> Int {
+        if a < b { return -1 }
+        if a > b { return 1 }
+        let x = a.isNaN ? Int32(0x7fc00000) : Int32(bitPattern: a.bitPattern)
+        let y = b.isNaN ? Int32(0x7fc00000) : Int32(bitPattern: b.bitPattern)
+        return x == y ? 0 : (x < y ? -1 : 1)
+    }
+
+    /// Sửa chính tả chữ của các từ: gom theo dòng của bộ nhận dạng (cùng lượt, cùng số dòng; không biết dòng thì mỗi từ một
+    /// dòng), mỗi dòng theo thứ tự trái sang phải; trả về danh sách mới cùng thứ tự, từ được sửa thay bằng bản sao.
+    static func spell(_ sp: VietSpell, _ words: [Word]) -> [Word] {
+        var groups = [[Int]]()
+        var byLine = [Int: Int]()
+        for i in 0..<words.count {
+            let o = words[i]
+            let g: Int
+            if o.line >= 0 && o.line < lineLimit {
+                let key = (o.pass << 32) | o.line
+                if let old = byLine[key] {
+                    g = old
+                } else {
+                    g = groups.count
+                    byLine[key] = g
+                    groups.append([])
+                }
+            } else {
+                g = groups.count
+                groups.append([])
+            }
+            groups[g].append(i)
+        }
+        var lines = [[String]]()
+        var idx = [[Int]]()
+        for gi in groups {
+            // thứ tự trái sang phải; bằng nhau giữ thứ tự của bộ nhận dạng
+            var order = Array(0..<gi.count)
+            order.sort { a, b in
+                let wa = words[gi[a]], wb = words[gi[b]]
+                let c = floatCompare(JavaNum.min(wa.x0, wa.x1), JavaNum.min(wb.x0, wb.x1))
+                return c != 0 ? c < 0 : a < b
+            }
+            idx.append(order.map { gi[$0] })
+            lines.append(order.map { words[gi[$0]].text })
+        }
+        let fixed = sp.correctLines(lines)
+        var out = words
+        for g in 0..<lines.count {
+            for k in 0..<lines[g].count {
+                let t = fixed[g][k]
+                if t.unicodeScalars.elementsEqual(lines[g][k].unicodeScalars) { continue }
+                let o = words[idx[g][k]]
+                let c = Word(text: t, x0: o.x0, y0: o.y0, x1: o.x1, y1: o.y1, line: o.line)
+                c.conf = o.conf
+                c.pass = o.pass
+                c.keepEnds = o.keepEnds
+                out[idx[g][k]] = c
+            }
+        }
+        return out
+    }
+
     /// Phân tích trang. px: ảnh trang RGBX w x h (ảnh kết quả đã nắn phẳng / lọc), 4 byte mỗi điểm, không đệm hàng;
     /// words: các từ đã nhận dạng; sizeMode: khổ giấy (PdfWriter.size*). Không dừng chương trình do dữ liệu xấu: tệ
     /// nhất trả về trang chỉ có ảnh.
-    /// depth 1: lượt phân tích lại sau khi đã tách các từ vắt qua đường kẻ dọc của bảng (không tách thêm).
+    /// Có bộ sửa chính tả (setSpeller) thì chữ của các từ được sửa MỘT lần ở lượt đầu (depth 0), trước mọi bước đo / dàn
+    /// trang: từ được sửa là bản sao, các đối tượng Word của người gọi giữ nguyên.
+    /// depth 1: lượt phân tích lại sau khi đã tách các từ vắt qua đường kẻ dọc của bảng (không tách thêm, không sửa lại).
     static func analyze(_ px: [UInt8], _ w: Int, _ h: Int, _ words: [Word], _ sizeMode: Int, _ depth: Int = 0) -> Result {
+        var words = words
+        if depth == 0, let sp = getSpeller() { words = spell(sp, words) }
         let res = Result()
         let g = geometry(w, h, sizeMode)
         res.page.width = g.pageW

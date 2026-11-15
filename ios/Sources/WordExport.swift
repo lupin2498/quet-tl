@@ -6,8 +6,8 @@ import Vision
 /// nhận dạng chữ ngay trên máy rồi DocLayout dàn lại — chữ thành chữ Word đúng vị trí và cỡ, bảng kẻ thành bảng Word, con
 /// dấu / chữ ký / logo giữ lại dưới dạng hình đúng chỗ; DocxWriter ghi file. Phần mực chữ mà lượt nhận dạng đầu bỏ sót
 /// (chữ viết tay đè lên đường kẻ ô bảng...) được nhận dạng lại trên ảnh chỉ còn phần mực đó (lượt 2) rồi điền vào đúng ô /
-/// dòng — ô bảng không bao giờ chứa hình. Trang không nhận dạng được chữ được đưa vào nguyên dạng ảnh. Bản Android:
-/// WordExport.java (ML Kit).
+/// dòng — ô bảng không bao giờ chứa hình. Chữ của bộ nhận dạng được sửa chính tả tiếng Việt (VietSpell) trước khi dàn trang.
+/// Trang không nhận dạng được chữ được đưa vào nguyên dạng ảnh. Bản Android: WordExport.java (ML Kit).
 enum WordExport {
     /// Cạnh dài tối đa của ảnh trang đem nhận dạng + phân tích (khoảng 200 dpi với trang A4).
     static let maxLong: CGFloat = 2400
@@ -228,9 +228,31 @@ enum WordExport {
         return out
     }
 
+    // MARK: sửa chính tả
+
+    private static let spellLock = NSLock()
+    private static var spellTried = false
+    private static var spellCache: VietSpell?
+
+    /// Bộ sửa chính tả chữ nhận dạng (dữ liệu vispell.txt trong gói ứng dụng, ~300 KB), nạp một lần rồi giữ lại; nil nếu thiếu
+    /// dữ liệu / đọc lỗi (chữ vào Word đúng như Vision trả về). Gọi trên luồng nền.
+    static func speller() -> VietSpell? {
+        spellLock.lock()
+        defer { spellLock.unlock() }
+        if !spellTried {
+            spellTried = true
+            if let url = Bundle.main.url(forResource: "vispell", withExtension: "txt"), let d = try? Data(contentsOf: url) {
+                spellCache = try? VietSpell.parse([UInt8](d))
+            }
+        }
+        return spellCache
+    }
+
     /// Chuyển các trang rồi dựng file DOCX trong bộ nhớ. Gọi trên luồng nền.
     /// progress(index, total): bắt đầu trang thứ index (từ 0); index == total: đang ghi file.
     static func make(job: ImageOps.ExportJob, cancel: CancelFlag? = nil, progress: ((Int, Int) -> Void)? = nil) throws -> (data: Data, stats: Stats) {
+        // chữ Vision trả về được sửa chính tả trong DocLayout.analyze (trước khi đo / dàn trang)
+        DocLayout.setSpeller(speller())
         var stats = Stats()
         var pages = [WordDoc.Page]()
         let total = job.files.count

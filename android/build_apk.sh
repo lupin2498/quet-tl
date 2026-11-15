@@ -25,10 +25,13 @@ sed -e "s#<manifest xmlns:android=\"http://schemas.android.com/apk/res/android\"
 
 echo "== aapt2 compile/link"
 aapt2 compile --dir app/src/main/res -o "$OUT/flat/res.zip"
+# assets/ (dữ liệu sửa chính tả vispell.txt của tính năng chuyển sang Word) đóng gói như Gradle
+ASSETS=()
+if [ -d app/src/main/assets ]; then ASSETS=(-A app/src/main/assets); fi
 aapt2 link -I "$AJ" --manifest "$OUT/AndroidManifest.xml" \
     --min-sdk-version 24 --target-sdk-version 34 \
     --version-code "$VERSION_CODE" --version-name "$VERSION_NAME" \
-    --java "$OUT/gen" -o "$OUT/base.apk" "$OUT/flat/res.zip"
+    ${ASSETS[@]+"${ASSETS[@]}"} --java "$OUT/gen" -o "$OUT/base.apk" "$OUT/flat/res.zip"
 
 echo "== javac"
 find app/src/main/java "$OUT/gen" -name '*.java' > "$OUT/sources.txt"

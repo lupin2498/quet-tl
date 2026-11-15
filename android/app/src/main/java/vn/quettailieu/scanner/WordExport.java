@@ -32,6 +32,7 @@ import java.util.TimeZone;
 
 import vn.quettailieu.scanner.core.DocLayout;
 import vn.quettailieu.scanner.core.DocxWriter;
+import vn.quettailieu.scanner.core.VietSpell;
 import vn.quettailieu.scanner.core.WordDoc;
 
 /**
@@ -39,8 +40,9 @@ import vn.quettailieu.scanner.core.WordDoc;
  * nhận dạng chữ trên máy rồi core/DocLayout dàn lại — chữ thành chữ Word đúng vị trí và cỡ, bảng kẻ thành bảng Word, con
  * dấu / chữ ký / logo giữ lại dưới dạng hình đúng chỗ; core/DocxWriter ghi file. Phần mực chữ mà lượt nhận dạng đầu bỏ
  * sót (chữ viết tay đè lên đường kẻ ô bảng...) được nhận dạng lại trên ảnh chỉ còn phần mực đó (lượt 2) rồi điền vào
- * đúng ô / dòng — ô bảng không bao giờ chứa hình. Trang không nhận dạng được (hoặc bản dựng không kèm bộ nhận dạng chữ)
- * được đưa vào nguyên dạng ảnh.
+ * đúng ô / dòng — ô bảng không bao giờ chứa hình. Chữ của bộ nhận dạng được sửa chính tả tiếng Việt (core/VietSpell: dấu
+ * thanh / dấu mũ đọc sai, đ -> d, I / l, ký tự rác...) trước khi dàn trang. Trang không nhận dạng được (hoặc bản dựng không
+ * kèm bộ nhận dạng chữ) được đưa vào nguyên dạng ảnh.
  */
 final class WordExport {
     private WordExport() {}
@@ -324,8 +326,41 @@ final class WordExport {
         return buildFile(c, new File(ShareProvider.shareDir(c), Ui.safeName(title) + ".docx"), pageFiles, sizeMode, title, pr, out);
     }
 
+    private static VietSpell spellCache;
+    private static boolean spellTried;
+
+    /**
+     * Bộ sửa chính tả chữ nhận dạng (dữ liệu assets/vispell.txt, ~300 KB), nạp một lần rồi giữ lại; null nếu bản dựng không
+     * kèm dữ liệu hoặc đọc lỗi (chữ vào Word đúng như bộ nhận dạng trả về). Gọi trên luồng nền.
+     */
+    static synchronized VietSpell speller(Context c) {
+        if (!spellTried) {
+            spellTried = true;
+            InputStream in = null;
+            long t0 = System.currentTimeMillis();
+            try {
+                in = c.getAssets().open("vispell.txt");
+                spellCache = VietSpell.load(in);
+                Log.i(TAG, "dữ liệu sửa chính tả: " + spellCache.size() + " âm tiết, " + (System.currentTimeMillis() - t0) + " ms");
+            } catch (Throwable t) {
+                Log.w(TAG, "không nạp được dữ liệu sửa chính tả", t);
+                spellCache = null;
+            } finally {
+                if (in != null) {
+                    try {
+                        in.close();
+                    } catch (IOException ignored) {
+                    }
+                }
+            }
+        }
+        return spellCache;
+    }
+
     /** Chuyển các trang rồi ghi file Word f (ghi vào f.part rồi đổi tên: huỷ / lỗi giữa chừng không để lại file dở). */
     static File buildFile(Context c, File f, List<File> pageFiles, int sizeMode, String title, Progress pr, Stats[] out) throws IOException {
+        // chữ của bộ nhận dạng được sửa chính tả trong DocLayout.analyze (trước khi đo / dàn trang)
+        DocLayout.setSpeller(speller(c));
         File tmp = new File(f.getPath() + ".part");
         boolean ok = false;
         OutputStream os = new BufferedOutputStream(new FileOutputStream(tmp), 256 * 1024);

@@ -421,12 +421,104 @@ public final class DocLayout {
         }
     }
 
+    /** Bộ sửa chính tả áp cho chữ của bộ nhận dạng (null: không sửa). */
+    private static volatile VietSpell speller;
+
+    /** Đặt bộ sửa chính tả cho các lần phân tích sau (null: không sửa). */
+    public static void setSpeller(VietSpell s) {
+        speller = s;
+    }
+
+    public static VietSpell getSpeller() {
+        return speller;
+    }
+
     /**
      * Phân tích trang. px: ảnh trang ARGB w x h (ảnh kết quả đã nắn phẳng / lọc); words: các từ đã nhận dạng;
      * sizeMode: khổ giấy (PdfWriter.SIZE_*). Không bao giờ ném lỗi do dữ liệu xấu: tệ nhất trả về trang chỉ có ảnh.
+     * Có bộ sửa chính tả (setSpeller) thì chữ của các từ được sửa MỘT lần ở đây, trước mọi bước đo / dàn trang (kể cả lượt
+     * phân tích lại sau khi tách từ vắt qua đường kẻ): từ được sửa là bản sao, các đối tượng Word của người gọi giữ nguyên.
      */
     public static Result analyze(int[] px, int w, int h, List<Word> words, int sizeMode) {
+        VietSpell sp = speller;
+        if (sp != null && words != null) words = spell(sp, words);
         return analyze(px, w, h, words, sizeMode, 0);
+    }
+
+    static final Comparator<Word> SPELL_ORDER = new Comparator<Word>() {
+        @Override
+        public int compare(Word a, Word b) {
+            return Float.compare(Math.min(a.x0, a.x1), Math.min(b.x0, b.x1));
+        }
+    };
+
+    /**
+     * Sửa chính tả chữ của các từ: gom theo dòng của bộ nhận dạng (cùng lượt, cùng số dòng; không biết dòng thì mỗi từ một
+     * dòng), mỗi dòng theo thứ tự trái sang phải; trả về danh sách mới cùng thứ tự, từ được sửa thay bằng bản sao.
+     */
+    public static List<Word> spell(VietSpell sp, List<Word> words) {
+        int n = words.size();
+        ArrayList<ArrayList<Integer>> groups = new ArrayList<>();
+        java.util.HashMap<Long, Integer> byLine = new java.util.HashMap<>();
+        for (int i = 0; i < n; i++) {
+            Word o = words.get(i);
+            if (o == null || o.text == null) continue;
+            int g;
+            if (o.line >= 0 && o.line < LINE_LIMIT) {
+                long key = ((long) o.pass << 32) | o.line;
+                Integer old = byLine.get(key);
+                if (old == null) {
+                    g = groups.size();
+                    byLine.put(key, g);
+                    groups.add(new ArrayList<Integer>());
+                } else {
+                    g = old;
+                }
+            } else {
+                g = groups.size();
+                groups.add(new ArrayList<Integer>());
+            }
+            groups.get(g).add(i);
+        }
+        String[][] lines = new String[groups.size()][];
+        int[][] idx = new int[groups.size()][];
+        for (int g = 0; g < groups.size(); g++) {
+            ArrayList<Integer> gi = groups.get(g);
+            // thứ tự trái sang phải; bằng nhau giữ thứ tự của bộ nhận dạng (sắp xếp ổn định)
+            ArrayList<Word> ws = new ArrayList<>();
+            for (int i : gi) ws.add(words.get(i));
+            Integer[] order = new Integer[gi.size()];
+            for (int k = 0; k < order.length; k++) order[k] = k;
+            final ArrayList<Word> fws = ws;
+            java.util.Arrays.sort(order, new Comparator<Integer>() {
+                @Override
+                public int compare(Integer a, Integer b) {
+                    int c = SPELL_ORDER.compare(fws.get(a), fws.get(b));
+                    return c != 0 ? c : Integer.compare(a, b);
+                }
+            });
+            lines[g] = new String[order.length];
+            idx[g] = new int[order.length];
+            for (int k = 0; k < order.length; k++) {
+                idx[g][k] = gi.get(order[k]);
+                lines[g][k] = words.get(idx[g][k]).text;
+            }
+        }
+        String[][] fixed = sp.correctLines(lines);
+        ArrayList<Word> out = new ArrayList<>(words);
+        for (int g = 0; g < lines.length; g++) {
+            for (int k = 0; k < lines[g].length; k++) {
+                String t = fixed[g][k];
+                if (t == null || t.equals(lines[g][k])) continue;
+                Word o = words.get(idx[g][k]);
+                Word c = new Word(t, o.x0, o.y0, o.x1, o.y1, o.line);
+                c.conf = o.conf;
+                c.pass = o.pass;
+                c.keepEnds = o.keepEnds;
+                out.set(idx[g][k], c);
+            }
+        }
+        return out;
     }
 
     /** depth 1: lượt phân tích lại sau khi đã tách các từ vắt qua đường kẻ dọc của bảng (không tách thêm). */

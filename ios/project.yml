@@ -22,6 +22,9 @@ targets:
     sources:
       - path: Sources
       - path: Resources/Assets.xcassets
+      # dữ liệu sửa chính tả chữ nhận dạng (chuyển sang Word) — có trong bộ cài, khác với TestImages
+      - path: Resources/vispell.txt
+        buildPhase: resources
       - path: Resources/TestImages
         type: folder
         buildPhase: resources
