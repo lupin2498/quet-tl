@@ -1,0 +1,136 @@
+diff --git a/android/app/src/main/java/vn/quettailieu/scanner/core/VietSpell.java b/android/app/src/main/java/vn/quettailieu/scanner/core/VietSpell.java
+index 2b261a4..49f9de4 100644
+--- a/android/app/src/main/java/vn/quettailieu/scanner/core/VietSpell.java
++++ b/android/app/src/main/java/vn/quettailieu/scanner/core/VietSpell.java
+@@ -443,6 +443,14 @@ public final class VietSpell {
+     static final int K_SKIP = 0, K_NUM = 1, K_VIET = 2;
+     static final int ST_VALID = 0, ST_UNKNOWN = 1, ST_INVALID = 2;
+     static final int CASE_LOWER = 0, CASE_TITLE = 1, CASE_UPPER = 2;
++    /**
++     * Cờ đi kèm kiểu chữ của biến thể / ứng viên (2 bit thấp là kiểu chữ). V_SPEC — phương án phỏng đoán: phải bớt / thêm
++     * một chữ cái, hoặc bỏ một dấu mà bộ nhận dạng ĐÃ đọc được ("Đắk" -> "Đã", "Kạn" -> "An", "Krông" -> "Rông", "Niê" ->
++     * "Niên", "Pắc" -> "Pác"): tên riêng / địa danh ngoài từ điển (Đắk Lắk, Bắc Kạn, Krông Pắc, H'Hen Niê) trông y như chữ
++     * đọc sai kiểu đó nên chỉ đổi khi ngữ cảnh ủng hộ (từ ghép với âm tiết bên cạnh, có ở chỗ khác trên trang). V_IL —
++     * biến thể "I hoa đầu từ là chữ l": không dùng khi từ đứng sau cũng viết hoa ("Ia Grai" không thành "là Grai").
++     */
++    static final int CASE_MASK = 3, V_SPEC = 4, V_IL = 8;
+ 
+     /** Một từ của bộ nhận dạng đã phân tích. */
+     static final class Tok {
+@@ -462,9 +470,11 @@ public final class VietSpell {
+         /** Chỉ được giữ nguyên (sau khi một lần đổi không đủ chắc chắn). */
+         boolean forced;
+         int choice;
++        /** Từ đứng ngay sau trên cùng dòng bắt đầu bằng chữ hoa. */
++        boolean nextCap;
+     }
+ 
+-    /** Một biến thể của chữ đọc được: các chữ cái (thường), chi phí, kiểu chữ khi ghi ra. */
++    /** Một biến thể của chữ đọc được: các chữ cái (thường), chi phí, kiểu chữ khi ghi ra (+ cờ V_SPEC / V_IL). */
+     static final class Variant {
+         final int[] ls;
+         final int n, cost, caseOut;
+@@ -572,6 +582,10 @@ public final class VietSpell {
+                 if (t.sid >= 0) seen[t.sid]++;
+                 if (t.sid >= 0 || t.kind == K_VIET) seen[count]++;
+             }
++            for (int i = 0; i + 1 < n; i++) {
++                Tok nx = toks[l][i + 1];
++                toks[l][i].nextCap = nx.post > nx.pre && nx.uInfo[nx.pre] > 0 && (nx.uInfo[nx.pre] & F_UPPER) != 0;
++            }
+         }
+         for (int l = 0; l < nl; l++) {
+             Tok[] ts = toks[l];
+@@ -710,7 +724,7 @@ public final class VietSpell {
+                 if (old == null) order.add(s);
+                 if (old == null || c < old) {
+                     best.put(s, c);
+-                    bestCase.put(s, v.caseOut);
++                    bestCase.put(s, v.caseOut | (extraMark(v.ls, v.n, s) ? V_SPEC : 0));
+                 }
+             }
+         }
+@@ -721,7 +735,7 @@ public final class VietSpell {
+         cs[0] = keepCost;
+         int k = 1;
+         for (int s : order) {
+-            if (s == t.sid && t.status == ST_VALID && bestCase.get(s) == pat) continue;
++            if (s == t.sid && t.status == ST_VALID && (bestCase.get(s) & CASE_MASK) == pat) continue;
+             ids[k] = s;
+             cs[k] = best.get(s);
+             cc[k] = bestCase.get(s);
+@@ -861,11 +875,11 @@ public final class VietSpell {
+         int n = v.n;
+         int[] ls = v.ls;
+         // "Iớn": I hoa đầu từ viết thường là chữ l
+-        if (pat == CASE_TITLE && v.caseOut == CASE_TITLE && n >= 2 && raw.length == n && baseOf(raw[0]) == 8 && modOf(raw[0]) == 0
+-                && toneOf(raw[0]) == 0 && (raw[0] & F_FOREIGN) == 0) {
++        if (pat == CASE_TITLE && (v.caseOut & CASE_MASK) == CASE_TITLE && n >= 2 && raw.length == n && baseOf(raw[0]) == 8
++                && modOf(raw[0]) == 0 && toneOf(raw[0]) == 0 && (raw[0] & F_FOREIGN) == 0) {
+             int[] c = ls.clone();
+             c[0] = F_LETTER | F_FREE | 11;
+-            vs.add(new Variant(c, n, v.cost + C_IL0, CASE_LOWER));
++            vs.add(new Variant(c, n, v.cost + C_IL0, CASE_LOWER | V_IL | (v.caseOut & ~CASE_MASK)));
+         }
+         for (int k = 0; k < n; k++) {
+             int b = baseOf(ls[k]);
+@@ -902,7 +916,7 @@ public final class VietSpell {
+             for (int k = 0; k < n; k++) {
+                 int[] c = new int[n - 1];
+                 for (int q = 0, w = 0; q < n; q++) if (q != k) c[w++] = ls[q];
+-                vs.add(new Variant(c, n - 1, v.cost + C_DEL, v.caseOut));
++                vs.add(new Variant(c, n - 1, v.cost + C_DEL, v.caseOut | V_SPEC));
+             }
+         }
+         // vần mở không đứng một mình được (thiếu âm cuối: "tiế" -> "tiếp")
+@@ -913,11 +927,26 @@ public final class VietSpell {
+                 int[] c = new int[n + cd.length()];
+                 System.arraycopy(ls, 0, c, 0, n);
+                 for (int q = 0; q < cd.length(); q++) c[n + q] = F_LETTER | (cd.charAt(q) - 'a');
+-                vs.add(new Variant(c, c.length, v.cost + C_INS, v.caseOut));
++                vs.add(new Variant(c, c.length, v.cost + C_INS, v.caseOut | V_SPEC));
+             }
+         }
+     }
+ 
++    /**
++     * Chữ đọc được ls có dấu mà âm tiết s không có: dấu phụ / gạch đ ở một chữ cái mà s để trơn, hoặc có dấu thanh trong
++     * khi s thanh ngang — muốn thành s thì bộ nhận dạng phải đọc THỪA dấu (hiếm; xem V_SPEC).
++     */
++    boolean extraMark(int[] ls, int n, int s) {
++        int[] sl = lets[s];
++        boolean toned = false;
++        for (int q = 0; q < n; q++) {
++            if ((ls[q] & (F_FREE | F_FOREIGN)) != 0) continue;
++            if (modOf(ls[q]) != 0 && modOf(sl[q]) == 0) return true;
++            if (toneOf(ls[q]) != 0) toned = true;
++        }
++        return toned && tone[s] == 0;
++    }
++
+     /** Chi phí kênh: chữ đọc được ls (thường, cùng chữ gốc với âm tiết s) khi chữ thật là âm tiết s. */
+     int markCost(int[] ls, int n, int s) {
+         int[] sl = lets[s];
+@@ -1136,6 +1165,13 @@ public final class VietSpell {
+                     ok = !name && costKeep - costNew >= MARGIN_VALID && (ctx >= CTX_SUPPORT || cache >= CACHE_SUPPORT || rare);
+                 } else {
+                     ok = costNew < costKeep;
++                    int fl = t.cCase[k];
++                    if (ok && (fl & V_IL) != 0 && t.nextCap) ok = false;
++                    if (ok && (fl & V_SPEC) != 0) {
++                        // phương án phỏng đoán (xem V_SPEC): cần ngữ cảnh ủng hộ như khi đổi một âm tiết đúng chính tả
++                        int cache = cacheBonus(t, k, seen) - cacheBonus(t, keep, seen);
++                        ok = pk + qk - pKeep - qKeep + cache >= CTX_SUPPORT;
++                    }
+                 }
+                 if (!ok) {
+                     t.forced = true;
+@@ -1166,7 +1202,7 @@ public final class VietSpell {
+         if (!t.styleNew && j == n && j - i == 2 && oaLike(sl, i) && modOf(sl[i]) == 0 && modOf(sl[i + 1]) == 0) tp = i;
+         StringBuilder sb = new StringBuilder(t.text.length() + 4);
+         for (int q = 0; q < t.uStart[t.pre]; q++) sb.appendCodePoint(t.cps[q]);
+-        int cs = t.cCase[k];
++        int cs = t.cCase[k] & CASE_MASK;
+         for (int q = 0; q < n; q++) {
+             boolean up = cs == CASE_UPPER || (cs == CASE_TITLE && q == 0);
+             sb.appendCodePoint(glyph(baseOf(sl[q]), modOf(sl[q]), q == tp ? T : 0, up));
