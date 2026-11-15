@@ -25,7 +25,11 @@ Giao diện tiếng Việt.
     trên hai dải vết bẩn cắt nhau, nhạt hơn hẳn mực của trang, đứng riêng không sát nội dung nào; nút sát chữ để nguyên).
     Hạn chế đã biết: chữ in mờ nằm NGAY trên vệt nếp gấp mất phần nằm trong dải vệt (10-40% số điểm của dòng đó); nét bút
     chì chéo dài (gạch bỏ, mũi tên) bị coi là vệt nếp gấp; gạch chân nhạt gần như trùng với một nếp gấp chạy dọc theo nó bị
-    xoá cùng nếp; biểu mẫu chỉ có nhãn + gạch chân trên giấy gợn mạnh chưa nắn thẳng hết ở ảnh lớn. Lưới bảng nhận lại trên ảnh đã nắn (đường
+    xoá cùng nếp; biểu mẫu chỉ có nhãn + gạch chân trên giấy gợn mạnh chưa nắn thẳng hết ở ảnh lớn; ở ảnh cạnh dài ~3508 (cỡ
+    ảnh kết quả thật — CI chỉ chạy `EvalFlatten` ở 1000-2000) vệt nếp gấp ĐẬM (tối cỡ 30% so với giấy) còn lại nhiều hơn: mẩu
+    vệt ngắn được bước làm sạch giữ như lõi nhạt (nét đứt, có từ bản 1.6) và mẩu ở khe giữa hai đoạn văn không còn bị xoá
+    (từ bản này) — cỡ chữ đo được `an.hc * an.k` không tỉ lệ theo cỡ ảnh (0,86% cạnh dài ở 1400, 1,37% ở 3508 cho cùng một
+    trang) nên các ngưỡng `DIRT_*` tính theo cỡ chữ khác đi; vệt đi qua vùng quanh chữ thì còn như ở Thần kỳ (mọi cỡ). Lưới bảng nhận lại trên ảnh đã nắn (đường
     kẻ chéo giờ đã thẳng; khúc nhạt của đường kẻ thuộc lưới vẫn giữ — chỉ trong dải quanh đường tâm `Analysis.ruleC`, vệt nếp
     gấp nhạt dính vào đường kẻ thì không; đường thò quá `OVERHANG` cỡ chữ ra ngoài lưới là vệt nếp gấp) và làm đậm như bản cũ
     (`ruleKind`). Dò lưới (`grid`): hai điều kiện chống vệt nếp gấp không được loại đường kẻ thật của bảng in mờ một phía —
@@ -50,7 +54,10 @@ Giao diện tiếng Việt.
     mô hình kênh nhiễu trên âm tiết (ứng viên cùng chữ cái gốc + nhầm chữ quen thuộc I/l, l->i, m<->n, ê->ô, ư->r, ký tự
     rác trước chữ hoa, hoa / thường, 0/O/I/l trong số; chi phí nguyên = tần suất + mất / nhầm dấu - từ ghép với âm tiết bên
     cạnh - "bộ nhớ đệm" của trang), Viterbi theo dòng; âm tiết có trong từ điển chỉ đổi khi hơn hẳn VÀ có ngữ cảnh (hoặc rất
-    hiếm), tên riêng / mã / viết tắt / tiếng nước ngoài giữ nguyên, sửa lại kết quả không đổi gì thêm. Từ NGOÀI từ điển:
+    hiếm), tên riêng / mã / viết tắt / tiếng nước ngoài giữ nguyên, sửa lại kết quả không đổi gì thêm; KHÔNG đổi khi chữ đọc
+    được đã là từ ghép có ở cả hai từ điển với chữ ĐỌC ĐƯỢC bên cạnh (`pairOrig`: hai âm tiết hiếm của "bụ bẫm", "móm mém",
+    "cá trắm" không cùng bị đổi vì phương án mới của âm tiết này xoá ngữ cảnh của âm tiết kia), hay khi là từ viết hoa chữ
+    đầu đứng liền một chữ hoa đứng riêng (`besideInitial`: "Giàng A Páo" trên trang có "Hà Giang"). Từ NGOÀI từ điển:
     tên riêng / địa danh ("Đắk Lắk", "Bắc Kạn", "Krông Pắc", "Ia Grai", "H'Hen Niê", "Bru") trông y như chữ đọc sai, nên
     phương án phỏng đoán (`speculative`: phải bớt / thêm chữ cái; từ viết hoa chữ đầu ở vị trí tên riêng — không đứng đầu
     câu hoặc đứng trước từ viết hoa khác, `nameContext`; từ viết hoa toàn bộ mà phải bỏ dấu đã đọc được / thay chữ cái;
@@ -58,11 +65,16 @@ Giao diện tiếng Việt.
     hình dạng âm tiết: từ ghép có ở cả hai từ điển); chữ "không sạch" (chữ lạ, hai dấu thanh, hoa / thường lẫn lộn) là chữ
     hỏng, sửa như cũ. Dòng / trang KHÔNG DẤU (từ 3 từ trở lên không từ nào có dấu; trang dưới 1/4 số từ có dấu) để nguyên,
     không thêm dấu (`skipUnaccented`). Hạn chế đã biết: tên riêng viết hoa toàn bộ khác một từ hay gặp đúng một dấu ("GIÁY"
-    -> "GIẤY", "MỶ" -> "MỸ") không phân biệt được với chữ đọc sai dấu. `DocLayout.setSpeller`
+    -> "GIẤY", "MỶ" -> "MỸ") không phân biệt được với chữ đọc sai dấu; âm tiết rất hiếm đứng một mình, không có từ ghép
+    bảo vệ, vẫn bị đổi sang âm tiết hay gặp khác nó một dấu ("cây trẩu" -> "trầu", "nổi mẩn" -> "mẫn"); địa danh viết hoa
+    chữ đầu cạnh âm tiết ngoài từ điển bị đổi theo từ lặp lại trên trang ("Séo Lủng" khi trang có "LŨNG CÚ"). `DocLayout.setSpeller`
     đặt bộ sửa; `analyze` (công khai / `depth == 0`) sửa chữ MỘT lần trước mọi bước đo, từ được sửa là bản sao — `Word` của
     người gọi giữ nguyên. Dữ liệu `assets/vispell.txt` (âm tiết + tần suất + cặp từ ghép, ~280 KB, bản sao y hệt
     `ios/Resources/vispell.txt`) sinh bằng `tests/tools/gen_viet_spell.py`, không sửa tay).
-  - Các Activity (đều kế thừa `BaseActivity`: chặn mở trùng màn hình khi chạm đúp, `runWhenResumed`): `MainActivity`
+  - Các Activity (đều kế thừa `BaseActivity`: chặn mở trùng màn hình khi chạm đúp, `runWhenResumed`; chạm đúp nút mở hộp
+    thoại: hộp thoại mở qua `Ui.show` — bộ chặn tính từ lúc hiện XONG — và `dispatchTouchEvent` bỏ cú chạm bắt đầu trước
+    lúc đó; hộp thoại chờ `ProgressDialog` không qua `Ui.show` nên gọi `Ui.waitShown()`, và `Exporter.runWithProgress` bỏ
+    lần gọi mới khi tác vụ trước chưa xong — nút "Lưu ảnh" chạy thẳng tác vụ, chạm đúp không được lưu hai lần): `MainActivity`
     (trang chủ), `CameraActivity` (Camera2, Đơn/Hàng loạt), `CropActivity` + `CropView` (chỉnh 4 góc, kính lúp),
     `EditorActivity` + `PageStripView` (thanh công cụ ba nhóm Ảnh / Đánh dấu / Trang; lọc — ô "Kết hợp nhiều bộ lọc" bật
     chế độ chạm để thêm / bớt, tiêu đề bảng lọc hiện tên tập; xoay, cắt lại, so sánh,
@@ -147,7 +159,9 @@ Giao diện tiếng Việt.
   `spell_cases.tsv` (dòng chữ tổng hợp làm hỏng kiểu bộ nhận dạng + chữ rác) -> `DumpCore --word` / `algotest --dump-word`
   ghi `spell.txt`, `compare_core.py --word` so hai bản; cuối file là các trang CÓ ĐÁP ÁN (`spell_expect.tsv`): văn bản đúng
   có địa danh / họ tên / tên dân tộc / thương hiệu ngoài từ điển + dòng không dấu (không được đổi chữ nào, kể cả viết hoa
-  toàn bộ) và lỗi kiểu ML Kit thật (phải sửa) — `check_spell.py <thư-mục> <spell.txt>...` kiểm, thoát mã 1 khi lệch; `gen_viet_spell.py` sinh `vispell.txt` từ các gói tải sẵn (wordfreq,
+  toàn bộ; các dòng `KEEP` chia 12 dòng một trang — ca cần ngữ cảnh CẢ TRANG, vd. họ "Giàng" cùng trang với "Hà Giang", từ
+  láy hiếm cùng trang với từ hay gặp khác một dấu, đặt vào `KEEP_PAGES`) và lỗi kiểu ML Kit thật (phải sửa) —
+  `check_spell.py <thư-mục> <spell.txt>...` kiểm, thoát mã 1 khi lệch; `gen_viet_spell.py` sinh `vispell.txt` từ các gói tải sẵn (wordfreq,
   underthesea, pyvi; hunspell-vi chỉ để lọc); `check_docx.py` kiểm file Word (cấu trúc OOXML, bảng / chữ / kiểu chữ so với đáp án, không hình
   nào trong bảng, dòng chấm so không kể số dấu chấm; `--render`: dựng lại bằng LibreOffice + poppler và đo độ lệch vị trí
   từng dòng); `check_docx_zip.py` kiểm gói .docx bất kỳ; `gen_word_font.py`
