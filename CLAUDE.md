@@ -60,8 +60,10 @@ Giao diện tiếng Việt.
     màn hình chỉnh sửa và ảnh kết quả), `DocumentActivity` (Thêm / Sửa / Chia sẻ / Word / Lưu PDF / Lưu ảnh).
   - Chuyển sang Word: `WordExport` (từng trang: ảnh kết quả cạnh dài tối đa 2400 = ảnh phân tích -> nhận dạng chữ, trang
     dưới 1600 điểm ảnh được phóng lên trước; trang LỚN hơn ảnh phân tích (ảnh kết quả dài tới 3508) thì nhận dạng trên ảnh
-    trang ĐẦY ĐỦ (`recognizePage`, tới `OCR_FULL_LONG`) rồi quy khung từ về ảnh phân tích — thu về 2400 làm chữ 9-10 pt
-    mất dấu -> `DocLayout` -> còn cụm mực chữ chưa đọc thì nhận dạng lại trên `rereadImage()` và phân tích
+    trang ĐẦY ĐỦ (`recognizePage`, tới `OCR_FULL_LONG`) rồi quy khung từ về ảnh phân tích — ở ảnh 2400 chữ thường 9-10 pt
+    của trang A4 chỉ cao ~13 điểm ảnh, dưới mức ML Kit cần (chữ cao từ 16 điểm ảnh); số đo trên máy ảo với trang tổng hợp
+    in rõ: không kém, hơn không rõ rệt (206 / 204 / 200 so với 203 / 203 / 202 trên 217 từ có dấu ở API 24 / 29 / 34) nên
+    giữ vì chữ nhỏ hơn / ảnh chụp mờ mới là chỗ cần -> `DocLayout` -> còn cụm mực chữ chưa đọc thì nhận dạng lại trên `rereadImage()` và phân tích
     lại cùng các từ lượt 2 -> `DocxWriter`; dữ liệu sửa chính tả nạp một lần (`WordExport.speller`) rồi `DocLayout.setSpeller`;
     bản debug ghi `cache/word_debug/p<i>.jpg|.words.tsv|.reread.jpg|.words2.tsv` (chữ CHƯA sửa; có file mốc
     `cache/word_debug/ab2400` thì nhận dạng thêm trên ảnh 2400 -> `p<i>.ocr2400.words.tsv` để so chất lượng);

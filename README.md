@@ -19,7 +19,7 @@ vd. Làm phẳng + Thần kỳ, Làm phẳng + Đen trắng — áp theo thứ t
 màu sau). Chuyển sang Word ở bản 1.7 bớt sai chính tả: chữ nhận dạng được **sửa chính tả tiếng Việt** trước khi dàn trang
 (dấu thanh / dấu mũ đọc sai, đ thành d, I / l lẫn nhau...; tên riêng, địa danh ngoài từ điển như Đắk Lắk, Bắc Kạn, Krông
 Pắc và văn bản không dấu được giữ nguyên), và trang chụp độ phân giải cao được nhận dạng trên **ảnh đầy
-đủ** thay vì ảnh thu nhỏ (chữ nhỏ không còn mất dấu).
+đủ** thay vì ảnh thu nhỏ (chữ nhỏ đủ lớn cho bộ nhận dạng).
 
 - Android: thư mục [`android/`](android/) — xem [android/README.md](android/README.md).
 - iOS: thư mục [`ios/`](ios/) — Swift/UIKit, iOS 15+. Bộ tìm mép `DocDetector.swift` là bản port từ Java

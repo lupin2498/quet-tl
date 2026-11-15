@@ -911,10 +911,13 @@ def t_word_hires():
                              "ảnh kết quả không lớn hơn ảnh phân tích?)")
     if rows < 24 or cols != 5:
         raise AssertionError("Word trang lớn: bảng không đúng lưới (lớn nhất %d hàng x %d cột, cần 25 x 5) — khung từ quy về ảnh phân tích sai?" % (rows, cols))
-    if n_full < n_base - 3:
-        raise AssertionError("Word trang lớn: nhận dạng trên ảnh đầy đủ kém hơn ảnh 2400 (%d so với %d / %d từ có dấu)" % (n_full, n_base, len(want)))
-    if n_doc * 10 < len(want) * 7:
-        raise AssertionError("Word trang lớn: file Word chỉ đúng %d/%d từ có dấu" % (n_doc, len(want)))
+    # Ngưỡng theo số đo thật của ML Kit trên ba máy ảo (lượt CI 37 / 38, 217 từ có dấu): ảnh đầy đủ 206 / 204 / 200, ảnh
+    # 2400 203 / 203 / 202, file Word 211 / 206 / 205. Ảnh đầy đủ không hơn rõ ảnh 2400 trên trang in rõ này (+3 / +1 / -2)
+    # — chỉ bắt trường hợp kém HẲN (đường nhận dạng ảnh đầy đủ hỏng); file Word phải đúng >= 88% (191 từ).
+    if n_full < n_base - 6:
+        raise AssertionError("Word trang lớn: nhận dạng trên ảnh đầy đủ kém hẳn ảnh 2400 (%d so với %d / %d từ có dấu)" % (n_full, n_base, len(want)))
+    if n_doc * 100 < len(want) * 88:
+        raise AssertionError("Word trang lớn: file Word chỉ đúng %d/%d từ có dấu (cần >= 88%%)" % (n_doc, len(want)))
 
 
 def t_word_recreate():
