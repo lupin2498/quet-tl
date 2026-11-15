@@ -1301,7 +1301,11 @@ public final class VietSpell {
                     boolean rare = cost[t.sid] >= RARE && t.cCost[k] - cost[t.cSyl[k]] <= RARE_CHANNEL && !t.cap;
                     boolean name = t.casePat == CASE_TITLE && ((p != null && p.casePat == CASE_TITLE && p.status == ST_VALID)
                             || (q != null && q.casePat == CASE_TITLE && q.status == ST_VALID) || besideInitial(ts, from + i));
-                    ok = !name && costKeep - costNew >= MARGIN_VALID && (ctx >= CTX_SUPPORT || cache >= CACHE_SUPPORT || rare);
+                    // chữ đọc được đã là TỪ GHÉP (có ở cả hai từ điển) với chữ ĐỌC ĐƯỢC bên cạnh: cả hai đúng chính tả. Không có
+                    // phép kiểm này thì hai âm tiết hiếm của một từ láy cùng bị đổi — phương án mới của từ này xoá mất ngữ cảnh
+                    // "giữ nguyên" của từ kia ("bụ bẫm" -> "bu bấm", "móm mém" -> "món mềm", "lẫm chẫm" -> "lầm chấm").
+                    boolean pairOrig = (p != null && edge(p, keepIndex(p), t, keep) >= 2) || (q != null && edge(t, keep, q, keepIndex(q)) >= 2);
+                    ok = !name && !pairOrig && costKeep - costNew >= MARGIN_VALID && (ctx >= CTX_SUPPORT || cache >= CACHE_SUPPORT || rare);
                 } else {
                     // từ viết hoa đúng hình dạng âm tiết mà từ điển không có thường là tên riêng ("ĐOA" của "ĐẮK ĐOA"): chỉ
                     // đổi thành âm tiết hay gặp ("PHIỆU" -> "PHIẾU"), không thành âm tiết hiếm ("ĐỌA")

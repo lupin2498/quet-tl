@@ -1263,7 +1263,12 @@ final class VietSpell {
                         && ((p != nil && p!.casePat == VietSpell.caseTitle && p!.status == VietSpell.stValid)
                             || (q != nil && q!.casePat == VietSpell.caseTitle && q!.status == VietSpell.stValid)
                             || VietSpell.besideInitial(ts, from + i))
-                    ok = !name && costKeep - costNew >= VietSpell.marginValid
+                    // chữ đọc được đã là TỪ GHÉP (có ở cả hai từ điển) với chữ ĐỌC ĐƯỢC bên cạnh: cả hai đúng chính tả. Không có
+                    // phép kiểm này thì hai âm tiết hiếm của một từ láy cùng bị đổi — phương án mới của từ này xoá mất ngữ cảnh
+                    // "giữ nguyên" của từ kia ("bụ bẫm" -> "bu bấm", "móm mém" -> "món mềm", "lẫm chẫm" -> "lầm chấm").
+                    let pairOrig = (p != nil && edge(p!, VietSpell.keepIndex(p!), t, keep) >= 2)
+                        || (q != nil && edge(t, keep, q!, VietSpell.keepIndex(q!)) >= 2)
+                    ok = !name && !pairOrig && costKeep - costNew >= VietSpell.marginValid
                         && (ctx >= VietSpell.ctxSupport || cache >= VietSpell.cacheSupport || rare)
                 } else {
                     // từ viết hoa đúng hình dạng âm tiết mà từ điển không có thường là tên riêng ("ĐOA" của "ĐẮK ĐOA"): chỉ

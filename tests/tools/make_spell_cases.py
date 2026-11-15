@@ -224,7 +224,13 @@ KEEP_PAGES = ["""DANH SÁCH HỘ NGHÈO XÃ LŨNG CÚ, HUYỆN ĐỒNG VĂN, T�
 3. Ông Giàng Seo Phử, thôn Thèn Pả, tỉnh Hà Giang
 4. Vàng Thị Mỷ, thôn Tả Giao Khâu, tỉnh Hà Giang
 5. Bà Giàng Thị Dính nhận hỗ trợ của Ủy ban nhân dân tỉnh Hà Giang
-6. Em Giàng A Lử, học sinh Trường Phổ thông dân tộc nội trú tỉnh Hà Giang"""]
+6. Em Giàng A Lử, học sinh Trường Phổ thông dân tộc nội trú tỉnh Hà Giang""",
+              # từ láy / từ ghép có trong từ điển mà cả hai âm tiết đều hiếm: bản trước đổi cả hai ("bu bấm", "lầm chấm", "món
+              # mềm", "cá trăm") vì phương án mới của âm tiết này xoá ngữ cảnh giữ nguyên của âm tiết kia
+              """Em bé bụ bẫm, kháu khỉnh, lẫm chẫm tập đi, bi bô tập nói, cười khanh khách.
+Bà cụ móm mém nhai trầu, ông cụ khề khà bên ấm trà, lũ trẻ ríu rít ngoài sân.
+Thực đơn hôm nay có cá trắm đen kho riềng, cá diếc om dưa, cá chạch nướng.
+Chị Xuân bán cá chép, cá rô, cá trắm, cá mè, giảm giá mười phần trăm."""]
 
 # Lỗi kiểu bộ nhận dạng thật (ML Kit trên máy ảo CI) -> chữ đúng: quy tắc thận trọng với tên riêng không được làm mất.
 FIX = [
