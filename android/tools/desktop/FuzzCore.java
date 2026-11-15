@@ -6,6 +6,7 @@ import vn.quettailieu.scanner.core.Flatten;
 import vn.quettailieu.scanner.core.Geom;
 import vn.quettailieu.scanner.core.PdfWriter;
 import vn.quettailieu.scanner.core.Retouch;
+import vn.quettailieu.scanner.core.VietSpell;
 import vn.quettailieu.scanner.core.WordDoc;
 
 import javax.imageio.ImageIO;
@@ -66,6 +67,13 @@ public class FuzzCore {
         t0 = System.currentTimeMillis();
         fuzzFlatten(rounds);
         System.out.printf("Flatten (Làm phẳng): xong (%d ms)%n", System.currentTimeMillis() - t0);
+        // bộ sửa chính tả; lõi Word (DocLayout + DocxWriter) chạy cùng bộ sửa như ứng dụng
+        t0 = System.currentTimeMillis();
+        VietSpell speller = DumpCore.loadSpeller();
+        check(speller != null, "nạp dữ liệu sửa chính tả android/app/src/main/assets/vispell.txt");
+        if (speller != null) fuzzSpell(rounds, speller);
+        DocLayout.setSpeller(speller);
+        System.out.printf("VietSpell (sửa chính tả): xong (%d ms)%n", System.currentTimeMillis() - t0);
         t0 = System.currentTimeMillis();
         fuzzWord(rounds, outDir);
         System.out.printf("DocLayout + DocxWriter (Word): xong (%d ms)%n", System.currentTimeMillis() - t0);
@@ -886,6 +894,94 @@ public class FuzzCore {
             return sb.toString();
         }
         return JUNK_TEXTS[rnd.nextInt(JUNK_TEXTS.length)];
+    }
+
+    /** Từ tiếng Việt bị làm hỏng ngẫu nhiên kiểu bộ nhận dạng (dấu tổ hợp tách rời, hoa / thường, chữ số, ký tự rác). */
+    static final String[] SPELL_WORDS = {"Chất", "lượng", "thiết", "bị", "Đơn", "giá", "nghiêng", "QUỐC", "giữa", "khuya", "thuở", "hoà", "Ổ",
+            "cứng", "đường", "ượng", "ỵ", "Iớn", "iCông", "Dl2", "I4", "2O26", "he0", "cỘNG", "GIAo", "Tön", "Må", "kíệm", "hoâc"};
+
+    static String spellText() {
+        StringBuilder sb = new StringBuilder(SPELL_WORDS[rnd.nextInt(SPELL_WORDS.length)]);
+        switch (rnd.nextInt(6)) {
+            case 0:
+                return java.text.Normalizer.normalize(sb, java.text.Normalizer.Form.NFD);
+            case 1:
+                if (sb.length() > 0) sb.deleteCharAt(rnd.nextInt(sb.length()));
+                break;
+            case 2:
+                sb.insert(rnd.nextInt(sb.length() + 1), (char) (0x300 + rnd.nextInt(0x70)));
+                break;
+            case 3:
+                sb.insert(rnd.nextInt(sb.length() + 1), (char) ('0' + rnd.nextInt(10)));
+                break;
+            case 4:
+                return sb.toString().toUpperCase(java.util.Locale.ROOT);
+            default:
+                break;
+        }
+        return sb.toString();
+    }
+
+    /**
+     * Fuzz bộ sửa chính tả: chữ rác (cả nửa cặp thay thế lẻ) / tiếng Việt bị làm hỏng / rỗng / null / rất dài, dòng rất dài,
+     * trang rỗng. Không được ném ngoại lệ; kết quả cùng kích thước, sửa lại không đổi gì thêm, từ không có chữ cái / chữ số
+     * giữ nguyên; trang 12000 từ đủ nhanh.
+     */
+    static void fuzzSpell(int rounds, VietSpell sp) {
+        try {
+            check(sp.correctLines(new String[0][]).length == 0, "VietSpell: trang rỗng");
+            check(sp.correctLines(null).length == 0, "VietSpell: trang null");
+            check(sp.correctLines(new String[][]{null, {}})[1].length == 0, "VietSpell: dòng null / rỗng");
+            check(sp.correctLines(new String[][]{{null, ""}})[0][0] == null, "VietSpell: từ null");
+        } catch (Throwable t) {
+            fail("VietSpell: trang rỗng / null", t);
+        }
+        for (int round = 0; round < rounds * 20; round++) {
+            try {
+                int nl = 1 + rnd.nextInt(8);
+                String[][] page = new String[nl][];
+                for (int l = 0; l < nl; l++) {
+                    page[l] = new String[rnd.nextInt(12)];
+                    for (int k = 0; k < page[l].length; k++) page[l][k] = rnd.nextInt(3) == 0 ? junkText() : spellText();
+                }
+                String[][] r = sp.correctLines(page);
+                boolean shape = r.length == nl;
+                for (int l = 0; l < nl && shape; l++) shape = r[l].length == page[l].length;
+                check(shape, "VietSpell vòng " + round + ": kích thước kết quả");
+                if (!shape) continue;
+                String[][] r2 = sp.correctLines(r);
+                for (int l = 0; l < nl; l++) {
+                    check(java.util.Arrays.equals(r2[l], r[l]), "VietSpell vòng " + round + ": sửa lại kết quả vẫn đổi: "
+                            + java.util.Arrays.toString(r[l]) + " -> " + java.util.Arrays.toString(r2[l]));
+                    for (int k = 0; k < page[l].length; k++) {
+                        String x = page[l][k];
+                        boolean plain = true;
+                        for (int i = 0; i < x.length() && plain; ) {
+                            int cp = x.codePointAt(i);
+                            i += Character.charCount(cp);
+                            if ((cp >= '0' && cp <= '9') || VietSpell.isLetter(cp)) plain = false;
+                        }
+                        if (plain) check(x.equals(r[l][k]), "VietSpell: từ không có chữ cái bị đổi: " + x + " -> " + r[l][k]);
+                    }
+                }
+            } catch (Throwable t) {
+                fail("VietSpell vòng " + round, t);
+            }
+        }
+        try {
+            String[] big = new String[6000];
+            for (int i = 0; i < big.length; i++) big[i] = spellText();
+            String[] rev = new String[big.length];
+            for (int i = 0; i < big.length; i++) rev[i] = big[big.length - 1 - i];
+            long t0 = System.currentTimeMillis();
+            String[][] rb = sp.correctLines(new String[][]{big, rev});
+            long ms = System.currentTimeMillis() - t0;
+            check(rb.length == 2 && rb[0].length == 6000, "VietSpell: trang 12000 từ");
+            check(ms < 20000, "VietSpell: trang 12000 từ mất " + ms + " ms");
+            System.out.printf("   VietSpell: trang 12000 từ %d ms%n", ms);
+        } catch (Throwable t) {
+            fail("VietSpell: trang 12000 từ", t);
+        }
     }
 
     static float junkCoord(int lim) {

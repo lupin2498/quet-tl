@@ -45,7 +45,7 @@ jobs:
           cp tests/images/doc_1_wood.jpg out/algo/sample.jpg
       - name: Biên dịch + chạy
         run: |
-          swiftc -O -o out/algotest ios/Sources/DocDetector.swift ios/Sources/Enhancer.swift ios/Sources/Retouch.swift ios/Sources/Flatten.swift ios/Sources/Geom.swift ios/Sources/PdfWriter.swift ios/Sources/WordFont.swift ios/Sources/WordDoc.swift ios/Sources/DocxWriter.swift ios/Sources/DocLayout.swift ios/Tests/linux/main.swift
+          swiftc -O -o out/algotest ios/Sources/DocDetector.swift ios/Sources/Enhancer.swift ios/Sources/Retouch.swift ios/Sources/Flatten.swift ios/Sources/Geom.swift ios/Sources/PdfWriter.swift ios/Sources/WordFont.swift ios/Sources/WordDoc.swift ios/Sources/DocxWriter.swift ios/Sources/DocLayout.swift ios/Sources/VietSpell.swift ios/Tests/linux/main.swift
           set -o pipefail
           ./out/algotest tests/images/gt.txt out/algo 2>&1 | tee out/algo/result.txt
 
@@ -117,6 +117,8 @@ jobs:
           python3 tests/tools/make_word_pages.py out/word-in 2200
           python3 tests/tools/make_word_pages.py out/word-mid 1300
           python3 tests/tools/make_word_junk.py out/word-junk
+          # bộ sửa chính tả (VietSpell): các dòng chữ nhận dạng giả lập có lỗi kiểu bộ nhận dạng thật -> spell.txt hai bản phải trùng
+          python3 tests/tools/make_spell_cases.py out/word-junk
           # mỗi trang ở cả ba khổ giấy (a4 / letter / fit): mô hình trang, document.xml, khung cắt + mã băm điểm ảnh từng hình,
           # từng phần của tài liệu nhiều trang phải trùng TUYỆT ĐỐI; file .docx hai bản mở bằng zipfile và so nội dung từng mục
           for d in word-in word-mid word-junk; do

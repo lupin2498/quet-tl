@@ -1,6 +1,7 @@
 import vn.quettailieu.scanner.core.DocLayout;
 import vn.quettailieu.scanner.core.DocxWriter;
 import vn.quettailieu.scanner.core.PdfWriter;
+import vn.quettailieu.scanner.core.VietSpell;
 import vn.quettailieu.scanner.core.WordDoc;
 
 import java.awt.image.BufferedImage;
@@ -25,6 +26,8 @@ import javax.imageio.stream.MemoryCacheImageOutputStream;
  * (cấu trúc OOXML, bảng / chữ so với đáp án, dựng lại bằng LibreOffice để so vị trí từng từ).
  * Có <tên>.words2.tsv (kết quả nhận dạng LẠI trên ảnh Result.rereadImage của lượt đầu, như ứng dụng làm) thì gộp các từ
  * đó (lượt 2) rồi phân tích lại; -Dreread.dump=1: ghi ảnh nhận dạng lại của lượt đầu ra <thư-mục-ra>/<tên>.reread.png.
+ * Chữ nhận dạng được sửa chính tả như ứng dụng (VietSpell, dữ liệu android/app/src/main/assets/vispell.txt; -Dvispell=none
+ * để tắt, -Dvispell=<file> để dùng dữ liệu khác).
  * Cách chạy: java -cp out EvalWord <thư-mục-vào> <thư-mục-ra> [khổ: a4|letter|fit]
  */
 public class EvalWord {
@@ -84,6 +87,9 @@ public class EvalWord {
         List<WordDoc.Page> all = new ArrayList<>();
         long total = 0;
         int pages = 0;
+        VietSpell sp = DumpCore.loadSpeller();
+        DocLayout.setSpeller(sp);
+        System.out.println("EvalWord: sửa chính tả " + (sp == null ? "tắt" : "bật (" + sp.size() + " âm tiết)"));
         for (String n : names) {
             if (!n.endsWith(".ppm")) continue;
             String name = n.substring(0, n.length() - 4);
@@ -119,6 +125,23 @@ public class EvalWord {
             long ms = (System.nanoTime() - t0) / 1000000;
             total += ms;
             pages++;
+            // số từ được bộ sửa chính tả đổi (trên toàn bộ các từ của trang, cả lượt nhận dạng lại)
+            int fixed = 0;
+            if (sp != null) {
+                List<DocLayout.Word> both = new ArrayList<>(words);
+                if (wf2.exists()) {
+                    List<DocLayout.Word> w2 = readWords(wf2);
+                    for (DocLayout.Word wd : w2) wd.pass = 1;
+                    both.addAll(w2);
+                }
+                List<DocLayout.Word> fx = DocLayout.spell(sp, both);
+                for (int i = 0; i < both.size(); i++) {
+                    if (fx.get(i) != both.get(i)) {
+                        fixed++;
+                        if (Boolean.getBoolean("spell.log")) System.out.println("   sửa: " + both.get(i).text + " -> " + fx.get(i).text);
+                    }
+                }
+            }
             for (WordDoc.Pic pic : r.page.pics) {
                 int pw = pic.px1 - pic.px0, ph = pic.py1 - pic.py0;
                 pic.data = jpeg(r.picture(pic), pw, ph);
@@ -138,9 +161,9 @@ public class EvalWord {
                     cells += b.table.cells.size();
                 }
             }
-            System.out.println(String.format(Locale.US, "%s %dx%d: %d từ (+%d nhận dạng lại, %d cụm chưa đọc) -> %d dòng, %d bảng (%d ô), %d hộp chữ, %d hình, %d đường kẻ rời, nghiêng %.2f độ, %d ms",
-                    name, w, h, words.size(), added, reread, countParas(r.page), tables, cells, r.page.boxes.size(), r.page.pics.size(), r.page.rules.size(),
-                    Math.toDegrees(r.skew), ms));
+            System.out.println(String.format(Locale.US, "%s %dx%d: %d từ (+%d nhận dạng lại, %d cụm chưa đọc, sửa chính tả %d) -> %d dòng, %d bảng (%d ô), %d hộp chữ, %d hình, %d đường kẻ rời, nghiêng %.2f độ, %d ms",
+                    name, w, h, words.size(), added, reread, fixed, countParas(r.page), tables, cells, r.page.boxes.size(), r.page.pics.size(),
+                    r.page.rules.size(), Math.toDegrees(r.skew), ms));
             // đáp án có góc xoay của trang (make_word_pages.py: skew_deg, trang xoay ngược chiều kim đồng hồ) -> góc khử
             // nghiêng ước lượng phải khớp (sai 0,15 độ: đầu dòng của trang A4 lệch ~1 pt)
             Double want = skewOf(new File(in, name + ".gt.json"));

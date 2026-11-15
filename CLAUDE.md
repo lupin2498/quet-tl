@@ -31,7 +31,14 @@ Giao diện tiếng Việt.
     chữ được đánh dấu để NHẬN DẠNG LẠI (`Result.rereadImage()`: ảnh chỉ còn các cụm đó, đường kẻ + chữ đã đọc xoá trắng; từ
     lượt 2 mang `Word.pass = 1`, nhận độ tin cậy từ `MIN_CONF_CELL`, chữ thường, cỡ không quá cỡ chính của trang) — cụm
     chữ trong ô bảng KHÔNG BAO GIỜ thành hình; `WordDoc` là mô hình trang; `DocxWriter` ghi DOCX — mỗi dòng một đoạn chiều
-    cao chính xác, bảng Word thật, hình / đường kẻ neo theo trang, tự ghi zip).
+    cao chính xác, bảng Word thật, hình / đường kẻ neo theo trang, tự ghi zip; `VietSpell` sửa chính tả chữ nhận dạng:
+    mô hình kênh nhiễu trên âm tiết (ứng viên cùng chữ cái gốc + nhầm chữ quen thuộc I/l, l->i, m<->n, ê->ô, ư->r, ký tự
+    rác trước chữ hoa, hoa / thường, 0/O/I/l trong số; chi phí nguyên = tần suất + mất / nhầm dấu - từ ghép với âm tiết bên
+    cạnh - "bộ nhớ đệm" của trang), Viterbi theo dòng; âm tiết có trong từ điển chỉ đổi khi hơn hẳn VÀ có ngữ cảnh (hoặc rất
+    hiếm), tên riêng / mã / viết tắt / tiếng nước ngoài giữ nguyên, sửa lại kết quả không đổi gì thêm. `DocLayout.setSpeller`
+    đặt bộ sửa; `analyze` (công khai / `depth == 0`) sửa chữ MỘT lần trước mọi bước đo, từ được sửa là bản sao — `Word` của
+    người gọi giữ nguyên. Dữ liệu `assets/vispell.txt` (âm tiết + tần suất + cặp từ ghép, ~280 KB, bản sao y hệt
+    `ios/Resources/vispell.txt`) sinh bằng `tests/tools/gen_viet_spell.py`, không sửa tay).
   - Các Activity (đều kế thừa `BaseActivity`: chặn mở trùng màn hình khi chạm đúp, `runWhenResumed`): `MainActivity`
     (trang chủ), `CameraActivity` (Camera2, Đơn/Hàng loạt), `CropActivity` + `CropView` (chỉnh 4 góc, kính lúp),
     `EditorActivity` + `PageStripView` (thanh công cụ ba nhóm Ảnh / Đánh dấu / Trang; lọc — ô "Kết hợp nhiều bộ lọc" bật
@@ -41,7 +48,8 @@ Giao diện tiếng Việt.
     màn hình chỉnh sửa và ảnh kết quả), `DocumentActivity` (Thêm / Sửa / Chia sẻ / Word / Lưu PDF / Lưu ảnh).
   - Chuyển sang Word: `WordExport` (từng trang: ảnh kết quả cạnh dài tối đa 2400 -> nhận dạng chữ, trang dưới 1600 điểm
     ảnh được phóng lên trước -> `DocLayout` -> còn cụm mực chữ chưa đọc thì nhận dạng lại trên `rereadImage()` và phân tích
-    lại cùng các từ lượt 2 -> `DocxWriter`; bản debug ghi `cache/word_debug/p<i>.jpg|.words.tsv|.reread.jpg|.words2.tsv`;
+    lại cùng các từ lượt 2 -> `DocxWriter`; dữ liệu sửa chính tả nạp một lần (`WordExport.speller`) rồi `DocLayout.setSpeller`;
+    bản debug ghi `cache/word_debug/p<i>.jpg|.words.tsv|.reread.jpg|.words2.tsv` (chữ CHƯA sửa);
     trang không đọc được chữ vào Word dạng ảnh; hộp thoại chờ có
     nút Huỷ; lần chuyển đang chạy là `WordExport.Task` sống ngoài Activity — `DocumentActivity` gắn lại trong `onResume`
     và gỡ trong `onDestroy`, nên màn hình bị dựng lại giữa chừng vẫn hiện lại hộp thoại chờ và nhận kết quả). Bộ nhận dạng chữ là ML Kit Text Recognition (mô hình La-tinh đóng kèm, chạy trên máy) — thư viện ngoài DUY
@@ -63,18 +71,22 @@ Giao diện tiếng Việt.
     phẳng cạnh dài 500-1754 điểm ảnh, không nắn méo trang phẳng tổng hợp nhiều cỡ), `FuzzCore` (kiểm thử độ bền), `DumpCore`
     (xuất kết quả để đối chiếu với bản Swift), `EvalWord` (chuyển các trang `<tên>.ppm` + `<tên>.words.tsv` — kết quả
     "nhận dạng chữ" cho sẵn; có `<tên>.words2.tsv` thì gộp làm lượt nhận dạng lại như ứng dụng; `-Dreread.dump=true` ghi
-    ảnh nhận dạng lại — sang .docx; kiểm bằng `tests/tools/check_docx.py`).
+    ảnh nhận dạng lại — sang .docx; kiểm bằng `tests/tools/check_docx.py`). `EvalWord`, `DumpCore --word`, `FuzzCore` chạy
+    cùng bộ sửa chính tả như ứng dụng (dữ liệu `android/app/src/main/assets/vispell.txt` tính từ thư mục gốc repo;
+    `-Dvispell=none` tắt, `-Dspell.log=true` in từng từ được sửa của `EvalWord`).
 - `ios/` — bản iOS (Swift/UIKit, CoreImage), dự án sinh bằng XcodeGen (`ios/project.yml`).
   - `ios/Sources/DocDetector.swift`, `Enhancer.swift`, `Retouch.swift`, `Flatten.swift`, `DocLayout.swift`, `DocxWriter.swift`,
-    `WordDoc.swift` port 1-1 từ bản Java (sửa thuật toán thì sửa cả hai; CI so từng điểm ảnh / từng ký tự XML giữa hai
+    `WordDoc.swift`, `VietSpell.swift` port 1-1 từ bản Java (sửa thuật toán thì sửa cả hai; CI so từng điểm ảnh / từng ký tự XML giữa hai
     bản); `WordFont.swift` + `WordFont.java` sinh bằng `tests/tools/gen_word_font.py` (không sửa tay). Vision là dự phòng
-    khi tìm mép và là bộ nhận dạng chữ của tính năng chuyển sang Word (`WordExport.swift`; tiếng Việt cần iOS 16+).
+    khi tìm mép và là bộ nhận dạng chữ của tính năng chuyển sang Word (`WordExport.swift`; tiếng Việt cần iOS 16+; chữ được
+    sửa chính tả bằng `VietSpell`, dữ liệu `Resources/vispell.txt` có trong bộ cài — khác `TestImages`, bị bỏ khỏi IPA).
   - Giao diện chỉnh sửa: `EditorViewController` (ô trang `PageCell` là UIScrollView: chụm / dang hai ngón phóng tới 6 lần),
     `EraseViewController`, `MarkupViewController` (chung khung `EditScreen.swift`, vùng vẽ `PageCanvasView`),
     `MarkRender.swift`, `Collage.swift`, mô hình `Edits.swift` (`EraseOp`, `Mark`, `PageHeader`).
   - `Enhancer.swift`, `Retouch.swift`, `Flatten.swift`, `PdfWriter.swift`, `DocDetector.swift`, `DocLayout.swift`,
-    `DocxWriter.swift`, `WordDoc.swift`, `WordFont.swift` chỉ dùng Foundation -> kiểm thử nhanh trên Linux bằng
-    `ios/Tests/linux/main.swift` (job `algo-linux`, kết quả ở nhánh `ci/ios-algo`). `DocxWriter.swift` nhận hàm nén DEFLATE
+    `DocxWriter.swift`, `WordDoc.swift`, `WordFont.swift`, `VietSpell.swift` chỉ dùng Foundation -> kiểm thử nhanh trên Linux bằng
+    `ios/Tests/linux/main.swift` (job `algo-linux`, kết quả ở nhánh `ci/ios-algo`; đọc `ios/Resources/vispell.txt`, biến môi
+    trường `VISPELL=none` tắt bộ sửa). `DocxWriter.swift` nhận hàm nén DEFLATE
     từ lớp ứng dụng (framework Compression không có trên Linux; không truyền thì ghi zip không nén).
   - Chạy app với tham số `-selftest` để tự kiểm thử trên Simulator (kết quả: Documents/selftest/).
 - `tests/android/run_tests.py` — kiểm thử giao diện tự động trên máy ảo (adb + uiautomator); mã thoát khác 0 nếu có bước lỗi.
@@ -97,8 +109,12 @@ Giao diện tiếng Việt.
   `EvalWord` kiểm góc khử nghiêng, sai quá 0,15 độ thì thoát mã 1; `words2.tsv` đánh số dòng lại từ 1 như lượt nhận dạng thứ
   hai thật) bằng Liberation Serif kèm `<tên>.words.tsv` ("nhận dạng chữ" lý tưởng) và đáp án `<tên>.gt.json`; `--photo
   <ảnh.jpg>` ghi ảnh chụp hoá đơn trên bàn (`tests/images/word_invoice.jpg`, bản sao ở `ios/Resources/TestImages/`: bước
-  máy ảo "Chuyển sang Word hoá đơn..." chạy ML Kit thật, SelfTest iOS chạy Vision); `make_word_junk.py` sinh trang có kết
-  quả nhận dạng đầy rác; `check_docx.py` kiểm file Word (cấu trúc OOXML, bảng / chữ / kiểu chữ so với đáp án, không hình
+  máy ảo "Chuyển sang Word hoá đơn..." chạy ML Kit thật, SelfTest iOS chạy Vision); `wd_congvan_ocr` / `wd_vanban_ocr`:
+  chữ nhận dạng có lỗi chính tả kiểu ML Kit thật (`OCR_NOISE`), đáp án là chữ đúng — bộ sửa phải sửa hết (không có bộ sửa
+  thì `check_docx.py` báo lỗi); `make_word_junk.py` sinh trang có kết quả nhận dạng đầy rác; `make_spell_cases.py` sinh
+  `spell_cases.tsv` (dòng chữ tổng hợp làm hỏng kiểu bộ nhận dạng + chữ rác) -> `DumpCore --word` / `algotest --dump-word`
+  ghi `spell.txt`, `compare_core.py --word` so hai bản; `gen_viet_spell.py` sinh `vispell.txt` từ các gói tải sẵn (wordfreq,
+  underthesea, pyvi; hunspell-vi chỉ để lọc); `check_docx.py` kiểm file Word (cấu trúc OOXML, bảng / chữ / kiểu chữ so với đáp án, không hình
   nào trong bảng, dòng chấm so không kể số dấu chấm; `--render`: dựng lại bằng LibreOffice + poppler và đo độ lệch vị trí
   từng dòng); `check_docx_zip.py` kiểm gói .docx bất kỳ; `gen_word_font.py`
   sinh bảng số đo phông; `make_release.sh` xuất bộ cài từ kết quả CI (xem cuối file).
@@ -118,7 +134,12 @@ Giao diện tiếng Việt.
 - Kiểm thử độ bền: `java -cp out FuzzCore out/fuzz 60` (Java), `algotest --fuzz 60 <thư-mục-có-sample.jpg>` (Swift); file
   .docx do fuzz ghi ra kiểm bằng `python3 tests/tools/check_docx_zip.py out/fuzz`.
 - Đối chiếu Java ↔ Swift: `python3 tests/tools/make_core_inputs.py in && python3 tests/tools/make_retouch_images.py in 700 && python3 tests/tools/make_wavy_images.py in 700 && java -cp out DumpCore in j && algotest --dump in s && python3 tests/tools/compare_core.py in j s`
-  (`algotest` = `swiftc -O ios/Sources/{DocDetector,Enhancer,Retouch,Flatten,Geom,PdfWriter,WordFont,WordDoc,DocxWriter,DocLayout}.swift ios/Tests/linux/main.swift`).
+  (`algotest` = `swiftc -O ios/Sources/{DocDetector,Enhancer,Retouch,Flatten,Geom,PdfWriter,WordFont,WordDoc,DocxWriter,DocLayout,VietSpell}.swift ios/Tests/linux/main.swift`).
+- Sửa chính tả chữ nhận dạng: đối chiếu Java ↔ Swift trực tiếp `python3 tests/tools/make_spell_cases.py out/wj` rồi chạy
+  `DumpCore --word` / `algotest --dump-word` trên `out/wj` (spell.txt); sinh lại dữ liệu (sau khi đổi quy tắc chính tả trong
+  generator): `python3 tests/tools/gen_viet_spell.py --wordfreq <wordfreq-3.1.1.whl> --underthesea <underthesea-9.5.0.whl>
+  --pyvi <pyvi-0.1.1.whl>` (ghi cả hai bản sao; `--check` chỉ so). Tham số của mô hình nằm trong `VietSpell.java/.swift`
+  (sửa cả hai); thận trọng hơn đầy đủ: văn bản đúng chính tả không được bị đổi.
 - Chạy riêng vài bước kiểm thử máy ảo: `gh workflow run android.yml --ref <nhánh> -f only='Xóa thông minh|Đánh dấu' -f apis='[34]'`
   (biến `TEST_ONLY` của `run_tests.py`; kết quả vẫn đẩy lên các nhánh `ci/android-*`).
 - Build iOS (macOS): `cd ios && xcodegen generate && xcodebuild -project QuetTaiLieu.xcodeproj -scheme QuetTaiLieu -sdk iphoneos -configuration Release CODE_SIGNING_ALLOWED=NO build`

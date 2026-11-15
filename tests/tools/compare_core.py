@@ -15,7 +15,8 @@ make_word_pages.py, make_word_junk.py):
 Mọi thứ phải trùng TUYỆT ĐỐI: các dòng tóm tắt (số liệu của Result ở dạng bit, khung cắt + mã băm điểm ảnh từng hình),
 mô hình trang (*.model.txt), document.xml của từng trang ở cả ba khổ giấy, từng phần của tài liệu nhiều trang (all.<khổ>/);
 các file .docx được mở bằng zipfile và so nội dung từng mục (bản Java nén bằng Deflater, bản Swift thì không, nên không
-so byte của file zip). Chỗ lệch đầu tiên của mỗi file được chỉ rõ (dòng / byte + đoạn trích).
+so byte của file zip). Chỗ lệch đầu tiên của mỗi file được chỉ rõ (dòng / byte + đoạn trích). Hai bản chạy cùng bộ sửa
+chính tả (VietSpell); có spell_cases.tsv (make_spell_cases.py) thì spell.txt — kết quả sửa từng dòng — cũng phải trùng.
 """
 import math
 import os
@@ -416,7 +417,8 @@ def compare_word():
         da, db = read_bytes(os.path.join(JAVA, f)), read_bytes(other)
         n_files += 1
         n_bytes += len(da)
-        kind = "phần DOCX" if os.sep in f else ("mô hình trang" if f.endswith(".model.txt") else "document.xml")
+        kind = "phần DOCX" if os.sep in f else ("mô hình trang" if f.endswith(".model.txt") else
+                                               ("sửa chính tả" if f == "spell.txt" else "document.xml"))
         k = kinds.setdefault(kind, [0, 0])
         k[0] += 1
         if da == db:

@@ -23,6 +23,15 @@ màu sau).
   (dùng chung thuật toán với Android), Vision làm dự phòng; dự án Xcode sinh bằng XcodeGen (`ios/project.yml`).
 - Kiểm thử tự động: [`tests/`](tests/) và GitHub Actions (`.github/workflows/`).
 
+## Dữ liệu bên thứ ba
+Bộ sửa chính tả chữ nhận dạng của tính năng Chuyển sang Word dùng dữ liệu `vispell.txt` (âm tiết tiếng Việt + tần suất +
+cặp âm tiết của từ ghép), sinh bằng `tests/tools/gen_viet_spell.py` từ:
+- [wordfreq](https://github.com/rspeer/wordfreq) 3.1.1 — danh sách `small_vi` (tần suất từ; dữ liệu CC BY-SA 4.0, mã Apache-2.0);
+- [underthesea](https://github.com/undertheseanlp/underthesea) 9.5.0 — danh sách từ `Viet74K.txt` (Apache-2.0);
+- [pyvi](https://github.com/trungtv/pyvi) 0.1.1 — danh sách từ `words.txt` (MIT);
+- hunspell-vi (`vi_VN.dic`, GPL-2) chỉ dùng để lọc âm tiết, không chép âm tiết nào chỉ có ở đó.
+Theo điều khoản CC BY-SA 4.0 của wordfreq, `vispell.txt` (phần tần suất) được phân phối theo cùng giấy phép.
+
 ## Cài đặt
 - **Android**: cài file APK (Android 7.0+).
 - **iOS**: file IPA chưa ký — cài bằng Sideloadly/AltStore (Apple ID cá nhân), eSign/Scarlet hoặc TrollStore.

@@ -1,10 +1,12 @@
 // Kiểm thử phần thuật toán Swift (DocDetector, Enhancer, Retouch, Flatten, Geom, PdfWriter, lõi Word: WordFont, WordDoc,
-// DocxWriter, DocLayout) trên Linux — không cần UIKit.
+// DocxWriter, DocLayout, VietSpell) trên Linux — không cần UIKit.
 //
 // Biên dịch:
 //   swiftc -O -o algotest ios/Sources/DocDetector.swift ios/Sources/Enhancer.swift ios/Sources/Retouch.swift \
 //          ios/Sources/Flatten.swift ios/Sources/Geom.swift ios/Sources/PdfWriter.swift ios/Sources/WordFont.swift \
-//          ios/Sources/WordDoc.swift ios/Sources/DocxWriter.swift ios/Sources/DocLayout.swift ios/Tests/linux/main.swift
+//          ios/Sources/WordDoc.swift ios/Sources/DocxWriter.swift ios/Sources/DocLayout.swift ios/Sources/VietSpell.swift \
+//          ios/Tests/linux/main.swift
+// Lõi Word chạy cùng bộ sửa chính tả (dữ liệu ios/Resources/vispell.txt; biến môi trường VISPELL=<file> để đổi, =none để tắt).
 // Cách chạy:
 //   ./algotest tests/images/gt.txt <thư-mục-ppm>     so với toạ độ góc thật + bộ lọc + PDF
 //   ./algotest --dump <dữ-liệu> <kết-quả>            xuất kết quả để đối chiếu với bản Java (DumpCore.java)
@@ -458,6 +460,59 @@ func junkText(_ rng: inout Rng) -> String {
         return String(u)
     }
     return junkTexts[rng.int(junkTexts.count)]
+}
+
+/// Từ tiếng Việt bị làm hỏng ngẫu nhiên kiểu bộ nhận dạng (dấu tổ hợp tách rời, hoa / thường, chữ số, ký tự rác) — fuzz bộ
+/// sửa chính tả.
+let spellWords = ["Chất", "lượng", "thiết", "bị", "Đơn", "giá", "nghiêng", "QUỐC", "giữa", "khuya", "thuở", "hoà", "Ổ", "cứng",
+                  "đường", "ượng", "ỵ", "Iớn", "iCông", "Dl2", "I4", "2O26", "he0", "cỘNG", "GIAo", "Tön", "Må", "kíệm", "hoâc"]
+
+func spellText(_ rng: inout Rng) -> String {
+    var u = Array(spellWords[rng.int(spellWords.count)].unicodeScalars)
+    switch rng.int(6) {
+    case 0: u = Array(String(String.UnicodeScalarView(u)).decomposedStringWithCanonicalMapping.unicodeScalars)
+    case 1: if !u.isEmpty { u.remove(at: rng.int(u.count)) }
+    case 2: u.insert(Unicode.Scalar(UInt32(0x300 + rng.int(0x70)))!, at: rng.int(u.count + 1))
+    case 3: u.insert(Unicode.Scalar(UInt8(48 + rng.int(10))), at: rng.int(u.count + 1))
+    case 4: u = Array(String(String.UnicodeScalarView(u)).uppercased().unicodeScalars)
+    default: break
+    }
+    return String(String.UnicodeScalarView(u))
+}
+
+/// Fuzz bộ sửa chính tả: chữ rác / tiếng Việt bị làm hỏng / rỗng / rất dài, dòng rất dài, trang rỗng. Không được dừng chương
+/// trình; kết quả cùng kích thước, sửa lại không đổi gì thêm, từ không có chữ cái / chữ số giữ nguyên; trang 6000 từ đủ nhanh.
+func fuzzSpell(_ rng: inout Rng, _ rounds: Int, _ sp: VietSpell) {
+    fcheck(sp.correctLines([]).isEmpty, "VietSpell: trang rỗng")
+    fcheck(sp.correctLines([[]]).count == 1, "VietSpell: dòng rỗng")
+    fcheck(sp.correctLines([[""]])[0][0].isEmpty, "VietSpell: từ rỗng")
+    for round in 0..<(rounds * 20) {
+        var page = [[String]]()
+        for _ in 0..<(1 + rng.int(8)) {
+            var ln = [String]()
+            for _ in 0..<rng.int(12) { ln.append(rng.int(3) == 0 ? junkText(&rng) : spellText(&rng)) }
+            page.append(ln)
+        }
+        let r = sp.correctLines(page)
+        fcheck(r.count == page.count && zip(r, page).allSatisfy { $0.count == $1.count }, "VietSpell vòng \(round): kích thước kết quả")
+        let r2 = sp.correctLines(r)
+        fcheck(zip(r2, r).allSatisfy { sameScalars($0, $1) }, "VietSpell vòng \(round): sửa lại kết quả vẫn đổi: \(r) -> \(r2)")
+        for (a, b) in zip(page, r) {
+            for (x, y) in zip(a, b) {
+                let plain = !x.unicodeScalars.contains { VietSpell.isLetter(Int($0.value)) || ($0.value >= 48 && $0.value <= 57) }
+                if plain { fcheck(x.unicodeScalars.elementsEqual(y.unicodeScalars), "VietSpell: từ không có chữ cái bị đổi: \(x) -> \(y)") }
+            }
+        }
+    }
+    // dòng / trang rất lớn
+    var big = [String]()
+    for _ in 0..<6000 { big.append(spellText(&rng)) }
+    let t0 = Date()
+    let rb = sp.correctLines([big, big.reversed()])
+    let ms = Int(Date().timeIntervalSince(t0) * 1000)
+    fcheck(rb.count == 2 && rb[0].count == 6000, "VietSpell: trang 12000 từ")
+    fcheck(ms < 20000, "VietSpell: trang 12000 từ mất \(ms) ms")
+    print("   VietSpell: trang 12000 từ \(ms) ms")
 }
 
 func junkCoord(_ rng: inout Rng, _ lim: Int) -> Float {
@@ -1225,7 +1280,13 @@ func runFuzz(_ rounds: Int, _ pdfDir: String?) -> Int32 {
     }
     print("Flatten: xong (\(Int(Date().timeIntervalSince(t0) * 1000)) ms)")
 
-    // --- lõi Word (DocLayout + DocxWriter)
+    // --- bộ sửa chính tả; lõi Word (DocLayout + DocxWriter) chạy cùng bộ sửa như ứng dụng
+    t0 = Date()
+    let speller = loadSpeller()
+    fcheck(speller != nil, "nạp dữ liệu sửa chính tả ios/Resources/vispell.txt")
+    if let sp = speller { fuzzSpell(&rng, rounds, sp) }
+    DocLayout.setSpeller(speller)
+    print("VietSpell (sửa chính tả): xong (\(Int(Date().timeIntervalSince(t0) * 1000)) ms)")
     t0 = Date()
     fuzzWord(&rng, rounds, pdfDir)
     print("DocLayout + DocxWriter (Word): xong (\(Int(Date().timeIntervalSince(t0) * 1000)) ms)")
@@ -1791,9 +1852,82 @@ func writeFile(_ path: String, _ d: [UInt8]) {
     FileManager.default.createFile(atPath: path, contents: Data(d))
 }
 
+/// Bộ sửa chính tả từ dữ liệu trong repo (như DumpCore.loadSpeller): VISPELL=<file>, mặc định ios/Resources/vispell.txt
+/// (bản sao y hệt android/app/src/main/assets/vispell.txt); VISPELL=none: tắt.
+func spellPath() -> String {
+    return ProcessInfo.processInfo.environment["VISPELL"] ?? "ios/Resources/vispell.txt"
+}
+
+func loadSpeller() -> VietSpell? {
+    let p = spellPath()
+    if p == "none" { return nil }
+    guard let d = FileManager.default.contents(atPath: p) else {
+        print("(không có \(p): không sửa chính tả)")
+        return nil
+    }
+    do {
+        return try VietSpell.parse([UInt8](d))
+    } catch {
+        print("không đọc được \(p): \(error)")
+        return nil
+    }
+}
+
+/// Các trường ngăn bằng tab của một dòng (giữ trường rỗng, như String.split("\t", -1) của Java).
+func tabFields(_ line: String) -> [String] {
+    return line.unicodeScalars.split(separator: "\t", omittingEmptySubsequences: false).map { String(String.UnicodeScalarView($0)) }
+}
+
+/// Hai danh sách chữ giống nhau từng mã Unicode (như Arrays.equals của Java).
+func sameScalars(_ a: [String], _ b: [String]) -> Bool {
+    if a.count != b.count { return false }
+    for i in 0..<a.count where !a[i].unicodeScalars.elementsEqual(b[i].unicodeScalars) { return false }
+    return true
+}
+
+/// Như DumpCore.dumpSpell: spell_cases.tsv -> spell.txt (kết quả sửa từng dòng; đối chiếu trực tiếp bộ sửa giữa hai bản).
+func dumpSpell(_ inDir: String, _ outDir: String, _ sp: VietSpell?) {
+    guard let sp = sp, let d = FileManager.default.contents(atPath: inDir + "/spell_cases.tsv") else { return }
+    var raw = [UInt8](d).split(separator: 0x0A, omittingEmptySubsequences: false).map { String(decoding: $0, as: UTF8.self) }
+    if let l = raw.last, l.unicodeScalars.isEmpty { raw.removeLast() }
+    var pages = [[[String]]]()
+    var cur = [[String]]()
+    for ln in raw {
+        if ln.unicodeScalars.elementsEqual("=====".unicodeScalars) {
+            pages.append(cur)
+            cur = []
+        } else {
+            cur.append(tabFields(ln))
+        }
+    }
+    if !cur.isEmpty { pages.append(cur) }
+    var sb = ""
+    var nLines = 0, nChanged = 0, nUnstable = 0
+    let t0 = Date()
+    for pg in pages {
+        let r = sp.correctLines(pg)
+        let r2 = sp.correctLines(r)
+        for l in 0..<pg.count {
+            nLines += 1
+            if !sameScalars(r[l], pg[l]) { nChanged += 1 }
+            if !sameScalars(r2[l], r[l]) { nUnstable += 1 }
+            sb += r[l].joined(separator: "\t")
+            sb += "\n"
+        }
+        sb += "=====\n"
+    }
+    let data = FileManager.default.contents(atPath: spellPath()).map { [UInt8]($0) } ?? []
+    let head = "spell \(hex16(fnv(data))) \(sp.size) \(pages.count) \(nLines) \(nChanged) \(nUnstable)\n"
+    writeFile(outDir + "/spell.txt", Array((head + sb).utf8))
+    print("Swift (sửa chính tả): \(pages.count) trang, \(nLines) dòng, \(nChanged) dòng có sửa, \(nUnstable) dòng sửa lại vẫn đổi, "
+          + "\(Int(Date().timeIntervalSince(t0) * 1000)) ms")
+}
+
 /// Như DumpCore.dumpWord: với mỗi trang <tên>.ppm + <tên>.words.tsv và mỗi khổ giấy ghi mô hình trang, document.xml của
 /// tài liệu một trang, file .docx; với từng hình: khung cắt + mã băm điểm ảnh; với tài liệu gồm mọi trang: từng phần của DOCX.
 func runDumpWord(_ inDir: String, _ outDir: String) -> Int32 {
+    let speller = loadSpeller()
+    DocLayout.setSpeller(speller)
     let fm = FileManager.default
     guard let names = try? fm.contentsOfDirectory(atPath: inDir) else {
         print("không đọc được \(inDir)")
@@ -1890,7 +2024,8 @@ func runDumpWord(_ inDir: String, _ outDir: String) -> Int32 {
     }
     let text = lines.joined(separator: "\n") + "\n"
     try? text.write(toFile: outDir + "/word_results.txt", atomically: true, encoding: .utf8)
-    print("Swift (Word): \(nPages) trang x 3 khổ giấy, phân tích \(Int(tAna * 1000)) ms, cắt hình \(Int(tPic * 1000)) ms, document.xml \(Int(tXml * 1000)) ms")
+    dumpSpell(inDir, outDir, speller)
+    print("Swift (Word):\(nPages) trang x 3 khổ giấy, phân tích \(Int(tAna * 1000)) ms, cắt hình \(Int(tPic * 1000)) ms, document.xml \(Int(tXml * 1000)) ms")
     return 0
 }
 

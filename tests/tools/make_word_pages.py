@@ -21,6 +21,10 @@ Các trang:
                vắt qua đường ngang giữa — vẫn là đường kẻ của bảng, không phải nét chữ viết tay), bảng 3 hàng x 2 cột
   wd_hoadon_gop  hoá đơn như ML Kit thật đọc: chữ viết tay ngay lượt đầu nhưng hai ô liền nhau thành MỘT từ vắt qua đường kẻ
                dọc ("25.00050.000", "Phần2", "2Mắt") -> phải tách lại đúng ô
+  wd_congvan_ocr, wd_vanban_ocr  chữ "nhận dạng" có lỗi chính tả kiểu bộ nhận dạng thật (OCR_NOISE: mất / nhầm dấu thanh,
+               mất dấu mũ / râu, đ -> d, i -> l, l -> I, ê -> ô, ư -> r, ký tự rác trước chữ hoa, chữ đầu viết thường trong từ
+               viết hoa, chữ có dấu của ngôn ngữ khác, I / l / O lẫn trong số); đáp án là chữ đúng — bộ sửa chính tả phải
+               sửa hết
 Biến thể (hậu tố): _blur (mờ + nhiễu + ánh sáng lệch), _skew (nghiêng 0,5 độ; đáp án ghi skew_deg, EvalWord kiểm góc
 nghiêng ước lượng). Số dòng của words2.tsv đếm lại từ 1 như lượt nhận dạng thứ hai của bộ nhận dạng thật.
 
@@ -682,6 +686,36 @@ def merged_cells(p):
     return out
 
 
+# Lỗi chính tả kiểu bộ nhận dạng thật (ML Kit / Vision đọc sai dấu tiếng Việt, gặp trên trang thử của máy ảo): chữ đúng ->
+# chữ "đọc được", thay cho các lần xuất hiện đầu tiên (số lần) theo thứ tự đọc. Bộ sửa chính tả (VietSpell) phải đưa tất cả
+# về đúng chữ của đáp án.
+OCR_NOISE = {
+    "wd_congvan": [("CỘNG", "cỘNG", 1), ("NGHĨA", "NGHIA", 1), ("Số:", "Sõ:", 1), ("14", "I4", 1), ("11", "1l", 1),
+                   ("kiểm", "kiốm", 1), ("thiết", "thlét", 2), ("Công", "iCông", 1), ("hoạch", "hoach", 1),
+                   ("tiến", "tiễn", 1), ("lớn", "Iớn", 1), ("Kết", "Kêt", 1), ("được", "đuợc", 1), ("dưới", "duới", 1),
+                   ("Tên", "Tön", 1), ("hiệu", "hlệu", 1), ("lượng", "luợng", 1), ("phối", "phôi", 1), ("lưu", "lru", 1),
+                   ("2026", "2O26", 1)],
+    "wd_vanban": [("THIẾT", "THIÊT", 1), ("Quyết", "Quyêt", 1), ("định", "dịnh", 1), ("nhân", "nhăn", 1), ("chiếu,", "chiéu,", 1),
+                  ("thiết", "thiét", 1), ("quét,", "quẻt,", 1), ("hoặc", "hoăc", 1), ("Báo", "iBáo", 1), ("Hành", "Hãnh", 1),
+                  ("tiết", "tiêt", 1), ("chống", "chông", 1), ("được", "đươc", 1), ("tháng", "thãng", 1), ("12,", "l2,", 1)],
+}
+
+
+def ocr_noise(name, words):
+    """Các từ của trang (giữ thứ tự) với lỗi chính tả kiểu bộ nhận dạng thật (OCR_NOISE); khung / dòng giữ nguyên."""
+    todo = {a: [b, k] for a, b, k in OCR_NOISE[name]}
+    out = list(words)
+    for i in sorted(range(len(words)), key=lambda i: (words[i][4], words[i][0])):
+        t = words[i][5]
+        if t in todo and todo[t][1] > 0:
+            todo[t][1] -= 1
+            out[i] = words[i][:5] + (todo[t][0],) + words[i][6:]
+    left = [a for a, (b, k) in todo.items() if k > 0]
+    if left:
+        raise SystemExit("OCR_NOISE[%s]: không tìm thấy %s" % (name, left))
+    return out
+
+
 def photo(path, seed=8):
     """Ảnh chụp hoá đơn: trang đặt xoay 1,6 độ trên mặt bàn gỗ sẫm, có bóng đổ mềm, ánh sáng lệch, nhiễu, JPEG."""
     rng = np.random.RandomState(seed)
@@ -724,6 +758,10 @@ def main():
         if make is hoadon:
             # nhận dạng kiểu ML Kit: chữ viết tay đọc ngay lượt đầu, hai ô liền nhau thành một từ vắt qua đường kẻ dọc
             p.save("_gop", words=merged_cells(p), hand=[])
+            n += 1
+        if p.name in OCR_NOISE:
+            # chữ đọc sai dấu / nhầm chữ như bộ nhận dạng thật: bộ sửa chính tả phải đưa về đúng đáp án
+            p.save("_ocr", words=ocr_noise(p.name, p.words))
             n += 1
     print("đã ghi %d trang %dx%d vào %s" % (n, W, H, OUT))
 

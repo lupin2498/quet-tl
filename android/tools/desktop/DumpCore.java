@@ -6,6 +6,7 @@ import vn.quettailieu.scanner.core.Flatten;
 import vn.quettailieu.scanner.core.Geom;
 import vn.quettailieu.scanner.core.PdfWriter;
 import vn.quettailieu.scanner.core.Retouch;
+import vn.quettailieu.scanner.core.VietSpell;
 import vn.quettailieu.scanner.core.WordDoc;
 
 import java.io.BufferedOutputStream;
@@ -32,6 +33,9 @@ import java.util.Locale;
  *   java -cp out DumpCore --word <thư-mục-trang> <thư-mục-kết-quả>
  * với mỗi trang <tên>.ppm có kèm <tên>.words.tsv (tests/tools/make_word_pages.py, make_word_junk.py), ở cả ba khổ giấy
  * a4 / letter / fit; bản Swift: algotest --dump-word; đối chiếu: compare_core.py --word <kết-quả-java> <kết-quả-swift>.
+ * Lõi Word chạy cùng bộ sửa chính tả (VietSpell, dữ liệu android/app/src/main/assets/vispell.txt; -Dvispell=<file> để đổi,
+ * -Dvispell=none để tắt); có <thư-mục-trang>/spell_cases.tsv (tests/tools/make_spell_cases.py) thì ghi thêm spell.txt: kết
+ * quả sửa từng dòng của các trang chữ nhận dạng giả lập (đối chiếu trực tiếp bộ sửa giữa hai bản).
  */
 public class DumpCore {
     static final String TITLE = "Biên bản thử nghiệm số 12 — ấệữ 😀";
@@ -611,8 +615,79 @@ public class DumpCore {
      * docx_<khổ>/tat_ca.docx. Các dòng tóm tắt ghi vào word_results.txt. Lượt nhận dạng lại như ứng dụng: mã băm ảnh
      * Result.rereadImage của lượt đầu; có <tên>.words2.tsv (kết quả nhận dạng lại) thì phân tích lại cùng các từ đó.
      */
+    /** Bộ sửa chính tả từ dữ liệu trong repo (-Dvispell=<file>, mặc định android/app/src/main/assets/vispell.txt; "none": tắt). */
+    static String spellPath() {
+        return System.getProperty("vispell", "android/app/src/main/assets/vispell.txt");
+    }
+
+    static VietSpell loadSpeller() {
+        String p = spellPath();
+        if (p.equals("none")) return null;
+        File f = new File(p);
+        if (!f.exists()) {
+            System.out.println("(không có " + p + ": không sửa chính tả)");
+            return null;
+        }
+        try {
+            return VietSpell.parse(readAll(f));
+        } catch (Exception e) {
+            System.out.println("không đọc được " + p + ": " + e);
+            return null;
+        }
+    }
+
+    /**
+     * spell_cases.tsv (mỗi dòng: các từ ngăn bằng tab; "=====" ngăn trang) -> spell.txt: dòng đầu "spell <mã băm file dữ
+     * liệu> <số âm tiết> <số trang> <số dòng> <số dòng đổi> <số dòng sửa lại vẫn đổi>", rồi từng dòng đã sửa (các từ ngăn bằng
+     * tab), "=====" giữa các trang. Mã băm: bản Java đọc android/app/src/main/assets/vispell.txt, bản Swift đọc bản sao
+     * ios/Resources/vispell.txt — hai file phải y hệt.
+     */
+    static void dumpSpell(File in, File out, VietSpell sp) throws IOException {
+        File f = new File(in, "spell_cases.tsv");
+        if (!f.exists() || sp == null) return;
+        String[] raw = new String(readAll(f), "UTF-8").split("\n", -1);
+        int end = raw.length;
+        if (end > 0 && raw[end - 1].length() == 0) end--;
+        List<String[][]> pages = new ArrayList<>();
+        List<String[]> cur = new ArrayList<>();
+        for (int i = 0; i < end; i++) {
+            if (raw[i].equals("=====")) {
+                pages.add(cur.toArray(new String[0][]));
+                cur = new ArrayList<>();
+            } else {
+                cur.add(raw[i].split("\t", -1));
+            }
+        }
+        if (!cur.isEmpty()) pages.add(cur.toArray(new String[0][]));
+        StringBuilder sb = new StringBuilder();
+        int nLines = 0, nChanged = 0, nUnstable = 0;
+        long t0 = System.nanoTime();
+        for (String[][] pg : pages) {
+            String[][] r = sp.correctLines(pg);
+            String[][] r2 = sp.correctLines(r);
+            for (int l = 0; l < pg.length; l++) {
+                nLines++;
+                if (!Arrays.equals(r[l], pg[l])) nChanged++;
+                if (!Arrays.equals(r2[l], r[l])) nUnstable++;
+                for (int k = 0; k < r[l].length; k++) {
+                    if (k > 0) sb.append('\t');
+                    sb.append(r[l][k]);
+                }
+                sb.append('\n');
+            }
+            sb.append("=====\n");
+        }
+        String head = "spell " + hex16(fnv(readAll(new File(spellPath())))) + " " + sp.size() + " " + pages.size() + " " + nLines + " "
+                + nChanged + " " + nUnstable + "\n";
+        writeBytes(new File(out, "spell.txt"), (head + sb).getBytes("UTF-8"));
+        System.out.printf(Locale.US, "Java (sửa chính tả): %d trang, %d dòng, %d dòng có sửa, %d dòng sửa lại vẫn đổi, %.0f ms%n", pages.size(), nLines,
+                nChanged, nUnstable, (System.nanoTime() - t0) / 1e6);
+    }
+
     static void dumpWord(File in, File out) throws Exception {
         out.mkdirs();
+        VietSpell sp = loadSpeller();
+        DocLayout.setSpeller(sp);
         PrintWriter pw = new PrintWriter(new File(out, "word_results.txt"), "UTF-8");
         String[] names = in.list();
         if (names == null) throw new IOException("không đọc được " + in);
@@ -725,6 +800,7 @@ public class DumpCore {
             writeBytes(new File(out, "docx_synthetic/tat_ca.docx"), DocxWriter.toBytes(readModel(mf), title, WORD_TIME));
         }
         pw.close();
+        dumpSpell(in, out, sp);
         System.out.printf(Locale.US, "Java (Word): %d trang x 3 khổ giấy, phân tích %.0f ms, cắt hình %.0f ms, document.xml %.0f ms%n", nPages,
                 tAna / 1e6, tPic / 1e6, tXml / 1e6);
     }
