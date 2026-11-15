@@ -1339,6 +1339,25 @@ def t_save_images():
     log("ảnh trong Thư viện:", names2)
     if len(names2) != len(names) + 1 or len(set(names2)) != len(names2):
         raise AssertionError("Lưu ảnh trùng tên: %s -> %s" % (names, names2))
+    # chạm đúp "Lưu ảnh" — nút chạy THẲNG một tác vụ kèm hộp thoại chờ, không qua hộp thoại chọn: tác vụ chỉ được chạy một
+    # lần (thêm đúng 1 ảnh). Bản trước: hộp thoại chờ không ghi mốc cho BaseActivity.dispatchTouchEvent và
+    # Exporter.runWithProgress không chặn chạy trùng nên trên máy chậm lần chạm thứ hai lưu ảnh lần nữa.
+    if not wait_cond(lambda: find(text="Lưu ảnh") is not None, 10):
+        raise AssertionError("Không thấy nút 'Lưu ảnh' sau khi lưu xong")
+    x, y = bounds(find(text="Lưu ảnh"))
+    fast_taps([(x, y), (x, y)])
+    names3 = names2
+    for _ in range(10):
+        time.sleep(2)
+        q, names3 = saved_image_names()
+        if len(names3) > len(names2):
+            break
+    time.sleep(4)   # lần lưu thứ hai (nếu lọt) cũng kịp ghi xong
+    q, names3 = saved_image_names()
+    open(os.path.join(OUT, "mediastore.txt"), "w").write(q)
+    log("ảnh trong Thư viện sau chạm đúp 'Lưu ảnh':", names3)
+    if len(names3) != len(names2) + 1:
+        raise AssertionError("Chạm đúp 'Lưu ảnh' lưu %d ảnh (phải đúng 1): %s -> %s" % (len(names3) - len(names2), names2, names3))
 
 
 def t_save_pdf_picker():

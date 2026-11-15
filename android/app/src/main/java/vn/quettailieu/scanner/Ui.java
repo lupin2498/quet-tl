@@ -224,11 +224,20 @@ final class Ui {
         return !(c instanceof Activity) || alive((Activity) c);
     }
 
-    private static long lastDialogAt;
+    private static long lastDialogAt, lastWaitAt;
 
-    /** Thời điểm (uptimeMillis) hộp thoại gần nhất hiện xong; 0 nếu chưa hiện hộp thoại nào. */
+    /** Thời điểm (uptimeMillis) hộp thoại gần nhất — kể cả hộp thoại chờ — hiện xong; 0 nếu chưa hiện hộp thoại nào. */
     static long lastDialogShownAt() {
-        return lastDialogAt;
+        return Math.max(lastDialogAt, lastWaitAt);
+    }
+
+    /**
+     * Ghi nhận một hộp thoại chờ (ProgressDialog — không mở qua show()) vừa hiện xong: cú chạm bắt đầu trước lúc đó mà tới
+     * sau (lần chạm thứ hai của một cú chạm đúp lên nút chạy thẳng một tác vụ, vd. "Lưu ảnh") bị BaseActivity bỏ. Mốc riêng,
+     * không tính vào bộ chặn 350 ms của show(): hộp thoại mở ngay sau khi tác vụ xong vẫn phải hiện.
+     */
+    static void waitShown() {
+        lastWaitAt = android.os.SystemClock.uptimeMillis();
     }
 
     private static void show(AlertDialog d) {

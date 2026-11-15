@@ -109,14 +109,28 @@ final class Exporter {
         void run(Throwable error);
     }
 
-    /** Chạy tác vụ nền kèm hộp thoại chờ. */
+    /** Một tác vụ runWithProgress đang chạy, chưa báo xong (chỉ đọc / ghi trên luồng chính). */
+    private static boolean running;
+
+    /**
+     * Chạy tác vụ nền kèm hộp thoại chờ. Hộp thoại chờ che cả màn hình nên trong lúc một tác vụ đang chạy không có lần bấm
+     * hợp lệ nào khác: lần gọi thứ hai là cú chạm thứ hai của một lần chạm đúp lên nút chạy thẳng tác vụ ("Lưu ảnh") lọt tới
+     * màn hình trước khi cửa sổ hộp thoại chờ nhận được chạm — bỏ, nếu không ảnh được lưu hai lần vào Thư viện và hai hộp
+     * thoại chờ chồng nhau (cùng loại lỗi với chạm đúp nút mở hộp thoại, xem Ui.show / BaseActivity.dispatchTouchEvent).
+     */
     @SuppressWarnings("deprecation")
     static void runWithProgress(final Activity a, String msg, final Callable job, final Done done) {
+        if (running) {
+            Ui.toast(a, "Đang xử lý, vui lòng đợi giây lát");
+            return;
+        }
+        running = true;
         final ProgressDialog pd = new ProgressDialog(a, android.R.style.Theme_Material_Dialog_Alert);
         pd.setMessage(msg);
         pd.setCancelable(false);
         try {
             pd.show();
+            Ui.waitShown();
         } catch (RuntimeException ignored) {
             // màn hình vừa đóng: vẫn chạy tác vụ, chỉ không hiện hộp thoại chờ
         }
@@ -133,6 +147,7 @@ final class Exporter {
                 Ui.MAIN.post(new Runnable() {
                     @Override
                     public void run() {
+                        running = false;
                         try {
                             pd.dismiss();
                         } catch (Throwable ignored) {

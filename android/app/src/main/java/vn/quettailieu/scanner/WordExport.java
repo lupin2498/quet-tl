@@ -537,6 +537,7 @@ final class WordExport {
         });
         try {
             pd.show();
+            Ui.waitShown();
             t.pd = pd;
         } catch (RuntimeException ignored) {
             // màn hình vừa đóng: việc chuyển vẫn chạy, kết quả báo khi màn hình của tài liệu hiện lại
