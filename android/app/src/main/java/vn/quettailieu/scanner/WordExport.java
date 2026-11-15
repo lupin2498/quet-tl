@@ -57,6 +57,13 @@ final class WordExport {
      * trang vẫn dùng ảnh gốc.
      */
     static final int OCR_MIN_LONG = 1600;
+    /**
+     * Trang lớn hơn ảnh phân tích (ảnh kết quả đầy đủ dài tới Processor.MAX_OUT = 3508, A4 ở 300 dpi): thu về MAX_LONG thì
+     * chữ thường cỡ 9-10 pt chỉ còn cao ~14 điểm ảnh, dấu chồng "ấ / ố / ệ" còn 2-3 điểm ảnh — bộ nhận dạng đọc sai dấu
+     * (một nguyên nhân sai chính tả của file Word). Bước nhận dạng chạy trên ảnh trang đầy đủ (cạnh dài tới mức này), khung
+     * các từ quy về ảnh phân tích; việc dàn trang vẫn dùng ảnh MAX_LONG.
+     */
+    static final int OCR_FULL_LONG = 3600;
     static final int JPEG_QUALITY = 90;
 
     /** Số liệu của một lần chuyển (để báo cho người dùng và ghi log). */
@@ -157,6 +164,49 @@ final class WordExport {
     }
 
     /**
+     * Nhận dạng chữ của trang f. File trang lớn hơn hẳn ảnh phân tích bmp: nhận dạng trên ảnh trang đầy đủ (OCR_FULL_LONG)
+     * rồi quy khung các từ về điểm ảnh của bmp; thiếu bộ nhớ / lỗi ở bước đó thì nhận dạng trên bmp như trang thường.
+     * sizeOut (có thể null): {bề rộng, bề cao} của ảnh đã đem nhận dạng (để ghi log).
+     */
+    static List<DocLayout.Word> recognizePage(Ocr.Engine eng, File f, Bitmap bmp, int[] sizeOut) throws Exception {
+        int w = bmp.getWidth(), h = bmp.getHeight();
+        int l = Math.max(w, h);
+        if (sizeOut != null) {
+            sizeOut[0] = w;
+            sizeOut[1] = h;
+        }
+        int[] b = ImageUtil.bounds(f.getPath());
+        // file không lớn hơn ảnh phân tích đáng kể (dưới 1/8): không có gì để lấy thêm
+        if (Math.max(b[0], b[1]) < l + l / 8) return recognize(eng, bmp);
+        Bitmap big = null;
+        List<DocLayout.Word> words = null;
+        try {
+            big = decodePage(f, OCR_FULL_LONG);
+            if (Math.max(big.getWidth(), big.getHeight()) >= l + l / 8) {
+                words = eng.recognize(big);
+                float kx = (float) w / big.getWidth(), ky = (float) h / big.getHeight();
+                for (DocLayout.Word wd : words) {
+                    wd.x0 *= kx;
+                    wd.x1 *= kx;
+                    wd.y0 *= ky;
+                    wd.y1 *= ky;
+                }
+                if (sizeOut != null) {
+                    sizeOut[0] = big.getWidth();
+                    sizeOut[1] = big.getHeight();
+                }
+            }
+        } catch (Throwable t) {
+            // thiếu bộ nhớ khi giải mã ảnh đầy đủ / bộ nhận dạng lỗi với ảnh lớn: dùng ảnh phân tích
+            Log.w(TAG, "nhận dạng trên ảnh trang đầy đủ lỗi, dùng ảnh " + w + "x" + h, t);
+            words = null;
+        } finally {
+            if (big != null) big.recycle();
+        }
+        return words != null ? words : recognize(eng, bmp);
+    }
+
+    /**
      * Thư mục ghi dữ liệu gỡ lỗi (chỉ bản debug; null ở bản phát hành): ảnh trang đem phân tích + các từ nhận dạng được,
      * đúng định dạng của android/tools/desktop/EvalWord để tái hiện việc dàn trang trên máy tính.
      */
@@ -208,14 +258,25 @@ final class WordExport {
         try {
             int w = bmp.getWidth(), h = bmp.getHeight();
             List<DocLayout.Word> words = null;
+            int[] ocrSize = {w, h};
             if (eng != null && w >= 32 && h >= 32) {
                 try {
-                    words = recognize(eng, bmp);
+                    words = recognizePage(eng, f, bmp, ocrSize);
                 } catch (Throwable t) {
                     Log.w(TAG, "trang " + (index + 1) + ": nhận dạng chữ lỗi", t);
                 }
             }
-            if (debugDir != null) dumpDebug(debugDir, index, bmp, words);
+            if (debugDir != null) {
+                dumpDebug(debugDir, index, bmp, words);
+                // kiểm thử máy ảo (có file mốc "ab2400"): nhận dạng thêm trên ảnh phân tích như bản trước để so chất lượng
+                if (eng != null && (ocrSize[0] != w || ocrSize[1] != h) && new File(debugDir, "ab2400").exists()) {
+                    try {
+                        dumpDebug(debugDir, "p" + index + ".ocr2400", null, recognize(eng, bmp));
+                    } catch (Throwable t) {
+                        Log.w(TAG, "trang " + (index + 1) + ": nhận dạng đối chứng lỗi", t);
+                    }
+                }
+            }
             long t1 = System.currentTimeMillis();
             WordDoc.Page page = null;
             int tables = 0;
@@ -266,7 +327,8 @@ final class WordExport {
             st.pages++;
             if (words != null) st.words += words.size();
             Log.i(TAG, "trang " + (index + 1) + ": " + w + "x" + h + ", " + (words == null ? -1 : words.size()) + " từ, " + tables + " bảng, "
-                    + page.pics.size() + " hình, nhận dạng " + (t1 - t0) + " ms, dàn trang " + (System.currentTimeMillis() - t1) + " ms");
+                    + page.pics.size() + " hình, nhận dạng (ảnh " + ocrSize[0] + "x" + ocrSize[1] + ") " + (t1 - t0) + " ms, dàn trang "
+                    + (System.currentTimeMillis() - t1) + " ms");
             return page;
         } finally {
             bmp.recycle();

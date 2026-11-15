@@ -687,6 +687,216 @@ def t_word_invoice():
         raise AssertionError("Word hoá đơn: chữ viết tay trong ô chỉ đọc được %d/%d (%s)" % (len(hit), len(want), ", ".join(hit)))
 
 
+HIRES_ITEMS = [
+    ("Ống thép mạ kẽm", "Đường kính 60 mm", "mét", "120"),
+    ("Chất chống thấm gốc xi măng", "Thùng 20 kg", "thùng", "15"),
+    ("Sơn lót chịu nhiệt", "Màu xám, loại 5 lít", "hộp", "24"),
+    ("Bột trét tường nội thất", "Bao 40 kg", "bao", "60"),
+    ("Đèn chiếu sáng khẩn cấp", "Điện áp 220 V", "bộ", "18"),
+    ("Dây điện đồng bọc nhựa", "Tiết diện 2,5 mm", "cuộn", "32"),
+    ("Vật liệu cách nhiệt", "Tấm dày 50 mm", "tấm", "200"),
+    ("Gạch ốp lát chống trượt", "Cỡ 600 x 600 mm", "hộp", "85"),
+    ("Xi măng trắng", "Bao 50 kg", "bao", "40"),
+    ("Thiết bị vệ sinh", "Bộ đầy đủ phụ kiện", "bộ", "12"),
+    ("Khoá cửa điện tử", "Mở bằng thẻ từ", "chiếc", "36"),
+    ("Kính cường lực", "Dày 10 mm", "tấm", "28"),
+    ("Ván ép chống ẩm", "Khổ 1220 x 2440 mm", "tấm", "75"),
+    ("Keo dán gạch", "Bao 25 kg", "bao", "90"),
+    ("Bản lề thuỷ lực", "Tải trọng 80 kg", "chiếc", "48"),
+    ("Quạt thông gió", "Lưu lượng 300 lít mỗi phút", "chiếc", "16"),
+    ("Bình chữa cháy", "Loại bột 8 kg", "bình", "30"),
+    ("Máy bơm nước", "Công suất 750 W", "chiếc", "6"),
+    ("Ổ cắm điện ba chấu", "Dòng định mức 16 A", "chiếc", "150"),
+    ("Tủ điện phân phối", "Vỏ thép sơn tĩnh điện", "tủ", "4"),
+    ("Cửa nhựa lõi thép", "Khổ 900 x 2200 mm", "bộ", "22"),
+    ("Trần thạch cao", "Tấm 600 x 1200 mm", "tấm", "320"),
+    ("Lưới thép hàn", "Ô lưới 100 x 100 mm", "cuộn", "14"),
+    ("Đá ốp cầu thang", "Dày 20 mm, màu đen", "mét", "45"),
+]
+HIRES_TITLE = "BẢNG KÊ VẬT TƯ THIẾT BỊ"
+HIRES_SUB = "Kèm theo biên bản nghiệm thu số 12 ngày 05 tháng 11 năm 2026"
+HIRES_PARA = ("Căn cứ đề nghị của đơn vị thi công, hội đồng nghiệm thu đã kiểm tra số lượng, chủng loại và chất lượng các vật tư, "
+              "thiết bị dưới đây trước khi đưa vào sử dụng tại công trình.")
+HIRES_HEAD = ("TT", "Tên vật tư", "Quy cách", "Đơn vị", "Số lượng")
+
+
+def hires_tokens():
+    """Các từ CÓ DẤU tiếng Việt của trang thử độ phân giải cao (đáp án để đếm "đúng cả dấu")."""
+    import unicodedata
+    texts = [HIRES_TITLE, HIRES_SUB, HIRES_PARA] + list(HIRES_HEAD)
+    for it in HIRES_ITEMS:
+        texts.extend(it[:3])
+    out = []
+    for t in texts:
+        for w in t.split():
+            w = unicodedata.normalize("NFC", w.strip(".,:;()"))
+            if w and any(ord(c) > 127 for c in w):
+                out.append(w)
+    return out
+
+
+def count_tokens(want, got_words):
+    """Số từ của đáp án `want` có mặt (đúng từng ký tự, kể cả dấu và hoa / thường) trong danh sách từ đọc được — mỗi từ đọc
+    được chỉ dùng một lần."""
+    import unicodedata
+    from collections import Counter
+    have = Counter(unicodedata.normalize("NFC", w.strip(".,:;()")) for w in got_words)
+    n = 0
+    for w, c in Counter(want).items():
+        n += min(c, have.get(w, 0))
+    return n
+
+
+def make_hires_photo(path):
+    """Ảnh chụp TỔNG HỢP độ phân giải cao (3000 x 4000) của một trang A4 300 dpi chữ nhỏ (bảng kê 24 hàng chữ 9,5 pt có
+    nhiều dấu chồng "ố / ấ / ệ"), đặt hơi nghiêng trên mặt bàn sẫm — như trang người dùng chụp bằng máy ảnh điện thoại (ảnh
+    kết quả dài 3508 điểm ảnh; các ảnh thử khác trong tests/images chỉ 1200 x 1600). False nếu thiếu Pillow / phông chữ."""
+    try:
+        from PIL import Image, ImageDraw, ImageFilter, ImageFont
+    except Exception:
+        return False
+    reg = bold = None
+    for r, b in (("/usr/share/fonts/truetype/liberation/LiberationSerif-Regular.ttf", "/usr/share/fonts/truetype/liberation/LiberationSerif-Bold.ttf"),
+                 ("/usr/share/fonts/truetype/dejavu/DejaVuSerif.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf")):
+        if os.path.exists(r) and os.path.exists(b):
+            reg, bold = r, b
+            break
+    if reg is None:
+        return False
+    W, H = 2480, 3508
+    K = 300.0 / 72.0
+
+    def font(size, b=False):
+        return ImageFont.truetype(bold if b else reg, int(round(size * K)))
+
+    ink = (26, 26, 30)
+    page = Image.new("RGB", (W, H), (252, 251, 247))
+    d = ImageDraw.Draw(page)
+
+    def text(x_pt, base_pt, t, f, center_w=None):
+        x = x_pt * K
+        if center_w is not None:
+            x += (center_w * K - d.textlength(t, font=f)) / 2.0
+        d.text((x, base_pt * K), t, font=f, fill=ink, anchor="ls")
+
+    text(56, 70, HIRES_TITLE, font(15, True), 483)
+    text(56, 92, HIRES_SUB, font(10), 483)
+    f10 = font(10)
+    line, y = "", 116.0
+    for w in HIRES_PARA.split():
+        if d.textlength((line + " " + w).strip(), font=f10) > 483 * K:
+            text(56, y, line, f10)
+            line, y = w, y + 14
+        else:
+            line = (line + " " + w).strip()
+    text(56, y, line, f10)
+    xs = [56, 86, 276, 426, 481, 539]
+    top, hh, rh = 160.0, 20.0, 19.0
+    rows = len(HIRES_ITEMS)
+    bottom = top + hh + rows * rh
+    lw = max(2, int(round(1.0 * K)))
+    for x in xs:
+        d.line([(x * K, top * K), (x * K, bottom * K)], fill=ink, width=lw)
+    for r in range(rows + 2):
+        yy = top if r == 0 else top + hh + (r - 1) * rh
+        d.line([(xs[0] * K, yy * K), (xs[-1] * K, yy * K)], fill=ink, width=lw)
+    fb, f = font(9.5, True), font(9.5)
+    for c, t in enumerate(HIRES_HEAD):
+        text(xs[c], top + 14, t, fb, xs[c + 1] - xs[c])
+    for r, it in enumerate(HIRES_ITEMS):
+        base = top + hh + r * rh + 13.5
+        text(xs[0], base, str(r + 1), f, xs[1] - xs[0])
+        text(xs[1] + 5, base, it[0], f)
+        text(xs[2] + 5, base, it[1], f)
+        text(xs[3], base, it[2], f, xs[4] - xs[3])
+        text(xs[4], base, it[3], f, xs[5] - xs[4])
+    text(80, bottom + 40, "NGƯỜI LẬP BẢNG", font(11, True))
+    text(360, bottom + 40, "THỦ TRƯỞNG ĐƠN VỊ", font(11, True))
+    BW, BH = 3000, 4000
+    canvas = Image.new("RGB", (BW, BH), (70, 52, 38))
+    cd = ImageDraw.Draw(canvas)
+    for yy in range(0, BH, 37):
+        cd.line([(0, yy), (BW, yy + 9)], fill=(64, 47, 34), width=5)
+    pg = page.convert("RGBA").rotate(0.8, resample=Image.BICUBIC, expand=True, fillcolor=(0, 0, 0, 0))
+    ox, oy = (BW - pg.width) // 2, (BH - pg.height) // 2
+    shadow = pg.split()[3].filter(ImageFilter.GaussianBlur(18)).point(lambda v: int(v * 0.5))
+    canvas.paste((20, 14, 10), (ox + 14, oy + 18), shadow)
+    canvas.paste(pg, (ox, oy), pg)
+    canvas.filter(ImageFilter.GaussianBlur(0.8)).save(path, quality=90)
+    return True
+
+
+def read_words_tsv(blob):
+    """Chữ của các từ trong file <trang>.words.tsv do bản debug ghi (cột 6)."""
+    out = []
+    for ln in (blob or b"").decode("utf-8", "replace").splitlines():
+        c = ln.split("\t")
+        if len(c) >= 6 and c[5].strip():
+            out.append(c[5].strip())
+    return out
+
+
+def t_word_hires():
+    """Chuyển sang Word một trang LỚN (ảnh chụp 3000 x 4000, ảnh kết quả dài tới 3508 điểm ảnh, chữ 9,5 pt): bước nhận dạng
+    chữ phải chạy trên ảnh trang đầy đủ chứ không phải ảnh thu về 2400 (chữ nhỏ mất dấu — một nguyên nhân sai chính tả của
+    file Word), khung các từ quy đúng về ảnh phân tích (bảng 25 hàng x 5 cột đúng lưới, chữ đúng ô). Bản debug nhận dạng thêm
+    trên ảnh 2400 (file mốc ab2400) để so số từ đọc đúng cả dấu của hai cách."""
+    import tempfile
+    tmp = tempfile.mkdtemp(prefix="qt_hires_")
+    if not make_hires_photo(os.path.join(tmp, "hires_page.jpg")):
+        notes.append("Word trang lớn: BỎ QUA — máy chạy kiểm thử không có Pillow / phông Liberation Serif, DejaVu Serif")
+        log("bỏ qua: không tạo được ảnh thử độ phân giải cao")
+        return
+    doc_id = import_to_editor(["hires_page.jpg"], wait=120, src_dir=tmp)
+    d = wait_doc(doc_id, lambda d: len(d["pages"]) == 1 and all(p.get("out") for p in d["pages"]), 300, "xử lý trang lớn")
+    time.sleep(1.5)
+    tap(desc="Xong")
+    wait_activity("DocumentActivity", 40)
+    time.sleep(2.0)
+    run_as("rm -f cache/share/*.docx cache/share/*.part cache/word_debug/*")
+    run_as("mkdir -p cache/word_debug")
+    run_as("touch cache/word_debug/ab2400")
+    try:
+        tap(text="Word")
+        time.sleep(1.0)
+        tap(text="Chia sẻ file Word")
+        name = wait_share_file(".docx", 480)
+        if not name:
+            raise AssertionError("Không thấy file Word của trang lớn")
+        shot("word_hires_share")
+        data = pull_file("cache/share/" + name)
+        open(os.path.join(OUT, "word_hires.docx"), "wb").write(data)
+        word_log("trang lớn", 3)
+        close_chooser()
+        full = pull_file("cache/word_debug/p0.words.tsv")
+        base = pull_file("cache/word_debug/p0.ocr2400.words.tsv")
+        os.makedirs(os.path.join(OUT, "word_debug_hires"), exist_ok=True)
+        for fn, blob in (("p0.words.tsv", full), ("p0.ocr2400.words.tsv", base)):
+            if blob:
+                open(os.path.join(OUT, "word_debug_hires", fn), "wb").write(blob)
+    finally:
+        run_as("rm -f cache/word_debug/ab2400")
+    lines, tables, rows, cols, media = validate_docx(data, 1)
+    want = hires_tokens()
+    n_full = count_tokens(want, read_words_tsv(full))
+    n_base = count_tokens(want, read_words_tsv(base)) if base else -1
+    n_doc = count_tokens(want, " ".join(lines).split())
+    log("Word trang lớn: %d byte, %d dòng chữ, bảng lớn nhất %d hàng x %d cột, %d hình; từ có dấu đọc đúng: ảnh đầy đủ %d/%d, "
+        "ảnh 2400 %s/%d, trong file Word (sau sửa chính tả) %d/%d" % (len(data), len(lines), rows, cols, media, n_full, len(want),
+                                                                      n_base if n_base >= 0 else "?", len(want), n_doc, len(want)))
+    notes.append("Word trang lớn (3508): bảng %d x %d; từ có dấu đúng: nhận dạng ảnh đầy đủ %d/%d, ảnh 2400 %s/%d, file Word %d/%d" % (
+        rows, cols, n_full, len(want), n_base if n_base >= 0 else "?", len(want), n_doc, len(want)))
+    if not base:
+        raise AssertionError("Word trang lớn: bước nhận dạng không chạy trên ảnh trang đầy đủ (không có dữ liệu đối chứng p0.ocr2400 — "
+                             "ảnh kết quả không lớn hơn ảnh phân tích?)")
+    if rows < 24 or cols != 5:
+        raise AssertionError("Word trang lớn: bảng không đúng lưới (lớn nhất %d hàng x %d cột, cần 25 x 5) — khung từ quy về ảnh phân tích sai?" % (rows, cols))
+    if n_full < n_base - 3:
+        raise AssertionError("Word trang lớn: nhận dạng trên ảnh đầy đủ kém hơn ảnh 2400 (%d so với %d / %d từ có dấu)" % (n_full, n_base, len(want)))
+    if n_doc * 10 < len(want) * 7:
+        raise AssertionError("Word trang lớn: file Word chỉ đúng %d/%d từ có dấu" % (n_doc, len(want)))
+
+
 def t_word_recreate():
     """Màn hình tài liệu bị dựng lại giữa lúc chuyển sang Word (đổi cỡ chữ; "Không giữ hoạt động" + rời ứng dụng rồi quay
     lại): hộp thoại chờ phải hiện lại trên màn hình mới và khi xong bảng chia sẻ vẫn mở với file Word hợp lệ. Trước đây kết
@@ -2274,12 +2484,13 @@ def filter_pick(name):
     raise AssertionError("Không cuộn tới được bộ lọc '%s'" % name)
 
 
-def import_to_editor(names, wait=60):
-    """Nhập ảnh thử thẳng vào trình chỉnh sửa (lối vào kiểm thử của bản debug). Trả về mã tài liệu nháp vừa tạo."""
+def import_to_editor(names, wait=60, src_dir=None):
+    """Nhập ảnh thử thẳng vào trình chỉnh sửa (lối vào kiểm thử của bản debug). Trả về mã tài liệu nháp vừa tạo.
+    src_dir: thư mục chứa ảnh (mặc định tests/images)."""
     go_home()
     before = set(doc_ids())
     for n in names:
-        push_test_image(os.path.join(IMAGES, n), n)
+        push_test_image(os.path.join(src_dir or IMAGES, n), n)
     uris = ",".join("content://%s.share/%s" % (PKG, n) for n in names)
     out = sh("am start -a %s.TEST_IMPORT --esa uris %s -n %s/.MainActivity" % (PKG, uris, PKG))
     if "Error" in out:
@@ -3268,6 +3479,7 @@ def main():
     step("Chuyển sang Word (nhận dạng chữ, bảng, huỷ, chia sẻ / lưu)", t_word_export)
     step("Chuyển sang Word khi màn hình bị dựng lại (cỡ chữ, không giữ hoạt động)", t_word_recreate)
     step("Chuyển sang Word hoá đơn kẻ đỏ có chữ viết tay (bảng Word thật, chữ trong ô)", t_word_invoice)
+    step("Chuyển sang Word trang lớn (nhận dạng chữ trên ảnh trang đầy đủ)", t_word_hires)
     step("Phóng to bằng hai ngón (trình chỉnh sửa, bộ lọc)", t_pinch_zoom)
     step("Bộ lọc mới + lời nhắc ngón tay", t_filters_new)
     step("Bộ lọc Làm phẳng (giấy nhàu, gấp nếp)", t_flatten)

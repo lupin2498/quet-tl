@@ -15,6 +15,13 @@ enum WordExport {
     /// sai dấu và đặt khung lệch -> phóng ảnh lên (tối đa 3 lần, tới cạnh dài maxLong) riêng cho bước nhận dạng; việc dàn
     /// trang vẫn dùng ảnh gốc.
     static let ocrMinLong: CGFloat = 1600
+    /// Trang lớn hơn ảnh phân tích (ảnh kết quả đầy đủ dài tới ImageOps.maxOut = 3508, A4 ở 300 dpi): thu về maxLong thì chữ
+    /// thường cỡ 9-10 pt chỉ còn cao ~14 điểm ảnh, dấu chồng "ấ / ố / ệ" còn 2-3 điểm ảnh — bộ nhận dạng đọc sai dấu (một
+    /// nguyên nhân sai chính tả của file Word). Bước nhận dạng chạy trên ảnh trang đầy đủ (cạnh dài tới mức này); khung các
+    /// từ là toạ độ chuẩn hoá nên quy thẳng về ảnh phân tích; việc dàn trang vẫn dùng ảnh maxLong.
+    static let ocrFullLong: CGFloat = 3600
+    /// Chỉ để tự kiểm thử: cạnh dài lớn nhất của các ảnh đã đem nhận dạng (SelfTest đặt lại 0 trước khi đo).
+    static var testOcrLong = 0
     static let confScale: Float = 2
     /// Chỉ dùng khi tự kiểm thử (SelfTest, nil khi chạy thật): các từ của lượt nhận dạng đầu bị bỏ như bộ nhận dạng đọc sót
     /// -> chạy được lượt nhận dạng lại (Vision thường đọc hết chữ viết tay của trang thử ngay lượt đầu).
@@ -92,14 +99,23 @@ enum WordExport {
     }
 
     /// Nhận dạng chữ trong ảnh trang: mỗi từ kèm khung theo điểm ảnh của `cg` (gốc trên-trái), chỉ số dòng, độ tin cậy.
-    /// Ảnh độ phân giải thấp được phóng lên trước khi nhận dạng (khung trả về chuẩn hoá nên vẫn quy về `cg`).
-    static func recognize(_ cg: CGImage) throws -> (words: [DocLayout.Word], vietnamese: Bool) {
+    /// Ảnh độ phân giải thấp được phóng lên trước khi nhận dạng; `full` (ảnh trang đầy đủ mà `cg` được thu nhỏ từ đó) lớn
+    /// hơn hẳn `cg` thì nhận dạng trên `full` (khung trả về chuẩn hoá nên vẫn quy về `cg`).
+    static func recognize(_ cg: CGImage, full: CGImage? = nil) throws -> (words: [DocLayout.Word], vietnamese: Bool) {
         let req = VNRecognizeTextRequest()
         req.recognitionLevel = .accurate
         req.usesLanguageCorrection = true
         let langs = languages(req)
         if !langs.isEmpty { req.recognitionLanguages = langs }
-        let handler = VNImageRequestHandler(cgImage: upscaled(cg) ?? cg, options: [:])
+        var img = cg
+        let l = max(cg.width, cg.height)
+        if let f = full, max(f.width, f.height) >= l + l / 8 {
+            img = ImageOps.scaledCG(f, maxDim: ocrFullLong)
+        } else if let up = upscaled(cg) {
+            img = up
+        }
+        testOcrLong = max(testOcrLong, max(img.width, img.height))
+        let handler = VNImageRequestHandler(cgImage: img, options: [:])
         try handler.perform([req])
         let W = Float(cg.width), H = Float(cg.height)
         var out = [DocLayout.Word]()
@@ -162,7 +178,7 @@ enum WordExport {
         let cg = ImageOps.scaledCG(full, maxDim: maxLong)
         var words = [DocLayout.Word]()
         if cg.width >= 32, cg.height >= 32 {
-            if let r = try? recognize(cg) {
+            if let r = try? recognize(cg, full: full) {
                 words = r.words
                 if !r.vietnamese { stats.vietnamese = false }
             }

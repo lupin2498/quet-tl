@@ -15,8 +15,12 @@ Giao diện tiếng Việt.
     `ZONE_X/ZONE_Y`: dấu thanh, nét nhạt) + dò dòng chữ / đường kẻ bảng uốn lượn, khớp trường dịch chuyển trơn (bình phương
     tối thiểu trên lưới, gradient liên hợp) -> nắn ẢNH GỐC cùng mặt nạ (`remap(..., mask)`) -> `enhance`: tông "Thần kỳ"
     (`Enhancer.tonePro`, hằng `PRO_*`) cho điểm trong mặt nạ, trắng ngoài mặt nạ; lưới bảng nhận lại trên ảnh đã nắn (đường
-    kẻ chéo giờ đã thẳng; khúc nhạt của đường kẻ thuộc lưới vẫn giữ; đường thò quá `OVERHANG` cỡ chữ ra ngoài lưới là vệt
-    nếp gấp) và làm đậm như bản cũ (`ruleKind`). `Flatten.dewarp` chỉ nắn (dùng khi kết hợp với bộ lọc tông màu). Bản trước
+    kẻ chéo giờ đã thẳng; khúc nhạt của đường kẻ thuộc lưới vẫn giữ — chỉ trong dải quanh đường tâm `Analysis.ruleC`, vệt nếp
+    gấp nhạt dính vào đường kẻ thì không; đường thò quá `OVERHANG` cỡ chữ ra ngoài lưới là vệt nếp gấp) và làm đậm như bản cũ
+    (`ruleKind`). Dò lưới (`grid`): hai điều kiện chống vệt nếp gấp không được loại đường kẻ thật của bảng in mờ một phía —
+    đường "nhạt hơn hẳn các đường khác" vẫn thuộc lưới khi hai đầu dừng đúng ở đường vuông góc ngoài cùng và nó cắt >= 2
+    đường đậm; "thò ra ngoài" tính theo cả giao điểm ngoài cùng lẫn đầu mút chung của các đường cùng hướng (`commonEnds`,
+    viền bảng dù đường viền không dò ra). `Flatten.dewarp` chỉ nắn (dùng khi kết hợp với bộ lọc tông màu). Bản trước
     làm sạch rồi mới nắn: mất dấu thanh / chữ nhạt, đường kẻ chụp nghiêng thành nét đứt -> bộ nhận dạng chữ đọc sai dấu.
     Kết hợp nhiều bộ lọc: mã `Enhancer.COMBO | (1 << bộ lọc)...` (`combine`, `toggle`, `members`, `has`; một bộ lọc = số cũ),
     áp theo thứ tự cố định `Enhancer.CHAIN` (xoá nét bút, khử nhiễu, Làm phẳng, tông màu, xám / đen trắng); có bộ lọc tông
@@ -46,10 +50,13 @@ Giao diện tiếng Việt.
     lời nhắc ngón tay, tiêu đề trang, cắt dán; chụm / dang hai ngón phóng trang tới 6 lần, giữ mức phóng khi đổi bộ lọc),
     `EraseActivity` + `EraseView` (Xóa thông minh), `MarkupActivity` + `MarkView` (Đánh dấu; `MarkRender` vẽ chung cho
     màn hình chỉnh sửa và ảnh kết quả), `DocumentActivity` (Thêm / Sửa / Chia sẻ / Word / Lưu PDF / Lưu ảnh).
-  - Chuyển sang Word: `WordExport` (từng trang: ảnh kết quả cạnh dài tối đa 2400 -> nhận dạng chữ, trang dưới 1600 điểm
-    ảnh được phóng lên trước -> `DocLayout` -> còn cụm mực chữ chưa đọc thì nhận dạng lại trên `rereadImage()` và phân tích
+  - Chuyển sang Word: `WordExport` (từng trang: ảnh kết quả cạnh dài tối đa 2400 = ảnh phân tích -> nhận dạng chữ, trang
+    dưới 1600 điểm ảnh được phóng lên trước; trang LỚN hơn ảnh phân tích (ảnh kết quả dài tới 3508) thì nhận dạng trên ảnh
+    trang ĐẦY ĐỦ (`recognizePage`, tới `OCR_FULL_LONG`) rồi quy khung từ về ảnh phân tích — thu về 2400 làm chữ 9-10 pt
+    mất dấu -> `DocLayout` -> còn cụm mực chữ chưa đọc thì nhận dạng lại trên `rereadImage()` và phân tích
     lại cùng các từ lượt 2 -> `DocxWriter`; dữ liệu sửa chính tả nạp một lần (`WordExport.speller`) rồi `DocLayout.setSpeller`;
-    bản debug ghi `cache/word_debug/p<i>.jpg|.words.tsv|.reread.jpg|.words2.tsv` (chữ CHƯA sửa);
+    bản debug ghi `cache/word_debug/p<i>.jpg|.words.tsv|.reread.jpg|.words2.tsv` (chữ CHƯA sửa; có file mốc
+    `cache/word_debug/ab2400` thì nhận dạng thêm trên ảnh 2400 -> `p<i>.ocr2400.words.tsv` để so chất lượng);
     trang không đọc được chữ vào Word dạng ảnh; hộp thoại chờ có
     nút Huỷ; lần chuyển đang chạy là `WordExport.Task` sống ngoài Activity — `DocumentActivity` gắn lại trong `onResume`
     và gỡ trong `onDestroy`, nên màn hình bị dựng lại giữa chừng vẫn hiện lại hộp thoại chờ và nhận kết quả). Bộ nhận dạng chữ là ML Kit Text Recognition (mô hình La-tinh đóng kèm, chạy trên máy) — thư viện ngoài DUY
@@ -78,7 +85,8 @@ Giao diện tiếng Việt.
   - `ios/Sources/DocDetector.swift`, `Enhancer.swift`, `Retouch.swift`, `Flatten.swift`, `DocLayout.swift`, `DocxWriter.swift`,
     `WordDoc.swift`, `VietSpell.swift` port 1-1 từ bản Java (sửa thuật toán thì sửa cả hai; CI so từng điểm ảnh / từng ký tự XML giữa hai
     bản); `WordFont.swift` + `WordFont.java` sinh bằng `tests/tools/gen_word_font.py` (không sửa tay). Vision là dự phòng
-    khi tìm mép và là bộ nhận dạng chữ của tính năng chuyển sang Word (`WordExport.swift`; tiếng Việt cần iOS 16+; chữ được
+    khi tìm mép và là bộ nhận dạng chữ của tính năng chuyển sang Word (`WordExport.swift`; tiếng Việt cần iOS 16+; trang lớn
+    hơn ảnh phân tích 2400 thì Vision nhận dạng trên ảnh trang đầy đủ, khung chuẩn hoá quy về ảnh phân tích; chữ được
     sửa chính tả bằng `VietSpell`, dữ liệu `Resources/vispell.txt` có trong bộ cài — khác `TestImages`, bị bỏ khỏi IPA).
   - Giao diện chỉnh sửa: `EditorViewController` (ô trang `PageCell` là UIScrollView: chụm / dang hai ngón phóng tới 6 lần),
     `EraseViewController`, `MarkupViewController` (chung khung `EditScreen.swift`, vùng vẽ `PageCanvasView`),

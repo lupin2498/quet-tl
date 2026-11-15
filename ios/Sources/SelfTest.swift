@@ -1776,6 +1776,7 @@ final class SelfTest {
         checkPdf(d, label: "PDF 3 trang")
         checkWord(d, label: "Word 3 trang")
         checkWordInvoice()
+        checkWordHires()
         // ghi bộ lọc mẫu để xem
         if let p = d.pages.first, let w = p.warp, let cg = ImageOps.loadCG(DocStore.shared.url(d, w)) {
             let small = ImageOps.scaledCG(cg, maxDim: 600)
@@ -1965,6 +1966,81 @@ final class SelfTest {
             }
         } catch {
             check(false, "Word hoá đơn: \(error.localizedDescription)")
+        }
+    }
+
+    /// Trang LỚN (ảnh thử doc_1_wood phóng lên 3480 x 4640 như ảnh chụp bằng máy ảnh điện thoại; ảnh kết quả dài hơn 2700
+    /// điểm ảnh): bước nhận dạng phải chạy trên ảnh trang đầy đủ chứ không phải ảnh thu về 2400 (chữ nhỏ mất dấu — một
+    /// nguyên nhân sai chính tả của file Word), khung các từ quy đúng về ảnh phân tích: bảng 13 hàng x 5 cột vẫn đúng lưới,
+    /// chữ đọc đúng.
+    private func checkWordHires() {
+        guard let img = SelfTest.testImage("doc_1_wood"), let src = img.cgImage else {
+            check(false, "đọc ảnh thử doc_1_wood")
+            return
+        }
+        let k: CGFloat = 2.9
+        let bw = Int((CGFloat(src.width) * k).rounded()), bh = Int((CGFloat(src.height) * k).rounded())
+        guard let ctx = CGContext(data: nil, width: bw, height: bh, bitsPerComponent: 8, bytesPerRow: 0,
+                                  space: CGColorSpaceCreateDeviceRGB(),
+                                  bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else {
+            check(false, "Word trang lớn: không tạo được ảnh \(bw)x\(bh)")
+            return
+        }
+        ctx.interpolationQuality = .high
+        ctx.draw(src, in: CGRect(x: 0, y: 0, width: bw, height: bh))
+        guard let bigCG = ctx.makeImage() else {
+            check(false, "Word trang lớn: không tạo được ảnh \(bw)x\(bh)")
+            return
+        }
+        let d = DocStore.shared.create(draft: true)
+        // tài liệu tạm của riêng bước này: xoá khi xong (các bước sau đếm số tài liệu trong danh sách)
+        defer { DocStore.shared.delete(d) }
+        let norm = ImageOps.normalized(UIImage(cgImage: bigCG), maxDim: ImageOps.maxSrc)
+        let q = norm.cgImage.flatMap { ImageOps.detect($0) }
+        do {
+            _ = try DocStore.shared.addPage(d, image: norm, quad: q, auto: true)
+            let dir = DocStore.shared.dir(d)
+            d.pages[0] = try ImageOps.render(dir: dir, page: d.pages[0])
+            d.draft = false
+            d.modified = Date()
+            DocStore.shared.save(d)
+            let job = try ImageOps.exportJob(doc: d)
+            var pageLong = 0
+            if let f = job.files.first, let cg = ImageOps.loadCG(f) { pageLong = max(cg.width, cg.height) }
+            WordExport.testOcrLong = 0
+            let t0 = Date()
+            let r = try WordExport.make(job: job)
+            let ms = Int(Date().timeIntervalSince(t0) * 1000)
+            try r.data.write(to: SelfTest.outDir.appendingPathComponent("word_hires.docx"))
+            let parts = SelfTest.unzip(r.data)
+            let xml = parts["word/document.xml"].flatMap { String(data: $0, encoding: .utf8) } ?? ""
+            var rows = 0, cols = 0
+            for chunk in xml.components(separatedBy: "<w:tbl>").dropFirst() {
+                let tbl = chunk.components(separatedBy: "</w:tbl>").first ?? ""
+                let tr = tbl.components(separatedBy: "<w:tr>").count - 1
+                if tr > rows {
+                    rows = tr
+                    cols = tbl.components(separatedBy: "<w:gridCol ").count - 1
+                }
+            }
+            var text = ""
+            if let tRe = try? NSRegularExpression(pattern: "<w:t(?: [^>]*)?>([^<]*)</w:t>") {
+                let ns = xml as NSString
+                for m in tRe.matches(in: xml, range: NSRange(location: 0, length: ns.length)) {
+                    text += ns.substring(with: m.range(at: 1)) + " "
+                }
+            }
+            let folded = ImageOps.fold(text)
+            let want = ["bien ban", "thiet bi", "may in laser", "man hinh", "ban phim", "mh-003", "mh-052", "ben giao", "ben nhan", "cong ty"]
+            let hit = want.filter { folded.contains($0) }
+            log("   Word trang lớn: ảnh kết quả dài \(pageLong), ảnh nhận dạng dài \(WordExport.testOcrLong), \(r.stats.words) từ, bảng lớn nhất \(rows) hàng x \(cols) cột, khớp \(hit.count)/\(want.count) cụm từ mẫu, \(ms) ms")
+            check(pageLong > 2700, "Word trang lớn: ảnh kết quả đủ lớn để đo (\(pageLong) điểm ảnh, cần > 2700)")
+            check(WordExport.testOcrLong >= pageLong && pageLong > Int(WordExport.maxLong),
+                  "Word trang lớn: nhận dạng chữ trên ảnh trang đầy đủ (\(WordExport.testOcrLong) điểm ảnh; ảnh phân tích \(Int(WordExport.maxLong)))")
+            check(rows >= 12 && cols == 5, "Word trang lớn: bảng đúng lưới sau khi quy khung từ về ảnh phân tích (\(rows) hàng x \(cols) cột, cần 13 x 5)")
+            check(hit.count >= 7, "Word trang lớn: chữ đọc đúng (\(hit.count)/\(want.count) cụm từ mẫu)")
+        } catch {
+            check(false, "Word trang lớn: \(error.localizedDescription)")
         }
     }
 

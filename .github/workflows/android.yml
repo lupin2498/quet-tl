@@ -160,8 +160,11 @@ jobs:
           name: apk
           path: apk
 
-      - name: Cài Pillow + pypdf (tạo ảnh thử, kiểm tra PDF xuất ra)
-        run: pip3 install --break-system-packages -q pillow pypdf || pip3 install -q pillow pypdf || true
+      - name: Cài Pillow + pypdf (tạo ảnh thử, kiểm tra PDF xuất ra) + phông chữ cho ảnh thử độ phân giải cao
+        run: |
+          pip3 install --break-system-packages -q pillow pypdf || pip3 install -q pillow pypdf || true
+          # bước "Chuyển sang Word trang lớn" vẽ trang A4 300 dpi bằng Liberation Serif (thiếu phông thì bước đó bị bỏ qua)
+          sudo apt-get install -y -q fonts-liberation > /dev/null 2>&1 || true
 
       - name: Bật KVM
         run: |
