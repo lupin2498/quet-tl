@@ -464,6 +464,7 @@ def t_word_export():
     shot("word_share_sheet")
     data = pull_file("cache/share/" + name)
     open(os.path.join(OUT, "export_word.docx"), "wb").write(data)
+    word_log("2 trang", 5)
     lines, tables, rows, cols, media = validate_docx(data, 2)
     text = strip_accents(" | ".join(lines))
     want = ["bien ban", "thiet bi", "may in laser", "man hinh", "ban phim", "chuot khong day", "mh-003", "mh-052", "mh-080",
@@ -480,10 +481,11 @@ def t_word_export():
     notes.append("Word: %d dòng chữ, %d bảng (lớn nhất %d x %d), %d hình, khớp %d/%d cụm từ mẫu (bỏ dấu), %d/%d lần đúng cả dấu" % (
         len(lines), tables, rows, cols, media, len(hit), len(want), exact_hits, 2 * len(exact)))
     close_chooser()
-    # dữ liệu gỡ lỗi của bản debug (ảnh trang + các từ nhận dạng được): giữ lại để tái hiện việc dàn trang trên máy tính
+    # dữ liệu gỡ lỗi của bản debug (ảnh trang + các từ nhận dạng được; lượt nhận dạng lại: ảnh chỉ còn mực chữ chưa đọc +
+    # các từ đọc được ở lượt đó): giữ lại để tái hiện việc dàn trang trên máy tính (EvalWord)
     os.makedirs(os.path.join(OUT, "word_debug"), exist_ok=True)
     for i in range(2):
-        for ext in (".jpg", ".words.tsv"):
+        for ext in (".jpg", ".words.tsv", ".reread.jpg", ".words2.tsv"):
             blob = pull_file("cache/word_debug/p%d%s" % (i, ext))
             if blob:
                 open(os.path.join(OUT, "word_debug", "p%d%s" % (i, ext)), "wb").write(blob)
@@ -602,6 +604,26 @@ def wait_chooser(timeout=25):
     return None
 
 
+def word_log(what, n=6):
+    """Ghi vào test.log các dòng log QuetWord gần nhất (thời gian nhận dạng / dàn trang từng trang, số từ nhận dạng lại) —
+    logcat.txt chỉ được lấy lúc cuối nên các dòng này thường đã bị bộ đệm xoay vòng đẩy mất."""
+    out = adb("logcat", "-d", "-v", "time", "-s", "QuetWord:I", timeout=30)
+    rows = [ln.strip() for ln in out.splitlines() if "QuetWord" in ln]
+    for ln in rows[-n:]:
+        log("  [%s] %s" % (what, ln))
+
+
+def has_token(text, w):
+    """w có trong text như một từ / số trọn vẹn (text đã bỏ dấu, chữ thường): "10.000" không khớp trong "210.000", "heo"
+    không khớp trong "theo"."""
+    import re
+    if w[:1].isdigit():
+        pat = r"(?<![0-9.,])" + re.escape(w) + r"(?![0-9])"
+    else:
+        pat = r"(?<![a-z])" + re.escape(w) + r"(?![a-z])"
+    return re.search(pat, text) is not None
+
+
 def word_tables(data):
     """Các bảng trong file Word: [(số hàng, số cột lưới, chữ các ô bỏ dấu)], và khung (pt) của các hình neo theo trang."""
     import zipfile
@@ -636,6 +658,7 @@ def t_word_invoice():
     shot("word_invoice_share")
     data = pull_file("cache/share/" + name)
     open(os.path.join(OUT, "word_invoice.docx"), "wb").write(data)
+    word_log("hoá đơn", 3)
     close_chooser()
     # dữ liệu gỡ lỗi: ảnh trang, ảnh nhận dạng lại + các từ của hai lượt
     os.makedirs(os.path.join(OUT, "word_debug_invoice"), exist_ok=True)
@@ -648,7 +671,7 @@ def t_word_invoice():
     big = max(tbs, key=lambda t: t[0]) if tbs else (0, 0, "")
     want = ["heo", "cai", "tho", "phan", "chao", "25.000", "50.000", "10.000", "20.000", "40.000", "80.000", "30.000", "60.000",
             "210.000"]
-    hit = [w for w in want if w in big[2]]
+    hit = [w for w in want if has_token(big[2], w)]
     log("Word hoá đơn: %d byte, %d dòng chữ, bảng lớn nhất %d hàng x %d cột, %d hình; chữ viết tay trong ô %d/%d (%s)" % (
         len(data), len(lines), big[0], big[1], media, len(hit), len(want), ", ".join(hit)))
     notes.append("Word hoá đơn: bảng %d x %d, %d hình, chữ viết tay trong ô %d/%d" % (big[0], big[1], media, len(hit), len(want)))

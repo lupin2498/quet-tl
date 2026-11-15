@@ -1873,13 +1873,18 @@ final class SelfTest {
 
     /// Hoá đơn in đỏ có chữ viết tay (ảnh chụp tổng hợp word_invoice: bảng 6 cột x 12 hàng kẻ đỏ hơi võng, mép phải nghiêng,
     /// chữ viết tay mực xanh đè lên đường kẻ ô, dòng chấm, logo): sang Word phải thành bảng Word đúng lưới, chữ viết tay
-    /// thành chữ trong ô (lượt nhận dạng lại), không ảnh nào thay cho bảng (chỉ còn logo).
+    /// thành chữ trong ô, không ảnh nào thay cho bảng (chỉ còn logo). Lượt 2: Vision thường đọc hết chữ viết tay ngay lượt
+    /// đầu (đường đi nhận dạng lại không chạy) -> chuyển thêm một lần bỏ các từ chữ viết tay khỏi kết quả lượt đầu (như bộ
+    /// nhận dạng bỏ sót): ảnh nhận dạng lại -> Vision -> phân tích lại phải điền được chữ viết tay vào đúng ô.
     private func checkWordInvoice() {
         guard let img = SelfTest.testImage("word_invoice") else {
             check(false, "đọc ảnh thử word_invoice")
             return
         }
         let d = DocStore.shared.create(draft: true)
+        // tài liệu tạm của riêng bước này: xoá khi xong (kể cả khi lỗi) — các bước sau đếm số tài liệu trong danh sách
+        // (trước đây để lại làm "xoá tài liệu: còn 4", "danh sách cuối: 5", "sau đợt kiểm thử lỗi: 5/5" đều lệch 1)
+        defer { DocStore.shared.delete(d) }
         let norm = ImageOps.normalized(img, maxDim: ImageOps.maxSrc)
         let q = norm.cgImage.flatMap { ImageOps.detect($0) }
         do {
@@ -1889,43 +1894,68 @@ final class SelfTest {
             d.draft = false
             d.modified = Date()
             DocStore.shared.save(d)
-            docIds.append(d.id)
             let job = try ImageOps.exportJob(doc: d)
-            let t0 = Date()
-            let r = try WordExport.make(job: job)
-            let ms = Int(Date().timeIntervalSince(t0) * 1000)
-            try r.data.write(to: SelfTest.outDir.appendingPathComponent("word_invoice.docx"))
-            let parts = SelfTest.unzip(r.data)
-            let xml = parts["word/document.xml"].flatMap { String(data: $0, encoding: .utf8) } ?? ""
-            let media = parts.keys.filter { $0.hasPrefix("word/media/") }.count
-            // bảng lớn nhất: số hàng (w:tr) và số cột lưới (w:gridCol)
-            var rows = 0, cols = 0, cellText = ""
-            for chunk in xml.components(separatedBy: "<w:tbl>").dropFirst() {
-                let tbl = chunk.components(separatedBy: "</w:tbl>").first ?? ""
-                let tr = tbl.components(separatedBy: "<w:tr>").count - 1
-                if tr > rows {
-                    rows = tr
-                    cols = tbl.components(separatedBy: "<w:gridCol ").count - 1
+            for forced in [false, true] {
+                let label = forced ? "Word hoá đơn (lượt 2)" : "Word hoá đơn"
+                // các từ chữ viết tay của hoá đơn (bỏ dấu, chữ thường; bỏ dấu câu dính kèm)
+                let hand: Set<String> = ["long", "heo", "mat", "dau", "hu", "chien", "gion", "khan", "lanh", "chao", "huyet", "tho",
+                                         "cai", "phan", "to", "2", "-", "25.000", "50.000", "10.000", "20.000", "40.000", "80.000",
+                                         "2.000", "30.000", "60.000", "210.000"]
+                if forced {
+                    WordExport.testDropFirstPass = { wd in
+                        hand.contains(ImageOps.fold(wd.text).trimmingCharacters(in: CharacterSet(charactersIn: ".,:;")))
+                            || hand.contains(ImageOps.fold(wd.text))
+                    }
                 }
-                var rest = Substring(tbl)
-                while let a = rest.range(of: "<w:t") {
-                    rest = rest[a.upperBound...]
-                    guard let gt = rest.range(of: ">"), let end = rest.range(of: "</w:t>") else { break }
-                    if gt.upperBound <= end.lowerBound { cellText += String(rest[gt.upperBound..<end.lowerBound]) + " " }
-                    rest = rest[end.upperBound...]
+                defer { WordExport.testDropFirstPass = nil }
+                let t0 = Date()
+                let r = try WordExport.make(job: job)
+                let ms = Int(Date().timeIntervalSince(t0) * 1000)
+                try r.data.write(to: SelfTest.outDir.appendingPathComponent(forced ? "word_invoice_reread.docx" : "word_invoice.docx"))
+                let v = SelfTest.invoiceTable(r.data)
+                log("   \(label): \(r.stats.words) từ (+\(r.stats.reread) từ nhận dạng lại), bảng lớn nhất \(v.rows) hàng x \(v.cols) cột, \(v.media) hình, chữ viết tay trong ô \(v.hit.count)/\(v.want), \(ms) ms")
+                if forced {
+                    check(r.stats.reread > 0, "\(label): chạy lượt nhận dạng lại (\(r.stats.reread) từ)")
                 }
+                check(v.rows >= 11 && v.cols == 6, "\(label): bảng kẻ đỏ thành bảng Word \(v.rows) hàng x \(v.cols) cột (cần >= 11 x 6)")
+                check(v.media <= 2, "\(label): \(v.media) hình (chỉ logo, không ảnh thay cho bảng / chữ viết tay)")
+                check(v.hit.count >= 7, "\(label): chữ viết tay thành chữ trong ô (\(v.hit.count)/\(v.want): \(v.hit.joined(separator: ", ")))")
             }
-            let folded = ImageOps.fold(cellText)
-            let want = ["heo", "cai", "tho", "phan", "chao", "25.000", "50.000", "10.000", "20.000", "40.000", "80.000", "30.000",
-                        "60.000", "210.000"]
-            let hit = want.filter { folded.contains($0) }
-            log("   Word hoá đơn: \(r.stats.words) từ (+\(r.stats.reread) từ nhận dạng lại), bảng lớn nhất \(rows) hàng x \(cols) cột, \(media) hình, chữ viết tay trong ô \(hit.count)/\(want.count), \(ms) ms")
-            check(rows >= 11 && cols == 6, "Word hoá đơn: bảng kẻ đỏ thành bảng Word \(rows) hàng x \(cols) cột (cần >= 11 x 6)")
-            check(media <= 2, "Word hoá đơn: \(media) hình (chỉ logo, không ảnh thay cho bảng / chữ viết tay)")
-            check(hit.count >= 7, "Word hoá đơn: chữ viết tay thành chữ trong ô (\(hit.count)/\(want.count): \(hit.joined(separator: ", ")))")
         } catch {
             check(false, "Word hoá đơn: \(error.localizedDescription)")
         }
+    }
+
+    /// Bảng lớn nhất của file Word hoá đơn: số hàng (w:tr), số cột lưới (w:gridCol), số hình nhúng, các mục chữ viết tay có
+    /// trong ô (chỉ nội dung thẻ <w:t>, không lẫn các thẻ <w:tbl> / <w:tr> / <w:tc>... cũng bắt đầu bằng "<w:t"; khớp nguyên
+    /// từ / nguyên số: "10.000" không tính khi chỉ có "210.000", "heo" không tính trong "theo").
+    static func invoiceTable(_ data: Data) -> (rows: Int, cols: Int, media: Int, hit: [String], want: Int) {
+        let parts = SelfTest.unzip(data)
+        let xml = parts["word/document.xml"].flatMap { String(data: $0, encoding: .utf8) } ?? ""
+        let media = parts.keys.filter { $0.hasPrefix("word/media/") }.count
+        var rows = 0, cols = 0, cellText = ""
+        let tRe = try? NSRegularExpression(pattern: "<w:t(?: [^>]*)?>([^<]*)</w:t>")
+        for chunk in xml.components(separatedBy: "<w:tbl>").dropFirst() {
+            let tbl = chunk.components(separatedBy: "</w:tbl>").first ?? ""
+            let tr = tbl.components(separatedBy: "<w:tr>").count - 1
+            if tr <= rows { continue }
+            rows = tr
+            cols = tbl.components(separatedBy: "<w:gridCol ").count - 1
+            let ns = tbl as NSString
+            cellText = ""
+            for m in tRe?.matches(in: tbl, range: NSRange(location: 0, length: ns.length)) ?? [] {
+                cellText += ns.substring(with: m.range(at: 1)) + " "
+            }
+        }
+        let folded = ImageOps.fold(cellText)
+        let want = ["heo", "cai", "tho", "phan", "chao", "25.000", "50.000", "10.000", "20.000", "40.000", "80.000", "30.000",
+                    "60.000", "210.000"]
+        let hit = want.filter { w in
+            let esc = NSRegularExpression.escapedPattern(for: w)
+            let pat = (w.first?.isNumber ?? false) ? "(?<![0-9.,])" + esc + "(?![0-9])" : "(?<![a-z])" + esc + "(?![a-z])"
+            return folded.range(of: pat, options: .regularExpression) != nil
+        }
+        return (rows, cols, media, hit, want.count)
     }
 
     private func verifyCurrentDocPdf() {

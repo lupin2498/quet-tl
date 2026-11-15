@@ -16,6 +16,9 @@ enum WordExport {
     /// trang vẫn dùng ảnh gốc.
     static let ocrMinLong: CGFloat = 1600
     static let confScale: Float = 2
+    /// Chỉ dùng khi tự kiểm thử (SelfTest, nil khi chạy thật): các từ của lượt nhận dạng đầu bị bỏ như bộ nhận dạng đọc sót
+    /// -> chạy được lượt nhận dạng lại (Vision thường đọc hết chữ viết tay của trang thử ngay lượt đầu).
+    static var testDropFirstPass: ((DocLayout.Word) -> Bool)?
     static let jpegQuality: CGFloat = 0.9
 
     struct Cancelled: Error {}
@@ -162,6 +165,8 @@ enum WordExport {
                 words = r.words
                 if !r.vietnamese { stats.vietnamese = false }
             }
+            // chỉ để tự kiểm thử (SelfTest): bỏ một số từ của lượt đầu như khi bộ nhận dạng bỏ sót, để chạy lượt nhận dạng lại
+            if let drop = testDropFirstPass { words.removeAll(where: drop) }
         }
         var page: WordDoc.Page?
         if !words.isEmpty, let px = ImageOps.rgbaPixels(cg, maxDim: CGFloat(max(cg.width, cg.height))) {
