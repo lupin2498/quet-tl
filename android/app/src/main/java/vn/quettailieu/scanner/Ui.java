@@ -226,13 +226,20 @@ final class Ui {
 
     private static long lastDialogAt;
 
+    /** Thời điểm (uptimeMillis) hộp thoại gần nhất hiện xong; 0 nếu chưa hiện hộp thoại nào. */
+    static long lastDialogShownAt() {
+        return lastDialogAt;
+    }
+
     private static void show(AlertDialog d) {
         // chạm đúp một nút mở hộp thoại -> chỉ hiện một hộp thoại
-        long now = android.os.SystemClock.uptimeMillis();
-        if (now - lastDialogAt < 350) return;
+        if (android.os.SystemClock.uptimeMillis() - lastDialogAt < 350) return;
         try {
             d.show();
-            lastDialogAt = now;
+            // tính từ lúc hiện XONG: trên máy chậm d.show() mất vài trăm mili-giây, lần chạm thứ hai (đang xếp hàng chờ luồng
+            // chính) tới sau đó — tính từ lúc bắt đầu thì nó lọt qua và mở hộp thoại thứ hai chồng lên (xem thêm
+            // BaseActivity.dispatchTouchEvent)
+            lastDialogAt = android.os.SystemClock.uptimeMillis();
         } catch (RuntimeException ignored) {
             // cửa sổ vừa bị huỷ (BadTokenException) -> bỏ qua
         }

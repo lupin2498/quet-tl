@@ -287,6 +287,26 @@ def activity_instances(name):
     return sum(1 for r in recs if r[1] == name)
 
 
+def activity_windows(name):
+    """Số cửa sổ của một Activity (cửa sổ chính + mỗi hộp thoại một cửa sổ); 0 nếu không đọc được dumpsys."""
+    out = sh("dumpsys window windows", timeout=30)
+    return len(set(re.findall(r"Window\{(\w+) u\d+ " + re.escape(PKG) + r"/[\w.]*\." + re.escape(name) + r"\}", out)))
+
+
+def wait_cond(pred, timeout=8, step=0.5):
+    """Chờ tới khi pred() đúng; False nếu hết thời gian."""
+    t0 = time.time()
+    while True:
+        try:
+            if pred():
+                return True
+        except Exception:
+            pass
+        if time.time() - t0 >= timeout:
+            return False
+        time.sleep(step)
+
+
 def app_pid():
     out = sh("pidof %s" % PKG).strip()
     if out and out.split()[0].isdigit():
@@ -1610,16 +1630,21 @@ def t_double_tap():
     c = activity_instances("DocumentActivity")
     if c != 1:
         raise AssertionError("Chạm đúp 'Xong' để lại %d màn hình tài liệu" % c)
-    # chạm đúp "Chia sẻ": chỉ một hộp thoại (một lần Back là đóng)
+    # chạm đúp "Chia sẻ": chỉ một hộp thoại (một lần Back là đóng). Máy ảo chậm: hộp thoại hiện / đóng trễ nên chờ theo điều
+    # kiện chứ không chờ cố định (lượt CI 37, API 34: sau Back + 0,8 giây vẫn còn hộp thoại); hai hộp thoại chồng khít nhìn
+    # như một trên ảnh chụp nên ghi thêm số cửa sổ của màn hình tài liệu vào log (cửa sổ chính + mỗi hộp thoại một cửa sổ).
     x, y = bounds(find(text="Chia sẻ"))
     fast_taps([(x, y), (x, y)])
-    time.sleep(1.2)
+    if not wait_cond(dialog_open, 10):
+        raise AssertionError("Chạm đúp 'Chia sẻ' không mở hộp thoại")
+    time.sleep(1.5)
     shot("double_tap_share")
+    wins = activity_windows("DocumentActivity")
+    log("cửa sổ của DocumentActivity sau chạm đúp 'Chia sẻ': %d" % wins)
     back()
-    time.sleep(0.8)
-    if dialog_open():
+    if not wait_cond(lambda: not dialog_open(), 8):
         back()
-        raise AssertionError("Chạm đúp 'Chia sẻ' mở hai hộp thoại chồng nhau")
+        raise AssertionError("Chạm đúp 'Chia sẻ' mở hai hộp thoại chồng nhau (còn hộp thoại sau một lần Back)")
 
 
 def t_flip_then_act():

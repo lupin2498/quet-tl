@@ -5,12 +5,14 @@ import android.content.ComponentName;
 import android.content.Intent;
 import android.os.Bundle;
 import android.os.SystemClock;
+import android.view.MotionEvent;
 
 import java.util.ArrayList;
 
 /**
  * Lớp nền cho các màn hình:
  * - chặn mở trùng một màn hình khi người dùng chạm đúp (hai lần chạm cách nhau vài chục mili-giây);
+ * - bỏ cú chạm bắt đầu trước khi hộp thoại gần nhất hiện xong (chạm đúp nút mở hộp thoại trên máy chậm);
  * - hoãn việc mở màn hình / hộp thoại sang lúc màn hình đang hiển thị (Android chặn mở Activity
  *   khi ứng dụng đang ở nền, nên việc xong lúc người dùng đã rời đi phải đợi họ quay lại).
  */
@@ -21,6 +23,8 @@ abstract class BaseActivity extends Activity {
     private final ArrayList<Runnable> whenResumed = new ArrayList<>();
     private String lastLaunchKey;
     private long lastLaunchAt;
+    /** Thời điểm bắt đầu của cử chỉ đang bị bỏ (xem dispatchTouchEvent); -1: không bỏ. */
+    private long droppedDownTime = -1;
 
     boolean isResumedNow() {
         return resumedNow;
@@ -60,6 +64,21 @@ abstract class BaseActivity extends Activity {
     protected void onDestroy() {
         whenResumed.clear();
         super.onDestroy();
+    }
+
+    /**
+     * Cú chạm bắt đầu TRƯỚC khi hộp thoại gần nhất hiện xong mà tới sau: lần chạm thứ hai của một cú chạm đúp xếp hàng trong
+     * lúc hộp thoại đang dựng — hệ thống vẫn giao nó cho màn hình này vì lúc chạm chưa có cửa sổ hộp thoại. Bỏ cả cử chỉ
+     * đó, nếu không nút bên dưới bị bấm lần nữa và mở hộp thoại thứ hai chồng lên (máy ảo API 34 chậm: bộ chặn theo thời
+     * gian của Ui.show không đủ). Chạm lên chính hộp thoại không đi qua đây; chạm sau khi hộp thoại hiện xong vẫn đi tiếp.
+     */
+    @Override
+    public boolean dispatchTouchEvent(MotionEvent ev) {
+        if (ev.getActionMasked() == MotionEvent.ACTION_DOWN) {
+            droppedDownTime = ev.getEventTime() <= Ui.lastDialogShownAt() ? ev.getDownTime() : -1;
+        }
+        if (droppedDownTime != -1 && ev.getDownTime() == droppedDownTime) return true;
+        return super.dispatchTouchEvent(ev);
     }
 
     @Override
