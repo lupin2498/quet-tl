@@ -1259,9 +1259,10 @@ final class VietSpell {
                     let cache = cacheBonus(t, k, seen) - cacheBonus(t, keep, seen)
                     let ctx = pk + qk - pKeep - qKeep + cache
                     let rare = cost[t.sid] >= VietSpell.rare && t.cCost[k] - cost[t.cSyl[k]] <= VietSpell.rareChannel && !t.cap
+                    // (kể cả khi từ bên cạnh không có trong từ điển: địa danh "Séo Lủng" trên trang có "LŨNG CÚ")
                     let name = t.casePat == VietSpell.caseTitle
-                        && ((p != nil && p!.casePat == VietSpell.caseTitle && p!.status == VietSpell.stValid)
-                            || (q != nil && q!.casePat == VietSpell.caseTitle && q!.status == VietSpell.stValid)
+                        && ((p != nil && p!.casePat == VietSpell.caseTitle)
+                            || (q != nil && q!.casePat == VietSpell.caseTitle)
                             || VietSpell.besideInitial(ts, from + i))
                     // chữ đọc được đã là TỪ GHÉP (có ở cả hai từ điển) với chữ ĐỌC ĐƯỢC bên cạnh: cả hai đúng chính tả. Không có
                     // phép kiểm này thì hai âm tiết hiếm của một từ láy cùng bị đổi — phương án mới của từ này xoá mất ngữ cảnh

@@ -220,7 +220,7 @@ Vàng A Sử, Giàng A Phớn, Sùng Thị Mỷ"""
 # dòng KEEP ở trên chia 12 dòng một trang nên họ này không bao giờ đứng cùng trang với "Giang").
 KEEP_PAGES = ["""DANH SÁCH HỘ NGHÈO XÃ LŨNG CÚ, HUYỆN ĐỒNG VĂN, TỈNH HÀ GIANG
 1. Giàng A Páo, thôn Lô Lô Chải, tỉnh Hà Giang
-2. Giàng Mí Sính, thôn Thèn Pả, tỉnh Hà Giang
+2. Giàng Mí Sính, thôn Séo Lủng, tỉnh Hà Giang
 3. Ông Giàng Seo Phử, thôn Thèn Pả, tỉnh Hà Giang
 4. Vàng Thị Mỷ, thôn Tả Giao Khâu, tỉnh Hà Giang
 5. Bà Giàng Thị Dính nhận hỗ trợ của Ủy ban nhân dân tỉnh Hà Giang

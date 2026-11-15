@@ -1295,12 +1295,13 @@ public final class VietSpell {
                 if (t.status == ST_VALID) {
                     // ngữ cảnh (từ ghép với âm tiết bên cạnh, có ở chỗ khác trên trang) phải nghiêng hẳn về phương án mới; âm
                     // tiết đọc được rất hiếm thì chỉ cần lỗi đọc nhẹ (mất / gộp dấu). Từ viết hoa chữ đầu đứng cạnh từ viết
-                    // hoa chữ đầu khác là tên riêng ("Nguyễn Văn An"): giữ nguyên.
+                    // hoa chữ đầu khác là tên riêng ("Nguyễn Văn An"): giữ nguyên — kể cả khi từ bên cạnh không có trong từ điển
+                    // (địa danh "Séo Lủng" trên trang có "LŨNG CÚ": "Séo" ngoài từ điển, "Lủng" không được đổi theo từ lặp lại).
                     int cache = cacheBonus(t, k, seen) - cacheBonus(t, keep, seen);
                     int ctx = pk + qk - pKeep - qKeep + cache;
                     boolean rare = cost[t.sid] >= RARE && t.cCost[k] - cost[t.cSyl[k]] <= RARE_CHANNEL && !t.cap;
-                    boolean name = t.casePat == CASE_TITLE && ((p != null && p.casePat == CASE_TITLE && p.status == ST_VALID)
-                            || (q != null && q.casePat == CASE_TITLE && q.status == ST_VALID) || besideInitial(ts, from + i));
+                    boolean name = t.casePat == CASE_TITLE && ((p != null && p.casePat == CASE_TITLE)
+                            || (q != null && q.casePat == CASE_TITLE) || besideInitial(ts, from + i));
                     // chữ đọc được đã là TỪ GHÉP (có ở cả hai từ điển) với chữ ĐỌC ĐƯỢC bên cạnh: cả hai đúng chính tả. Không có
                     // phép kiểm này thì hai âm tiết hiếm của một từ láy cùng bị đổi — phương án mới của từ này xoá mất ngữ cảnh
                     // "giữ nguyên" của từ kia ("bụ bẫm" -> "bu bấm", "móm mém" -> "món mềm", "lẫm chẫm" -> "lầm chấm").

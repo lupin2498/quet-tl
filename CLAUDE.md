@@ -57,7 +57,8 @@ Giao diện tiếng Việt.
     hiếm), tên riêng / mã / viết tắt / tiếng nước ngoài giữ nguyên, sửa lại kết quả không đổi gì thêm; KHÔNG đổi khi chữ đọc
     được đã là từ ghép có ở cả hai từ điển với chữ ĐỌC ĐƯỢC bên cạnh (`pairOrig`: hai âm tiết hiếm của "bụ bẫm", "móm mém",
     "cá trắm" không cùng bị đổi vì phương án mới của âm tiết này xoá ngữ cảnh của âm tiết kia), hay khi là từ viết hoa chữ
-    đầu đứng liền một chữ hoa đứng riêng (`besideInitial`: "Giàng A Páo" trên trang có "Hà Giang"). Từ NGOÀI từ điển:
+    đầu đứng cạnh một từ viết hoa chữ đầu khác — có trong từ điển hay không ("Séo Lủng" trên trang có "LŨNG CÚ") — hoặc đứng
+    liền một chữ hoa đứng riêng (`besideInitial`: "Giàng A Páo" trên trang có "Hà Giang"). Từ NGOÀI từ điển:
     tên riêng / địa danh ("Đắk Lắk", "Bắc Kạn", "Krông Pắc", "Ia Grai", "H'Hen Niê", "Bru") trông y như chữ đọc sai, nên
     phương án phỏng đoán (`speculative`: phải bớt / thêm chữ cái; từ viết hoa chữ đầu ở vị trí tên riêng — không đứng đầu
     câu hoặc đứng trước từ viết hoa khác, `nameContext`; từ viết hoa toàn bộ mà phải bỏ dấu đã đọc được / thay chữ cái;
@@ -66,8 +67,7 @@ Giao diện tiếng Việt.
     hỏng, sửa như cũ. Dòng / trang KHÔNG DẤU (từ 3 từ trở lên không từ nào có dấu; trang dưới 1/4 số từ có dấu) để nguyên,
     không thêm dấu (`skipUnaccented`). Hạn chế đã biết: tên riêng viết hoa toàn bộ khác một từ hay gặp đúng một dấu ("GIÁY"
     -> "GIẤY", "MỶ" -> "MỸ") không phân biệt được với chữ đọc sai dấu; âm tiết rất hiếm đứng một mình, không có từ ghép
-    bảo vệ, vẫn bị đổi sang âm tiết hay gặp khác nó một dấu ("cây trẩu" -> "trầu", "nổi mẩn" -> "mẫn"); địa danh viết hoa
-    chữ đầu cạnh âm tiết ngoài từ điển bị đổi theo từ lặp lại trên trang ("Séo Lủng" khi trang có "LŨNG CÚ"). `DocLayout.setSpeller`
+    bảo vệ, vẫn bị đổi sang âm tiết hay gặp khác nó một dấu ("cây trẩu" -> "trầu", "nổi mẩn" -> "mẫn"). `DocLayout.setSpeller`
     đặt bộ sửa; `analyze` (công khai / `depth == 0`) sửa chữ MỘT lần trước mọi bước đo, từ được sửa là bản sao — `Word` của
     người gọi giữ nguyên. Dữ liệu `assets/vispell.txt` (âm tiết + tần suất + cặp từ ghép, ~280 KB, bản sao y hệt
     `ios/Resources/vispell.txt`) sinh bằng `tests/tools/gen_viet_spell.py`, không sửa tay).
