@@ -12,11 +12,77 @@ enum Enhancer {
     static let denoise = 6    // Khử nhiễu: làm mịn hạt/vân, giữ nguyên tông ảnh
     static let noShadow = 7   // Không bóng: khử bóng đổ, giữ màu tự nhiên
     static let noHand = 8     // Ko viết tay: xoá nét bút màu
-    static let flatten = 9    // Làm phẳng: giấy mấp mô / gấp nếp — chỉ giữ chữ + bảng, nắn thẳng (Flatten)
+    static let flatten = 9    // Làm phẳng: giấy mấp mô / gấp nếp / chụp cong — nắn thẳng + làm rõ (Flatten)
 
     /// Thứ tự hiển thị trong bảng lọc.
     static let modes = [original, lighten, magic, magicPro, flatten, denoise, noShadow, noHand, bw, gray]
+
+    /// Kết hợp nhiều bộ lọc trên một ảnh: mã = combo | (1 << bộ lọc) của từng bộ lọc trong tập. Tập một bộ lọc dùng chính
+    /// số của bộ lọc đó (trang cũ, bản cũ của ứng dụng đọc được); tập rỗng là Nguyên gốc. Bản cũ gặp mã kết hợp thì coi
+    /// như "Tăng cường".
+    static let combo = 1 << 16
+    /// Thứ tự áp khi kết hợp (không theo thứ tự chạm): xoá nét bút màu, khử nhiễu, nắn phẳng trước (cần màu / hình học
+    /// gốc); rồi các bộ lọc tông màu; thang xám / đen trắng sau cùng. "Làm phẳng" đi cùng bộ lọc tông màu thì chỉ nắn thẳng
+    /// — bộ lọc kia lo phần làm rõ (vd. Làm phẳng + Thần kỳ = trang nắn thẳng với tông Thần kỳ).
+    static let chain = [noHand, denoise, flatten, noShadow, lighten, magic, magicPro, gray, bw]
+
+    /// Tham số tông "Thần kỳ" (dùng chung cho bộ lọc Làm phẳng): mức đen, mức trắng, gamma, độ làm nét.
+    static let proBP: Float = 0.24, proWP: Float = 0.86, proGamma: Float = 1.45
+    static let proSharpen = 96
+
+    /// Mã kết hợp hợp lệ: đúng bit combo + các bit 0..9 (số âm, bit lạ khác: không phải mã kết hợp).
+    static func isCombo(_ code: Int) -> Bool {
+        return (code & ~0x3FF) == combo
+    }
+
+    private static func known(_ mode: Int) -> Bool {
+        return mode > original && mode <= flatten
+    }
+
+    /// Mã của tập bộ lọc: bỏ Nguyên gốc và số lạ; rỗng -> original; một bộ lọc -> chính nó.
+    static func combine(_ ms: [Int]) -> Int {
+        var m = 0
+        for x in ms where known(x) { m |= 1 << x }
+        return fromMask(m)
+    }
+
+    private static func fromMask(_ mask: Int) -> Int {
+        let m = mask & ((1 << (flatten + 1)) - 2)
+        if m == 0 { return original }
+        if (m & (m - 1)) == 0 {
+            for x in 1...flatten where m == 1 << x { return x }
+        }
+        return combo | m
+    }
+
+    private static func mask(_ code: Int) -> Int {
+        if isCombo(code) { return code & ((1 << (flatten + 1)) - 2) }
+        return known(code) ? 1 << code : 0
+    }
+
+    /// Các bộ lọc của mã, theo thứ tự áp (chain); Nguyên gốc -> rỗng; số lạ (không kết hợp) -> chính nó.
+    static func members(_ code: Int) -> [Int] {
+        if !isCombo(code) { return code == original ? [] : [code] }
+        let m = mask(code)
+        return chain.filter { (m & (1 << $0)) != 0 }
+    }
+
+    /// Mã có chứa bộ lọc mode (mode khác Nguyên gốc).
+    static func has(_ code: Int, _ mode: Int) -> Bool {
+        return known(mode) && (mask(code) & (1 << mode)) != 0
+    }
+
+    /// Thêm / bớt một bộ lọc trong tập (chế độ kết hợp).
+    static func toggle(_ code: Int, _ mode: Int) -> Int {
+        if !known(mode) { return code }
+        return fromMask(mask(code) ^ (1 << mode))
+    }
+
     static func name(_ mode: Int) -> String {
+        if isCombo(mode) {
+            let ms = members(mode)
+            return ms.isEmpty ? name(original) : ms.map { name($0) }.joined(separator: " + ")
+        }
         switch mode {
         case original: return "Nguyên gốc"
         case lighten: return "Làm sáng"
@@ -33,13 +99,13 @@ enum Enhancer {
 
     /// Bộ lọc có gỡ ngón tay giữ giấy (khi đã chọn thì không cần lời nhắc ngón tay).
     static func removesFingers(_ mode: Int) -> Bool {
-        return mode == magicPro || mode == flatten
+        return has(mode, magicPro) || has(mode, flatten)
     }
 
     /// Bộ lọc dời điểm ảnh ("Làm phẳng" nắn thẳng nội dung). Trường nắn phụ thuộc độ phân giải: ảnh nền dùng để đặt nét
     /// đánh dấu phải được lọc ở đúng kích thước ảnh kết quả rồi mới thu nhỏ.
     static func movesPixels(_ mode: Int) -> Bool {
-        return mode == flatten
+        return has(mode, flatten)
     }
 
     /// Lưới nền theo từng kênh màu, nội suy song tuyến tính.
@@ -87,14 +153,18 @@ enum Enhancer {
     static func apply(_ px: UnsafeMutablePointer<UInt8>, width w: Int, height h: Int, bytesPerRow bpr: Int, mode: Int,
                       geometric: Bool = true) {
         if mode == original || w < 4 || h < 4 { return }
+        if isCombo(mode) {
+            applyChain(px, w, h, bpr, members(mode), geometric)
+            return
+        }
         switch mode {
         case flatten:
             _ = Flatten.apply(px, w, h, bpr, dewarp: geometric)
             return
         case magicPro:
             _ = Retouch.removeFingers(px, w, h, bpr)
-            tonePro(px, w, h, bpr, backgroundFine(px, w, h, bpr, nil), 0.24, 0.86, 1.45)
-            Retouch.sharpen(px, w, h, bpr, 96)
+            tonePro(px, w, h, bpr, backgroundFine(px, w, h, bpr, nil), proBP, proWP, proGamma)
+            Retouch.sharpen(px, w, h, bpr, proSharpen)
             Retouch.cleanEdges(px, w, h, bpr)
             return
         case denoise:
@@ -140,6 +210,24 @@ enum Enhancer {
     @inline(__always) private static func idx(_ v: Float) -> Int {
         let i = Int(v * lutScale)
         return i < 0 ? 0 : (i >= lutN ? lutN - 1 : i)
+    }
+
+    /// Áp lần lượt các bộ lọc của một tập (đã theo thứ tự chain). Có bộ lọc tông màu thì "Làm phẳng" chỉ nắn thẳng (khi
+    /// geometric = false: chỉ gỡ ngón tay), không làm rõ theo cách riêng.
+    static func applyChain(_ px: UnsafeMutablePointer<UInt8>, _ w: Int, _ h: Int, _ bpr: Int, _ ms: [Int], _ geometric: Bool) {
+        var tone = false
+        for m in ms where m != noHand && m != denoise && m != flatten { tone = true }
+        for m in ms {
+            if m == flatten && tone {
+                if geometric {
+                    _ = Flatten.dewarp(px, w, h, bpr)
+                } else {
+                    _ = Retouch.removeFingers(px, w, h, bpr)
+                }
+                continue
+            }
+            apply(px, width: w, height: h, bytesPerRow: bpr, mode: m, geometric: geometric)
+        }
     }
 
     /// Chuẩn hoá theo nền rồi áp mức đen/trắng + gamma + độ bão hoà.

@@ -11,7 +11,12 @@ rồi dựng lại trang đúng bố cục — chữ đúng vị trí và cỡ, 
 nâng cấp Chuyển sang Word: bảng kẻ màu (hoá đơn in đỏ), đường kẻ hơi cong / mép giấy quăn, chữ viết tay đè lên đường kẻ
 vẫn thành **bảng Word thật đúng số hàng / cột**; phần chữ (cả chữ viết tay) mà lượt nhận dạng đầu bỏ sót được **nhận dạng
 lại** trên ảnh chỉ còn phần mực đó rồi **điền chữ vào đúng ô** — ô bảng không còn chứa ảnh; dòng chấm của biểu mẫu thành
-chữ "......"; chỉ logo / con dấu / chữ ký lớn giữ dạng hình.
+chữ "......"; chỉ logo / con dấu / chữ ký lớn giữ dạng hình. Bản 1.7 sửa **Làm phẳng** cho trang chụp nghiêng / cong có
+vùng in mờ (bản trước làm mất dấu thanh, chữ nhạt và biến đường kẻ bảng thành nét đứt — bộ nhận dạng chữ đọc sai dấu theo):
+giờ trang được nắn thẳng trước rồi làm rõ theo tông **Thần kỳ** (giữ mọi nét, đường kẻ liền), vẫn xoá vệt nếp gấp / vân tay
+xa chữ; và cho phép **kết hợp nhiều bộ lọc** trên một ảnh (bật "Kết hợp nhiều bộ lọc" trong bảng lọc rồi chạm để thêm / bớt,
+vd. Làm phẳng + Thần kỳ, Làm phẳng + Đen trắng — áp theo thứ tự cố định: xoá nét bút / khử nhiễu / nắn phẳng trước, tông
+màu sau).
 
 - Android: thư mục [`android/`](android/) — xem [android/README.md](android/README.md).
 - iOS: thư mục [`ios/`](ios/) — Swift/UIKit, iOS 15+. Bộ tìm mép `DocDetector.swift` là bản port từ Java

@@ -66,8 +66,9 @@ jobs:
           set -o pipefail
           python3 tests/tools/make_wavy_images.py "$RUNNER_TEMP/wavy-in" 1400
           java -Dfile.encoding=UTF-8 -cp out/core-classes EvalFlatten "$RUNNER_TEMP/wavy-in" | tee out/core/flatten-tests.txt
-          # ca hồi quy (con dấu đè lên bảng, chữ viết bút xanh, bảng gấp nếp sâu, giấy vở kẻ dòng) ở cỡ 1000 và 2000
-          for L in 1000 2000; do
+          # ca hồi quy (con dấu đè lên bảng, chữ viết bút xanh, bảng gấp nếp sâu, bảng chụp nghiêng có vùng in mờ, giấy vở kẻ
+          # dòng) ở cỡ 1000, 1400 và 2000 (bảng chụp nghiêng: bản cũ để đường kẻ vùng mờ thành nét đứt ở cỡ 1400)
+          for L in 1000 1400 2000; do
             python3 tests/tools/make_flatten_cases.py "$RUNNER_TEMP/cases-$L" $L
             java -Dfile.encoding=UTF-8 -cp out/core-classes EvalFlatten "$RUNNER_TEMP/cases-$L" | tee -a out/core/flatten-cases.txt
           done

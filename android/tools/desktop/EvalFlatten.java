@@ -15,7 +15,9 @@ import java.util.Locale;
  * <li>độ thẳng: một hàng ngang của ảnh kết quả phải ứng với một hàng ngang của trang phẳng (độ lệch dọc P10–P90);
  * đường kẻ dọc của bảng cũng vậy theo chiều ngang;</li>
  * <li>độ sạch: điểm ứng với nền giấy (xa nét mực) phải trắng — gồm cả vùng vệt nếp gấp, vân tay;</li>
- * <li>giữ nội dung: điểm ứng với lõi nét chữ / đường kẻ phải còn đậm; con dấu đỏ, chữ ký xanh còn màu.</li>
+ * <li>giữ nội dung: điểm ứng với lõi nét chữ / đường kẻ phải còn đậm; con dấu đỏ, chữ ký xanh còn màu; đường kẻ bảng
+ * (hrule / vrule của đáp án) phải còn liền: mỗi đường >= 90% chiều dài có điểm tối của ảnh kết quả ứng với nó (bảng chụp
+ * nghiêng có vùng in mờ: bản cũ để lại nét đứt).</li>
  * </ul>
  * Cách chạy: java -cp out EvalFlatten <thư-mục-ảnh> [thư-mục-ghi-kết-quả] (đáp án ở <thư-mục-ảnh>/gt/).
  * Mã thoát khác 0 nếu có kiểm tra không đạt.
@@ -231,6 +233,11 @@ public class EvalFlatten {
                 ruleCov = new boolean[rules.length][Math.max(1, rx1 - rx0)];
             }
             int paper = 0, dirt = 0, core = 0, kept = 0, regP = 0, regD = 0, red0 = 0, red1 = 0, blue0 = 0, blue1 = 0;
+            // độ liền của đường kẻ bảng: điểm (theo chiều dài đường, toạ độ trang phẳng) có điểm tối của ảnh kết quả ứng với nó
+            int tb = Math.max(2, Math.round(4f * Math.max(w, h) / 1400f));
+            boolean[][] covH = new boolean[p.hrule.size()][], covV = new boolean[p.vrule.size()][];
+            for (int r = 0; r < covH.length; r++) covH[r] = new boolean[Math.max(1, p.hrule.get(r)[2] - p.hrule.get(r)[1] + 1)];
+            for (int r = 0; r < covV.length; r++) covV[r] = new boolean[Math.max(1, p.vrule.get(r)[2] - p.vrule.get(r)[1] + 1)];
             for (int v = 0; v < h; v++) {
                 for (int u = 0; u < w; u++) {
                     float[] s = source(f, u, v);
@@ -240,6 +247,16 @@ public class EvalFlatten {
                     if (gx < 3 || gy < 3 || gx >= w - 3 || gy >= h - 3) continue;
                     int o = out[v * w + u];
                     int ol = lum(o);
+                    if (ol < 215) {
+                        for (int r = 0; r < covH.length; r++) {
+                            int[] hr = p.hrule.get(r);
+                            if (Math.abs(gy - hr[0]) <= tb && gx >= hr[1] && gx <= hr[2]) covH[r][gx - hr[1]] = true;
+                        }
+                        for (int r = 0; r < covV.length; r++) {
+                            int[] vr = p.vrule.get(r);
+                            if (Math.abs(gx - vr[0]) <= tb && gy >= vr[1] && gy <= vr[2]) covV[r][gy - vr[1]] = true;
+                        }
+                    }
                     if (rules != null && ol < 215 && gx >= rx0 && gx < rx1) {
                         for (int r = 0; r < rules.length; r++) {
                             if (Math.abs(gy - rules[r]) <= band) ruleCov[r][gx - rx0] = true;
@@ -286,6 +303,33 @@ public class EvalFlatten {
             System.out.printf(Locale.US, "            nền bẩn %.2f%% (vùng nếp/vân tay %.2f%% / %d điểm), giữ lõi nét %.1f%%%s%n", dirtPct, regPct, regP, keptPct,
                     red0 > 0 || blue0 > 0 ? String.format(Locale.US, ", đỏ %d->%d, xanh %d->%d", red0, red1, blue0, blue1) : "");
             check(dirtPct <= (blank ? 0.2f : 0.6f), String.format(Locale.US, "%s: nền giấy sạch (%.2f%% điểm bẩn)", name, dirtPct));
+            if (covH.length + covV.length > 0) {
+                // chỉ xét phần đường kẻ cách mép ảnh > 3 điểm ảnh (như các phép đo khác) — đếm trên phần nằm trong ảnh
+                float worst = 1f;
+                String worstAt = "";
+                for (int pass = 0; pass < 2; pass++) {
+                    boolean[][] cv = pass == 0 ? covH : covV;
+                    for (int r = 0; r < cv.length; r++) {
+                        int[] rr = pass == 0 ? p.hrule.get(r) : p.vrule.get(r);
+                        int tot = 0, on = 0;
+                        for (int t = 0; t < cv[r].length; t++) {
+                            int along = rr[1] + t;
+                            int gxx = pass == 0 ? along : rr[0], gyy = pass == 0 ? rr[0] : along;
+                            if (gxx < 3 || gyy < 3 || gxx >= w - 3 || gyy >= h - 3) continue;
+                            tot++;
+                            if (cv[r][t]) on++;
+                        }
+                        if (tot < 20) continue;
+                        float c = on / (float) tot;
+                        if (c < worst) {
+                            worst = c;
+                            worstAt = (pass == 0 ? "ngang y=" : "dọc x=") + rr[0];
+                        }
+                    }
+                }
+                System.out.printf(Locale.US, "            đường kẻ bảng liền: thấp nhất %.1f%% (%s)%n", 100f * worst, worstAt);
+                check(worst >= 0.9f, String.format(Locale.US, "%s: đường kẻ bảng còn liền (thấp nhất %.1f%%, %s)", name, 100f * worst, worstAt));
+            }
             if (regP > 0) check(regPct <= 1.5f, String.format(Locale.US, "%s: hết vệt nếp gấp / vân tay (%.2f%%)", name, regPct));
             if (!blank) check(keptPct >= 93f, String.format(Locale.US, "%s: giữ nét chữ / đường kẻ (%.1f%%)", name, keptPct));
             if (red0 > 50) check(red1 * 100 >= red0 * 85, name + ": giữ con dấu đỏ (" + red0 + " -> " + red1 + ")");

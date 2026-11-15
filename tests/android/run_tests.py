@@ -2177,6 +2177,9 @@ def t_monkey():
 # thứ tự trong bảng lọc = Enhancer.MODES (ORIGINAL, LIGHTEN, MAGIC, MAGIC_PRO, FLATTEN, DENOISE, NO_SHADOW, NO_HAND, BW, GRAY)
 FILTER_ORDER = ["Nguyên gốc", "Làm sáng", "Tăng cường", "Thần kỳ", "Làm phẳng", "Khử nhiễu", "Không bóng", "Ko viết tay", "Đen trắng", "Thang xám"]
 F_MAGIC, F_GRAY, F_BW, F_PRO, F_DENOISE, F_NOSHADOW, F_NOHAND, F_FLATTEN = 1, 3, 4, 5, 6, 7, 8, 9
+# bộ lọc kết hợp: mã = COMBO | (1 << bộ lọc) của từng bộ lọc (Enhancer.combine)
+F_COMBO = 1 << 16
+F_FLAT_PRO = F_COMBO | (1 << F_FLATTEN) | (1 << F_PRO)
 # Ảnh thử tests/images/edit_page.jpg (sinh bằng tests/tools/make_retouch_images.py): vị trí các chi tiết trên trang
 # ĐÃ NẮN PHẲNG, chuẩn hoá theo bề ngang / bề cao trang: (u1, v1, u2, v2)
 R_FINGER = (0.005, 0.42, 0.05, 0.485)        # đầu ngón tay giữ giấy ở mép trái
@@ -2562,6 +2565,40 @@ def t_flatten():
             raise AssertionError("Làm phẳng làm mất chữ ký bút xanh (%.4f -> %.4f)" % (blue1, blue9))
         if text9 < 0.02:
             raise AssertionError("Làm phẳng làm mất chữ trong bảng (%.4f -> %.4f)" % (text1, text9))
+    # kết hợp nhiều bộ lọc: bật "Kết hợp nhiều bộ lọc", chạm Thần kỳ khi trang đang Làm phẳng -> Làm phẳng + Thần kỳ (nắn
+    # thẳng, tông Thần kỳ); tiêu đề bảng lọc hiện tên bộ lọc kết hợp; chạm Thần kỳ lần nữa -> về lại Làm phẳng
+    prev = pg["out"]
+    tap(text="Kết hợp nhiều bộ lọc")
+    time.sleep(0.6)
+    filter_pick("Thần kỳ")
+    pg = wait_page(doc_id, lambda p: p.get("filter") == F_FLAT_PRO and p.get("out") not in (None, prev), 120,
+                   "bộ lọc kết hợp Làm phẳng + Thần kỳ")
+    time.sleep(1.5)
+    shot("filter_flatten_magicpro")
+    if find(text="Bộ lọc: Làm phẳng + Thần kỳ") is None:
+        raise AssertionError("Tiêu đề bảng lọc chưa hiện tên bộ lọc kết hợp \"Bộ lọc: Làm phẳng + Thần kỳ\"")
+    imc = page_image(doc_id)
+    if im1 is not None and imc is not None:
+        save_page(imc, "flatten_out_flatten_magicpro")
+        rows1, rowsc = straight_rows(im1, R_WV_TABLE), straight_rows(imc, R_WV_TABLE)
+        red1, redc = frac(im1, R_WV_STAMP, "red"), frac(imc, R_WV_STAMP, "red")
+        blue1, bluec = frac(im1, R_WV_SIGN, "blue"), frac(imc, R_WV_SIGN, "blue")
+        textc = text_dark(imc, R_WV_TEXT)
+        log("Làm phẳng + Thần kỳ: hàng kẻ thẳng %d (Tăng cường %d), con dấu đỏ %.3f, chữ ký xanh %.4f, chữ trong bảng %.4f"
+            % (rowsc, rows1, redc, bluec, textc))
+        if rowsc < 7 or rowsc <= rows1:
+            raise AssertionError("Làm phẳng + Thần kỳ chưa nắn thẳng đường kẻ bảng (%d hàng kẻ thẳng, Tăng cường %d)" % (rowsc, rows1))
+        if redc < red1 * 0.5 or bluec < blue1 * 0.4 or textc < 0.02:
+            raise AssertionError("Làm phẳng + Thần kỳ làm mất con dấu / chữ ký / chữ (đỏ %.3f -> %.3f, xanh %.4f -> %.4f, chữ %.4f)"
+                                 % (red1, redc, blue1, bluec, textc))
+    prev = pg["out"]
+    filter_pick("Thần kỳ")
+    pg = wait_page(doc_id, lambda p: p.get("filter") == F_FLATTEN and p.get("out") not in (None, prev), 120,
+                   "bỏ Thần kỳ khỏi tập -> về lại Làm phẳng")
+    if find(text="Bộ lọc") is None:
+        raise AssertionError("Bỏ kết hợp: tiêu đề bảng lọc chưa về lại \"Bộ lọc\"")
+    tap(text="Kết hợp nhiều bộ lọc")
+    time.sleep(0.6)
     tap(desc="Đóng bộ lọc")
     time.sleep(1.0)
     tap(desc="Xong")

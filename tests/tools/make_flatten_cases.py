@@ -7,6 +7,9 @@
   wv_foldtable       bảng gấp ba: hai nếp gấp sâu nằm ngang cắt giữa hai hàng của bảng (giấy gợn): nếp gấp không được
                      giữ lại thành vạch đậm vắt ngang bảng
   wv_flat_fold       như trên, trang phẳng
+  wv_slanttable      bảng chụp nghiêng ~3 độ + giấy cong, góc trên trái in mờ / thiếu sáng (như ảnh người dùng gửi): bản
+                     cũ của bộ lọc xoá mất dấu thanh và biến đường kẻ chéo vùng mờ thành nét đứt — đường kẻ / chữ vùng mờ
+                     phải còn
   wv_notebook        giấy vở kẻ dòng xanh nhạt + lề đỏ + chữ viết bút xanh (giấy gợn): dòng kẻ in sẵn không được giữ
                      lại nguyên dòng (gt/wv_notebook.rules: x0 x1 của vùng không có chữ, rồi toạ độ dọc các dòng kẻ trên
                      trang phẳng)
@@ -100,6 +103,22 @@ def fold_table(warp):
     return p, dx, dy, sh
 
 
+def slant_table():
+    p = mw.table_page(rows=14, seed=5)
+    # góc trên trái in mờ: mực nhạt dần tới 0,5 độ đậm (ảnh người dùng: chữ / đường kẻ vùng đó xám nhạt)
+    a = np.asarray(p.im).astype(np.float64)
+    fade = 0.5 + 0.5 * np.clip(1.5 * mw.XX / W + 1.2 * mw.YY / H - 0.45, 0.0, 1.0)
+    a = 255.0 - (255.0 - a) * fade[:, :, None]
+    p.im = mw.Image.fromarray(np.clip(a + 0.5, 0, 255).astype(np.uint8))
+    p.d = mw.ImageDraw.Draw(p.im)
+    # nghiêng ~2,9 độ (hàng kẻ dốc xuống bên phải) + giấy cong (mép dưới cong lên), co nhẹ theo phối cảnh
+    u = (mw.XX - W / 2.0) / W
+    v = (mw.YY - H / 2.0) / H
+    dy = -0.05 * W * u + 0.035 * H * (u * u - 1.0 / 12) * (0.6 + v)
+    dx = 0.02 * W * u * v
+    return p, dx, dy, None
+
+
 def notebook():
     p = mw.Page()
     rules = []
@@ -128,6 +147,7 @@ CASES = [
     ("wv_formblue", form_blue, 61),
     ("wv_foldtable", lambda: fold_table(True), 71),
     ("wv_flat_fold", lambda: fold_table(False), 70),
+    ("wv_slanttable", slant_table, 91),
     ("wv_notebook", notebook, 81),
 ]
 

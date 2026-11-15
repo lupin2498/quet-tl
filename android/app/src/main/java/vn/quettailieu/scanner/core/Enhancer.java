@@ -16,12 +16,92 @@ public final class Enhancer {
     public static final int DENOISE = 6;   // Khử nhiễu: làm mịn hạt/vân, giữ nguyên tông ảnh
     public static final int NO_SHADOW = 7; // Không bóng: khử bóng đổ, giữ màu tự nhiên
     public static final int NO_HAND = 8;   // Ko viết tay: xoá nét bút màu
-    public static final int FLATTEN = 9;   // Làm phẳng: giấy mấp mô / gấp nếp — chỉ giữ chữ + bảng, nắn thẳng (Flatten)
+    public static final int FLATTEN = 9;   // Làm phẳng: giấy mấp mô / gấp nếp / chụp cong — nắn thẳng + làm rõ (Flatten)
 
     /** Thứ tự hiển thị trong bảng lọc. */
     public static final int[] MODES = {ORIGINAL, LIGHTEN, MAGIC, MAGIC_PRO, FLATTEN, DENOISE, NO_SHADOW, NO_HAND, BW, GRAY};
 
+    /**
+     * Kết hợp nhiều bộ lọc trên một ảnh: mã = COMBO | (1 << bộ lọc) của từng bộ lọc trong tập. Tập một bộ lọc dùng chính
+     * số của bộ lọc đó (trang cũ, bản cũ của ứng dụng đọc được); tập rỗng là Nguyên gốc. Bản cũ gặp mã kết hợp thì coi như
+     * "Tăng cường".
+     */
+    public static final int COMBO = 1 << 16;
+    /**
+     * Thứ tự áp khi kết hợp (không theo thứ tự chạm): xoá nét bút màu, khử nhiễu, nắn phẳng trước (cần màu / hình học gốc);
+     * rồi các bộ lọc tông màu; thang xám / đen trắng sau cùng. "Làm phẳng" đi cùng bộ lọc tông màu thì chỉ nắn thẳng —
+     * bộ lọc kia lo phần làm rõ (vd. Làm phẳng + Thần kỳ = trang nắn thẳng với tông Thần kỳ).
+     */
+    public static final int[] CHAIN = {NO_HAND, DENOISE, FLATTEN, NO_SHADOW, LIGHTEN, MAGIC, MAGIC_PRO, GRAY, BW};
+
+    /** Tham số tông "Thần kỳ" (dùng chung cho bộ lọc Làm phẳng): mức đen, mức trắng, gamma, độ làm nét. */
+    static final float PRO_BP = 0.24f, PRO_WP = 0.86f, PRO_GAMMA = 1.45f;
+    static final int PRO_SHARPEN = 96;
+
+    /** Mã kết hợp hợp lệ: đúng bit COMBO + các bit 0..9 (số âm, bit lạ khác: không phải mã kết hợp). */
+    public static boolean isCombo(int code) {
+        return (code & ~0x3FF) == COMBO;
+    }
+
+    private static boolean known(int mode) {
+        return mode > ORIGINAL && mode <= FLATTEN;
+    }
+
+    /** Mã của tập bộ lọc: bỏ Nguyên gốc và số lạ; rỗng -> ORIGINAL; một bộ lọc -> chính nó. */
+    public static int combine(int[] modes) {
+        int mask = 0;
+        if (modes != null) {
+            for (int m : modes) if (known(m)) mask |= 1 << m;
+        }
+        return fromMask(mask);
+    }
+
+    private static int fromMask(int mask) {
+        mask &= (1 << (FLATTEN + 1)) - 2;
+        if (mask == 0) return ORIGINAL;
+        if ((mask & (mask - 1)) == 0) {
+            for (int m = 1; m <= FLATTEN; m++) if (mask == 1 << m) return m;
+        }
+        return COMBO | mask;
+    }
+
+    private static int mask(int code) {
+        if (isCombo(code)) return code & ((1 << (FLATTEN + 1)) - 2);
+        return known(code) ? 1 << code : 0;
+    }
+
+    /** Các bộ lọc của mã, theo thứ tự áp (CHAIN); Nguyên gốc -> mảng rỗng; số lạ (không kết hợp) -> chính nó. */
+    public static int[] members(int code) {
+        if (!isCombo(code)) return code == ORIGINAL ? new int[0] : new int[]{code};
+        int m = mask(code), n = 0;
+        int[] tmp = new int[CHAIN.length];
+        for (int c : CHAIN) if ((m & (1 << c)) != 0) tmp[n++] = c;
+        int[] out = new int[n];
+        System.arraycopy(tmp, 0, out, 0, n);
+        return out;
+    }
+
+    /** Mã có chứa bộ lọc mode (mode khác Nguyên gốc). */
+    public static boolean has(int code, int mode) {
+        return known(mode) && (mask(code) & (1 << mode)) != 0;
+    }
+
+    /** Thêm / bớt một bộ lọc trong tập (chế độ kết hợp). */
+    public static int toggle(int code, int mode) {
+        if (!known(mode)) return code;
+        return fromMask(mask(code) ^ (1 << mode));
+    }
+
     public static String name(int mode) {
+        if (isCombo(mode)) {
+            int[] ms = members(mode);
+            StringBuilder sb = new StringBuilder();
+            for (int i = 0; i < ms.length; i++) {
+                if (i > 0) sb.append(" + ");
+                sb.append(name(ms[i]));
+            }
+            return sb.length() == 0 ? name(ORIGINAL) : sb.toString();
+        }
         switch (mode) {
             case ORIGINAL: return "Nguyên gốc";
             case LIGHTEN: return "Làm sáng";
@@ -38,7 +118,7 @@ public final class Enhancer {
 
     /** Bộ lọc có gỡ ngón tay giữ giấy (khi đã chọn thì không cần lời nhắc ngón tay). */
     public static boolean removesFingers(int mode) {
-        return mode == MAGIC_PRO || mode == FLATTEN;
+        return has(mode, MAGIC_PRO) || has(mode, FLATTEN);
     }
 
     /**
@@ -46,7 +126,7 @@ public final class Enhancer {
      * đánh dấu phải được lọc ở đúng kích thước ảnh kết quả rồi mới thu nhỏ.
      */
     public static boolean movesPixels(int mode) {
-        return mode == FLATTEN;
+        return has(mode, FLATTEN);
     }
 
     /** Áp bộ lọc tại chỗ lên mảng ARGB. */
@@ -61,14 +141,18 @@ public final class Enhancer {
     public static void apply(int[] px, int w, int h, int mode, boolean geometric) {
         if (mode == ORIGINAL || px == null || w < 4 || h < 4) return;
         if (px.length < w * h) return;
+        if (isCombo(mode)) {
+            applyChain(px, w, h, members(mode), geometric);
+            return;
+        }
         switch (mode) {
             case FLATTEN:
                 Flatten.apply(px, w, h, geometric);
                 return;
             case MAGIC_PRO:
                 Retouch.removeFingers(px, w, h);
-                tonePro(px, w, h, backgroundFine(px, w, h, null), 0.24f, 0.86f, 1.45f);
-                Retouch.sharpen(px, w, h, 96);
+                tonePro(px, w, h, backgroundFine(px, w, h, null), PRO_BP, PRO_WP, PRO_GAMMA);
+                Retouch.sharpen(px, w, h, PRO_SHARPEN);
                 Retouch.cleanEdges(px, w, h);
                 return;
             case DENOISE:
@@ -94,6 +178,25 @@ public final class Enhancer {
             default: bp = 0.20f; wp = 0.88f; sat = 1.35f; gamma = 1.6f; break;
         }
         tone(px, w, h, bg, bp, wp, sat, gamma, mode == GRAY || mode == BW);
+    }
+
+    /**
+     * Áp lần lượt các bộ lọc của một tập (đã theo thứ tự CHAIN). Có bộ lọc tông màu thì "Làm phẳng" chỉ nắn thẳng (khi
+     * geometric = false: chỉ gỡ ngón tay), không làm rõ theo cách riêng.
+     */
+    static void applyChain(int[] px, int w, int h, int[] ms, boolean geometric) {
+        boolean tone = false;
+        for (int m : ms) {
+            if (m != NO_HAND && m != DENOISE && m != FLATTEN) tone = true;
+        }
+        for (int m : ms) {
+            if (m == FLATTEN && tone) {
+                if (geometric) Flatten.dewarp(px, w, h);
+                else Retouch.removeFingers(px, w, h);
+                continue;
+            }
+            apply(px, w, h, m, geometric);
+        }
     }
 
     /** Chuẩn hoá theo nền rồi áp mức đen/trắng + gamma + độ bão hoà. */

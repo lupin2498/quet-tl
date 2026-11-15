@@ -18,9 +18,9 @@ import java.util.Map;
  * Bộ lọc "Làm phẳng" giữ nội dung ở mọi độ phân giải và không nắn méo trang phẳng.
  * <ol>
  * <li>Ảnh chụp tài liệu PHẲNG (tests/images/doc_*.jpg nắn theo toạ độ góc thật gt.txt; page_flat.jpg) ở nhiều cỡ, cạnh
- * dài từ ~500 tới 1754 điểm ảnh (ảnh nhập / ảnh chụp độ phân giải thấp): so Làm phẳng (chỉ làm sạch, geometric = false)
- * với Tăng cường — trên trang phẳng mọi nét tối của Tăng cường (kể cả dấu thanh, chấm chữ i, dấu câu nhạt, đường kẻ bảng
- * mảnh) là nội dung thật nên phải còn. Đếm cụm nét bị xoá hẳn và điểm mực mất (cụm sát mép ảnh — mép bàn, Retouch.cleanEdges
+ * dài từ ~500 tới 1754 điểm ảnh (ảnh nhập / ảnh chụp độ phân giải thấp): so Làm phẳng (chỉ làm rõ, geometric = false)
+ * với Thần kỳ (cùng đường cong tông + làm nét, Làm phẳng chỉ thêm bước xoá vệt nếp gấp / bóng mờ xa chữ) — trên trang phẳng
+ * mọi nét tối của Thần kỳ (kể cả dấu thanh, chấm chữ i, dấu câu nhạt, đường kẻ bảng mảnh) là nội dung thật nên phải còn. Đếm cụm nét bị xoá hẳn và điểm mực mất (cụm sát mép ảnh — mép bàn, Retouch.cleanEdges
  * xoá — không tính).</li>
  * <li>Trang phẳng tổng hợp (make_retouch_images.py; các thư mục truyền thêm, mỗi thư mục một cỡ): Làm phẳng không được nắn
  * (không có trường nắn, hoặc dịch tối đa <= 2 điểm ảnh như wv_plain của EvalFlatten) — trước đây vòng con dấu cạnh một
@@ -29,7 +29,7 @@ import java.util.Map;
  * usage: java EvalKeep &lt;tests/images&gt; [thư-mục-rt ...]
  */
 public class EvalKeep {
-    /** Nét trên ảnh Tăng cường: tối hơn INK; còn giữ trên ảnh Làm phẳng: tối hơn KEEP. */
+    /** Nét trên ảnh Thần kỳ: tối hơn INK; còn giữ trên ảnh Làm phẳng: tối hơn KEEP. */
     static final int INK = 200, KEEP = 228;
     /** Ngưỡng đạt cho mỗi ảnh: số cụm nét bị xoá hẳn, tỷ lệ điểm mực mất. */
     static final int MAX_LOST = 6;
@@ -56,7 +56,7 @@ public class EvalKeep {
 
     static void keep(String name, int[] px, int w, int h) {
         int[] m = px.clone();
-        Enhancer.apply(m, w, h, Enhancer.MAGIC, true);
+        Enhancer.apply(m, w, h, Enhancer.MAGIC_PRO, true);
         int[] f = px.clone();
         Enhancer.apply(f, w, h, Enhancer.FLATTEN, false);
         int n = w * h;
@@ -70,7 +70,7 @@ public class EvalKeep {
                 if (lum(f[i]) >= KEEP) lostPx++;
             }
         }
-        // cụm nét (8 hướng) của Tăng cường không còn điểm nào trên ảnh Làm phẳng
+        // cụm nét (8 hướng) của Thần kỳ không còn điểm nào trên ảnh Làm phẳng
         boolean[] seen = new boolean[n];
         int[] q = new int[n];
         int comps = 0, lost = 0;

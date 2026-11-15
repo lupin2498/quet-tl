@@ -54,8 +54,10 @@ public class EditorActivity extends BaseActivity {
     private TextView titleView, indicator;
     private ImageView prevBtn, nextBtn;
     private LinearLayout filterPanel, filterRow;
-    private TextView applyAllBtn;
+    private TextView applyAllBtn, combineBtn, filterTitle;
     private boolean applyAll;
+    /** Chế độ kết hợp: chạm một bộ lọc thì thêm / bớt bộ lọc đó trong tập của trang (Enhancer.toggle). */
+    private boolean combine;
     private LinearLayout toolArea, banner;
     private HorizontalScrollView toolScroll;
     private final TextView[] tabViews = new TextView[TAB_NAMES.length];
@@ -566,7 +568,7 @@ public class EditorActivity extends BaseActivity {
             item.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
-                    applyFilter(mode);
+                    filterTapped(mode);
                 }
             });
             filterItems[k] = item;
@@ -575,6 +577,24 @@ public class EditorActivity extends BaseActivity {
         }
         hs.addView(filterRow);
         panel.addView(hs, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        // kết hợp nhiều bộ lọc trên một ảnh: bật thì chạm để thêm / bớt bộ lọc (áp theo thứ tự cố định, Enhancer.CHAIN)
+        LinearLayout crow = new LinearLayout(this);
+        crow.setOrientation(LinearLayout.HORIZONTAL);
+        crow.setGravity(Gravity.CENTER_VERTICAL);
+        crow.setPadding(Ui.dp(12), Ui.dp(4), Ui.dp(4), 0);
+        combineBtn = Ui.text(this, "Kết hợp nhiều bộ lọc", 14, Ui.TEXT, false);
+        combineBtn.setGravity(Gravity.CENTER_VERTICAL);
+        combineBtn.setCompoundDrawablePadding(Ui.dp(8));
+        combineBtn.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                combine = !combine;
+                updateApplyAll();
+            }
+        });
+        crow.addView(combineBtn, Ui.lin(0, Ui.dp(40), 1f));
+        panel.addView(crow, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(44)));
 
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
@@ -611,7 +631,10 @@ public class EditorActivity extends BaseActivity {
         }), "Hủy bộ lọc"));
         TextView title = Ui.text(this, "Bộ lọc", 16, Ui.TEXT, true);
         title.setGravity(Gravity.CENTER);
+        title.setSingleLine(true);
+        title.setEllipsize(android.text.TextUtils.TruncateAt.END);
         title.setContentDescription("Tiêu đề bộ lọc");
+        filterTitle = title;
         bar.addView(title, Ui.lin(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         bar.addView(Ui.desc(Ui.iconButton(this, R.drawable.ic_check, Ui.ACCENT, new View.OnClickListener() {
             @Override
@@ -625,10 +648,19 @@ public class EditorActivity extends BaseActivity {
     }
 
     private void updateApplyAll() {
+        applyAllBtn.setCompoundDrawables(checkBox(applyAll), null, null, null);
+        applyAllBtn.setSelected(applyAll);
+        if (combineBtn != null) {
+            combineBtn.setCompoundDrawables(checkBox(combine), null, null, null);
+            combineBtn.setSelected(combine);
+        }
+    }
+
+    private Drawable checkBox(boolean on) {
         int s = Ui.dp(18);
-        GradientDrawable box = Ui.stroke(applyAll ? Ui.ACCENT : Color.TRANSPARENT, applyAll ? Ui.ACCENT : 0xFF9A999E, 2, 3);
+        GradientDrawable box = Ui.stroke(on ? Ui.ACCENT : Color.TRANSPARENT, on ? Ui.ACCENT : 0xFF9A999E, 2, 3);
         Drawable d = box;
-        if (applyAll) {
+        if (on) {
             Drawable ck = getResources().getDrawable(R.drawable.ic_check, getTheme()).mutate();
             ck.setTint(Color.WHITE);
             LayerDrawable ld = new LayerDrawable(new Drawable[]{box, ck});
@@ -636,7 +668,7 @@ public class EditorActivity extends BaseActivity {
             d = ld;
         }
         d.setBounds(0, 0, s, s);
-        applyAllBtn.setCompoundDrawables(d, null, null, null);
+        return d;
     }
 
     private void updateIndicator() {
@@ -941,6 +973,10 @@ public class EditorActivity extends BaseActivity {
         } else {
             filterBackup = new HashMap<>();
             for (DocStore.Page p : doc.pages) filterBackup.put(p.id, p.filter);
+            // trang đang dùng bộ lọc kết hợp: mở sẵn chế độ kết hợp (chạm tiếp là thêm / bớt, không thay cả tập)
+            DocStore.Page cp = current();
+            if (cp != null && Enhancer.isCombo(cp.filter)) combine = true;
+            updateApplyAll();
             filterPanel.setVisibility(View.VISIBLE);
             toolArea.setVisibility(View.GONE);
             updateBanner();
@@ -972,11 +1008,7 @@ public class EditorActivity extends BaseActivity {
     private void refreshFilterPanel() {
         DocStore.Page p = current();
         if (p == null) return;
-        for (int k = 0; k < FILTER_MODES.length; k++) {
-            boolean sel = FILTER_MODES[k] == p.filter;
-            filterThumbs[k].setBackgroundColor(sel ? Ui.ACCENT : 0xFF555458);
-            ((TextView) ((LinearLayout) filterItems[k]).getChildAt(1)).setTextColor(sel ? Ui.ACCENT : Ui.TEXT);
-        }
+        refreshFilterPanelSelection();
         final String path = p.src == null ? null : doc.file(p.src).getPath();
         if (path == null) return;
         final int w = p.srcW, h = p.srcH, rot = p.rot;
@@ -1044,10 +1076,27 @@ public class EditorActivity extends BaseActivity {
         DocStore.Page p = current();
         if (p == null) return;
         for (int k = 0; k < FILTER_MODES.length; k++) {
-            boolean sel = FILTER_MODES[k] == p.filter;
+            int m = FILTER_MODES[k];
+            // bộ lọc kết hợp: mọi bộ lọc trong tập đều được đánh dấu
+            boolean sel = m == Enhancer.ORIGINAL ? p.filter == Enhancer.ORIGINAL : Enhancer.has(p.filter, m);
             filterThumbs[k].setBackgroundColor(sel ? Ui.ACCENT : 0xFF555458);
             ((TextView) ((LinearLayout) filterItems[k]).getChildAt(1)).setTextColor(sel ? Ui.ACCENT : Ui.TEXT);
+            filterItems[k].setSelected(sel);
         }
+        if (filterTitle != null) {
+            filterTitle.setText(Enhancer.isCombo(p.filter) ? "Bộ lọc: " + Enhancer.name(p.filter) : "Bộ lọc");
+        }
+    }
+
+    /** Chạm một bộ lọc: chế độ thường thay bộ lọc của trang; chế độ kết hợp thêm / bớt bộ lọc đó (Nguyên gốc: bỏ hết). */
+    private void filterTapped(int mode) {
+        DocStore.Page cur = current();
+        if (cur == null) return;
+        if (!combine || mode == Enhancer.ORIGINAL) {
+            applyFilter(mode);
+            return;
+        }
+        applyFilter(Enhancer.toggle(cur.filter, mode));
     }
 
     /** Mở màn hình chỉnh sửa trên trang hiện tại; nếu trang còn đang xử lý thì chờ xong rồi mở. */

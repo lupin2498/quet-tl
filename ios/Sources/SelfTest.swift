@@ -1118,6 +1118,7 @@ final class SelfTest {
         addWait(1.0)
         addSnap("52_filter_flatten")
         addRun("kiểm tra Làm phẳng") { self.checkFlatten() }
+        addFlattenComboSteps()
         addRun("✓ giữ bộ lọc") { self.editor?.closeFilterPanel(keep: true) }
         addWait(0.6)
         addFlattenEditSteps()
@@ -1143,6 +1144,46 @@ final class SelfTest {
             self.home?.reload()
         }
         addWait(0.8)
+    }
+
+    /// Kết hợp nhiều bộ lọc (như bước kết hợp trong t_flatten của tests/android/run_tests.py): bật "Kết hợp nhiều bộ lọc",
+    /// chạm Thần kỳ khi trang đang Làm phẳng -> trang dùng Làm phẳng + Thần kỳ (nắn thẳng, tông Thần kỳ), tiêu đề bảng lọc hiện
+    /// tên bộ lọc kết hợp; chạm Thần kỳ lần nữa -> về lại Làm phẳng.
+    private func addFlattenComboSteps() {
+        addRun("kết hợp: thêm Thần kỳ vào Làm phẳng") {
+            self.editor?.testSetCombine(true)
+            self.editor?.testTapFilter(Enhancer.magicPro)
+        }
+        addUntil("Làm phẳng + Thần kỳ xong", 120) { self.editorIdle() }
+        addWait(1.0)
+        addSnap("52b_filter_flatten_magicpro")
+        addRun("kiểm tra Làm phẳng + Thần kỳ") {
+            let want = Enhancer.combine([Enhancer.flatten, Enhancer.magicPro])
+            let f = self.editor?.current?.filter ?? -1
+            self.check(f == want, "trang dùng bộ lọc kết hợp Làm phẳng + Thần kỳ (\(f), cần \(want))")
+            let title = self.editor?.testFilterTitle ?? "nil"
+            self.check(title == "Bộ lọc: Làm phẳng + Thần kỳ", "tiêu đề bảng lọc hiện tên bộ lọc kết hợp (\(title))")
+            self.saveOut("flatten_out_flatten_magicpro")
+            let rows = self.straightRows(SelfTest.wvTable)
+            let red = self.cur(.red, SelfTest.wvStamp), blue = self.cur(.blue, SelfTest.wvSign)
+            let text = self.textDark(SelfTest.wvText)
+            let red1 = self.statBefore["wvRed"] ?? -1, blue1 = self.statBefore["wvBlue"] ?? -1
+            self.check(rows >= 7, "Làm phẳng + Thần kỳ nắn thẳng đường kẻ bảng (hàng kẻ thẳng \(rows))")
+            self.check(red > 0 && red >= red1 * 0.5 && blue >= blue1 * 0.4 && text >= 0.02,
+                       "Làm phẳng + Thần kỳ giữ con dấu, chữ ký, chữ (đỏ \(self.f3(red)), xanh \(self.f3(blue)), chữ \(self.f3(text)))")
+        }
+        addRun("kết hợp: bỏ Thần kỳ") {
+            self.editor?.testTapFilter(Enhancer.magicPro)
+            self.editor?.testSetCombine(false)
+        }
+        addUntil("về lại Làm phẳng", 120) { self.editorIdle() }
+        addWait(0.6)
+        addRun("kiểm tra về lại Làm phẳng") {
+            let f = self.editor?.current?.filter ?? -1
+            self.check(f == Enhancer.flatten, "bỏ Thần kỳ khỏi tập: trang về lại bộ lọc Làm phẳng (\(f))")
+            let title = self.editor?.testFilterTitle ?? "nil"
+            self.check(title == "Bộ lọc", "tiêu đề bảng lọc về lại \"Bộ lọc\" (\(title))")
+        }
     }
 
     /// Xóa thông minh + Đánh dấu trên trang Làm phẳng (như t_flatten_edit của tests/android/run_tests.py). Nét xoá áp lên ảnh

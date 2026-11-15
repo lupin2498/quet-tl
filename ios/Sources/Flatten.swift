@@ -3,11 +3,14 @@ import Foundation
 /// Bộ lọc "Làm phẳng" (port 1-1 từ Flatten.java; chỉ dùng Foundation nên kiểm thử được trên Linux) cho trang giấy
 /// mấp mô / gấp nếp / nhàu:
 /// 1. gỡ ngón tay giữ giấy (Retouch.removeFingers);
-/// 2. làm sạch: chỉ giữ nét mực (chữ, bảng biểu, chữ ký, con dấu) — bóng mờ nếp gấp, mặt giấy nhàu, vết vân tay,
-///    nền giấy được đưa về trắng; đường kẻ bảng (nhận dạng theo lưới) được giữ và làm rõ kể cả khi mảnh, nhạt;
-/// 3. làm thẳng: dò dòng chữ và đường kẻ bảng bị uốn lượn, khớp một trường dịch chuyển trơn (bình phương tối thiểu
-///    trên lưới, năng lượng uốn nhỏ) rồi nắn lại ảnh để dòng chữ / đường kẻ thẳng. Trang chụp xoay ngang (dòng chữ
-///    chạy dọc) được nhận ra tự động.
+/// 2. làm thẳng: trên một bản sao đã làm sạch (chỉ còn nét mực: chữ, bảng biểu, chữ ký, con dấu — bóng mờ nếp gấp, mặt
+///    giấy nhàu, vết vân tay, nền giấy thành trắng; đường kẻ bảng nhận dạng theo lưới), dò dòng chữ và đường kẻ bảng bị
+///    uốn lượn, khớp một trường dịch chuyển trơn (bình phương tối thiểu trên lưới, năng lượng uốn nhỏ) rồi nắn lại ẢNH GỐC
+///    để dòng chữ / đường kẻ thẳng. Trang chụp xoay ngang (dòng chữ chạy dọc) được nhận ra tự động.
+/// 3. làm rõ trên ảnh đã nắn theo cách của "Thần kỳ" (nền trắng, chữ đậm, giữ mọi nét — kể cả nét nhạt, dấu thanh,
+///    đường kẻ mảnh) rồi xoá vệt nếp gấp / dòng kẻ in sẵn của giấy vở (vạch nhạt, mảnh, thẳng, dài, không sát nét mực).
+///    Bản trước chỉ giữ những gì nhận ra là nét mực: chữ in nhạt, dấu thanh tách khỏi thân chữ, đường kẻ chéo (trang
+///    chụp nghiêng) bị xoá thành nét đứt.
 ///
 /// Kích thước ảnh giữ nguyên. CI so từng điểm ảnh với bản Java nên mọi phép tính giữ đúng kiểu (Float = float,
 /// Double = double, Int = int/long) và đúng thứ tự như bản Java; ép số thực -> số nguyên theo quy tắc của Java
@@ -48,6 +51,10 @@ enum Flatten {
     /// cỡ chữ fineHcHi (trang lớn không đổi).
     static let fineHcLo: Float = 10, fineHcHi: Float = 15, fineDim: Float = 1.5, fineNear: Float = 0.6
     static let toneBP: Float = 0.20, toneWP: Float = 0.86
+    /// Vùng quanh chữ (bội số cỡ chữ, ngang / dọc quanh ô có lõi nét chữ) giữ nguyên tông "Thần kỳ" dù bước làm sạch coi là
+    /// nền: dấu thanh / dấu mũ tách khỏi thân chữ, phần nhạt của nét chữ mờ, khúc đường kẻ sát chữ. Ngoài vùng này, điểm
+    /// bước làm sạch không giữ (vệt nếp gấp, vân tay, bóng mờ, dòng kẻ in sẵn của giấy vở) thành trắng.
+    static let zoneX: Float = 0.4, zoneY: Float = 0.7
     /// Mặt nạ "mực lỏng" (tối hơn 0,90) để tìm đường kẻ bảng mảnh / nhạt.
     static let looseQ = 230
     /// Điểm thuộc đường kẻ bảng (lưới) tối hơn 0,95 được giữ; bảng kẻ nhạt được làm đậm: v' = 1 - g * (1 - v), g từ 1
@@ -58,6 +65,8 @@ enum Flatten {
     static let gainLoQ = 140, gainHiQ = 200
     /// Đường kẻ nhạt hơn trung vị các đường kẻ của bảng quá 0,12 (vệt nếp gấp vắt qua bảng) không thuộc lưới.
     static let ruleDarkSpreadQ = 31
+    /// Đường kẻ (trên ảnh đã nắn) thò ra ngoài phạm vi giao điểm của lưới quá số cỡ chữ này là vệt nếp gấp.
+    static let overhang: Float = 3
 
     // MARK: tham số làm thẳng
 
@@ -74,35 +83,207 @@ enum Flatten {
     static let cgIters = 400
 
     /// Toàn bộ bộ lọc (dewarp = true: gồm cả bước nắn thẳng). Trả về trường dịch chuyển đã dùng (nil nếu không nắn).
-    /// dewarp = false: chỉ gỡ ngón tay + làm sạch, giữ nguyên hình học (màn hình "Xóa thông minh": nét xoá được vẽ
-    /// trên ảnh chưa nắn và áp trước bộ lọc, nên ảnh xem trước ở đó không được dời điểm ảnh).
+    /// dewarp = false: chỉ gỡ ngón tay + làm rõ, giữ nguyên hình học (màn hình "Xóa thông minh": nét xoá được vẽ trên ảnh
+    /// chưa nắn và áp trước bộ lọc, nên ảnh xem trước ở đó không được dời điểm ảnh).
     @discardableResult
     static func apply(_ px: UnsafeMutablePointer<UInt8>, _ w: Int, _ h: Int, _ bpr: Int, dewarp: Bool = true) -> Field? {
         if w < 16 || h < 16 { return nil }
         Retouch.removeFingers(px, w, h, bpr)
+        let pr = prepare(px, w, h, bpr, keepMask: true, dewarp: dewarp)
+        var keep = pr.keep
+        if let f = pr.field { remap(px, w, h, bpr, f, &keep) }
+        enhance(px, w, h, bpr, &keep, pr.field != nil ? nil : pr.an)
+        return pr.field
+    }
+
+    /// Chỉ nắn thẳng (gỡ ngón tay + nắn), không làm rõ: dùng khi "Làm phẳng" được kết hợp với bộ lọc màu khác (Thần kỳ,
+    /// Đen trắng...) — bộ lọc đó lo phần làm rõ trên ảnh đã nắn. Trả về trường đã dùng (nil nếu không nắn).
+    @discardableResult
+    static func dewarp(_ px: UnsafeMutablePointer<UInt8>, _ w: Int, _ h: Int, _ bpr: Int) -> Field? {
+        if w < 16 || h < 16 { return nil }
+        Retouch.removeFingers(px, w, h, bpr)
+        guard let f = prepare(px, w, h, bpr, keepMask: false, dewarp: true).field else { return nil }
+        remap(px, w, h, bpr, f)
+        return f
+    }
+
+    /// Ngưỡng làm sạch (tq, dq) theo độ đậm phổ biến của chữ trên trang.
+    static func thresholds(_ lq: [UInt8], _ w: Int, _ h: Int) -> (Int, Int) {
+        let mode = inkMode(lq, w, h)
+        var tq = seedQ, dq = darkQ
+        if mode >= 0 {
+            tq = max(seedQ, min(seedMaxQ, mode + seedOffsetQ))
+            dq = max(darkQ, min(darkMaxQ, mode + darkOffsetQ))
+        }
+        return (tq, dq)
+    }
+
+    /// Kết quả bước chuẩn bị (trên hình học gốc): mặt nạ điểm cần giữ + trường nắn + phân tích (cỡ chữ, lưới bảng).
+    final class Prep {
+        var keep = [UInt8]()
+        var field: Field? = nil
+        var an = Analysis()
+    }
+
+    /// Làm sạch một bản sao (chỉ còn nét mực — vệt nếp gấp, vân tay, bóng mờ, dòng kẻ in sẵn thành trắng; quyết định trên
+    /// hình học gốc, nơi vệt nếp gấp còn là vạch thẳng) rồi:
+    /// keepMask: mặt nạ giữ = điểm bản sao còn giữ + vùng quanh chữ (zoneX / zoneY — dấu thanh, nét nhạt, khúc đường kẻ
+    /// sát chữ mà bước làm sạch bỏ);
+    /// dewarp: dò dòng chữ, đường kẻ bảng trên bản sao và khớp trường nắn (nil nếu không đủ dữ liệu / trang đã phẳng).
+    static func prepare(_ px: UnsafeMutablePointer<UInt8>, _ w: Int, _ h: Int, _ bpr: Int, keepMask: Bool, dewarp: Bool) -> Prep {
+        let pr = Prep()
+        let n = w * h
+        let rowBytes = w * 4
+        let cp = UnsafeMutablePointer<UInt8>.allocate(capacity: rowBytes * h)
+        defer { cp.deallocate() }
+        for y in 0..<h { memcpy(cp + y * rowBytes, px + y * bpr, rowBytes) }
+        let d = cleanBlock(w, h)
+        let bw = (w + d - 1) / d, bh = (h + d - 1) / d
+        var txt = keepMask ? [UInt8](repeating: 0, count: bw * bh) : [UInt8]()
         let an: Analysis
         do {
             // lq, cls chỉ dùng tới hết bước làm sạch (giải phóng sớm như bản Java)
-            let bg = Enhancer.backgroundFine(px, w, h, bpr, nil)
-            let n = w * h
+            let bg = Enhancer.backgroundFine(cp, w, h, rowBytes, nil)
+            var lq = [UInt8](repeating: 0, count: n)
+            var cls = [UInt8](repeating: 0, count: n)
+            normalize(cp, w, h, rowBytes, bg, &lq, &cls)
+            let t = thresholds(lq, w, h)
+            an = analyze(lq, w, h, t.0)
+            clean(cp, w, h, rowBytes, bg, lq, &cls, t.0, t.1, an, &txt)
+        }
+        Retouch.cleanEdges(cp, w, h, rowBytes)
+        if keepMask {
+            let hcFull: Float = an.hc > 0 ? an.hc * Float(an.k) : Float(max(w, h)) / 90
+            let zone = dilateXY(txt, bw, bh, max(1, Int((zoneX * hcFull / Float(d)).rounded())),
+                                max(1, Int((zoneY * hcFull / Float(d)).rounded())))
+            var keep = [UInt8](repeating: 0, count: n)
+            for y in 0..<h {
+                let off = y * w, boff = (y / d) * bw
+                let row = cp + y * rowBytes
+                for x in 0..<w {
+                    let p = row + x * 4
+                    if !(p[0] == 255 && p[1] == 255 && p[2] == 255 && p[3] == 255) || zone[boff + x / d] != 0 {
+                        keep[off + x] = 1
+                    }
+                }
+            }
+            txt = []
+            pr.keep = keep
+        }
+        if dewarp && an.hc > 0 { pr.field = estimate(cp, w, h, rowBytes, an) }
+        pr.an = an
+        return pr
+    }
+
+    /// Làm rõ theo cách của "Thần kỳ" (chuẩn hoá theo nền giấy, đường cong tông tách mực / giấy, giữ màu mực thật, làm
+    /// nét): điểm trong mặt nạ giữ giữ tông đó — nét chữ (kể cả nét nhạt, dấu thanh) không bị bỏ; điểm ngoài mặt nạ thành
+    /// trắng. Đường kẻ bảng (lưới) luôn được giữ và làm đậm như bản trước (bảng kẻ nhạt / mảnh vẫn rõ). anIn: phân tích trên
+    /// cùng hình học (ảnh chưa nắn); nil = ảnh đã nắn — phân tích lại: đường kẻ giờ đã thẳng được nhận lại thành lưới và
+    /// giữ trọn (trang chụp nghiêng / cong: trên ảnh gốc đường kẻ chéo không thành lưới, bước làm sạch chỉ giữ khúc sát
+    /// chữ — nét đứt).
+    static func enhance(_ px: UnsafeMutablePointer<UInt8>, _ w: Int, _ h: Int, _ bpr: Int, _ keep: inout [UInt8],
+                        _ anIn: Analysis?) {
+        let n = w * h
+        let bg = Enhancer.backgroundFine(px, w, h, bpr, nil)
+        var ruleV = [UInt8]()
+        do {
             var lq = [UInt8](repeating: 0, count: n)
             var cls = [UInt8](repeating: 0, count: n)
             normalize(px, w, h, bpr, bg, &lq, &cls)
-            let mode = inkMode(lq, w, h)
-            var tq = seedQ, dq = darkQ
-            if mode >= 0 {
-                tq = max(seedQ, min(seedMaxQ, mode + seedOffsetQ))
-                dq = max(darkQ, min(darkMaxQ, mode + darkOffsetQ))
+            let tq = thresholds(lq, w, h).0
+            // vệt nếp gấp đậm vắt ngang bảng cũng thẳng ra sau khi nắn, trông như đường kẻ — nhưng nó chạy tiếp ra ngoài
+            // bảng tới mép giấy, đường kẻ thật dừng ở viền bảng: bỏ đường thò quá xa ra ngoài lưới (overhang)
+            let an = anIn ?? analyze(lq, w, h, tq, overhang: true)
+            // đường kẻ bảng: độ xám sau khi làm đậm (bảng LUT cũ), 0 = không phải đường kẻ
+            let lutScale = 1024, lutN = 2048
+            var lut = [Int](repeating: 0, count: lutN)
+            let inv: Float = 1 / (toneWP - toneBP)
+            for i in 0..<lutN {
+                let v = Float(i) / Float(lutScale)
+                let t = (v - toneBP) * inv
+                if t <= 0 {
+                    lut[i] = 0
+                } else if t >= 1 {
+                    lut[i] = 255
+                } else {
+                    lut[i] = javaInt(t * t.squareRoot() * 255 + 0.5)
+                }
             }
-            an = analyze(lq, w, h, tq)
-            clean(px, w, h, bpr, bg, lq, &cls, tq, dq, an)
+            let k = an.k, aw = an.aw, ah = an.ah
+            let hasR = an.rule != nil, hasR2 = an.rule2 != nil
+            if hasR || hasR2 {
+                let rule = an.rule ?? [], rule2 = an.rule2 ?? []
+                ruleV = [UInt8](repeating: 0, count: n)
+                var rowR = [Float](repeating: 1, count: w)
+                var rowG = [Float](repeating: 1, count: w)
+                var rowB = [Float](repeating: 1, count: w)
+                for y in 0..<h {
+                    let ay = y / k
+                    if ay >= ah { break }
+                    let off = y * w, roff = ay * aw
+                    var rowRule = false
+                    var xs = 0
+                    while xs < w && !rowRule {
+                        let ax = xs / k
+                        if ax >= aw { break }
+                        rowRule = (hasR && rule[roff + ax] != 0) || (hasR2 && rule2[roff + ax] != 0)
+                        xs += 1
+                    }
+                    if !rowRule { continue }
+                    bg.row(y, &rowR, &rowG, &rowB)
+                    let row = px + y * bpr
+                    for x in 0..<w {
+                        let ax = x / k
+                        if ax >= aw { break }
+                        let i = off + x
+                        let m1 = hasR && rule[roff + ax] != 0, m2 = hasR2 && rule2[roff + ax] != 0
+                        let rk = ruleKind(lq, cls, w, h, x, y, m1, m2, an, tq)
+                        if rk == 0 {
+                            // khúc nhạt của một đường kẻ thuộc lưới (bảng in mờ dần về một phía, ánh sáng không đều): không
+                            // đủ đậm để làm đậm như đường kẻ, nhưng vẫn giữ theo tông Thần kỳ — không thành nét đứt
+                            if keep[i] == 0 && Int(lq[i]) < weakQ && (cls[i] & 1) == 0 && (m1 || m2) { keep[i] = 1 }
+                            continue
+                        }
+                        let p = row + x * 4
+                        let r = Float(p[0]) / rowR[x]
+                        let g = Float(p[1]) / rowG[x]
+                        let b = Float(p[2]) / rowB[x]
+                        let lum = 0.299 * r + 0.587 * g + 0.114 * b
+                        let gn = rk == 2 ? an.ruleGain2 : an.ruleGain
+                        let v = lut[idx(1 - gn * (1 - lum), lutScale, lutN)]
+                        ruleV[i] = UInt8(truncatingIfNeeded: v == 255 ? 254 : v)
+                        keep[i] = 1
+                    }
+                }
+            }
         }
+        Enhancer.tonePro(px, w, h, bpr, bg, Enhancer.proBP, Enhancer.proWP, Enhancer.proGamma)
+        let hasV = !ruleV.isEmpty
+        for y in 0..<h {
+            let row = px + y * bpr
+            let off = y * w
+            for x in 0..<w {
+                let i = off + x
+                let p = row + x * 4
+                if keep[i] == 0 {
+                    p[0] = 255; p[1] = 255; p[2] = 255; p[3] = 255
+                } else if hasV && ruleV[i] != 0 {
+                    // tối hơn trong hai cách (tông Thần kỳ / đường kẻ làm đậm), giữ màu nếu tông Thần kỳ đã tối hơn
+                    let v = Int(ruleV[i])
+                    if v < (Int(p[0]) * 299 + Int(p[1]) * 587 + Int(p[2]) * 114) / 1000 {
+                        let u = UInt8(truncatingIfNeeded: v)
+                        p[0] = u; p[1] = u; p[2] = u; p[3] = 255
+                    }
+                }
+            }
+        }
+        Retouch.sharpen(px, w, h, bpr, Enhancer.proSharpen)
         Retouch.cleanEdges(px, w, h, bpr)
-        if !dewarp || an.hc <= 0 { return nil }
-        guard let f = estimate(px, w, h, bpr, an) else { return nil }
-        remap(px, w, h, bpr, f)
-        Retouch.sharpen(px, w, h, bpr, 48)
-        return f
+    }
+
+    /// Cạnh ô (điểm ảnh) của các mặt nạ khối trong bước làm sạch.
+    static func cleanBlock(_ w: Int, _ h: Int) -> Int {
+        return max(1, Int((Float(max(w, h)) / 1750).rounded()))
     }
 
     // MARK: ép kiểu như Java
@@ -157,11 +338,13 @@ enum Flatten {
     /// nhưng thuộc cụm gọn cỡ chữ (vệt nếp gấp dài không tính). Điểm trên đường kẻ bảng đã nhận dạng (an.rule) luôn được
     /// giữ (bảng kẻ nhạt được làm đậm). Ngưỡng tự chỉnh theo độ đậm chữ của trang. cls được dùng làm cờ: bit 2 lõi, bit 3
     /// đường kẻ bảng (bit 5: thuộc mặt nạ lỏng), bit 4 được giữ.
+    /// txt (cỡ bằng lưới ô d x d của bước làm sạch — xem cleanBlock; rỗng = không cần): đánh dấu các ô có lõi nét chữ
+    /// (cụm gọn cỡ chữ, không phải đường kẻ bảng / mực màu).
     static func clean(_ px: UnsafeMutablePointer<UInt8>, _ w: Int, _ h: Int, _ bpr: Int, _ bg: Enhancer.Bg, _ lq: [UInt8],
-                      _ cls: inout [UInt8], _ tq: Int, _ dq: Int, _ an: Analysis) {
+                      _ cls: inout [UInt8], _ tq: Int, _ dq: Int, _ an: Analysis, _ txt: inout [UInt8]) {
         let n = w * h
         let L = max(w, h)
-        let d = max(1, Int((Float(L) / 1750).rounded()))
+        let d = cleanBlock(w, h)
         let bw = (w + d - 1) / d
         let bh = (h + d - 1) / d, nb = bw * bh
         // giới hạn lan từ lõi qua điểm hơi tối (ô d x d): ~0,3 cỡ chữ — đủ phủ phần nhạt của nét chữ mờ, vệt nếp gấp / vân tay
@@ -240,7 +423,7 @@ enum Flatten {
             let small = L < smallL
             let hasRule = an.rule != nil, hasRule2 = an.rule2 != nil
             let rule = an.rule ?? [], rule2 = an.rule2 ?? []
-            let ruleQ = an.ruleQ, ruleQ2 = an.ruleQ2, ruleQE = an.ruleQE, ruleQE2 = an.ruleQE2
+            let hasTxt = txt.count == nb
             for y in 0..<h {
                 let off = y * w, boff = (y / d) * bw
                 let ay = y / k
@@ -259,35 +442,13 @@ enum Flatten {
                         if ax < aw {
                             let m1 = hasRule && rule[roff + ax] != 0, m2 = hasRule2 && rule2[roff + ax] != 0
                             inMask = m1 || m2
-                            // mực màu rõ (con dấu, chữ ký đè lên đường kẻ) không tính là đường kẻ: giữ màu, vẫn là lõi không lan
-                            if inMask && (f & 1) == 0 {
-                                // đường kẻ mảnh ở ảnh nhỏ nằm vắt qua 2 hàng điểm ảnh (mỗi hàng chỉ nhạt): tính cả điểm sát
-                                // bên tối hơn theo bề ngang nét (độ đậm hiệu dụng qe). Chỉ xét điểm không màu (con dấu, chữ
-                                // ký đè lên đường kẻ giữ màu), đủ tối (tối hơn tq) và thuộc nét mảnh: hai điểm cách 2 về hai
-                                // phía là giấy — vệt nếp gấp rộng chạm / vắt qua đường kẻ không được tính
-                                var qe = 255
-                                if q < tq && (f & 2) == 0 {
-                                    var qn = 255
-                                    var thin = false
-                                    if (y < 2 || Int(lq[i - 2 * w]) >= looseQ) && (y + 2 >= h || Int(lq[i + 2 * w]) >= looseQ) {
-                                        thin = true
-                                        if y > 0 { qn = min(qn, Int(lq[i - w])) }
-                                        if y + 1 < h { qn = min(qn, Int(lq[i + w])) }
-                                    }
-                                    if (x < 2 || Int(lq[i - 2]) >= looseQ) && (x + 2 >= w || Int(lq[i + 2]) >= looseQ) {
-                                        thin = true
-                                        if x > 0 { qn = min(qn, Int(lq[i - 1])) }
-                                        if x + 1 < w { qn = min(qn, Int(lq[i + 1])) }
-                                    }
-                                    if thin { qe = 255 - min(255, (255 - q) + (255 - qn)) }
-                                }
-                                if m1 && (q < ruleQ || qe < ruleQE) {
-                                    cls[i] |= 8
-                                    seed = true
-                                } else if m2 && (q < ruleQ2 || qe < ruleQE2) {
-                                    cls[i] |= 8 | 32
-                                    seed = true
-                                }
+                            let rk = inMask ? ruleKind(lq, cls, w, h, x, y, m1, m2, an, tq) : 0
+                            if rk == 1 {
+                                cls[i] |= 8
+                                seed = true
+                            } else if rk == 2 {
+                                cls[i] |= 8 | 32
+                                seed = true
                             }
                         }
                     }
@@ -297,6 +458,7 @@ enum Flatten {
                         // không lan (1) — vệt nếp gấp vắt qua / chạm đường kẻ không bị kéo theo
                         let sv: UInt8 = inMask ? 1 : ((q < dq || (f & 1) != 0) ? 3 : 2)
                         if bs[b] < sv { bs[b] = sv }
+                        if hasTxt && keepB[b] != 0 && (cls[i] & 8) == 0 && (f & 1) == 0 { txt[b] = 1 }
                     } else if (q < growQ || (f & 2) != 0) && bs[b] == 0 && lineB[b] == 0 {
                         bs[b] = 1
                     }
@@ -435,7 +597,9 @@ enum Flatten {
     /// Ảnh phân tích = độ sáng nhỏ nhất của mỗi khối k x k (giữ được nét mảnh). Đo cỡ chữ trên mặt nạ "chặt" (tối hơn tq);
     /// tìm lưới bảng trên mặt nạ chặt (bảng in rõ — dùng để nắn và giữ nét) và trên mặt nạ "lỏng" (tối hơn 0,90 — thêm
     /// đường kẻ mảnh / nhạt để giữ nét). Vệt nếp gấp, gạch chân đơn lẻ không thuộc lưới nên không được tính.
-    static func analyze(_ lq: [UInt8], _ w: Int, _ h: Int, _ tq: Int) -> Analysis {
+    /// overhang: đường kẻ thò ra ngoài phạm vi giao điểm của lưới quá `Flatten.overhang` cỡ chữ không thuộc lưới (vệt nếp
+    /// gấp đậm vắt ngang bảng, đã thẳng sau khi nắn, chạy tiếp tới mép giấy) — chỉ dùng trên ảnh đã nắn.
+    static func analyze(_ lq: [UInt8], _ w: Int, _ h: Int, _ tq: Int, overhang: Bool = false) -> Analysis {
         let an = Analysis()
         let L = max(w, h)
         let k = max(1, Int((Float(L) / Float(analysisLong)).rounded()))
@@ -474,8 +638,8 @@ enum Flatten {
         an.stride = max(4, Int((hc * 1.25).rounded()))
         // bảng in rõ: tìm trên mặt nạ chặt (vệt nếp gấp nhạt không lọt vào) — dùng để nắn và giữ nét; thêm lượt trên mặt
         // nạ lỏng để giữ cả đường kẻ mảnh / nhạt (chỉ dùng để nắn khi lượt chặt không thấy bảng)
-        let strictGrid = grid(an, strict, amin, &lab, &queue, true)
-        _ = grid(an, loose, amin, &lab, &queue, !strictGrid)
+        let strictGrid = grid(an, strict, amin, &lab, &queue, true, overhang)
+        _ = grid(an, loose, amin, &lab, &queue, !strictGrid, overhang)
         return an
     }
 
@@ -484,7 +648,7 @@ enum Flatten {
     /// một hướng và >= 2 đường hướng kia; cắt bỏ phần thò ra ngoài các giao điểm. Ghi mặt nạ + mẫu đường tâm vào an.
     /// Trả về true nếu có lưới.
     static func grid(_ an: Analysis, _ m: [UInt8], _ amin: [UInt8], _ lab: inout [Int], _ queue: inout [Int],
-                     _ primary: Bool) -> Bool {
+                     _ primary: Bool, _ dropOverhang: Bool) -> Bool {
         let aw = an.aw, ah = an.ah, nA = aw * ah
         let hc = an.hc
         let tmax = an.tmax
@@ -570,6 +734,11 @@ enum Flatten {
             if y > vHi[b] { vHi[b] = y }
         }
         let margin = 2 * tmax + 2
+        if dropOverhang {
+            let over = Int((overhang * hc).rounded())
+            for a in 0..<nh where gH[a] && (hLo[a] - hs.a0[a] > over || hs.a1[a] - hHi[a] > over) { gH[a] = false }
+            for b in 0..<nv where gV[b] && (vLo[b] - vs.a0[b] > over || vs.a1[b] - vHi[b] > over) { gV[b] = false }
+        }
         var rule = [UInt8](repeating: 0, count: nA)
         var anyRule = false
         for i in 0..<nA {
@@ -1289,6 +1458,75 @@ enum Flatten {
 
     /// Lan qua các ô có điểm hơi tối (bs >= 1), 8 hướng: từ ô lõi đậm (bs = 3) tối đa lim bước, từ ô lõi nhạt (bs = 2)
     /// tối đa limFaint bước. Trả về mảng ô (1 = tới được).
+    /// Điểm (x, y) thuộc đường kẻ bảng của an (m1 / m2: ô phân tích của điểm nằm trong mặt nạ chặt / lỏng): 1 — mặt nạ chặt,
+    /// 2 — mặt nạ lỏng, 0 — không. Mực màu rõ (con dấu, chữ ký đè lên đường kẻ) không tính là đường kẻ. Đường kẻ mảnh ở ảnh
+    /// nhỏ nằm vắt qua 2 hàng điểm ảnh (mỗi hàng chỉ nhạt): tính cả điểm sát bên tối hơn theo bề ngang nét (độ đậm hiệu dụng
+    /// qe) — chỉ điểm không màu, đủ tối (tối hơn tq) và thuộc nét mảnh (hai điểm cách 2 về hai phía là giấy: vệt nếp gấp
+    /// rộng chạm / vắt qua đường kẻ không được tính).
+    static func ruleKind(_ lq: [UInt8], _ cls: [UInt8], _ w: Int, _ h: Int, _ x: Int, _ y: Int, _ m1: Bool, _ m2: Bool,
+                         _ an: Analysis, _ tq: Int) -> Int {
+        let i = y * w + x
+        let q = Int(lq[i])
+        let f = Int(cls[i])
+        if q >= protectQ || (f & 1) != 0 { return 0 }
+        if !m1 && !m2 { return 0 }
+        var qe = 255
+        if q < tq && (f & 2) == 0 {
+            var qn = 255
+            var thin = false
+            if (y < 2 || Int(lq[i - 2 * w]) >= looseQ) && (y + 2 >= h || Int(lq[i + 2 * w]) >= looseQ) {
+                thin = true
+                if y > 0 { qn = min(qn, Int(lq[i - w])) }
+                if y + 1 < h { qn = min(qn, Int(lq[i + w])) }
+            }
+            if (x < 2 || Int(lq[i - 2]) >= looseQ) && (x + 2 >= w || Int(lq[i + 2]) >= looseQ) {
+                thin = true
+                if x > 0 { qn = min(qn, Int(lq[i - 1])) }
+                if x + 1 < w { qn = min(qn, Int(lq[i + 1])) }
+            }
+            if thin { qe = 255 - min(255, (255 - q) + (255 - qn)) }
+        }
+        if m1 && (q < an.ruleQ || qe < an.ruleQE) { return 1 }
+        if m2 && (q < an.ruleQ2 || qe < an.ruleQE2) { return 2 }
+        return 0
+    }
+
+    /// Mặt nạ mới = m nới theo hình chữ nhật: bán kính rx theo chiều ngang, ry theo chiều dọc.
+    static func dilateXY(_ m: [UInt8], _ w: Int, _ h: Int, _ rx: Int, _ ry: Int) -> [UInt8] {
+        var t = [UInt8](repeating: 0, count: w * h)
+        for y in 0..<h {
+            let off = y * w
+            var last = -(1 << 20)
+            for x in 0..<w {
+                if m[off + x] != 0 { last = x }
+                if x - last <= rx { t[off + x] = 1 }
+            }
+            last = 1 << 20
+            var x = w - 1
+            while x >= 0 {
+                if m[off + x] != 0 { last = x }
+                if last - x <= rx { t[off + x] = 1 }
+                x -= 1
+            }
+        }
+        var o = [UInt8](repeating: 0, count: w * h)
+        for x in 0..<w {
+            var last = -(1 << 20)
+            for y in 0..<h {
+                if t[y * w + x] != 0 { last = y }
+                if y - last <= ry { o[y * w + x] = 1 }
+            }
+            last = 1 << 20
+            var y = h - 1
+            while y >= 0 {
+                if t[y * w + x] != 0 { last = y }
+                if last - y <= ry { o[y * w + x] = 1 }
+                y -= 1
+            }
+        }
+        return o
+    }
+
     static func grow(_ bs: [UInt8], _ bw: Int, _ bh: Int, _ lim: Int, _ limFaint: Int) -> [UInt8] {
         let nb = bw * bh
         var out = [UInt8](repeating: 0, count: nb)
@@ -2024,9 +2262,18 @@ enum Flatten {
     /// Nắn ảnh theo trường f (song tuyến tính, điểm lấy mẫu ngoài ảnh = trắng). Đọc từ bản sao liền (w*4 byte mỗi hàng)
     /// của ảnh vào, ghi từng hàng tại px + y*bpr (byte đệm cuối hàng giữ nguyên).
     static func remap(_ px: UnsafeMutablePointer<UInt8>, _ w: Int, _ h: Int, _ bpr: Int, _ f: Field) {
+        var none = [UInt8]()
+        remap(px, w, h, bpr, f, &none)
+    }
+
+    /// mask (w x h; rỗng = không có): nắn cùng trường — điểm ra được bật nếu một trong bốn điểm vào dùng để nội suy (trọng
+    /// số khác 0) bật; ngoài ảnh = tắt.
+    static func remap(_ px: UnsafeMutablePointer<UInt8>, _ w: Int, _ h: Int, _ bpr: Int, _ f: Field, _ mask: inout [UInt8]) {
         if w < 2 || h < 2 { return }
         let gw = f.gw, gh = f.gh
         if gw < 2 || gh < 2 || f.dx.count < gw * gh || f.dy.count < gw * gh || !(f.step > 0) { return }
+        let useMask = mask.count >= w * h
+        let msrc = useMask ? mask : [UInt8]()
         let rowBytes = w * 4
         let src = UnsafeMutablePointer<UInt8>.allocate(capacity: rowBytes * h)
         defer { src.deallocate() }
@@ -2056,6 +2303,7 @@ enum Flatten {
                 let sx = Float(u) + (rdx[i0] * (1 - tu) + rdx[i0 + 1] * tu)
                 let sy = Float(v) + (rdy[i0] * (1 - tu) + rdy[i0 + 1] * tu)
                 sample(src, w, h, sx, sy, row + u * 4)
+                if useMask { mask[v * w + u] = sampleMask(msrc, w, h, sx, sy) }
             }
         }
     }
@@ -2080,6 +2328,27 @@ enum Flatten {
             out[ch] = UInt8(truncatingIfNeeded: v)
         }
         out[3] = 255
+    }
+
+    /// Mặt nạ tại điểm lấy mẫu (sx, sy): 1 nếu một trong bốn điểm có trọng số nội suy khác 0 bật; ngoài ảnh = 0.
+    @inline(__always)
+    private static func sampleMask(_ m: [UInt8], _ w: Int, _ h: Int, _ sx: Float, _ sy: Float) -> UInt8 {
+        if !(sx > -1 && sy > -1 && sx < Float(w) && sy < Float(h)) { return 0 }
+        let x0 = floorI(sx), y0 = floorI(sy)
+        let ax = javaInt((sx - Float(x0)) * 256), ay = javaInt((sy - Float(y0)) * 256)
+        let x1 = ax > 0 ? x0 + 1 : x0, y1 = ay > 0 ? y0 + 1 : y0
+        var yy = y0
+        while yy <= y1 {
+            if yy >= 0 && yy < h {
+                var xx = x0
+                while xx <= x1 {
+                    if xx >= 0 && xx < w && m[yy * w + xx] != 0 { return 1 }
+                    xx += 1
+                }
+            }
+            yy += 1
+        }
+        return 0
     }
 
     /// Kênh ch (0 R, 1 G, 2 B) của điểm (x, y) trong ảnh liền src; ngoài ảnh = trắng.

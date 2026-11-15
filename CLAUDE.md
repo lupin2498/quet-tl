@@ -10,9 +10,18 @@ Giao diện tiếng Việt.
 - `android/` — dự án Android Studio (Java, không thư viện ngoài, minSdk 24, targetSdk 34).
   - `app/src/main/java/vn/quettailieu/scanner/core/` — thuật toán Java thuần, KHÔNG phụ thuộc Android
     (`DocDetector` tìm mép, `Geom` hình học + tỷ lệ khổ giấy, `Enhancer` bộ lọc, `Retouch` gỡ ngón tay / xoá thông minh /
-    khử nhiễu / làm nét / dọn mép, `Flatten` bộ lọc "Làm phẳng": làm sạch (chỉ giữ nét mực, giữ + làm rõ lưới bảng) rồi dò
-    dòng chữ / đường kẻ bảng bị uốn lượn, khớp trường dịch chuyển trơn (bình phương tối thiểu trên lưới, gradient liên hợp)
-    và nắn lại ảnh — kích thước ảnh giữ nguyên, `PdfWriter`; chuyển sang Word: `DocLayout` phân tích ảnh trang + các từ do
+    khử nhiễu / làm nét / dọn mép, `Flatten` bộ lọc "Làm phẳng" (bản 1.7): `prepare` làm sạch một BẢN SAO trên hình học gốc
+    (chỉ giữ nét mực; vệt nếp gấp còn là vạch thẳng nên nhận ra được) -> mặt nạ giữ (điểm bản sao còn giữ + vùng quanh chữ
+    `ZONE_X/ZONE_Y`: dấu thanh, nét nhạt) + dò dòng chữ / đường kẻ bảng uốn lượn, khớp trường dịch chuyển trơn (bình phương
+    tối thiểu trên lưới, gradient liên hợp) -> nắn ẢNH GỐC cùng mặt nạ (`remap(..., mask)`) -> `enhance`: tông "Thần kỳ"
+    (`Enhancer.tonePro`, hằng `PRO_*`) cho điểm trong mặt nạ, trắng ngoài mặt nạ; lưới bảng nhận lại trên ảnh đã nắn (đường
+    kẻ chéo giờ đã thẳng; khúc nhạt của đường kẻ thuộc lưới vẫn giữ; đường thò quá `OVERHANG` cỡ chữ ra ngoài lưới là vệt
+    nếp gấp) và làm đậm như bản cũ (`ruleKind`). `Flatten.dewarp` chỉ nắn (dùng khi kết hợp với bộ lọc tông màu). Bản trước
+    làm sạch rồi mới nắn: mất dấu thanh / chữ nhạt, đường kẻ chụp nghiêng thành nét đứt -> bộ nhận dạng chữ đọc sai dấu.
+    Kết hợp nhiều bộ lọc: mã `Enhancer.COMBO | (1 << bộ lọc)...` (`combine`, `toggle`, `members`, `has`; một bộ lọc = số cũ),
+    áp theo thứ tự cố định `Enhancer.CHAIN` (xoá nét bút, khử nhiễu, Làm phẳng, tông màu, xám / đen trắng); có bộ lọc tông
+    màu thì Làm phẳng chỉ nắn. Lưu trong trường `filter` của trang như cũ (bản cũ đọc mã kết hợp thành "Tăng cường").
+    `PdfWriter`; chuyển sang Word: `DocLayout` phân tích ảnh trang + các từ do
     bộ nhận dạng chữ trả về -> đường kẻ bảng (gộp, lưới, ô gộp; đường kẻ màu / hơi cong / nghiêng cục bộ — `gentleCurve`,
     `posAt`; khúc bị chữ viết tay vắt qua nhận khi thẳng hàng với đường dài; nét chữ thẳng khác màu / vắt qua đường kẻ không
     phải đường kẻ — `dropStrokes`), đo từng từ theo số đo phông Times New Roman của `WordFont`
@@ -25,7 +34,8 @@ Giao diện tiếng Việt.
     cao chính xác, bảng Word thật, hình / đường kẻ neo theo trang, tự ghi zip).
   - Các Activity (đều kế thừa `BaseActivity`: chặn mở trùng màn hình khi chạm đúp, `runWhenResumed`): `MainActivity`
     (trang chủ), `CameraActivity` (Camera2, Đơn/Hàng loạt), `CropActivity` + `CropView` (chỉnh 4 góc, kính lúp),
-    `EditorActivity` + `PageStripView` (thanh công cụ ba nhóm Ảnh / Đánh dấu / Trang; lọc, xoay, cắt lại, so sánh,
+    `EditorActivity` + `PageStripView` (thanh công cụ ba nhóm Ảnh / Đánh dấu / Trang; lọc — ô "Kết hợp nhiều bộ lọc" bật
+    chế độ chạm để thêm / bớt, tiêu đề bảng lọc hiện tên tập; xoay, cắt lại, so sánh,
     lời nhắc ngón tay, tiêu đề trang, cắt dán; chụm / dang hai ngón phóng trang tới 6 lần, giữ mức phóng khi đổi bộ lọc),
     `EraseActivity` + `EraseView` (Xóa thông minh), `MarkupActivity` + `MarkView` (Đánh dấu; `MarkRender` vẽ chung cho
     màn hình chỉnh sửa và ảnh kết quả), `DocumentActivity` (Thêm / Sửa / Chia sẻ / Word / Lưu PDF / Lưu ảnh).
@@ -76,7 +86,8 @@ Giao diện tiếng Việt.
   Java ↔ Swift trên cùng dữ liệu tổng hợp), `check_pdfs.py` (kiểm tra PDF bằng pypdf). `make_wavy_images.py` sinh trang
   nhàu / gấp nếp / gợn sóng `wv_*.ppm` kèm đáp án trong thư mục con `gt/` (trang phẳng, bản đồ biến dạng, vị trí nếp gấp...);
   `make_flatten_cases.py` sinh các ca hồi quy cùng định dạng (con dấu đè lên bảng, chữ viết bút xanh dưới tiêu đề in đen,
-  bảng gấp nếp sâu, giấy vở kẻ dòng; trang `wv_flat_*` là trang phẳng đối chứng) — chạy bằng `EvalFlatten`.
+  bảng gấp nếp sâu, bảng chụp nghiêng có vùng in mờ `wv_slanttable`, giấy vở kẻ dòng; trang `wv_flat_*` là trang phẳng đối
+  chứng) — chạy bằng `EvalFlatten` (kiểm cả độ liền đường kẻ bảng: mỗi đường >= 90%). `EvalKeep` so Làm phẳng với Thần kỳ.
   Chuyển sang Word: `make_word_pages.py` vẽ công văn / biểu mẫu / văn bản / hoá đơn kẻ đỏ có chữ viết tay (`wd_hoadon`:
   đường kẻ võng, mép nghiêng, dòng chấm, logo; chữ viết tay ở `<tên>.words2.tsv` = lượt nhận dạng lại) / phiếu có bảng thấp
   (`wd_bangthap`: bảng 2 hàng cao 14 pt, đường kẻ dọc ngắn vắt qua đường ngang giữa vẫn là đường kẻ) / giấy đề nghị không bảng

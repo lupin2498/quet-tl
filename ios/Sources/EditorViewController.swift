@@ -22,6 +22,10 @@ final class EditorViewController: UIViewController, UICollectionViewDataSource, 
     private var finishRetried = false
     private var didInitialScroll = false
     private var applyAll = false
+    /// Chế độ kết hợp: chạm một bộ lọc thì thêm / bớt bộ lọc đó trong tập của trang (Enhancer.toggle).
+    private var combine = false
+    private let combineBtn = UIButton(type: .custom)
+    private weak var filterTitle: UILabel?
     /// Có thay đổi nội dung (lọc, xoay, cắt, xoá, chụp lại, đổi tên) -> cập nhật thời điểm sửa khi lưu.
     private var dirty = false
     /// Đã báo kết quả cho màn hình gọi (chống lưu/đóng hai lần khi chạm đúp).
@@ -281,6 +285,9 @@ final class EditorViewController: UIViewController, UICollectionViewDataSource, 
         let fKeep = Theme.iconButton("checkmark", size: 19, tint: Theme.accent, label: "Đóng bộ lọc")
         fKeep.addTarget(self, action: #selector(keepFilters), for: .touchUpInside)
         let fTitle = Theme.label("Bộ lọc", size: 16, weight: .semibold)
+        fTitle.lineBreakMode = .byTruncatingTail
+        fTitle.textAlignment = .center
+        filterTitle = fTitle
         [fCancel, fKeep, fTitle].forEach {
             $0.translatesAutoresizingMaskIntoConstraints = false
             filterBar.addSubview($0)
@@ -354,7 +361,9 @@ final class EditorViewController: UIViewController, UICollectionViewDataSource, 
             fKeep.widthAnchor.constraint(equalToConstant: 48),
             fKeep.heightAnchor.constraint(equalToConstant: 44),
             fTitle.centerXAnchor.constraint(equalTo: filterBar.centerXAnchor),
-            fTitle.centerYAnchor.constraint(equalTo: fCancel.centerYAnchor)
+            fTitle.centerYAnchor.constraint(equalTo: fCancel.centerYAnchor),
+            fTitle.leadingAnchor.constraint(greaterThanOrEqualTo: fCancel.trailingAnchor, constant: 6),
+            fTitle.trailingAnchor.constraint(lessThanOrEqualTo: fKeep.leadingAnchor, constant: -6)
         ])
     }
 
@@ -563,6 +572,13 @@ final class EditorViewController: UIViewController, UICollectionViewDataSource, 
         applyAllBtn.addTarget(self, action: #selector(toggleApplyAll), for: .touchUpInside)
         applyAllBtn.translatesAutoresizingMaskIntoConstraints = false
         filterPanel.addSubview(applyAllBtn)
+        // kết hợp nhiều bộ lọc trên một ảnh: bật thì chạm để thêm / bớt bộ lọc (áp theo thứ tự cố định, Enhancer.chain)
+        var ccfg = acfg
+        ccfg.title = "Kết hợp nhiều bộ lọc"
+        combineBtn.configuration = ccfg
+        combineBtn.addTarget(self, action: #selector(toggleCombine), for: .touchUpInside)
+        combineBtn.translatesAutoresizingMaskIntoConstraints = false
+        filterPanel.addSubview(combineBtn)
 
         NSLayoutConstraint.activate([
             scroll.topAnchor.constraint(equalTo: filterPanel.topAnchor, constant: 10),
@@ -574,7 +590,10 @@ final class EditorViewController: UIViewController, UICollectionViewDataSource, 
             row.leadingAnchor.constraint(equalTo: scroll.contentLayoutGuide.leadingAnchor, constant: 12),
             row.trailingAnchor.constraint(equalTo: scroll.contentLayoutGuide.trailingAnchor, constant: -12),
             row.heightAnchor.constraint(equalTo: scroll.frameLayoutGuide.heightAnchor),
-            applyAllBtn.topAnchor.constraint(equalTo: scroll.bottomAnchor, constant: 4),
+            combineBtn.topAnchor.constraint(equalTo: scroll.bottomAnchor, constant: 4),
+            combineBtn.leadingAnchor.constraint(equalTo: filterPanel.leadingAnchor, constant: 8),
+            combineBtn.heightAnchor.constraint(equalToConstant: 36),
+            applyAllBtn.topAnchor.constraint(equalTo: combineBtn.bottomAnchor),
             applyAllBtn.leadingAnchor.constraint(equalTo: filterPanel.leadingAnchor, constant: 8),
             applyAllBtn.heightAnchor.constraint(equalToConstant: 36)
         ])
@@ -584,10 +603,29 @@ final class EditorViewController: UIViewController, UICollectionViewDataSource, 
     var filterPanelVisible: Bool { filterPanelHeight != nil && filterPanelHeight.constant > 0 }
 
     private func updateApplyAll() {
-        let name = applyAll ? "checkmark.square.fill" : "square"
-        applyAllBtn.configuration?.image = Theme.symbol(name, size: 17)?.withTintColor(applyAll ? Theme.accent : Theme.text2, renderingMode: .alwaysOriginal)
-        applyAllBtn.accessibilityValue = applyAll ? "Bật" : "Tắt"
+        for (b, on) in [(applyAllBtn, applyAll), (combineBtn, combine)] {
+            let name = on ? "checkmark.square.fill" : "square"
+            b.configuration?.image = Theme.symbol(name, size: 17)?.withTintColor(on ? Theme.accent : Theme.text2, renderingMode: .alwaysOriginal)
+            b.accessibilityValue = on ? "Bật" : "Tắt"
+        }
     }
+
+    @objc private func toggleCombine() {
+        combine.toggle()
+        updateApplyAll()
+    }
+
+    /// Tự kiểm thử (SelfTest): bật / tắt chế độ kết hợp, chạm một bộ lọc trong bảng lọc như người dùng, đọc tiêu đề bảng.
+    func testSetCombine(_ on: Bool) {
+        combine = on
+        updateApplyAll()
+    }
+
+    func testTapFilter(_ mode: Int) {
+        if let k = Enhancer.modes.firstIndex(of: mode), k < filterButtons.count { filterTapped(filterButtons[k]) }
+    }
+
+    var testFilterTitle: String? { filterTitle?.text }
 
     @objc private func toggleApplyAll() {
         applyAll.toggle()
@@ -934,7 +972,10 @@ final class EditorViewController: UIViewController, UICollectionViewDataSource, 
         var backup = [String: Int]()
         for p in doc.pages { backup[p.id] = p.filter }
         filterBackup = backup
-        filterPanelHeight.constant = 154
+        // trang đang dùng bộ lọc kết hợp: mở sẵn chế độ kết hợp (chạm tiếp là thêm / bớt, không thay cả tập)
+        if let p = current, Enhancer.isCombo(p.filter) { combine = true }
+        updateApplyAll()
+        filterPanelHeight.constant = 190
         toolsArea.isHidden = true
         filterBar.isHidden = false
         UIView.animate(withDuration: 0.2) { self.view.layoutIfNeeded() }
@@ -971,11 +1012,13 @@ final class EditorViewController: UIViewController, UICollectionViewDataSource, 
     private func refreshFilterSelection() {
         guard let p = current else { return }
         for (k, mode) in Enhancer.modes.enumerated() {
-            let sel = mode == p.filter
+            // bộ lọc kết hợp: mọi bộ lọc trong tập đều được đánh dấu
+            let sel = mode == Enhancer.original ? p.filter == Enhancer.original : Enhancer.has(p.filter, mode)
             filterThumbs[k].layer.borderColor = (sel ? Theme.accent : UIColor(rgb: 0x555458)).cgColor
             filterLabels[k].textColor = sel ? Theme.accent : .white
             filterButtons[k].accessibilityTraits = sel ? [.button, .selected] : [.button]
         }
+        filterTitle?.text = Enhancer.isCombo(p.filter) ? "Bộ lọc: " + Enhancer.name(p.filter) : "Bộ lọc"
     }
 
     private func refreshFilterPanel() {
@@ -995,8 +1038,14 @@ final class EditorViewController: UIViewController, UICollectionViewDataSource, 
         }
     }
 
+    /// Chạm một bộ lọc: chế độ thường thay bộ lọc của trang; chế độ kết hợp thêm / bớt bộ lọc đó (Nguyên gốc: bỏ hết).
     @objc private func filterTapped(_ b: UIButton) {
-        applyFilter(Enhancer.modes[b.tag])
+        let mode = Enhancer.modes[b.tag]
+        if combine, mode != Enhancer.original, let cur = current {
+            applyFilter(Enhancer.toggle(cur.filter, mode))
+        } else {
+            applyFilter(mode)
+        }
     }
 
     func applyFilter(_ mode: Int) {

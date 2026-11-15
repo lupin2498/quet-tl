@@ -72,8 +72,7 @@ public class DumpCore {
             boolean rt = name.startsWith("rt_");
             // trang giấy mấp mô / gấp nếp của make_wavy_images.py: so từng điểm ảnh ở bộ lọc Làm phẳng + trường nắn (dòng flt)
             boolean wv = name.startsWith("wv_");
-            for (int mode : new int[]{Enhancer.MAGIC, Enhancer.LIGHTEN, Enhancer.GRAY, Enhancer.BW,
-                    Enhancer.MAGIC_PRO, Enhancer.DENOISE, Enhancer.NO_SHADOW, Enhancer.NO_HAND, Enhancer.FLATTEN}) {
+            for (int mode : DUMP_MODES) {
                 int[] c = px.clone();
                 t0 = System.nanoTime();
                 Enhancer.apply(c, w, h, mode);
@@ -85,7 +84,7 @@ public class DumpCore {
                     sb2 += v & 255;
                 }
                 pw.println("enh " + name + " " + mode + " " + sr + " " + sg + " " + sb2);
-                if (full || (rt && mode >= Enhancer.MAGIC_PRO) || (wv && mode == Enhancer.FLATTEN)) {
+                if (full || (rt && mode >= Enhancer.MAGIC_PRO && !Enhancer.isCombo(mode)) || (wv && Enhancer.movesPixels(mode))) {
                     writePPM(new File(out, name + "_m" + mode + ".ppm"), c, w, h);
                 }
             }
@@ -247,6 +246,13 @@ public class DumpCore {
     // ------------------------------------------------------------------ lõi Word (DocLayout + DocxWriter)
 
     static final String[] WORD_MODES = {"a4", "letter", "fit"};
+    /** Bộ lọc được đối chiếu (enh): từng bộ lọc + vài bộ lọc kết hợp (Làm phẳng chỉ nắn + tông màu, chuỗi nhiều bước). */
+    static final int[] DUMP_MODES = {Enhancer.MAGIC, Enhancer.LIGHTEN, Enhancer.GRAY, Enhancer.BW,
+            Enhancer.MAGIC_PRO, Enhancer.DENOISE, Enhancer.NO_SHADOW, Enhancer.NO_HAND, Enhancer.FLATTEN,
+            Enhancer.combine(new int[]{Enhancer.FLATTEN, Enhancer.MAGIC_PRO}),
+            Enhancer.combine(new int[]{Enhancer.FLATTEN, Enhancer.BW}),
+            Enhancer.combine(new int[]{Enhancer.NO_HAND, Enhancer.DENOISE, Enhancer.FLATTEN}),
+            Enhancer.combine(new int[]{Enhancer.NO_SHADOW, Enhancer.MAGIC, Enhancer.GRAY})};
     static final String WORD_TIME = "2026-01-01T00:00:00Z";
 
     /** FNV-1a 64 bit. */

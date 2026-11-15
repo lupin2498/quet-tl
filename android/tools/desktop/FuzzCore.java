@@ -296,7 +296,12 @@ public class FuzzCore {
         int[][] sizes = {{1, 1}, {3, 3}, {4, 4}, {5, 4}, {4, 5}, {7, 9}, {8, 8}, {9, 8}, {100, 4}, {4, 100}, {2000, 5}, {5, 2000},
                 {97, 131}, {640, 480}, {1240, 1754}};
         int[] modes = {Enhancer.ORIGINAL, Enhancer.MAGIC, Enhancer.LIGHTEN, Enhancer.GRAY, Enhancer.BW,
-                Enhancer.MAGIC_PRO, Enhancer.DENOISE, Enhancer.NO_SHADOW, Enhancer.NO_HAND, Enhancer.FLATTEN, 99, -1};
+                Enhancer.MAGIC_PRO, Enhancer.DENOISE, Enhancer.NO_SHADOW, Enhancer.NO_HAND, Enhancer.FLATTEN, 99, -1,
+                // bộ lọc kết hợp (cả mã kết hợp lạ: bit ngoài bộ lọc đã biết, tập rỗng)
+                Enhancer.combine(new int[]{Enhancer.FLATTEN, Enhancer.MAGIC_PRO}), Enhancer.combine(new int[]{Enhancer.FLATTEN, Enhancer.BW}),
+                Enhancer.combine(new int[]{Enhancer.NO_HAND, Enhancer.DENOISE, Enhancer.FLATTEN, Enhancer.NO_SHADOW, Enhancer.LIGHTEN,
+                        Enhancer.MAGIC, Enhancer.MAGIC_PRO, Enhancer.GRAY, Enhancer.BW}),
+                Enhancer.COMBO | (1 << 12) | (1 << 3) | (1 << 4), Enhancer.COMBO, Enhancer.COMBO | 1};
         for (int[] s : sizes) {
             for (int kind = 0; kind <= 8; kind++) {
                 for (int m : modes) runEnhance(pattern(kind, s[0], s[1]), s[0], s[1], m, "mẫu " + kind);
@@ -336,7 +341,7 @@ public class FuzzCore {
             Enhancer.apply(px, w, h, mode);
             checks++;
             // Làm phẳng bỏ qua ảnh có cạnh < 16 (Flatten.apply trả về null, không đụng tới ảnh)
-            if (mode == Enhancer.ORIGINAL || w < 4 || h < 4 || (mode == Enhancer.FLATTEN && (w < 16 || h < 16))) {
+            if (Enhancer.members(mode).length == 0 || w < 4 || h < 4 || (mode == Enhancer.FLATTEN && (w < 16 || h < 16))) {
                 check(java.util.Arrays.equals(before, px), "Enhancer giữ nguyên ảnh (" + what + " " + w + "x" + h + " chế độ " + mode + ")");
             } else {
                 boolean opaque = true;
@@ -808,20 +813,25 @@ public class FuzzCore {
                     check(java.util.Arrays.equals(c, c2) && sameField(f, f2), what + ": chạy lại phải cho cùng kết quả");
                 }
                 if ((small && i % 3 != 1) || (f != null && nSplit == 0)) {
-                    // dewarp = false (ảnh xem trước của Xóa thông minh, Enhancer geometric = false): cùng bước làm sạch, chỉ bỏ
-                    // nắn — ảnh chỉ làm sạch, nắn theo đúng trường Flatten.apply trả về rồi làm nét (Retouch.sharpen 48, như
-                    // Flatten.apply) phải trùng kết quả lọc đầy đủ. Đồng thời xác nhận trường trả về (dòng flt của DumpCore,
-                    // EvalFlatten dùng) đúng là trường đã dùng để nắn ảnh.
+                    // dewarp = false (ảnh xem trước của Xóa thông minh, Enhancer geometric = false): không nắn; trang không
+                    // được nắn thì trùng kết quả lọc đầy đủ. Trang được nắn: Flatten.dewarp (chỉ nắn — Làm phẳng kết hợp với
+                    // bộ lọc màu khác) phải dùng đúng trường Flatten.apply trả về, và ảnh của nó = ảnh gốc gỡ ngón tay rồi
+                    // nắn theo trường đó — xác nhận trường trả về (dòng flt của DumpCore, EvalFlatten dùng) đúng là trường đã
+                    // dùng để nắn ảnh.
                     int[] c3 = pg[1].clone();
                     check(Flatten.apply(c3, w, h, false) == null, what + ": dewarp = false không được nắn");
                     check(opaque(c3), what + ": dewarp = false: alpha = 255");
                     if (f == null) {
                         check(java.util.Arrays.equals(c, c3), what + ": không nắn -> dewarp = false trùng kết quả lọc");
                     } else {
-                        Flatten.remap(c3, w, h, f);
-                        Retouch.sharpen(c3, w, h, 48);
-                        check(java.util.Arrays.equals(c, c3),
-                                what + ": dewarp = false rồi nắn theo trường trả về + làm nét phải trùng kết quả lọc đầy đủ");
+                        int[] c4 = pg[1].clone();
+                        Flatten.Field f4 = Flatten.dewarp(c4, w, h);
+                        int[] c5 = pg[1].clone();
+                        Retouch.removeFingers(c5, w, h);
+                        Flatten.remap(c5, w, h, f);
+                        check(sameField(f, f4) && java.util.Arrays.equals(c4, c5),
+                                what + ": chỉ nắn (Flatten.dewarp) dùng đúng trường Flatten.apply trả về");
+                        check(opaque(c4), what + ": chỉ nắn: alpha = 255");
                         nSplit++;
                     }
                 }
@@ -835,7 +845,7 @@ public class FuzzCore {
         // kiểm tra trường nắn (checkField) và tách bước nắn ở trên chỉ chạy trên trang được nắn: phải có, không thì chúng
         // không kiểm gì (trang được nắn đầu tiên luôn được kiểm tra tách bước nắn, nên nSplit > 0 khi nField > 0)
         check(nField > 0, "Flatten: không trang nào trong " + pages + " trang mấp mô tổng hợp được nắn — kiểm tra trường nắn không chạy");
-        check(nField == 0 || nSplit > 0, "Flatten: chưa kiểm tra dewarp = false trên trang được nắn");
+        check(nField == 0 || nSplit > 0, "Flatten: chưa kiểm tra chỉ nắn (Flatten.dewarp) trên trang được nắn");
         // bộ lọc qua Enhancer: chạy lại cho cùng kết quả (cả mẫu nhiễu / sọc / bàn cờ)
         for (int kind = 0; kind <= 8; kind++) {
             int w = 150 + rnd.nextInt(260), h = 150 + rnd.nextInt(260);

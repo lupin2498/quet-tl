@@ -4,11 +4,14 @@ package vn.quettailieu.scanner.core;
  * Bộ lọc "Làm phẳng" (Java thuần) cho trang giấy mấp mô / gấp nếp / nhàu:
  * <ol>
  * <li>gỡ ngón tay giữ giấy (Retouch.removeFingers);</li>
- * <li>làm sạch: chỉ giữ nét mực (chữ, bảng biểu, chữ ký, con dấu) — bóng mờ nếp gấp, mặt giấy nhàu,
- * vết vân tay, nền giấy được đưa về trắng; đường kẻ bảng (nhận dạng theo lưới) được giữ và làm rõ kể cả khi mảnh, nhạt;</li>
- * <li>làm thẳng: dò dòng chữ và đường kẻ bảng bị uốn lượn, khớp một trường dịch chuyển trơn
- * (bình phương tối thiểu trên lưới, năng lượng uốn nhỏ) rồi nắn lại ảnh để dòng chữ / đường kẻ thẳng.
- * Trang chụp xoay ngang (dòng chữ chạy dọc) được nhận ra tự động.</li>
+ * <li>làm thẳng: trên một bản sao đã làm sạch (chỉ còn nét mực: chữ, bảng biểu, chữ ký, con dấu — bóng mờ nếp gấp, mặt
+ * giấy nhàu, vết vân tay, nền giấy thành trắng; đường kẻ bảng nhận dạng theo lưới), dò dòng chữ và đường kẻ bảng bị uốn
+ * lượn, khớp một trường dịch chuyển trơn (bình phương tối thiểu trên lưới, năng lượng uốn nhỏ) rồi nắn lại ẢNH GỐC để
+ * dòng chữ / đường kẻ thẳng. Trang chụp xoay ngang (dòng chữ chạy dọc) được nhận ra tự động.</li>
+ * <li>làm rõ trên ảnh đã nắn theo cách của "Thần kỳ" (nền trắng, chữ đậm, giữ mọi nét — kể cả nét nhạt, dấu thanh,
+ * đường kẻ mảnh) rồi xoá vệt nếp gấp / dòng kẻ in sẵn của giấy vở (vạch nhạt, mảnh, thẳng, dài, không sát nét mực).
+ * Bản trước chỉ giữ những gì nhận ra là nét mực: chữ in nhạt, dấu thanh tách khỏi thân chữ, đường kẻ chéo (trang chụp
+ * nghiêng) bị xoá thành nét đứt.</li>
  * </ol>
  * Kích thước ảnh giữ nguyên. Bản Swift (Flatten.swift) port 1-1 từ file này; CI so từng điểm ảnh giữa hai bản nên
  * chỉ dùng phép tính cơ bản (+ - * / sqrt, floor) với cùng thứ tự.
@@ -57,6 +60,12 @@ public final class Flatten {
      */
     static final float FINE_HC_LO = 10f, FINE_HC_HI = 15f, FINE_DIM = 1.5f, FINE_NEAR = 0.6f;
     static final float TONE_BP = 0.20f, TONE_WP = 0.86f;
+    /**
+     * Vùng quanh chữ (bội số cỡ chữ, ngang / dọc quanh ô có lõi nét chữ) giữ nguyên tông "Thần kỳ" dù bước làm sạch coi là
+     * nền: dấu thanh / dấu mũ tách khỏi thân chữ, phần nhạt của nét chữ mờ, khúc đường kẻ sát chữ. Ngoài vùng này, điểm
+     * bước làm sạch không giữ (vệt nếp gấp, vân tay, bóng mờ, dòng kẻ in sẵn của giấy vở) thành trắng.
+     */
+    static final float ZONE_X = 0.4f, ZONE_Y = 0.7f;
     /** Mặt nạ "mực lỏng" (tối hơn 0,90) để tìm đường kẻ bảng mảnh / nhạt. */
     static final int LOOSE_Q = 230;
     /**
@@ -69,6 +78,8 @@ public final class Flatten {
     static final int GAIN_LO_Q = 140, GAIN_HI_Q = 200;
     /** Đường kẻ nhạt hơn trung vị các đường kẻ của bảng quá 0,12 (vệt nếp gấp vắt qua bảng) không thuộc lưới. */
     static final int RULE_DARK_SPREAD_Q = 31;
+    /** Đường kẻ (trên ảnh đã nắn) thò ra ngoài phạm vi giao điểm của lưới quá số cỡ chữ này là vệt nếp gấp. */
+    static final float OVERHANG = 3f;
 
     // ------------------------------------------------------------------ tham số làm thẳng
 
@@ -90,35 +101,182 @@ public final class Flatten {
     }
 
     /**
-     * dewarp = false: chỉ gỡ ngón tay + làm sạch, giữ nguyên hình học (màn hình "Xóa thông minh": nét xoá được vẽ
-     * trên ảnh chưa nắn và áp trước bộ lọc, nên ảnh xem trước ở đó không được dời điểm ảnh).
+     * dewarp = false: chỉ gỡ ngón tay + làm rõ, giữ nguyên hình học (màn hình "Xóa thông minh": nét xoá được vẽ trên ảnh
+     * chưa nắn và áp trước bộ lọc, nên ảnh xem trước ở đó không được dời điểm ảnh).
      */
     public static Field apply(int[] px, int w, int h, boolean dewarp) {
         if (px == null || w < 16 || h < 16 || px.length < w * h) return null;
         Retouch.removeFingers(px, w, h);
-        Enhancer.Bg bg = Enhancer.backgroundFine(px, w, h, null);
-        int n = w * h;
-        byte[] lq = new byte[n];
-        byte[] cls = new byte[n];
-        normalize(px, w, h, bg, lq, cls);
+        Prep pr = prepare(px, w, h, true, dewarp);
+        if (pr.field != null) remap(px, w, h, pr.field, pr.keep);
+        enhance(px, w, h, pr.keep, pr.field != null ? null : pr.an);
+        return pr.field;
+    }
+
+    /**
+     * Chỉ nắn thẳng (gỡ ngón tay + nắn), không làm rõ: dùng khi "Làm phẳng" được kết hợp với bộ lọc màu khác (Thần kỳ,
+     * Đen trắng...) — bộ lọc đó lo phần làm rõ trên ảnh đã nắn. Trả về trường đã dùng (null nếu không nắn).
+     */
+    public static Field dewarp(int[] px, int w, int h) {
+        if (px == null || w < 16 || h < 16 || px.length < w * h) return null;
+        Retouch.removeFingers(px, w, h);
+        Field f = prepare(px, w, h, false, true).field;
+        if (f != null) remap(px, w, h, f, null);
+        return f;
+    }
+
+    /** Ngưỡng làm sạch {tq, dq} theo độ đậm phổ biến của chữ trên trang. */
+    static int[] thresholds(byte[] lq, int w, int h) {
         int mode = inkMode(lq, w, h);
         int tq = SEED_Q, dq = DARK_Q;
         if (mode >= 0) {
             tq = Math.max(SEED_Q, Math.min(SEED_MAX_Q, mode + SEED_OFFSET_Q));
             dq = Math.max(DARK_Q, Math.min(DARK_MAX_Q, mode + DARK_OFFSET_Q));
         }
-        Analysis an = analyze(lq, w, h, tq);
-        clean(px, w, h, bg, lq, cls, tq, dq, an);
+        return new int[]{tq, dq};
+    }
+
+    /** Kết quả bước chuẩn bị (trên hình học gốc): mặt nạ điểm cần giữ + trường nắn. */
+    static final class Prep {
+        byte[] keep;
+        Field field;
+        /** Phân tích (cỡ chữ, lưới bảng) trên hình học gốc. */
+        Analysis an;
+    }
+
+    /**
+     * Làm sạch một bản sao (chỉ còn nét mực — vệt nếp gấp, vân tay, bóng mờ, dòng kẻ in sẵn thành trắng; quyết định trên
+     * hình học gốc, nơi vệt nếp gấp còn là vạch thẳng) rồi:
+     * keepMask: mặt nạ giữ = điểm bản sao còn giữ + vùng quanh chữ (ZONE_X / ZONE_Y — dấu thanh, nét nhạt, khúc đường kẻ
+     * sát chữ mà bước làm sạch bỏ);
+     * dewarp: dò dòng chữ, đường kẻ bảng trên bản sao và khớp trường nắn (null nếu không đủ dữ liệu / trang đã phẳng).
+     */
+    static Prep prepare(int[] px, int w, int h, boolean keepMask, boolean dewarp) {
+        Prep pr = new Prep();
+        int n = w * h;
+        int[] cp = new int[n];
+        System.arraycopy(px, 0, cp, 0, n);
+        Enhancer.Bg bg = Enhancer.backgroundFine(cp, w, h, null);
+        byte[] lq = new byte[n];
+        byte[] cls = new byte[n];
+        normalize(cp, w, h, bg, lq, cls);
+        int[] t = thresholds(lq, w, h);
+        Analysis an = analyze(lq, w, h, t[0]);
+        int d = cleanBlock(w, h);
+        int bw = (w + d - 1) / d, bh = (h + d - 1) / d;
+        byte[] txt = keepMask ? new byte[bw * bh] : null;
+        clean(cp, w, h, bg, lq, cls, t[0], t[1], an, txt);
         lq = null;
         cls = null;
-        Retouch.cleanEdges(px, w, h);
-        if (!dewarp || an.hc <= 0f) return null;
-        Field f = estimate(px, w, h, an);
-        if (f != null) {
-            remap(px, w, h, f);
-            Retouch.sharpen(px, w, h, 48);
+        Retouch.cleanEdges(cp, w, h);
+        if (keepMask) {
+            float hcFull = an.hc > 0f ? an.hc * an.k : Math.max(w, h) / 90f;
+            byte[] zone = dilateXY(txt, bw, bh, Math.max(1, Math.round(ZONE_X * hcFull / d)), Math.max(1, Math.round(ZONE_Y * hcFull / d)));
+            byte[] keep = new byte[n];
+            for (int y = 0; y < h; y++) {
+                int off = y * w, boff = (y / d) * bw;
+                for (int x = 0; x < w; x++) {
+                    if (cp[off + x] != 0xFFFFFFFF || zone[boff + x / d] != 0) keep[off + x] = 1;
+                }
+            }
+            txt = null;
+            pr.keep = keep;
         }
-        return f;
+        if (dewarp && an.hc > 0f) pr.field = estimate(cp, w, h, an);
+        pr.an = an;
+        return pr;
+    }
+
+    /**
+     * Làm rõ theo cách của "Thần kỳ" (chuẩn hoá theo nền giấy, đường cong tông tách mực / giấy, giữ màu mực thật, làm nét):
+     * điểm trong mặt nạ giữ giữ tông đó — nét chữ (kể cả nét nhạt, dấu thanh) không bị bỏ; điểm ngoài mặt nạ thành trắng.
+     * Đường kẻ bảng (lưới) luôn được giữ và làm đậm như bản trước (bảng kẻ nhạt / mảnh vẫn rõ). an: phân tích trên cùng hình
+     * học (ảnh chưa nắn); null = ảnh đã nắn — phân tích lại: đường kẻ giờ đã thẳng được nhận lại thành lưới và giữ trọn
+     * (trang chụp nghiêng / cong: trên ảnh gốc đường kẻ chéo không thành lưới, bước làm sạch chỉ giữ khúc sát chữ — nét đứt).
+     */
+    static void enhance(int[] px, int w, int h, byte[] keep, Analysis an) {
+        int n = w * h;
+        Enhancer.Bg bg = Enhancer.backgroundFine(px, w, h, null);
+        byte[] lq = new byte[n];
+        byte[] cls = new byte[n];
+        normalize(px, w, h, bg, lq, cls);
+        int tq = thresholds(lq, w, h)[0];
+        // vệt nếp gấp đậm vắt ngang bảng cũng thẳng ra sau khi nắn, trông như đường kẻ — nhưng nó chạy tiếp ra ngoài bảng tới
+        // mép giấy, đường kẻ thật dừng ở viền bảng: bỏ đường thò quá xa ra ngoài lưới (overhang)
+        if (an == null) an = analyze(lq, w, h, tq, true);
+        // đường kẻ bảng: độ xám sau khi làm đậm (bảng LUT cũ), 0 = không phải đường kẻ
+        final int LUT_SCALE = 1024, LUT_N = 2048;
+        int[] lut = new int[LUT_N];
+        float inv = 1f / (TONE_WP - TONE_BP);
+        for (int i = 0; i < LUT_N; i++) {
+            float v = i / (float) LUT_SCALE;
+            float t = (v - TONE_BP) * inv;
+            if (t <= 0f) lut[i] = 0;
+            else if (t >= 1f) lut[i] = 255;
+            else lut[i] = (int) (t * (float) Math.sqrt(t) * 255f + 0.5f);
+        }
+        byte[] ruleV = null;
+        int k = an.k, aw = an.aw, ah = an.ah;
+        if (an.rule != null || an.rule2 != null) {
+            ruleV = new byte[n];
+            float[] rowR = new float[w], rowG = new float[w], rowB = new float[w];
+            for (int y = 0; y < h; y++) {
+                int ay = y / k;
+                if (ay >= ah) break;
+                int off = y * w, roff = ay * aw;
+                boolean rowRule = false;
+                for (int x = 0; x < w && !rowRule; x++) {
+                    int ax = x / k;
+                    if (ax >= aw) break;
+                    rowRule = (an.rule != null && an.rule[roff + ax] != 0) || (an.rule2 != null && an.rule2[roff + ax] != 0);
+                }
+                if (!rowRule) continue;
+                bg.row(y, rowR, rowG, rowB);
+                for (int x = 0; x < w; x++) {
+                    int ax = x / k;
+                    if (ax >= aw) break;
+                    int i = off + x;
+                    int rk = ruleKind(lq, cls, w, h, x, y, roff + ax, an, tq);
+                    if (rk == 0) {
+                        // khúc nhạt của một đường kẻ thuộc lưới (bảng in mờ dần về một phía, ánh sáng không đều): không đủ
+                        // đậm để làm đậm như đường kẻ, nhưng vẫn giữ theo tông Thần kỳ — không thành nét đứt
+                        if (keep[i] == 0 && (lq[i] & 255) < WEAK_Q && (cls[i] & 1) == 0
+                                && ((an.rule != null && an.rule[roff + ax] != 0) || (an.rule2 != null && an.rule2[roff + ax] != 0))) {
+                            keep[i] = 1;
+                        }
+                        continue;
+                    }
+                    int c = px[i];
+                    float r = ((c >> 16) & 255) / rowR[x];
+                    float g = ((c >> 8) & 255) / rowG[x];
+                    float b = (c & 255) / rowB[x];
+                    float lum = 0.299f * r + 0.587f * g + 0.114f * b;
+                    float gn = rk == 2 ? an.ruleGain2 : an.ruleGain;
+                    int v = lut[idx(1f - gn * (1f - lum), LUT_SCALE, LUT_N)];
+                    ruleV[i] = (byte) (v == 255 ? 254 : v);
+                    keep[i] = 1;
+                }
+            }
+        }
+        lq = null;
+        cls = null;
+        Enhancer.tonePro(px, w, h, bg, Enhancer.PRO_BP, Enhancer.PRO_WP, Enhancer.PRO_GAMMA);
+        for (int i = 0; i < n; i++) {
+            if (keep[i] == 0) {
+                px[i] = 0xFFFFFFFF;
+            } else if (ruleV != null && ruleV[i] != 0) {
+                int v = ruleV[i] & 255, c = px[i];
+                // tối hơn trong hai cách (tông Thần kỳ / đường kẻ làm đậm), giữ màu nếu tông Thần kỳ đã tối hơn
+                if (v < (((c >> 16) & 255) * 299 + ((c >> 8) & 255) * 587 + (c & 255) * 114) / 1000) px[i] = 0xFF000000 | (v << 16) | (v << 8) | v;
+            }
+        }
+        Retouch.sharpen(px, w, h, Enhancer.PRO_SHARPEN);
+        Retouch.cleanEdges(px, w, h);
+    }
+
+    /** Cạnh ô (điểm ảnh) của các mặt nạ khối trong bước làm sạch. */
+    static int cleanBlock(int w, int h) {
+        return Math.max(1, Math.round(Math.max(w, h) / 1750f));
     }
 
     // ================================================================== làm sạch
@@ -157,9 +315,17 @@ public final class Flatten {
      * đường kẻ bảng (bit 5: thuộc mặt nạ lỏng), bit 4 được giữ.
      */
     static void clean(int[] px, int w, int h, Enhancer.Bg bg, byte[] lq, byte[] cls, int tq, int dq, Analysis an) {
+        clean(px, w, h, bg, lq, cls, tq, dq, an, null);
+    }
+
+    /**
+     * txt (khác null, cỡ bằng lưới ô d x d của bước làm sạch — xem cleanBlock): đánh dấu các ô có lõi nét chữ (cụm gọn cỡ
+     * chữ, không phải đường kẻ bảng / mực màu).
+     */
+    static void clean(int[] px, int w, int h, Enhancer.Bg bg, byte[] lq, byte[] cls, int tq, int dq, Analysis an, byte[] txt) {
         int n = w * h;
         int L = Math.max(w, h);
-        int d = Math.max(1, Math.round(L / 1750f));
+        int d = cleanBlock(w, h);
         int bw = (w + d - 1) / d;
         int bh = (h + d - 1) / d, nb = bw * bh;
         // giới hạn lan từ lõi qua điểm hơi tối (ô d x d): ~0,3 cỡ chữ — đủ phủ phần nhạt của nét chữ mờ, vệt nếp gấp / vân tay
@@ -246,37 +412,14 @@ public final class Flatten {
                 if (roff >= 0 && q < PROTECT_Q) {
                     int ax = x / k;
                     if (ax < aw) {
-                        boolean m1 = rule != null && rule[roff + ax] != 0, m2 = rule2 != null && rule2[roff + ax] != 0;
-                        inMask = m1 || m2;
-                        // mực màu rõ (con dấu, chữ ký đè lên đường kẻ) không tính là đường kẻ: giữ màu, vẫn là lõi không lan
-                        if (inMask && (f & 1) == 0) {
-                            // đường kẻ mảnh ở ảnh nhỏ nằm vắt qua 2 hàng điểm ảnh (mỗi hàng chỉ nhạt): tính cả điểm sát bên
-                            // tối hơn theo bề ngang nét (độ đậm hiệu dụng qe). Chỉ xét điểm không màu (con dấu, chữ ký đè lên
-                            // đường kẻ giữ màu), đủ tối (tối hơn tq) và thuộc nét mảnh: hai điểm cách 2 về hai phía là giấy —
-                            // vệt nếp gấp rộng chạm / vắt qua đường kẻ không được tính
-                            int qe = 255;
-                            if (q < tq && (f & 2) == 0) {
-                                int qn = 255;
-                                boolean thin = false;
-                                if ((y < 2 || (lq[i - 2 * w] & 255) >= LOOSE_Q) && (y + 2 >= h || (lq[i + 2 * w] & 255) >= LOOSE_Q)) {
-                                    thin = true;
-                                    if (y > 0) qn = Math.min(qn, lq[i - w] & 255);
-                                    if (y + 1 < h) qn = Math.min(qn, lq[i + w] & 255);
-                                }
-                                if ((x < 2 || (lq[i - 2] & 255) >= LOOSE_Q) && (x + 2 >= w || (lq[i + 2] & 255) >= LOOSE_Q)) {
-                                    thin = true;
-                                    if (x > 0) qn = Math.min(qn, lq[i - 1] & 255);
-                                    if (x + 1 < w) qn = Math.min(qn, lq[i + 1] & 255);
-                                }
-                                if (thin) qe = 255 - Math.min(255, (255 - q) + (255 - qn));
-                            }
-                            if (m1 && (q < an.ruleQ || qe < an.ruleQE)) {
-                                cls[i] |= 8;
-                                seed = true;
-                            } else if (m2 && (q < an.ruleQ2 || qe < an.ruleQE2)) {
-                                cls[i] |= 8 | 32;
-                                seed = true;
-                            }
+                        inMask = (rule != null && rule[roff + ax] != 0) || (rule2 != null && rule2[roff + ax] != 0);
+                        int rk = inMask ? ruleKind(lq, cls, w, h, x, y, roff + ax, an, tq) : 0;
+                        if (rk == 1) {
+                            cls[i] |= 8;
+                            seed = true;
+                        } else if (rk == 2) {
+                            cls[i] |= 8 | 32;
+                            seed = true;
                         }
                     }
                 }
@@ -286,6 +429,7 @@ public final class Flatten {
                     // không lan (1) — vệt nếp gấp vắt qua / chạm đường kẻ không bị kéo theo
                     int sv = inMask ? 1 : (q < dq || (f & 1) != 0) ? 3 : 2;
                     if (bs[b] < sv) bs[b] = (byte) sv;
+                    if (txt != null && keepB[b] != 0 && (cls[i] & 8) == 0 && (f & 1) == 0) txt[b] = 1;
                 } else if ((q < GROW_Q || (f & 2) != 0) && bs[b] == 0 && lineB[b] == 0) {
                     bs[b] = 1;
                 }
@@ -411,6 +555,14 @@ public final class Flatten {
      * đường kẻ mảnh / nhạt để giữ nét). Vệt nếp gấp, gạch chân đơn lẻ không thuộc lưới nên không được tính.
      */
     static Analysis analyze(byte[] lq, int w, int h, int tq) {
+        return analyze(lq, w, h, tq, false);
+    }
+
+    /**
+     * overhang: đường kẻ thò ra ngoài phạm vi giao điểm của lưới quá OVERHANG cỡ chữ không thuộc lưới (vệt nếp gấp đậm
+     * vắt ngang bảng, đã thẳng sau khi nắn, chạy tiếp tới mép giấy) — chỉ dùng trên ảnh đã nắn.
+     */
+    static Analysis analyze(byte[] lq, int w, int h, int tq, boolean overhang) {
         Analysis an = new Analysis();
         int L = Math.max(w, h);
         int k = Math.max(1, Math.round(L / (float) ANALYSIS_LONG));
@@ -447,8 +599,8 @@ public final class Flatten {
         an.stride = Math.max(4, Math.round(hc * 1.25f));
         // bảng in rõ: tìm trên mặt nạ chặt (vệt nếp gấp nhạt không lọt vào) — dùng để nắn và giữ nét; thêm lượt trên mặt
         // nạ lỏng để giữ cả đường kẻ mảnh / nhạt (chỉ dùng để nắn khi lượt chặt không thấy bảng)
-        boolean strictGrid = grid(an, strict, amin, lab, queue, true);
-        grid(an, loose, amin, lab, queue, !strictGrid);
+        boolean strictGrid = grid(an, strict, amin, lab, queue, true, overhang);
+        grid(an, loose, amin, lab, queue, !strictGrid, overhang);
         return an;
     }
 
@@ -458,7 +610,7 @@ public final class Flatten {
      * một hướng và >= 2 đường hướng kia; cắt bỏ phần thò ra ngoài các giao điểm. Ghi mặt nạ + mẫu đường tâm vào an.
      * Trả về true nếu có lưới.
      */
-    static boolean grid(Analysis an, byte[] m, byte[] amin, int[] lab, int[] queue, boolean primary) {
+    static boolean grid(Analysis an, byte[] m, byte[] amin, int[] lab, int[] queue, boolean primary, boolean overhang) {
         int aw = an.aw, ah = an.ah, nA = aw * ah;
         float hc = an.hc;
         int tmax = an.tmax;
@@ -551,6 +703,15 @@ public final class Flatten {
             if (y > vHi[b]) vHi[b] = y;
         }
         int margin = 2 * tmax + 2;
+        if (overhang) {
+            int over = Math.round(OVERHANG * hc);
+            for (int a = 0; a < nh; a++) {
+                if (gH[a] && (hLo[a] - hs.a0[a] > over || hs.a1[a] - hHi[a] > over)) gH[a] = false;
+            }
+            for (int b = 0; b < nv; b++) {
+                if (gV[b] && (vLo[b] - vs.a0[b] > over || vs.a1[b] - vHi[b] > over)) gV[b] = false;
+            }
+        }
         byte[] rule = new byte[nA];
         boolean anyRule = false;
         for (int i = 0; i < nA; i++) {
@@ -1263,6 +1424,73 @@ public final class Flatten {
      * Lan qua các ô có điểm hơi tối (bs >= 1), 8 hướng: từ ô lõi đậm (bs = 3) tối đa lim bước, từ ô lõi nhạt (bs = 2)
      * tối đa limFaint bước. Trả về mảng ô (1 = tới được).
      */
+    /**
+     * Điểm (x, y) (chỉ số i = y * w + x, ai = chỉ số ô phân tích) thuộc đường kẻ bảng của an: 1 — mặt nạ chặt, 2 — mặt nạ
+     * lỏng, 0 — không. Mực màu rõ (con dấu, chữ ký đè lên đường kẻ) không tính là đường kẻ. Đường kẻ mảnh ở ảnh nhỏ nằm vắt
+     * qua 2 hàng điểm ảnh (mỗi hàng chỉ nhạt): tính cả điểm sát bên tối hơn theo bề ngang nét (độ đậm hiệu dụng qe) — chỉ
+     * điểm không màu, đủ tối (tối hơn tq) và thuộc nét mảnh (hai điểm cách 2 về hai phía là giấy: vệt nếp gấp rộng chạm /
+     * vắt qua đường kẻ không được tính).
+     */
+    static int ruleKind(byte[] lq, byte[] cls, int w, int h, int x, int y, int ai, Analysis an, int tq) {
+        int i = y * w + x;
+        int q = lq[i] & 255;
+        int f = cls[i];
+        if (q >= PROTECT_Q || (f & 1) != 0) return 0;
+        boolean m1 = an.rule != null && an.rule[ai] != 0, m2 = an.rule2 != null && an.rule2[ai] != 0;
+        if (!m1 && !m2) return 0;
+        int qe = 255;
+        if (q < tq && (f & 2) == 0) {
+            int qn = 255;
+            boolean thin = false;
+            if ((y < 2 || (lq[i - 2 * w] & 255) >= LOOSE_Q) && (y + 2 >= h || (lq[i + 2 * w] & 255) >= LOOSE_Q)) {
+                thin = true;
+                if (y > 0) qn = Math.min(qn, lq[i - w] & 255);
+                if (y + 1 < h) qn = Math.min(qn, lq[i + w] & 255);
+            }
+            if ((x < 2 || (lq[i - 2] & 255) >= LOOSE_Q) && (x + 2 >= w || (lq[i + 2] & 255) >= LOOSE_Q)) {
+                thin = true;
+                if (x > 0) qn = Math.min(qn, lq[i - 1] & 255);
+                if (x + 1 < w) qn = Math.min(qn, lq[i + 1] & 255);
+            }
+            if (thin) qe = 255 - Math.min(255, (255 - q) + (255 - qn));
+        }
+        if (m1 && (q < an.ruleQ || qe < an.ruleQE)) return 1;
+        if (m2 && (q < an.ruleQ2 || qe < an.ruleQE2)) return 2;
+        return 0;
+    }
+
+    /** Mặt nạ mới = m nới theo hình chữ nhật: bán kính rx theo chiều ngang, ry theo chiều dọc. */
+    static byte[] dilateXY(byte[] m, int w, int h, int rx, int ry) {
+        byte[] t = new byte[w * h];
+        for (int y = 0; y < h; y++) {
+            int off = y * w;
+            int last = -(1 << 20);
+            for (int x = 0; x < w; x++) {
+                if (m[off + x] != 0) last = x;
+                if (x - last <= rx) t[off + x] = 1;
+            }
+            last = 1 << 20;
+            for (int x = w - 1; x >= 0; x--) {
+                if (m[off + x] != 0) last = x;
+                if (last - x <= rx) t[off + x] = 1;
+            }
+        }
+        byte[] o = new byte[w * h];
+        for (int x = 0; x < w; x++) {
+            int last = -(1 << 20);
+            for (int y = 0; y < h; y++) {
+                if (t[y * w + x] != 0) last = y;
+                if (y - last <= ry) o[y * w + x] = 1;
+            }
+            last = 1 << 20;
+            for (int y = h - 1; y >= 0; y--) {
+                if (t[y * w + x] != 0) last = y;
+                if (last - y <= ry) o[y * w + x] = 1;
+            }
+        }
+        return o;
+    }
+
     static byte[] grow(byte[] bs, int bw, int bh, int lim, int limFaint) {
         int nb = bw * bh;
         byte[] out = new byte[nb];
@@ -1979,10 +2207,20 @@ public final class Flatten {
 
     /** Nắn ảnh theo trường f (song tuyến tính, điểm lấy mẫu ngoài ảnh = trắng). */
     public static void remap(int[] px, int w, int h, Field f) {
+        remap(px, w, h, f, null);
+    }
+
+    /**
+     * mask (khác null, w x h): nắn cùng trường — điểm ra được bật nếu một trong bốn điểm vào dùng để nội suy (trọng số khác
+     * 0) bật; ngoài ảnh = tắt.
+     */
+    static void remap(int[] px, int w, int h, Field f, byte[] mask) {
         if (px == null || f == null || f.dx == null || f.dy == null || w < 2 || h < 2 || px.length < w * h) return;
         int gw = f.gw, gh = f.gh;
         if (gw < 2 || gh < 2 || f.dx.length < gw * gh || f.dy.length < gw * gh || !(f.step > 0f)) return;
+        if (mask != null && mask.length < w * h) mask = null;
         int[] src = px.clone();
+        byte[] msrc = mask != null ? mask.clone() : null;
         float[] rdx = new float[gw], rdy = new float[gw];
         float inv = 1f / f.step;
         for (int v = 0; v < h; v++) {
@@ -2006,6 +2244,7 @@ public final class Flatten {
                 float sx = u + (rdx[i0] * (1f - tu) + rdx[i0 + 1] * tu);
                 float sy = v + (rdy[i0] * (1f - tu) + rdy[i0 + 1] * tu);
                 px[off + u] = sample(src, w, h, sx, sy);
+                if (msrc != null) mask[off + u] = sampleMask(msrc, w, h, sx, sy);
             }
         }
     }
@@ -2027,6 +2266,21 @@ public final class Flatten {
             out |= v << sh;
         }
         return out;
+    }
+
+    /** Mặt nạ tại điểm lấy mẫu (sx, sy): 1 nếu một trong bốn điểm có trọng số nội suy khác 0 bật; ngoài ảnh = 0. */
+    static byte sampleMask(byte[] m, int w, int h, float sx, float sy) {
+        if (!(sx > -1f && sy > -1f && sx < w && sy < h)) return 0;
+        int x0 = (int) Math.floor(sx), y0 = (int) Math.floor(sy);
+        int ax = (int) ((sx - x0) * 256f), ay = (int) ((sy - y0) * 256f);
+        int x1 = ax > 0 ? x0 + 1 : x0, y1 = ay > 0 ? y0 + 1 : y0;
+        for (int yy = y0; yy <= y1; yy++) {
+            if (yy < 0 || yy >= h) continue;
+            for (int xx = x0; xx <= x1; xx++) {
+                if (xx >= 0 && xx < w && m[yy * w + xx] != 0) return 1;
+            }
+        }
+        return 0;
     }
 
     private static int pick(int[] src, int w, int h, int x, int y) {

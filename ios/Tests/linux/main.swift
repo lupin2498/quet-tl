@@ -211,6 +211,14 @@ let pdfTitle = "Biên bản thử nghiệm số 12 — ấệữ 😀"
 
 // MARK: --dump
 
+/// Bộ lọc được đối chiếu (enh): từng bộ lọc + vài bộ lọc kết hợp (như DumpCore.DUMP_MODES).
+let dumpModes = [Enhancer.magic, Enhancer.lighten, Enhancer.gray, Enhancer.bw,
+                 Enhancer.magicPro, Enhancer.denoise, Enhancer.noShadow, Enhancer.noHand, Enhancer.flatten,
+                 Enhancer.combine([Enhancer.flatten, Enhancer.magicPro]),
+                 Enhancer.combine([Enhancer.flatten, Enhancer.bw]),
+                 Enhancer.combine([Enhancer.noHand, Enhancer.denoise, Enhancer.flatten]),
+                 Enhancer.combine([Enhancer.noShadow, Enhancer.magic, Enhancer.gray])]
+
 func runDump(_ inDir: String, _ outDir: String) -> Int32 {
     let fm = FileManager.default
     try? fm.createDirectory(atPath: outDir, withIntermediateDirectories: true)
@@ -249,13 +257,12 @@ func runDump(_ inDir: String, _ outDir: String) -> Int32 {
         let rt = name.hasPrefix("rt_")
         // trang mấp mô / gấp nếp của make_wavy_images.py: so từng điểm ảnh ở bộ lọc Làm phẳng + thông số trường nắn
         let wv = name.hasPrefix("wv_")
-        for mode in [Enhancer.magic, Enhancer.lighten, Enhancer.gray, Enhancer.bw,
-                     Enhancer.magicPro, Enhancer.denoise, Enhancer.noShadow, Enhancer.noHand, Enhancer.flatten] {
+        for mode in dumpModes {
             t0 = Date()
             let c = enhance(img.rgba, img.w, img.h, mode)
             tEnh += Date().timeIntervalSince(t0)
             lines.append("enh \(name) \(mode)" + sums(c))
-            if full || (rt && mode >= Enhancer.magicPro) || (wv && mode == Enhancer.flatten) {
+            if full || (rt && mode >= Enhancer.magicPro && !Enhancer.isCombo(mode)) || (wv && Enhancer.movesPixels(mode)) {
                 writePPM("\(outDir)/\(name)_m\(mode).ppm", c, img.w, img.h)
             }
         }
@@ -870,12 +877,17 @@ func runFuzz(_ rounds: Int, _ pdfDir: String?) -> Int32 {
     let esizes: [(Int, Int)] = [(1, 1), (3, 3), (4, 4), (5, 4), (4, 5), (7, 9), (8, 8), (9, 8), (100, 4), (4, 100), (2000, 5), (5, 2000),
                                 (97, 131), (640, 480), (1240, 1754)]
     let modes = [Enhancer.original, Enhancer.magic, Enhancer.lighten, Enhancer.gray, Enhancer.bw,
-                 Enhancer.magicPro, Enhancer.denoise, Enhancer.noShadow, Enhancer.noHand, Enhancer.flatten, 99, -1]
+                 Enhancer.magicPro, Enhancer.denoise, Enhancer.noShadow, Enhancer.noHand, Enhancer.flatten, 99, -1,
+                 // bộ lọc kết hợp (cả mã kết hợp lạ: bit ngoài bộ lọc đã biết, tập rỗng)
+                 Enhancer.combine([Enhancer.flatten, Enhancer.magicPro]), Enhancer.combine([Enhancer.flatten, Enhancer.bw]),
+                 Enhancer.combine([Enhancer.noHand, Enhancer.denoise, Enhancer.flatten, Enhancer.noShadow, Enhancer.lighten,
+                                   Enhancer.magic, Enhancer.magicPro, Enhancer.gray, Enhancer.bw]),
+                 Enhancer.combo | (1 << 12) | (1 << 3) | (1 << 4), Enhancer.combo, Enhancer.combo | 1]
     func runEnhance(_ px: [UInt8], _ w: Int, _ h: Int, _ mode: Int, _ what: String) {
         let out = enhance(px, w, h, mode)
         fuzzChecks += 1
         // Làm phẳng bỏ qua ảnh có cạnh dưới 16 điểm ảnh (giữ nguyên ảnh, như bản Java)
-        if mode == Enhancer.original || w < 4 || h < 4 || (mode == Enhancer.flatten && (w < 16 || h < 16)) {
+        if Enhancer.members(mode).isEmpty || w < 4 || h < 4 || (mode == Enhancer.flatten && (w < 16 || h < 16)) {
             fcheck(out == px, "Enhancer giữ nguyên ảnh (\(what) \(w)x\(h) chế độ \(mode))")
         } else {
             var opaque = true
@@ -1031,7 +1043,8 @@ func runFuzz(_ rounds: Int, _ pdfDir: String?) -> Int32 {
             }
             fcheck(ok, "bytesPerRow có đệm: \(what)")
         }
-        for mode in [Enhancer.magic, Enhancer.magicPro, Enhancer.denoise, Enhancer.noShadow, Enhancer.noHand, Enhancer.flatten] {
+        for mode in [Enhancer.magic, Enhancer.magicPro, Enhancer.denoise, Enhancer.noShadow, Enhancer.noHand, Enhancer.flatten,
+                     Enhancer.combine([Enhancer.flatten, Enhancer.magicPro])] {
             same("bộ lọc \(mode)") { Enhancer.apply($0, width: w, height: h, bytesPerRow: $1, mode: mode) }
         }
         same("Làm phẳng chỉ làm sạch (geometric = false)") {
@@ -1082,15 +1095,20 @@ func runFuzz(_ rounds: Int, _ pdfDir: String?) -> Int32 {
             var clean: Flatten.Field? = Flatten.Field()
             let cleaned = edited(page) { clean = Flatten.apply($0, w, h, w * 4, dewarp: false) }
             fcheck(clean == nil, "Làm phẳng chỉ làm sạch (dewarp = false) không được nắn")
-            // như FuzzCore: chỉ làm sạch rồi nắn theo đúng trường Flatten.apply trả về + làm nét 48 (như Flatten.apply) phải
-            // trùng kết quả lọc đầy đủ — trường trả về (dòng flt của --dump) đúng là trường đã dùng để nắn ảnh
+            fcheck(allOpaque(cleaned), "Làm phẳng chỉ làm rõ (dewarp = false): alpha = 255")
+            // như FuzzCore: chỉ nắn (Flatten.dewarp — Làm phẳng kết hợp với bộ lọc màu khác) phải dùng đúng trường
+            // Flatten.apply trả về, và ảnh của nó = ảnh gốc gỡ ngón tay rồi nắn theo trường đó — trường trả về (dòng flt
+            // của --dump) đúng là trường đã dùng để nắn ảnh
             if let fl = fa {
-                let full = edited(page) { _ = Flatten.apply($0, w, h, w * 4) }
-                let split = edited(cleaned) { p in
+                var f4: Flatten.Field? = nil
+                let only = edited(page) { f4 = Flatten.dewarp($0, w, h, w * 4) }
+                let manual = edited(page) { p in
+                    _ = Retouch.removeFingers(p, w, h, w * 4)
                     Flatten.remap(p, w, h, w * 4, fl)
-                    Retouch.sharpen(p, w, h, w * 4, 48)
                 }
-                fcheck(split == full, "Làm phẳng (trang chữ cong \(lw0)): dewarp = false + nắn theo trường trả về + làm nét phải trùng kết quả lọc")
+                var same = f4 != nil && f4!.gw == fl.gw && f4!.gh == fl.gh && f4!.dx == fl.dx && f4!.dy == fl.dy
+                same = same && only == manual
+                fcheck(same, "Làm phẳng (trang chữ cong \(lw0)): chỉ nắn (Flatten.dewarp) dùng đúng trường Flatten.apply trả về")
             }
         }
     }
