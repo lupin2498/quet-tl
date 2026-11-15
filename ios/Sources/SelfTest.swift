@@ -1919,7 +1919,8 @@ final class SelfTest {
                 }
                 check(v.rows >= 11 && v.cols == 6, "\(label): bảng kẻ đỏ thành bảng Word \(v.rows) hàng x \(v.cols) cột (cần >= 11 x 6)")
                 check(v.media <= 2, "\(label): \(v.media) hình (chỉ logo, không ảnh thay cho bảng / chữ viết tay)")
-                check(v.hit.count >= 7, "\(label): chữ viết tay thành chữ trong ô (\(v.hit.count)/\(v.want): \(v.hit.joined(separator: ", ")))")
+                // Vision: 14/14 cả hai lần; hai ô gộp làm một ("25.00050.000") chỉ còn ~6/14
+                check(v.hit.count >= 10, "\(label): chữ viết tay thành chữ trong ô (\(v.hit.count)/\(v.want): \(v.hit.joined(separator: ", ")))")
             }
         } catch {
             check(false, "Word hoá đơn: \(error.localizedDescription)")
@@ -1947,7 +1948,8 @@ final class SelfTest {
                 cellText += ns.substring(with: m.range(at: 1)) + " "
             }
         }
-        let folded = ImageOps.fold(cellText)
+        // dấu phẩy phân cách hàng nghìn coi như dấu chấm ("20,000" = "20.000": lỗi đọc dấu, không phải lỗi dàn trang)
+        let folded = ImageOps.fold(cellText).replacingOccurrences(of: "(?<=[0-9]),(?=[0-9]{3})", with: ".", options: .regularExpression)
         let want = ["heo", "cai", "tho", "phan", "chao", "25.000", "50.000", "10.000", "20.000", "40.000", "80.000", "30.000",
                     "60.000", "210.000"]
         let hit = want.filter { w in

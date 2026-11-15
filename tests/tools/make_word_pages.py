@@ -19,6 +19,8 @@ Các trang:
   wd_ghichu    giấy đề nghị không bảng: chữ in + bút phê viết tay (words2.tsv); góc nghiêng ước lượng theo dòng chữ
   wd_bangthap  phiếu thông tin chữ 14 pt có các bảng THẤP: bảng 2 hàng x 3 cột hàng cao 14 pt (đường kẻ dọc ngắn hơn 4 cỡ chữ
                vắt qua đường ngang giữa — vẫn là đường kẻ của bảng, không phải nét chữ viết tay), bảng 3 hàng x 2 cột
+  wd_hoadon_gop  hoá đơn như ML Kit thật đọc: chữ viết tay ngay lượt đầu nhưng hai ô liền nhau thành MỘT từ vắt qua đường kẻ
+               dọc ("25.00050.000", "Phần2", "2Mắt") -> phải tách lại đúng ô
 Biến thể (hậu tố): _blur (mờ + nhiễu + ánh sáng lệch), _skew (nghiêng 0,5 độ; đáp án ghi skew_deg, EvalWord kiểm góc
 nghiêng ước lượng). Số dòng của words2.tsv đếm lại từ 1 như lượt nhận dạng thứ hai của bộ nhận dạng thật.
 
@@ -661,6 +663,25 @@ def ghichu():
     return p
 
 
+def merged_cells(p):
+    """Kết quả nhận dạng kiểu ML Kit thật trên hoá đơn: chữ viết tay đọc ngay lượt đầu nhưng hai ô liền nhau bị đọc thành MỘT
+    từ vắt qua đường kẻ dọc ("25.00050.000", "Phần2", "2Mắt"): các từ in + chữ viết tay, gộp các cặp đó (khung chung)."""
+    pairs = [("25.000", "50.000"), ("10.000", "20.000"), ("Phần", "2"), ("40.000", "80.000"), ("30.000", "60.000"), ("2", "Mắt")]
+    words = sorted(p.words + p.hand_words, key=lambda wd: (round(wd[8] / K / 6.0), wd[0]))
+    out, i = [], 0
+    while i < len(words):
+        a = words[i]
+        b = words[i + 1] if i + 1 < len(words) else None
+        if b is not None and (a[5], b[5]) in pairs and abs(a[8] - b[8]) < px(8):
+            out.append((min(a[0], b[0]), min(a[1], b[1]), max(a[2], b[2]), max(a[3], b[3]), a[4], a[5] + b[5], a[6], a[7], a[8],
+                        b[7] + b[9] - a[7]))
+            i += 2
+            continue
+        out.append(a)
+        i += 1
+    return out
+
+
 def photo(path, seed=8):
     """Ảnh chụp hoá đơn: trang đặt xoay 1,6 độ trên mặt bàn gỗ sẫm, có bóng đổ mềm, ánh sáng lệch, nhiễu, JPEG."""
     rng = np.random.RandomState(seed)
@@ -700,6 +721,10 @@ def main():
         im, words, hand = skew(p, 0.5)
         p.save("_skew", im=im, words=words, hand=hand, skew_deg=0.5)
         n += 3
+        if make is hoadon:
+            # nhận dạng kiểu ML Kit: chữ viết tay đọc ngay lượt đầu, hai ô liền nhau thành một từ vắt qua đường kẻ dọc
+            p.save("_gop", words=merged_cells(p), hand=[])
+            n += 1
     print("đã ghi %d trang %dx%d vào %s" % (n, W, H, OUT))
 
 

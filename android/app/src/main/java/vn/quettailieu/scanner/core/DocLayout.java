@@ -37,6 +37,11 @@ public final class DocLayout {
          * xoá đường kẻ) — chủ yếu là chữ viết tay trong ô bảng.
          */
         public int pass;
+        /**
+         * Phần của một từ đã bị tách tại đường kẻ dọc của bảng (splitAcrossRules): không gọt ký tự đầu / cuối nữa — chữ của
+         * từ gốc đã được xét ở lượt phân tích trước; chữ số viết tay "1" sát đường kẻ ô không phải đường kẻ đọc thành chữ.
+         */
+        boolean keepEnds;
 
         public Word() {}
 
@@ -128,6 +133,10 @@ public final class DocLayout {
     static final class W {
         String text;
         int glyphs, idx, line, pass;
+        /** Từ của bộ nhận dạng sinh ra từ này (splitAcrossRules tách từ đó rồi phân tích lại). */
+        Word src;
+        /** Không gọt ký tự đầu / cuối (phần của từ đã tách tại đường kẻ dọc của bảng). */
+        boolean keepEnds;
         float conf = 1f;
         /** Khung của bộ nhận dạng (ảnh gốc). */
         double ox0, oy0, ox1, oy1;
@@ -417,6 +426,11 @@ public final class DocLayout {
      * sizeMode: khổ giấy (PdfWriter.SIZE_*). Không bao giờ ném lỗi do dữ liệu xấu: tệ nhất trả về trang chỉ có ảnh.
      */
     public static Result analyze(int[] px, int w, int h, List<Word> words, int sizeMode) {
+        return analyze(px, w, h, words, sizeMode, 0);
+    }
+
+    /** depth 1: lượt phân tích lại sau khi đã tách các từ vắt qua đường kẻ dọc của bảng (không tách thêm). */
+    static Result analyze(int[] px, int w, int h, List<Word> words, int sizeMode, int depth) {
         Result res = new Result();
         Geometry g = geometry(w, h, sizeMode);
         res.page.width = g.pageW;
@@ -474,6 +488,8 @@ public final class DocLayout {
                 wd.line = o.pass > 0 && o.line >= 0 && o.line < LINE_LIMIT ? o.line + lineBase : o.line;
                 wd.conf = o.conf;
                 wd.pass = o.pass;
+                wd.src = o;
+                wd.keepEnds = o.keepEnds;
                 wd.idx = idx++;
                 ws.add(wd);
             }
@@ -508,6 +524,11 @@ public final class DocLayout {
         // ---- bảng
         ArrayList<Seg> loose = new ArrayList<>();
         ArrayList<Tbl> tables = detectTables(s, segs, loose);
+        // từ vắt qua đường kẻ dọc giữa hai ô (chữ viết tay hai cột liền nhau đọc thành một từ): tách rồi phân tích lại
+        if (depth == 0 && !tables.isEmpty()) {
+            ArrayList<Word> split = splitAcrossRules(s, ws, tables, words);
+            if (split != null) return analyze(px, w, h, split, sizeMode, 1);
+        }
         // từ -> ô bảng
         for (W wd : ws) {
             if (wd.drop) continue;
@@ -1544,7 +1565,7 @@ public final class DocLayout {
             // gọt ký tự rác ở hai đầu: ký tự kiểu đường kẻ ("|", "_"...) mà bỏ đi thì phần chữ còn lại khớp bề rộng mực
             // hơn hẳn; có đường kẻ chạy sát đầu đó thì xét cả các ký tự mảnh khác (', l, 1...) và chỉ cần khớp hơn một chút
             boolean changed = false;
-            for (int pass = 0; pass < 3 && wd.glyphs >= 2; pass++) {
+            for (int pass = 0; pass < 3 && wd.glyphs >= 2 && !wd.keepEnds; pass++) {
                 String t = wd.text;
                 double ink = wd.x1 - wd.x0, hgt = wd.y1 - wd.y0;
                 int first = t.codePointAt(0), last = t.codePointBefore(t.length());
@@ -2258,6 +2279,168 @@ public final class DocLayout {
             }
         });
         return tables;
+    }
+
+    /**
+     * Từ của bộ nhận dạng vắt qua đường kẻ dọc giữa hai ô của bảng: chữ viết tay của hai cột liền nhau (nét đè lên đường kẻ
+     * mảnh / màu) bị đọc thành MỘT từ — "25.00050.000" = đơn giá + thành tiền, "Phần2" = đơn vị + số lượng, "2Må" = số thứ
+     * tự + tên hàng (ML Kit, hoá đơn thử trên máy ảo) — nên cả hai vào một ô, ô bên cạnh trống. Tách từ đó tại đường kẻ:
+     * mực của từ (trong khung của bộ nhận dạng, không tính đường kẻ) chia theo các đường kẻ (toạ độ đã khử nghiêng); số ký tự
+     * mỗi phần theo bước tiến Times New Roman sao cho khớp tỷ lệ bề rộng mực các phần. Mỗi phần phải có mực rõ (rộng >= 0,2
+     * cỡ chữ) và ít nhất một ký tự; không tách trước dấu kết hợp. Trả về danh sách từ mới (khung mỗi phần theo mực của nó
+     * trên ảnh gốc, giữ dòng / độ tin cậy / lượt) để phân tích lại; null nếu không có từ nào phải tách.
+     */
+    static ArrayList<Word> splitAcrossRules(Scan s, ArrayList<W> ws, ArrayList<Tbl> tables, List<Word> words) {
+        java.util.IdentityHashMap<Word, ArrayList<Word>> parts = null;
+        double em = s.hc / 0.6;
+        for (W wd : ws) {
+            if (wd.drop || wd.src == null || wd.glyphs < 2 || !(wd.x1 > wd.x0)) continue;
+            int n = wd.text.codePointCount(0, wd.text.length());
+            if (n < 2 || n > 64) continue;
+            double mx = (wd.x0 + wd.x1) / 2.0, my = (wd.y0 + wd.y1) / 2.0;
+            Tbl t = null;
+            for (Tbl c : tables) {
+                if (cellOfPoint(c, mx, my) >= 0) {
+                    t = c;
+                    break;
+                }
+            }
+            if (t == null) continue;
+            int j = 0;
+            while (j + 1 < t.rows && my >= t.ys[j + 1]) j++;
+            // các đường kẻ dọc nằm trong khung mực của từ, ngăn hai ô KHÁC nhau của hàng này và có kẻ thật
+            double[] bs = new double[t.cols];
+            int nb = 0;
+            for (int i = 1; i < t.cols; i++) {
+                double xb = t.xs[i];
+                if (xb <= wd.x0 || xb >= wd.x1) continue;
+                int a = t.owner[j * t.cols + i - 1], b = t.owner[j * t.cols + i];
+                if (a < 0 || b < 0 || a == b) continue;
+                if (!(t.cells.get(a).bRight > 0 || t.cells.get(b).bLeft > 0)) continue;
+                bs[nb++] = xb;
+            }
+            if (nb == 0) continue;
+            int ns = nb + 1;
+            double[] dMin = new double[ns], dMax = new double[ns];
+            int[] oMin = new int[ns], oMax = new int[ns], cnt = new int[ns];
+            java.util.Arrays.fill(dMin, Double.MAX_VALUE);
+            java.util.Arrays.fill(dMax, -Double.MAX_VALUE);
+            java.util.Arrays.fill(oMin, Integer.MAX_VALUE);
+            java.util.Arrays.fill(oMax, Integer.MIN_VALUE);
+            int bx0 = Math.max(0, (int) Math.floor(wd.ox0)), bx1 = Math.min(s.w, (int) Math.ceil(wd.ox1));
+            int by0 = Math.max(0, (int) Math.floor(wd.oy0)), by1 = Math.min(s.h, (int) Math.ceil(wd.oy1));
+            for (int y = by0; y < by1; y++) {
+                for (int x = bx0; x < bx1; x++) {
+                    if (!s.boxInk(x, y, false)) continue;
+                    double d = s.rx(x + 0.5, y + 0.5);
+                    int q = 0;
+                    while (q < nb && d >= bs[q]) q++;
+                    cnt[q]++;
+                    if (d < dMin[q]) dMin[q] = d;
+                    if (d > dMax[q]) dMax[q] = d;
+                    if (x < oMin[q]) oMin[q] = x;
+                    if (x > oMax[q]) oMax[q] = x;
+                }
+            }
+            boolean ok = true;
+            double total = 0;
+            double[] wseg = new double[ns];
+            for (int q = 0; q < ns && ok; q++) {
+                wseg[q] = cnt[q] > 0 ? dMax[q] - dMin[q] + 1.0 : 0.0;
+                if (cnt[q] < 4 || wseg[q] < 0.2 * em) ok = false;
+                total += wseg[q];
+            }
+            if (!ok || !(total > 0)) continue;
+            // bước tiến (Times New Roman) của từng tiền tố: vị trí tách = ranh giới mã ký tự khớp tỷ lệ bề rộng mực
+            int[] cps = new int[n];
+            for (int i = 0, k = 0; i < wd.text.length(); k++) {
+                cps[k] = wd.text.codePointAt(i);
+                i += Character.charCount(cps[k]);
+            }
+            int[] pre = new int[n + 1];
+            for (int k = 0; k < n; k++) {
+                int u = WordFont.index(cps[k]);
+                pre[k + 1] = pre[k] + (u == -2 ? 0 : WordFont.advanceUnits(new String(cps, k, 1), WordFont.REGULAR));
+            }
+            if (pre[n] <= 0) continue;
+            // từ toàn chữ số + dấu phân cách (tiền, số lượng): bề rộng chữ số viết tay to nhỏ khác nhau, tỷ lệ bề rộng có thể
+            // lệch một ký tự ("30.0006" | "0,000") -> một đường kẻ thì ưu tiên chỗ tách cho hai số đúng dạng ("30.000" |
+            // "60,000") trong khoảng lệch 0,15 quanh tỷ lệ bề rộng
+            boolean numeric = true;
+            for (int k = 0; k < n && numeric; k++) numeric = (cps[k] >= '0' && cps[k] <= '9') || cps[k] == '.' || cps[k] == ',';
+            int[] cut = new int[nb];
+            int last = 0;
+            double acc = 0;
+            for (int q = 0; q < nb && ok; q++) {
+                acc += wseg[q];
+                double target = acc / total;
+                int best = -1, bestNum = -1;
+                double bd = Double.MAX_VALUE, bdNum = Double.MAX_VALUE;
+                // còn chỗ cho mỗi phần phía sau ít nhất một ký tự
+                for (int k = last + 1; k <= n - (nb - q); k++) {
+                    if (WordFont.index(cps[k]) == -2) continue;
+                    double dd = Math.abs((double) pre[k] / pre[n] - target);
+                    if (dd < bd) {
+                        bd = dd;
+                        best = k;
+                    }
+                    if (numeric && nb == 1 && dd <= 0.15 && dd < bdNum && wellFormedNumber(cps, 0, k) && wellFormedNumber(cps, k, n)) {
+                        bdNum = dd;
+                        bestNum = k;
+                    }
+                }
+                if (bestNum >= 0) best = bestNum;
+                if (best < 0) ok = false;
+                else {
+                    cut[q] = best;
+                    last = best;
+                }
+            }
+            if (!ok) continue;
+            Word o = wd.src;
+            float oy0 = Math.min(o.y0, o.y1), oy1 = Math.max(o.y0, o.y1);
+            ArrayList<Word> list = new ArrayList<>();
+            int from = 0;
+            for (int q = 0; q < ns; q++) {
+                int to = q < nb ? cut[q] : n;
+                Word nw = new Word(new String(cps, from, to - from), oMin[q], oy0, oMax[q] + 1, oy1, o.line);
+                nw.conf = o.conf;
+                nw.pass = o.pass;
+                nw.keepEnds = true;
+                list.add(nw);
+                from = to;
+            }
+            if (parts == null) parts = new java.util.IdentityHashMap<>();
+            parts.put(o, list);
+        }
+        if (parts == null) return null;
+        ArrayList<Word> out = new ArrayList<>();
+        for (Word o : words) {
+            ArrayList<Word> p = o == null ? null : parts.get(o);
+            if (p != null) out.addAll(p);
+            else out.add(o);
+        }
+        return out;
+    }
+
+    /** cps[from, to) là một số viết đúng dạng: chữ số liền nhau, hoặc nhóm đầu 1-3 chữ số rồi các nhóm ".ddd" / ",ddd". */
+    static boolean wellFormedNumber(int[] cps, int from, int to) {
+        if (to <= from) return false;
+        int group = 0;
+        boolean sep = false;
+        for (int k = from; k < to; k++) {
+            int c = cps[k];
+            if (c >= '0' && c <= '9') {
+                group++;
+            } else if (c == '.' || c == ',') {
+                if (group == 0 || (sep && group != 3) || (!sep && group > 3)) return false;
+                sep = true;
+                group = 0;
+            } else {
+                return false;
+            }
+        }
+        return group > 0 && (!sep || group == 3);
     }
 
     /** Chỉ số ô chứa điểm (x, y); -1 nếu điểm nằm ngoài bảng. */

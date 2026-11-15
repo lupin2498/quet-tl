@@ -16,7 +16,8 @@ Giao diện tiếng Việt.
     bộ nhận dạng chữ trả về -> đường kẻ bảng (gộp, lưới, ô gộp; đường kẻ màu / hơi cong / nghiêng cục bộ — `gentleCurve`,
     `posAt`; khúc bị chữ viết tay vắt qua nhận khi thẳng hàng với đường dài; nét chữ thẳng khác màu / vắt qua đường kẻ không
     phải đường kẻ — `dropStrokes`), đo từng từ theo số đo phông Times New Roman của `WordFont`
-    (cỡ, đậm, nghiêng, gạch chân, màu), khử nghiêng, lọc rác của bộ nhận dạng, dòng chấm không đọc ra thành chữ "....."
+    (cỡ, đậm, nghiêng, gạch chân, màu), khử nghiêng, lọc rác của bộ nhận dạng, tách từ đọc gộp qua đường kẻ dọc của bảng
+    ("25.00050.000" -> hai ô), dòng chấm không đọc ra thành chữ "....."
     (`findLeaders`), xếp dòng / hộp chữ; mực chưa đọc được: cụm có nét liền lớn (logo, con dấu, chữ ký to) thành hình, cụm
     chữ được đánh dấu để NHẬN DẠNG LẠI (`Result.rereadImage()`: ảnh chỉ còn các cụm đó, đường kẻ + chữ đã đọc xoá trắng; từ
     lượt 2 mang `Word.pass = 1`, nhận độ tin cậy từ `MIN_CONF_CELL`, chữ thường, cỡ không quá cỡ chính của trang) — cụm
@@ -79,7 +80,9 @@ Giao diện tiếng Việt.
   Chuyển sang Word: `make_word_pages.py` vẽ công văn / biểu mẫu / văn bản / hoá đơn kẻ đỏ có chữ viết tay (`wd_hoadon`:
   đường kẻ võng, mép nghiêng, dòng chấm, logo; chữ viết tay ở `<tên>.words2.tsv` = lượt nhận dạng lại) / phiếu có bảng thấp
   (`wd_bangthap`: bảng 2 hàng cao 14 pt, đường kẻ dọc ngắn vắt qua đường ngang giữa vẫn là đường kẻ) / giấy đề nghị không bảng
-  có bút phê viết tay (`wd_ghichu`: góc nghiêng ước lượng theo dòng chữ) (+ bản mờ, bản nghiêng: đáp án ghi `skew_deg`,
+  có bút phê viết tay (`wd_ghichu`: góc nghiêng ước lượng theo dòng chữ); `wd_hoadon_gop`: hoá đơn như ML Kit thật đọc (chữ
+  viết tay ngay lượt đầu, hai ô liền nhau thành một từ vắt qua đường kẻ dọc — phải tách lại đúng ô; kiểu chữ chỉ ghi lại)
+  (+ bản mờ, bản nghiêng: đáp án ghi `skew_deg`,
   `EvalWord` kiểm góc khử nghiêng, sai quá 0,15 độ thì thoát mã 1; `words2.tsv` đánh số dòng lại từ 1 như lượt nhận dạng thứ
   hai thật) bằng Liberation Serif kèm `<tên>.words.tsv` ("nhận dạng chữ" lý tưởng) và đáp án `<tên>.gt.json`; `--photo
   <ảnh.jpg>` ghi ảnh chụp hoá đơn trên bàn (`tests/images/word_invoice.jpg`, bản sao ở `ios/Resources/TestImages/`: bước

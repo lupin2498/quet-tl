@@ -614,9 +614,11 @@ def word_log(what, n=6):
 
 
 def has_token(text, w):
-    """w có trong text như một từ / số trọn vẹn (text đã bỏ dấu, chữ thường): "10.000" không khớp trong "210.000", "heo"
-    không khớp trong "theo"."""
+    """w có trong text như một từ / số trọn vẹn (text đã bỏ dấu, chữ thường): "10.000" không khớp trong "210.000" hay
+    "25.00010.000" (hai ô gộp làm một), "heo" không khớp trong "theo". Dấu phẩy phân cách hàng nghìn coi như dấu chấm
+    ("20,000" = "20.000": bộ nhận dạng đọc lẫn hai dấu, không phải lỗi dàn trang)."""
     import re
+    text = re.sub(r"(?<=[0-9]),(?=[0-9]{3})", ".", text)
     if w[:1].isdigit():
         pat = r"(?<![0-9.,])" + re.escape(w) + r"(?![0-9])"
     else:
@@ -679,7 +681,9 @@ def t_word_invoice():
         raise AssertionError("Word hoá đơn: bảng kẻ đỏ không thành bảng Word đúng lưới (lớn nhất %d hàng x %d cột, cần >= 11 x 6)" % (big[0], big[1]))
     if media > 2:
         raise AssertionError("Word hoá đơn: %d hình (chỉ được còn logo — không ảnh thay cho bảng / chữ viết tay)" % media)
-    if len(hit) < 7:
+    # ML Kit thật (máy ảo API 24 / 29 / 34): 12-14/14 khi mỗi giá trị nằm đúng ô; hai ô gộp làm một ("25.00050.000") chỉ
+    # còn ~6/14
+    if len(hit) < 10:
         raise AssertionError("Word hoá đơn: chữ viết tay trong ô chỉ đọc được %d/%d (%s)" % (len(hit), len(want), ", ".join(hit)))
 
 

@@ -30,6 +30,9 @@ enum DocLayout {
         /// Lượt nhận dạng: 0 = cả trang; 1 = nhận dạng lại trên Result.rereadImage() (chỉ còn phần mực chữ chưa đọc được, đã
         /// xoá đường kẻ) — chủ yếu là chữ viết tay trong ô bảng.
         var pass = 0
+        /// Phần của một từ đã bị tách tại đường kẻ dọc của bảng (splitAcrossRules): không gọt ký tự đầu / cuối nữa — chữ của từ
+        /// gốc đã được xét ở lượt phân tích trước; chữ số viết tay "1" sát đường kẻ ô không phải đường kẻ đọc thành chữ.
+        var keepEnds = false
 
         init(text: String, x0: Float, y0: Float, x1: Float, y1: Float, line: Int = -1) {
             self.text = text
@@ -117,6 +120,10 @@ enum DocLayout {
     final class W {
         var text = ""
         var glyphs = 0, idx = 0, line = 0, pass = 0
+        /// Từ của bộ nhận dạng sinh ra từ này (splitAcrossRules tách từ đó rồi phân tích lại).
+        var src: Word?
+        /// Không gọt ký tự đầu / cuối (phần của từ đã tách tại đường kẻ dọc của bảng).
+        var keepEnds = false
         var conf: Float = 1
         /// Khung của bộ nhận dạng (ảnh gốc).
         var ox0 = 0.0, oy0 = 0.0, ox1 = 0.0, oy1 = 0.0
@@ -483,7 +490,8 @@ enum DocLayout {
     /// Phân tích trang. px: ảnh trang RGBX w x h (ảnh kết quả đã nắn phẳng / lọc), 4 byte mỗi điểm, không đệm hàng;
     /// words: các từ đã nhận dạng; sizeMode: khổ giấy (PdfWriter.size*). Không dừng chương trình do dữ liệu xấu: tệ
     /// nhất trả về trang chỉ có ảnh.
-    static func analyze(_ px: [UInt8], _ w: Int, _ h: Int, _ words: [Word], _ sizeMode: Int) -> Result {
+    /// depth 1: lượt phân tích lại sau khi đã tách các từ vắt qua đường kẻ dọc của bảng (không tách thêm).
+    static func analyze(_ px: [UInt8], _ w: Int, _ h: Int, _ words: [Word], _ sizeMode: Int, _ depth: Int = 0) -> Result {
         let res = Result()
         let g = geometry(w, h, sizeMode)
         res.page.width = g.pageW
@@ -545,6 +553,8 @@ enum DocLayout {
             wd.line = o.pass > 0 && o.line >= 0 && o.line < lineLimit ? o.line + lineBase : o.line
             wd.conf = o.conf
             wd.pass = o.pass
+            wd.src = o
+            wd.keepEnds = o.keepEnds
             wd.idx = idx
             idx += 1
             ws.append(wd)
@@ -581,6 +591,10 @@ enum DocLayout {
         // ---- bảng
         var loose = [Seg]()
         var tables = detectTables(s, segs, &loose)
+        // từ vắt qua đường kẻ dọc giữa hai ô (chữ viết tay hai cột liền nhau đọc thành một từ): tách rồi phân tích lại
+        if depth == 0 && !tables.isEmpty, let split = splitAcrossRules(s, ws, tables, words) {
+            return analyze(px, w, h, split, sizeMode, 1)
+        }
         // từ -> ô bảng
         for wd in ws {
             if wd.drop { continue }
@@ -1697,7 +1711,7 @@ enum DocLayout {
             // hơn hẳn; có đường kẻ chạy sát đầu đó thì xét cả các ký tự mảnh khác (', l, 1...) và chỉ cần khớp hơn một chút
             var changed = false
             var pass = 0
-            while pass < 3 && wd.glyphs >= 2 {
+            while pass < 3 && wd.glyphs >= 2 && !wd.keepEnds {
                 let t = wd.text
                 let us = t.unicodeScalars
                 guard let fu = us.first, let lu = us.last else { break }
@@ -2468,6 +2482,180 @@ enum DocLayout {
             return a.x0 < b.x0 ? -1 : (a.x0 > b.x0 ? 1 : 0)
         }
         return tables
+    }
+
+    /// Từ của bộ nhận dạng vắt qua đường kẻ dọc giữa hai ô của bảng: chữ viết tay của hai cột liền nhau (nét đè lên đường kẻ
+    /// mảnh / màu) bị đọc thành MỘT từ — "25.00050.000" = đơn giá + thành tiền, "Phần2" = đơn vị + số lượng, "2Må" = số thứ
+    /// tự + tên hàng (ML Kit, hoá đơn thử trên máy ảo) — nên cả hai vào một ô, ô bên cạnh trống. Tách từ đó tại đường kẻ:
+    /// mực của từ (trong khung của bộ nhận dạng, không tính đường kẻ) chia theo các đường kẻ (toạ độ đã khử nghiêng); số ký tự
+    /// mỗi phần theo bước tiến Times New Roman sao cho khớp tỷ lệ bề rộng mực các phần. Mỗi phần phải có mực rõ (rộng >= 0,2
+    /// cỡ chữ) và ít nhất một ký tự; không tách trước dấu kết hợp. Trả về danh sách từ mới (khung mỗi phần theo mực của nó
+    /// trên ảnh gốc, giữ dòng / độ tin cậy / lượt) để phân tích lại; nil nếu không có từ nào phải tách.
+    static func splitAcrossRules(_ s: Scan, _ ws: [W], _ tables: [Tbl], _ words: [Word]) -> [Word]? {
+        var parts = [ObjectIdentifier: [Word]]()
+        let em = s.hc / 0.6
+        for wd in ws {
+            guard !wd.drop, let o = wd.src, wd.glyphs >= 2, wd.x1 > wd.x0 else { continue }
+            let sc = Array(wd.text.unicodeScalars)
+            let n = sc.count
+            if n < 2 || n > 64 { continue }
+            let cps = sc.map { Int($0.value) }
+            let mx = (wd.x0 + wd.x1) / 2.0, my = (wd.y0 + wd.y1) / 2.0
+            var found: Tbl?
+            for c in tables where cellOfPoint(c, mx, my) >= 0 {
+                found = c
+                break
+            }
+            guard let t = found else { continue }
+            var j = 0
+            while j + 1 < t.rows && my >= t.ys[j + 1] { j += 1 }
+            // các đường kẻ dọc nằm trong khung mực của từ, ngăn hai ô KHÁC nhau của hàng này và có kẻ thật
+            var bs = [Double]()
+            var i = 1
+            while i < t.cols {
+                let xb = t.xs[i]
+                i += 1
+                if xb <= wd.x0 || xb >= wd.x1 { continue }
+                let a = t.owner[j * t.cols + i - 2], b = t.owner[j * t.cols + i - 1]
+                if a < 0 || b < 0 || a == b { continue }
+                if !(t.cells[a].bRight > 0 || t.cells[b].bLeft > 0) { continue }
+                bs.append(xb)
+            }
+            let nb = bs.count
+            if nb == 0 { continue }
+            let ns = nb + 1
+            var dMin = [Double](repeating: Double.greatestFiniteMagnitude, count: ns)
+            var dMax = [Double](repeating: -Double.greatestFiniteMagnitude, count: ns)
+            var oMin = [Int](repeating: Int(Int32.max), count: ns), oMax = [Int](repeating: Int(Int32.min), count: ns)
+            var cnt = [Int](repeating: 0, count: ns)
+            let bx0 = max(0, JavaNum.toInt(wd.ox0.rounded(.down))), bx1 = min(s.w, JavaNum.toInt(wd.ox1.rounded(.up)))
+            let by0 = max(0, JavaNum.toInt(wd.oy0.rounded(.down))), by1 = min(s.h, JavaNum.toInt(wd.oy1.rounded(.up)))
+            s.withInk { v in
+                var y = by0
+                while y < by1 {
+                    var x = bx0
+                    while x < bx1 {
+                        if v.boxInk(x, y, false) {
+                            let d = s.rx(Double(x) + 0.5, Double(y) + 0.5)
+                            var q = 0
+                            while q < nb && d >= bs[q] { q += 1 }
+                            cnt[q] += 1
+                            if d < dMin[q] { dMin[q] = d }
+                            if d > dMax[q] { dMax[q] = d }
+                            if x < oMin[q] { oMin[q] = x }
+                            if x > oMax[q] { oMax[q] = x }
+                        }
+                        x += 1
+                    }
+                    y += 1
+                }
+            }
+            var ok = true
+            var total = 0.0
+            var wseg = [Double](repeating: 0, count: ns)
+            var q = 0
+            while q < ns && ok {
+                wseg[q] = cnt[q] > 0 ? dMax[q] - dMin[q] + 1.0 : 0.0
+                if cnt[q] < 4 || wseg[q] < 0.2 * em { ok = false }
+                total += wseg[q]
+                q += 1
+            }
+            if !ok || !(total > 0) { continue }
+            // bước tiến (Times New Roman) của từng tiền tố: vị trí tách = ranh giới mã ký tự khớp tỷ lệ bề rộng mực
+            var pre = [Int](repeating: 0, count: n + 1)
+            for k in 0..<n {
+                pre[k + 1] = pre[k] + (WordFont.index(cps[k]) == -2 ? 0 : WordFont.advanceUnits(String(Character(sc[k])), WordFont.regular))
+            }
+            if pre[n] <= 0 { continue }
+            // từ toàn chữ số + dấu phân cách (tiền, số lượng): bề rộng chữ số viết tay to nhỏ khác nhau, tỷ lệ bề rộng có thể
+            // lệch một ký tự ("30.0006" | "0,000") -> một đường kẻ thì ưu tiên chỗ tách cho hai số đúng dạng ("30.000" |
+            // "60,000") trong khoảng lệch 0,15 quanh tỷ lệ bề rộng
+            var numeric = true
+            var kk = 0
+            while kk < n && numeric {
+                numeric = (cps[kk] >= 48 && cps[kk] <= 57) || cps[kk] == 46 || cps[kk] == 44
+                kk += 1
+            }
+            var cut = [Int](repeating: 0, count: nb)
+            var last = 0
+            var acc = 0.0
+            q = 0
+            while q < nb && ok {
+                acc += wseg[q]
+                let target = acc / total
+                var best = -1, bestNum = -1
+                var bd = Double.greatestFiniteMagnitude, bdNum = Double.greatestFiniteMagnitude
+                // còn chỗ cho mỗi phần phía sau ít nhất một ký tự
+                var k = last + 1
+                while k <= n - (nb - q) {
+                    defer { k += 1 }
+                    if WordFont.index(cps[k]) == -2 { continue }
+                    let dd = abs(Double(pre[k]) / Double(pre[n]) - target)
+                    if dd < bd {
+                        bd = dd
+                        best = k
+                    }
+                    if numeric && nb == 1 && dd <= 0.15 && dd < bdNum && wellFormedNumber(cps, 0, k) && wellFormedNumber(cps, k, n) {
+                        bdNum = dd
+                        bestNum = k
+                    }
+                }
+                if bestNum >= 0 { best = bestNum }
+                if best < 0 {
+                    ok = false
+                } else {
+                    cut[q] = best
+                    last = best
+                }
+                q += 1
+            }
+            if !ok { continue }
+            let oy0 = JavaNum.min(o.y0, o.y1), oy1 = JavaNum.max(o.y0, o.y1)
+            var list = [Word]()
+            var from = 0
+            for q in 0..<ns {
+                let to = q < nb ? cut[q] : n
+                var view = String.UnicodeScalarView()
+                view.append(contentsOf: sc[from..<to])
+                let nw = Word(text: String(view), x0: Float(oMin[q]), y0: oy0, x1: Float(oMax[q] + 1), y1: oy1, line: o.line)
+                nw.conf = o.conf
+                nw.pass = o.pass
+                nw.keepEnds = true
+                list.append(nw)
+                from = to
+            }
+            parts[ObjectIdentifier(o)] = list
+        }
+        if parts.isEmpty { return nil }
+        var out = [Word]()
+        for o in words {
+            if let p = parts[ObjectIdentifier(o)] {
+                out.append(contentsOf: p)
+            } else {
+                out.append(o)
+            }
+        }
+        return out
+    }
+
+    /// cps[from, to) là một số viết đúng dạng: chữ số liền nhau, hoặc nhóm đầu 1-3 chữ số rồi các nhóm ".ddd" / ",ddd".
+    static func wellFormedNumber(_ cps: [Int], _ from: Int, _ to: Int) -> Bool {
+        if to <= from { return false }
+        var group = 0
+        var sep = false
+        for k in from..<to {
+            let c = cps[k]
+            if c >= 48 && c <= 57 {
+                group += 1
+            } else if c == 46 || c == 44 {
+                if group == 0 || (sep && group != 3) || (!sep && group > 3) { return false }
+                sep = true
+                group = 0
+            } else {
+                return false
+            }
+        }
+        return group > 0 && (!sep || group == 3)
     }
 
     /// Chỉ số ô chứa điểm (x, y); -1 nếu điểm nằm ngoài bảng.
