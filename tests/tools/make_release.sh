@@ -1,14 +1,16 @@
 #!/bin/bash
 # Xuất bộ cài từ kết quả CI của ĐÚNG commit đang đứng (HEAD):
 #   - APK: bản release chưa ký do CI dựng (nhánh ci/android-build) -> zipalign -> ký bằng khoá gốc của ứng dụng;
-#   - IPA: bản CI đã ký ad-hoc (nhánh ci/ios).
+#   - IPA: bản CI đã ký ad-hoc (nhánh ci/ios);
+#   - ghi chú nguồn + giấy phép của dữ liệu đóng kèm (vispell.txt, CC BY-SA 4.0) -> QuetTaiLieu-<phiên-bản>-GIAY-PHEP.txt,
+#     GỬI KÈM bộ cài.
 # Chỉ xuất khi cả sáu nhánh kết quả ci/* đều ghi "sha=<HEAD> ... status=success" (build Android, máy ảo API 24 / 29 / 34,
-# iOS Simulator, thuật toán Swift trên Linux) và chứng thư của APK đúng là khoá gốc — ký bằng khoá khác thì máy đã cài
-# bản cũ không cập nhật đè được.
+# iOS Simulator, thuật toán Swift trên Linux), chứng thư của APK đúng là khoá gốc — ký bằng khoá khác thì máy đã cài
+# bản cũ không cập nhật đè được — và file dữ liệu trong cả hai gói còn nguyên ghi chú giấy phép.
 #
 # Cách dùng: tests/tools/make_release.sh <phiên-bản> <thư-mục-ra> [file-keystore]
 #   file-keystore mặc định: android/keystore/quettailieu.jks (không nằm trong repo; mật khẩu / bí danh như build.gradle.kts)
-# Cần: git, zipalign, apksigner, aapt (Android build-tools).
+# Cần: git, zipalign, apksigner, aapt (Android build-tools), unzip.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 
@@ -67,6 +69,32 @@ if ! grep -Eq "CFBundleShortVersionString = \"?$VER\"?\s*\$" <<<"$plist"; then
     exit 1
 fi
 
+# Dữ liệu sửa chính tả vispell.txt lấy tần suất từ wordfreq nên mang giấy phép CC BY-SA 4.0: mọi bản phân phối phải kèm
+# ghi chú nguồn + phần đã sửa + đường dẫn tới giấy phép. Ghi chú nằm ở đầu chính file dữ liệu (các dòng "# ..." do
+# gen_viet_spell.py ghi) nên đi theo cả hai gói — kiểm rằng file TRONG gói đúng là file của commit này (bước đóng gói nào
+# đó gọt mất ghi chú là vi phạm giấy phép), rồi xuất ghi chú thành file văn bản để gửi kèm bộ cài.
+LIC_URL=https://creativecommons.org/licenses/by-sa/4.0/
+NOTICE="$OUT/QuetTaiLieu-$VER-GIAY-PHEP.txt"
+no_release() { echo "$1 Không xuất bộ cài."; rm -f "$APK" "$IPA" "$NOTICE"; exit 1; }
+git show HEAD:android/app/src/main/assets/vispell.txt > "$TMP/vispell.txt"
+unzip -p "$APK" assets/vispell.txt > "$TMP/vispell-apk.txt" 2>/dev/null || no_release "APK không có assets/vispell.txt."
+unzip -p "$IPA" 'Payload/*.app/vispell.txt' > "$TMP/vispell-ipa.txt" 2>/dev/null || no_release "IPA không có vispell.txt."
+cmp -s "$TMP/vispell.txt" "$TMP/vispell-apk.txt" || no_release "vispell.txt trong APK khác file của commit $HEAD."
+cmp -s "$TMP/vispell.txt" "$TMP/vispell-ipa.txt" || no_release "vispell.txt trong IPA khác file của commit $HEAD."
+{
+    echo "QUÉT TÀI LIỆU $VER — GHI CHÚ NGUỒN VÀ GIẤY PHÉP CỦA DỮ LIỆU ĐÓNG KÈM"
+    echo
+    echo "Bộ cài QuetTaiLieu-$VER.apk (assets/vispell.txt) và QuetTaiLieu-$VER.ipa (vispell.txt) có đóng kèm file dữ liệu"
+    echo "vispell.txt của bộ sửa chính tả (tính năng Chuyển sang Word). File dữ liệu đó được phân phối theo giấy phép"
+    echo "CC BY-SA 4.0; dưới đây là nguyên văn ghi chú ở đầu file. Phân phối lại bộ cài thì gửi kèm file này."
+    echo
+    # các dòng "# ..." ngay sau dòng phiên bản, tới dòng dữ liệu đầu tiên
+    awk 'NR == 1 { next } /^#/ { sub(/^# ?/, ""); print; next } { exit }' "$TMP/vispell.txt"
+} > "$NOTICE"
+for need in "$LIC_URL" "CC BY-SA 4.0" "wordfreq" "Robyn Speer"; do
+    grep -qF -- "$need" "$NOTICE" || no_release "Ghi chú giấy phép ở đầu vispell.txt thiếu \"$need\" (xem NOTICE trong tests/tools/gen_viet_spell.py)."
+done
+
 echo "$badging"
-ls -la "$APK" "$IPA"
-sha256sum "$APK" "$IPA"
+ls -la "$APK" "$IPA" "$NOTICE"
+sha256sum "$APK" "$IPA" "$NOTICE"

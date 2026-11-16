@@ -84,8 +84,8 @@
 - Lõi Word (DocLayout / DocxWriter): JVM (EvalWord + check_docx --render 284 + 159), đối chiếu Java ↔ Swift, fuzz hai phía.
 - Chuyển sang Word Android (máy ảo, ML Kit thật): huỷ, chia sẻ, lưu vào máy, dựng lại màn hình giữa chừng, hoá đơn, trang
   lớn. iOS: SelfTest trên Simulator (Vision). Còn thiếu: tiến trình bị thu hồi giữa chừng; iOS 15; máy thật; xuống nền.
-- Chạm đúp (máy ảo t_double_tap): Quét, mở tài liệu, Sửa, Thêm, Xong, Chia sẻ; t_save_images: Lưu ảnh (mới, chưa chạy lần
-  nào trên máy ảo). Còn thiếu: chạm đúp MỤC trong hộp thoại (chạm thứ hai rơi xuống màn hình dưới), nút trong Editor /
+- Chạm đúp (máy ảo t_double_tap): Quét, mở tài liệu, Sửa, Thêm, Xong, Chia sẻ; t_save_images: Lưu ảnh (đạt ở cả ba API
+  từ lượt 43). Còn thiếu: chạm đúp MỤC trong hộp thoại (chạm thứ hai rơi xuống màn hình dưới), nút trong Editor /
   Erase / Markup, iOS.
 ## Việc còn treo
 - [ ] Làm phẳng ở 3508 (cỡ ảnh thật): vệt nếp gấp còn lại — wv_crumple 2,02% (đỏ từ bản 1.6: 2,30%), wv_flat_fold 5,10%,
@@ -100,8 +100,9 @@
 - [ ] VietSpell: âm tiết hiếm đứng một mình không có từ ghép bảo vệ vẫn bị đổi ("cây trẩu" -> "trầu", "nổi mẩn" -> "mẫn",
       "tré" -> "trẻ", "nghen" -> "nghẽn"): 415 / 2 493 âm tiết hiếm của từ điển khi đặt vào câu khung đúng. Quy tắc `rare`
       (RARE = 650) — đổi thì phải đo lại ML Kit thật + 300 trang đáp án.
-- [ ] Chạm đúp "Lưu ảnh": lượt 42 (chạy riêng) API 24 đỏ (lưu 2 ảnh), API 29 / 34 đạt; đã thêm bộ chặn theo thời gian
-      từ lúc tác vụ xong — CHƯA chạy lại trên máy ảo: đọc bước "Lưu ảnh vào Thư viện" ở lượt CI kế tiếp (cả ba API).
+- [x] Chạm đúp "Lưu ảnh": lượt 42 (chạy riêng) API 24 đỏ (lưu 2 ảnh), API 29 / 34 đạt; đã thêm bộ chặn theo thời gian
+      từ lúc tác vụ xong (1dbba88) — lượt 43 (đủ bước, đúng 1dbba88): bước "Lưu ảnh vào Thư viện" đạt ở cả ba API,
+      test.log ghi sau chạm đúp thêm đúng 1 ảnh (2 -> 3) ở API 24 / 29 / 34.
 - [ ] Lưu Word vào máy: tiến trình bị thu hồi giữa lúc chuyển để lại file .docx rỗng ở nơi người dùng chọn.
 - [ ] Exporter (PDF / ảnh): Activity dựng lại giữa chừng thì mất kết quả; nay bấm lại trong lúc tác vụ cũ còn chạy chỉ
       hiện "Đang xử lý..." (cờ running). Cách gọn: dùng cơ chế Task của WordExport.

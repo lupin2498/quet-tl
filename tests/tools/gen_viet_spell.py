@@ -3,7 +3,7 @@
 
 Ghi android/app/src/main/assets/vispell.txt và bản sao y hệt ios/Resources/vispell.txt (UTF-8, dạng dòng):
   VISPELL 1
-  # ... (nguồn, giấy phép)
+  # ... (ghi chú nguồn + giấy phép: hằng NOTICE bên dưới — bộ đọc bỏ qua mọi dòng "#" trước dòng "S")
   S <số âm tiết>
   <âm tiết> <chi phí>          chữ thường, dấu thanh đặt theo quy tắc chuẩn của VietSpell; chi phí = -100 log10(tần suất)
                                (số nguyên; âm tiết hay gặp xếp trước, chỉ số = thứ tự dòng)
@@ -42,6 +42,54 @@ OUTS = [os.path.join(ROOT, "android", "app", "src", "main", "assets", "vispell.t
         os.path.join(ROOT, "ios", "Resources", "vispell.txt")]
 MISSING = 690
 MIN_COST, MAX_COST = 150, 700
+
+# Ghi chú nguồn + giấy phép, ghi ở đầu file dữ liệu (mỗi dòng thành một dòng "# ..."). File dữ liệu nằm trong bộ cài (APK /
+# IPA) nên ghi chú phải nằm NGAY TRONG file: giấy phép CC BY-SA 4.0 của dữ liệu wordfreq đòi mọi bản phân phối ghi nguồn,
+# nêu phần đã sửa, kèm đường dẫn tới giấy phép và giữ cùng giấy phép cho bản đã sửa (mục 3.a, 3.b); giấy phép MIT của pyvi
+# đòi kèm nguyên văn. tests/tools/make_release.sh kiểm ghi chú này trong hai gói rồi xuất thành file văn bản gửi kèm bộ
+# cài. Thêm / đổi nguồn dữ liệu thì sửa ở đây và ở mục "Dữ liệu bên thứ ba" của README.md.
+NOTICE = """\
+Dữ liệu bộ sửa chính tả chữ nhận dạng (VietSpell) của ứng dụng Quét Tài Liệu: âm tiết tiếng Việt + chi phí theo tần
+suất + cặp âm tiết của từ ghép. Sinh bằng tests/tools/gen_viet_spell.py (https://github.com/lupin2498/quet-tl), không
+sửa tay.
+
+GIẤY PHÉP: file này được phân phối theo giấy phép Creative Commons Attribution-ShareAlike 4.0 International
+(CC BY-SA 4.0, Ghi công - Chia sẻ tương tự): https://creativecommons.org/licenses/by-sa/4.0/
+Bạn được sao chép, phân phối lại và sửa đổi file cho mọi mục đích, với điều kiện ghi nguồn như dưới đây, nêu rõ phần đã
+thay đổi và phân phối bản đã sửa theo chính giấy phép này. Dữ liệu được cung cấp nguyên trạng, không kèm bảo đảm nào.
+LICENSE: this file is licensed under the Creative Commons Attribution-ShareAlike 4.0 International License (URL above).
+It is adapted (modified as described below) from the following sources and comes with no warranties.
+
+NGUỒN / SOURCES:
+1. wordfreq 3.1.1, Copyright 2022 Robyn Speer, https://github.com/rspeer/wordfreq — danh sách tần suất từ tiếng Việt
+   "small_vi"; dữ liệu của wordfreq theo giấy phép CC BY-SA 4.0. Theo tài liệu của wordfreq, phần tiếng Việt tổng hợp từ
+   Wikipedia (https://www.wikipedia.org), phụ đề OPUS OpenSubtitles 2018 (http://opus.nlpl.eu/OpenSubtitles.php, nguồn
+   gốc: OpenSubtitles, http://www.opensubtitles.org/) và văn bản web OSCAR.
+   Đã thay đổi: chỉ giữ từ là một âm tiết tiếng Việt hợp chính tả; cộng tần suất các cách viết của cùng một âm tiết; đổi
+   tần suất thành chi phí nguyên (-100 log10 tần suất, trong khoảng 150-700); âm tiết chỉ có ở wordfreq được nhận khi có
+   dấu và không quá hiếm so với âm tiết cùng chữ cái gốc.
+2. underthesea 9.5.0, https://github.com/undertheseanlp/underthesea — danh sách từ Viet74K.txt; giấy phép Apache
+   License 2.0 (https://www.apache.org/licenses/LICENSE-2.0).
+3. pyvi 0.1.1, Copyright (c) 2016 Viet-Trung Tran, https://github.com/trungtv/pyvi — danh sách từ words.txt; giấy phép
+   MIT (nguyên văn ở cuối ghi chú này).
+   Đã thay đổi (2 và 3): chỉ lấy âm tiết của các từ (bỏ từ có gạch nối) và cặp âm tiết của từ ghép hai âm tiết, ghi cặp
+   bằng chỉ số âm tiết kèm cờ "có ở cả hai danh sách".
+hunspell-vi (vi_VN.dic, GPL-2) chỉ dùng làm phép lọc: âm tiết chỉ gặp một lần trong hai danh sách từ và không có ở
+wordfreq được giữ khi hunspell-vi cũng có; không chép âm tiết nào từ hunspell-vi.
+
+The MIT License (MIT) — pyvi
+Copyright (c) 2016 Viet-Trung Tran
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the Software without restriction, including without limitation the
+rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit
+persons to whom the Software is furnished to do so, subject to the following conditions:
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the
+Software.
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE
+WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+"""
 
 # ---------------------------------------------------------------------- chính tả (giống VietSpell.java / .swift)
 
@@ -268,12 +316,8 @@ def build(args):
             continue
         key = (idx[sy[0]], idx[sy[1]])
         pairs[key] = pairs.get(key, 0) | src
-    lines = ["VISPELL 1",
-             "# Dữ liệu bộ sửa chính tả chữ nhận dạng (VietSpell) — sinh bằng tests/tools/gen_viet_spell.py, không sửa tay.",
-             "# Âm tiết + cặp âm tiết của từ ghép: underthesea Viet74K (Apache-2.0), pyvi words.txt (MIT);",
-             "# tần suất: wordfreq small_vi (CC BY-SA 4.0, https://github.com/rspeer/wordfreq); hunspell-vi chỉ dùng để lọc.",
-             "# Giấy phép của file này: CC BY-SA 4.0 (theo dữ liệu tần suất của wordfreq).",
-             "S %d" % len(order)]
+    # (dòng ghi chú trống ghi "#": bộ đọc bỏ cả dòng "#" lẫn dòng trắng, nhưng "#" giữ khối ghi chú liền một mạch)
+    lines = ["VISPELL 1"] + [("# " + ln).rstrip() for ln in NOTICE.rstrip("\n").split("\n")] + ["S %d" % len(order)]
     for k in order:
         lines.append("%s %d" % (k, cost[k]))
     by_a = {}

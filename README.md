@@ -29,13 +29,28 @@ Pắc và văn bản không dấu được giữ nguyên), và trang chụp đ�
 - Kiểm thử tự động: [`tests/`](tests/) và GitHub Actions (`.github/workflows/`).
 
 ## Dữ liệu bên thứ ba
-Bộ sửa chính tả chữ nhận dạng của tính năng Chuyển sang Word dùng dữ liệu `vispell.txt` (âm tiết tiếng Việt + tần suất +
-cặp âm tiết của từ ghép), sinh bằng `tests/tools/gen_viet_spell.py` từ:
-- [wordfreq](https://github.com/rspeer/wordfreq) 3.1.1 — danh sách `small_vi` (tần suất từ; dữ liệu CC BY-SA 4.0, mã Apache-2.0);
-- [underthesea](https://github.com/undertheseanlp/underthesea) 9.5.0 — danh sách từ `Viet74K.txt` (Apache-2.0);
-- [pyvi](https://github.com/trungtv/pyvi) 0.1.1 — danh sách từ `words.txt` (MIT);
-- hunspell-vi (`vi_VN.dic`, GPL-2) chỉ dùng để lọc âm tiết, không chép âm tiết nào chỉ có ở đó.
-Theo điều khoản CC BY-SA 4.0 của wordfreq, `vispell.txt` (phần tần suất) được phân phối theo cùng giấy phép.
+Bộ sửa chính tả chữ nhận dạng của tính năng Chuyển sang Word dùng file dữ liệu `vispell.txt` (âm tiết tiếng Việt + chi
+phí theo tần suất + cặp âm tiết của từ ghép; có trong bộ cài Android và iOS), sinh bằng `tests/tools/gen_viet_spell.py`.
+
+**Giấy phép của `vispell.txt`: [Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0)](https://creativecommons.org/licenses/by-sa/4.0/)**
+— được sao chép, phân phối lại, sửa đổi cho mọi mục đích với điều kiện ghi nguồn như dưới đây, nêu rõ phần đã thay đổi và
+phân phối bản đã sửa theo cùng giấy phép; dữ liệu được cung cấp nguyên trạng, không kèm bảo đảm nào. Giấy phép này áp dụng
+cho file dữ liệu đó. File là bản **đã biến đổi** của:
+- [wordfreq](https://github.com/rspeer/wordfreq) 3.1.1, Copyright 2022 Robyn Speer — danh sách tần suất từ tiếng Việt
+  `small_vi` (dữ liệu CC BY-SA 4.0, mã Apache-2.0); theo tài liệu của wordfreq, phần tiếng Việt tổng hợp từ
+  [Wikipedia](https://www.wikipedia.org), phụ đề [OPUS OpenSubtitles 2018](http://opus.nlpl.eu/OpenSubtitles.php) (nguồn
+  gốc: [OpenSubtitles](http://www.opensubtitles.org/)) và văn bản web OSCAR. Đã thay đổi: chỉ giữ từ là một âm tiết hợp
+  chính tả, cộng tần suất các cách viết của cùng một âm tiết, đổi thành chi phí nguyên, lọc âm tiết quá hiếm;
+- [underthesea](https://github.com/undertheseanlp/underthesea) 9.5.0 — danh sách từ `Viet74K.txt`
+  ([Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0));
+- [pyvi](https://github.com/trungtv/pyvi) 0.1.1, Copyright (c) 2016 Viet-Trung Tran — danh sách từ `words.txt` (MIT);
+  từ hai danh sách này chỉ lấy âm tiết và cặp âm tiết của từ ghép hai âm tiết;
+- hunspell-vi (`vi_VN.dic`, GPL-2) chỉ dùng làm phép lọc (âm tiết chỉ gặp một lần trong hai danh sách từ và không có ở
+  wordfreq được giữ khi hunspell-vi cũng có — 244 / 7 096 âm tiết), không chép âm tiết nào từ đó.
+
+Ghi chú nguồn + giấy phép đầy đủ (kèm nguyên văn giấy phép MIT của pyvi) nằm ngay ở đầu file `vispell.txt` nên đi theo
+cả hai bộ cài; mỗi bản phát hành kèm thêm file `QuetTaiLieu-<phiên-bản>-GIAY-PHEP.txt` (do `tests/tools/make_release.sh`
+xuất từ chính ghi chú đó).
 
 ## Cài đặt
 - **Android**: cài file APK (Android 7.0+).

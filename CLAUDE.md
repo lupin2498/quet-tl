@@ -70,7 +70,8 @@ Giao diện tiếng Việt.
     bảo vệ, vẫn bị đổi sang âm tiết hay gặp khác nó một dấu ("cây trẩu" -> "trầu", "nổi mẩn" -> "mẫn"). `DocLayout.setSpeller`
     đặt bộ sửa; `analyze` (công khai / `depth == 0`) sửa chữ MỘT lần trước mọi bước đo, từ được sửa là bản sao — `Word` của
     người gọi giữ nguyên. Dữ liệu `assets/vispell.txt` (âm tiết + tần suất + cặp từ ghép, ~280 KB, bản sao y hệt
-    `ios/Resources/vispell.txt`) sinh bằng `tests/tools/gen_viet_spell.py`, không sửa tay).
+    `ios/Resources/vispell.txt`) sinh bằng `tests/tools/gen_viet_spell.py`, không sửa tay; đầu file là ghi chú nguồn +
+    giấy phép CC BY-SA 4.0 — hằng `NOTICE` của bộ sinh, bộ đọc bỏ qua các dòng `#`).
   - Các Activity (đều kế thừa `BaseActivity`: chặn mở trùng màn hình khi chạm đúp, `runWhenResumed`; chạm đúp nút mở hộp
     thoại: hộp thoại mở qua `Ui.show` — bộ chặn tính từ lúc hiện XONG — và `dispatchTouchEvent` bỏ cú chạm bắt đầu trước
     lúc đó; hộp thoại chờ `ProgressDialog` không qua `Ui.show` nên gọi `Ui.waitShown()`, và `Exporter.runWithProgress` bỏ
@@ -225,3 +226,10 @@ Giao diện tiếng Việt.
   HEAD bằng lượt chạy ĐỦ bước (lượt dispatch có `only` ghi "partial" và bị từ chối; mọi commit, kể cả tài liệu, phải nằm
   trước lượt CI cuối), ký APK bằng khoá gốc (kiểm SHA-256 chứng thư; `build_apk.sh` tự sinh khoá MỚI khi thiếu file — không dùng khoá đó
   để phát hành) và lấy IPA từ `ci/ios`.
+- Giấy phép dữ liệu: `vispell.txt` lấy tần suất từ wordfreq nên mang giấy phép **CC BY-SA 4.0** — chủ dự án đã chấp nhận
+  phát hành kèm giấy phép này (16/11/2026), không cần hỏi lại. Giấy phép đòi mọi bản phân phối ghi nguồn, nêu phần đã
+  sửa, kèm đường dẫn giấy phép: ghi chú đầy đủ nằm ở đầu chính file dữ liệu (đi theo APK / IPA; cả nguồn Apache-2.0 / MIT
+  của hai danh sách từ) và ở mục "Dữ liệu bên thứ ba" của README.md; `make_release.sh` từ chối xuất khi file trong
+  hai gói khác file của commit hoặc ghi chú thiếu đường dẫn giấy phép, và xuất `QuetTaiLieu-<bản>-GIAY-PHEP.txt` — GỬI
+  KÈM bộ cài. Đổi / thêm nguồn dữ liệu: sửa `NOTICE` trong `gen_viet_spell.py` + README, sinh lại cả hai bản sao.
+  Ứng dụng chưa có màn hình "Giới thiệu / Giấy phép"; đưa lên chợ ứng dụng thì ghi nguồn + giấy phép ở trang mô tả.
