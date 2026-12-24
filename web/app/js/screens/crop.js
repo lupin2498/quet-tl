@@ -53,9 +53,10 @@ export function openCrop(opts) {
 
   const autoBtn = h('button.radio', { type: 'button', role: 'radio', 'aria-checked': 'false', onclick: guard(toggleAuto) }, h('span.dot'), h('span', { text: 'Tự động cắt' }));
   const hint = h('div.crop-hint', 'Kéo tay cầm trong hình để điều chỉnh phạm vi cắt hoặc sử dụng công cụ cắt ', icon('crop'), ' sau đó để điều chỉnh');
-  const bar = h('div.crop-bar', autoBtn, h('span.spacer'),
-    recrop ? button('Hủy', 'text', cancel) : button('Chụp lại', 'text', retake),
-    button('Tiếp tục', 'primary', accept));
+  // hai nút đi thành một nhóm: màn hình hẹp / cỡ chữ lớn không đủ chỗ trên một hàng thì cả nhóm xuống hàng riêng
+  const bar = h('div.crop-bar', autoBtn,
+    h('div.crop-actions', recrop ? button('Hủy', 'text', cancel) : button('Chụp lại', 'text', retake),
+      button('Tiếp tục', 'primary', accept)));
 
   const screen = {
     el: h('section.screen.black.s-crop', { 'aria-label': 'Cắt trang' }, stage, hint, bar),
@@ -189,7 +190,20 @@ export function openCrop(opts) {
     loupe.hidden = false;
   }
 
+  /** Thôi kéo. Cũng gọi khi sự kiện nhả không tới (xem dưới) — không thì lượt kéo kẹt mãi, nút nào cũng không bấm được. */
+  const stopDrag = () => {
+    if (!drag) return;
+    const id = drag.id;
+    drag = null;
+    loupe.hidden = true;
+    try {
+      stage.releasePointerCapture(id);
+    } catch (e) { /* đã nhả */ }
+  };
+
   stage.addEventListener('pointerdown', (ev) => {
+    // cùng con trỏ bấm lại khi lượt kéo trước chưa kết thúc = lần nhả trước không tới (nhả ngoài cửa sổ trình duyệt…)
+    if (drag && ev.pointerId === drag.id) stopDrag();
     if (drag || busy || ev.button > 0) return;
     const r = stage.getBoundingClientRect();
     const hit = pick(ev.clientX - r.left, ev.clientY - r.top);
@@ -203,6 +217,11 @@ export function openCrop(opts) {
 
   stage.addEventListener('pointermove', (ev) => {
     if (!drag || ev.pointerId !== drag.id) return;
+    // chuột đã nhả nút mà sự kiện nhả không tới: thôi kéo, không để góc chạy theo con trỏ
+    if (ev.pointerType === 'mouse' && ev.buttons === 0) {
+      stopDrag();
+      return;
+    }
     ev.preventDefault();
     const dx = (ev.clientX - drag.x) / scale, dy = (ev.clientY - drag.y) / scale;
     const q = drag.start.slice();
@@ -233,12 +252,11 @@ export function openCrop(opts) {
   });
 
   const endDrag = (ev) => {
-    if (!drag || ev.pointerId !== drag.id) return;
-    drag = null;
-    loupe.hidden = true;
+    if (drag && ev.pointerId === drag.id) stopDrag();
   };
   stage.addEventListener('pointerup', endDrag);
   stage.addEventListener('pointercancel', endDrag);
+  stage.addEventListener('lostpointercapture', endDrag);
 
   async function toggleAuto() {
     if (busy) return;

@@ -203,10 +203,14 @@ jobs:
           sudo apt-get install -y -q fonts-dejavu-core fonts-dejavu-extra fonts-liberation > /dev/null 2>&1 || true
           pip3 install --break-system-packages -q numpy pillow pypdf || pip3 install -q numpy pillow pypdf
 
+      # Giới hạn riêng cho bước này (ngắn hơn giới hạn của job): quá giờ thì bước LỖI chứ job không bị huỷ, nên các bước sau
+      # vẫn đẩy kết quả dở dang lên nhánh — run.mjs ghi summary.md sau từng bước và tự dừng bước nào treo quá STEP_TIMEOUT_S.
       - name: Kiểm thử giao diện trên ${{ matrix.browser }}
+        timeout-minutes: 42
         env:
           NODE_PATH: ${{ runner.temp }}/tools/node_modules
           TEST_ONLY: ${{ github.event.inputs.only }}
+          STEP_TIMEOUT_S: "300"
         run: node web/tests/e2e/run.mjs --browser ${{ matrix.browser }} --out test-out
 
       - name: Kiểm các file ứng dụng đã xuất (PDF bằng pypdf, .docx bằng bộ kiểm gói OOXML)

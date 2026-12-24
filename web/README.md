@@ -72,7 +72,10 @@ node web/tests/e2e/run.mjs --browser chromium --out <thư-mục-kết-quả>
 Kiểm thử giao diện trên trình duyệt thật (38 bước: từ nhập ảnh, cắt, lọc, xoá, đánh dấu tới xuất PDF / JPG / Word, ngoại
 tuyến, cập nhật phiên bản, khôi phục bản đang quét dở, hết chỗ lưu, hai thẻ cùng lúc, xoay màn hình, bàn phím…). Cần
 Playwright cài riêng (`npm i --no-save playwright && npx playwright install chromium`); `--only <biểu-thức>` chạy vài
-bước. File PDF / Word xuất ra kiểm tiếp bằng `tests/tools/check_pdfs.py`, `check_docx_zip.py`.
+bước. File PDF / Word xuất ra kiểm tiếp bằng `tests/tools/check_pdfs.py`, `check_docx_zip.py`. `summary.md` được ghi
+lại sau từng bước (lượt chạy bị dừng giữa chừng vẫn để lại kết quả, dòng đầu ghi "LƯỢT CHẠY CHƯA XONG"); bước chạy quá
+`STEP_TIMEOUT_S` giây (mặc định 360) bị coi là treo và tính là lỗi. Phông chữ của máy chạy thử đổi bề rộng chữ (máy CI
+dùng DejaVu Sans, rộng hơn Roboto / Inter ~12 %): bố cục không được dựa vào bề rộng chữ.
 
 ```bash
 cd web && npx eslint@10 app tests tools

@@ -7,6 +7,8 @@
 // Mỗi bước chạy trong một ngữ cảnh trình duyệt riêng (kho lưu trữ trống) trên bản dựng web/dist phát qua máy chủ tại chỗ.
 // Kết quả: <out>/summary.md (bảng các bước + ghi chú), ảnh màn hình, các file xuất ra (PDF / JPG / DOCX — kiểm tiếp bằng
 // tests/tools/check_pdfs.py, check_docx_zip.py). Mã thoát khác 0 nếu có bước lỗi. Biến môi trường TEST_ONLY = --only.
+// summary.md được ghi lại sau TỪNG bước (dòng đầu ghi "đang chạy"): lượt chạy bị dừng giữa chừng vẫn để lại kết quả các
+// bước đã xong. Một bước chạy quá STEP_TIMEOUT_S giây (mặc định 360) bị coi là treo: bước đó lỗi, trình duyệt được mở lại.
 //
 // Ảnh thử: tests/images (ảnh tổng hợp) + các file do make_inputs.py sinh (--inputs; thiếu thì tự chạy python3).
 import fs from 'node:fs';
@@ -64,7 +66,11 @@ if (A.browser === 'chromium') {
   // máy ảnh / micro giả cho bước xin quyền; không cần GPU
   launchOpts.args = ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'];
 }
-const browser = await type.launch(launchOpts);
+let browser = await type.launch(launchOpts);
+const browserVersion = browser.version();
+const STEP_TIMEOUT = Math.max(30, Number(process.env.STEP_TIMEOUT_S) || 360) * 1000;
+/** Chờ p tối đa ms mili giây (việc dọn dẹp trên trình duyệt đã treo không được làm treo cả lượt chạy). */
+const within = (p, ms) => Promise.race([Promise.resolve(p).catch(() => {}), new Promise((r) => setTimeout(r, ms))]);
 const srv = await startServer(A.dist);
 const swManifest = (() => {
   const m = /const MANIFEST = (\{.*\});/.exec(fs.readFileSync(path.join(A.dist, 'sw.js'), 'utf8'));
@@ -72,7 +78,10 @@ const swManifest = (() => {
 })();
 
 const env = {
-  url: srv.url, origin: new URL(srv.url).origin, srv, dist: path.resolve(A.dist), browserName: A.browser, browser, pw,
+  url: srv.url, origin: new URL(srv.url).origin, srv, dist: path.resolve(A.dist), browserName: A.browser, pw,
+  get browser() {
+    return browser;
+  },
   images: path.join(REPO, 'tests', 'images'), inputs, out: A.out, repo: REPO, web: WEB, manifest: swManifest,
   version: /VERSION = '([^']*)'/.exec(fs.readFileSync(path.join(A.dist, 'js', 'version.js'), 'utf8'))[1],
   build: /BUILD = '([^']*)'/.exec(fs.readFileSync(path.join(A.dist, 'js', 'version.js'), 'utf8'))[1],
@@ -82,6 +91,19 @@ const notes = [];
 const results = [];
 const foreign = new Set();
 const only = A.only ? new RegExp(A.only, 'i') : null;
+
+/** Ghi summary.md theo các kết quả đang có; running = tên bước đang chạy (lượt chạy chưa xong). */
+function writeSummary(running) {
+  const done = results.filter((r) => !r.skipped);
+  const ok = done.filter((r) => r.ok).length;
+  const lines = ['# Kết quả kiểm thử bản web (PWA)', '', 'Trình duyệt: ' + A.browser + ' ' + browserVersion + ' — bản ' + env.version + ' (' + env.build + ')' + (only ? ' — CHỈ các bước khớp `' + A.only + '`' : ''), ''];
+  if (running != null) lines.push('**LƯỢT CHẠY CHƯA XONG** — đang ở bước: ' + (running || '(kết thúc)'), '');
+  lines.push('**' + ok + '/' + done.length + ' bước đạt**', '', '| Bước | Kết quả | Giây |', '|---|---|---|');
+  for (const r of results) lines.push('| ' + r.name + ' | ' + (r.skipped ? '➖ ' + r.skipped : r.ok ? '✅' : '❌ ' + r.message.split('\n')[0].replace(/\|/g, '\\|')) + ' | ' + (r.skipped ? '' : r.sec.toFixed(1)) + ' |');
+  if (notes.length) lines.push('', 'Ghi chú:', ...notes.map((n) => '- ' + n));
+  fs.writeFileSync(path.join(A.out, 'summary.md'), lines.join('\n') + '\n');
+  return { ok, total: done.length };
+}
 
 function slug(s) {
   return s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '').toLowerCase().slice(0, 60);
@@ -153,10 +175,25 @@ async function runStep(st, index) {
     },
   };
   fs.mkdirSync(path.join(A.out, 'shots'), { recursive: true });
+  writeSummary(st.name);
   const t0 = Date.now();
   let error = null;
+  let hung = false;
+  let timer = null;
   try {
-    await st.fn(t);
+    if (!browser.isConnected()) browser = await type.launch(launchOpts);
+    const run = st.fn(t);
+    run.catch(() => {}); // bước bị dừng vì quá giờ còn kết thúc sau (khi phiên của nó bị đóng): lỗi đó không tính nữa
+    try {
+      await Promise.race([run, new Promise((_, reject) => {
+        timer = setTimeout(() => {
+          hung = true;
+          reject(new Fail('Bước chạy quá ' + Math.round(STEP_TIMEOUT / 1000) + ' giây — coi là treo, dừng bước'));
+        }, STEP_TIMEOUT);
+      })]);
+    } finally {
+      clearTimeout(timer);
+    }
     // lỗi âm thầm: console.error, lỗi chưa bắt, vi phạm chính sách nội dung
     for (const s of sessions) {
       const csp = await s.page.evaluate(() => (window.__t ? window.__t.csp : [])).catch(() => []);
@@ -167,12 +204,17 @@ async function runStep(st, index) {
     error = e;
     let k = 0;
     for (const s of sessions) {
-      await s.page.screenshot({ path: path.join(A.out, 'fail_' + id + (k ? '_' + k : '') + '.png') }).catch(() => {});
       fs.writeFileSync(path.join(A.out, 'fail_' + id + (k ? '_' + k : '') + '.log'), s.logs.slice(-200).join('\n') + '\n');
+      await within(s.page.screenshot({ path: path.join(A.out, 'fail_' + id + (k ? '_' + k : '') + '.png'), timeout: 15000 }), 20000);
       k++;
     }
   }
-  for (const s of sessions) await s.close();
+  for (const s of sessions) await within(s.close(), 20000);
+  if (hung) {
+    // trang treo có thể giữ luôn cả trình duyệt: mở trình duyệt mới cho các bước sau
+    await within(browser.close(), 20000);
+    browser = await type.launch(launchOpts);
+  }
   const sec = (Date.now() - t0) / 1000;
   const message = error ? (error instanceof Fail ? error.message : String(error.stack || error.message || error)).split('\n').slice(0, error instanceof Fail ? 1 : 6).join('\n') : '';
   results.push({ name: st.name, ok: !error, sec, message });
@@ -198,15 +240,9 @@ if (foreign.size) {
   results.push({ name: 'Không gửi gì ra ngoài (mọi yêu cầu chỉ tới máy chủ của ứng dụng)', ok: true, sec: 0 });
 }
 
-await browser.close();
+await within(browser.close(), 20000);
 await srv.close();
 
-const done = results.filter((r) => !r.skipped);
-const ok = done.filter((r) => r.ok).length;
-const lines = ['# Kết quả kiểm thử bản web (PWA)', '', 'Trình duyệt: ' + A.browser + ' ' + browser.version() + ' — bản ' + env.version + ' (' + env.build + ')' + (only ? ' — CHỈ các bước khớp `' + A.only + '`' : ''), '',
-  '**' + ok + '/' + done.length + ' bước đạt**', '', '| Bước | Kết quả | Giây |', '|---|---|---|'];
-for (const r of results) lines.push('| ' + r.name + ' | ' + (r.skipped ? '➖ ' + r.skipped : r.ok ? '✅' : '❌ ' + r.message.split('\n')[0].replace(/\|/g, '\\|')) + ' | ' + (r.skipped ? '' : r.sec.toFixed(1)) + ' |');
-if (notes.length) lines.push('', 'Ghi chú:', ...notes.map((n) => '- ' + n));
-fs.writeFileSync(path.join(A.out, 'summary.md'), lines.join('\n') + '\n');
-console.log('\n' + ok + '/' + done.length + ' bước đạt — ' + path.join(A.out, 'summary.md'));
-process.exit(ok === done.length && done.length > 0 ? 0 : 1);
+const { ok, total } = writeSummary(null);
+console.log('\n' + ok + '/' + total + ' bước đạt — ' + path.join(A.out, 'summary.md'));
+process.exit(ok === total && total > 0 ? 0 : 1);

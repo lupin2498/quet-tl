@@ -231,6 +231,24 @@ step('Chỉnh vùng cắt bằng tay (kéo góc / cạnh, kính lúp, tắt bậ
     return (q[2 * j] - q[2 * i]) * (q[2 * k + 1] - q[2 * j + 1]) - (q[2 * j + 1] - q[2 * i + 1]) * (q[2 * k] - q[2 * j]);
   };
   check([0, 1, 2, 3].every((i) => cross(e.quad, i) > 0), 'Vùng cắt thành hình lõm / tự cắt sau khi kéo góc qua cạnh đối diện');
+  // Lần nhả không tới trang (nhả chuột ngoài cửa sổ trình duyệt — Firefox bỏ hẳn sự kiện đó): lượt kéo không được kẹt.
+  // Góc không chạy theo con trỏ khi nút chuột đã nhả, kính lúp ẩn, và các nút bên dưới vẫn bấm được.
+  await page.evaluate(() => {
+    for (const type of ['pointerup', 'lostpointercapture']) {
+      window.addEventListener(type, (ev) => ev.stopImmediatePropagation(), { capture: true, once: true });
+    }
+  });
+  // (góc dưới phải đang ở góc ảnh: kéo vào trong 20 điểm vẫn là hình lồi)
+  await page.mouse.move(e.pts[2][0], e.pts[2][1]);
+  await page.mouse.down();
+  await page.mouse.move(e.pts[2][0] - 20, e.pts[2][1] - 20, { steps: 3 });
+  await page.mouse.up();
+  const e1 = await dbg();
+  check(e1.quad[4] < e.quad[4] - 5 && e1.quad[5] < e.quad[5] - 5, 'Kéo góc dưới phải vào trong không dời góc');
+  await page.mouse.move(e.pts[2][0] - 70, e.pts[2][1] - 70, { steps: 4 });
+  const e2 = await dbg();
+  check(e2.quad.join() === e1.quad.join(), 'Sau lần nhả chuột không tới trang, góc vẫn chạy theo con trỏ');
+  check(!(await sc.locator('canvas.loupe').isVisible()), 'Sau lần nhả chuột không tới trang, kính lúp vẫn hiện');
   // bật lại "Tự động cắt": về vùng máy tìm; tắt: cả ảnh
   await s.tap(auto);
   const f = await dbg();
@@ -732,20 +750,28 @@ step('Chuyển sang Word trang chụp lệch 11 độ (trang được nắn th�
 });
 
 step('Chuyển sang Word khi máy không chạy được bộ nhận dạng chữ (trang vào Word dạng ảnh, có báo)', async (t) => {
-  const s = await t.open({ noStart: true });
-  // chặn mọi file của bộ nhận dạng: như trình duyệt không tải / không chạy được WebAssembly
-  await s.ctx.route('**/vendor/tesseract/**', (r) => r.abort());
-  s.allow(/tesseract|nhận dạng chữ|Failed to load resource|net::ERR_FAILED|NetworkError|importScripts|worker/i);
-  await s.start();
-  await s.makeDocument([t.img('doc_1_wood.jpg')]);
-  await s.tap('Word');
-  const [docx] = await s.download(() => s.menuItem('Lưu file Word vào máy'), 1, t.dir('word/no-ocr'), 120000);
-  await s.toast('máy này không chạy được bộ nhận dạng chữ');
-  const st = await s.page.evaluate(() => window.__qtlWordStats);
-  check(st.engine === false && st.textPages === 0 && st.pages === 1, 'Số liệu lần chuyển: ' + JSON.stringify(st));
-  const d = readDocx(docx.bytes);
-  check(d.media === 1 && d.tables.length === 0 && d.lines.length === 0, 'Không có bộ nhận dạng: file Word phải là 1 ảnh trang, đang có ' + d.media + ' hình, ' + d.lines.length + ' dòng chữ');
-  check(d.pages === 1, 'File Word dạng ảnh có ' + d.pages + ' trang');
+  // Máy chủ riêng KHÔNG phát file nào của bộ nhận dạng: như trình duyệt không tải / không chạy được nó (service worker cũng
+  // không lưu sẵn được nên trang chạy không có service worker). Chặn bằng route của Playwright chỉ có tác dụng trên
+  // Chromium — Firefox không chặn yêu cầu của worker, bộ nhận dạng vẫn chạy.
+  const { startServer } = await import('../serve.mjs');
+  const srv = await startServer(t.env.dist, 0, '127.0.0.1', { deny: (rel) => rel.startsWith('/vendor/tesseract/') });
+  try {
+    const s = await t.open({ url: srv.url, noStart: true });
+    s.allow(/tesseract|nhận dạng chữ|Failed to load resource|net::ERR_FAILED|NetworkError|importScripts|worker|sw\.js|404/i);
+    await s.start(srv.url);
+    await s.makeDocument([t.img('doc_1_wood.jpg')]);
+    await s.tap('Word');
+    const [docx] = await s.download(() => s.menuItem('Lưu file Word vào máy'), 1, t.dir('word/no-ocr'), 120000);
+    await s.toast('máy này không chạy được bộ nhận dạng chữ');
+    const st = await s.page.evaluate(() => window.__qtlWordStats);
+    check(st.engine === false && st.textPages === 0 && st.pages === 1, 'Số liệu lần chuyển: ' + JSON.stringify(st));
+    const d = readDocx(docx.bytes);
+    check(d.media === 1 && d.tables.length === 0 && d.lines.length === 0, 'Không có bộ nhận dạng: file Word phải là 1 ảnh trang, đang có ' + d.media + ' hình, ' + d.lines.length + ' dòng chữ');
+    check(d.pages === 1, 'File Word dạng ảnh có ' + d.pages + ' trang');
+    check(srv.requests.some((r) => r.includes('/vendor/tesseract/')), 'Ứng dụng không hề thử nạp bộ nhận dạng chữ');
+  } finally {
+    await srv.close();
+  }
 });
 
 // ================================================================== bộ lọc mới, Xóa thông minh, Đánh dấu
@@ -1658,6 +1684,9 @@ step('Chạm đúp không mở trùng màn hình / hộp thoại, không xuất 
 step('Tệp hỏng / không phải ảnh (báo rõ, không tạo tài liệu rỗng, không treo)', async (t) => {
   const s = await t.open();
   const page = s.page;
+  // Firefox tự ghi một dòng lỗi vào bảng điều khiển cho mỗi ảnh hỏng / cụt được đưa cho nó (lời của trình duyệt, không
+  // phải lỗi của ứng dụng)
+  s.allow(/Image corrupt or truncated/);
   for (const f of ['corrupt.jpg', 'text.jpg', 'empty.jpg', 'note.txt', 'clip.pdf']) {
     await s.pick(() => s.tap('Nhập ảnh'), [t.extra(f)]);
     await s.toast('1 ảnh không đọc được').catch(() => {

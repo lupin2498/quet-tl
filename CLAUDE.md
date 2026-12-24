@@ -171,7 +171,11 @@ Giao diện tiếng Việt.
   - `web/tests/` — `coretests.sh` (lõi JavaScript ↔ JVM, nắn nghiêng, file giấy phép, chuyển sang Word bằng Tesseract
     thật trong Node), `core/` (`RefCore.java`, `dump.mjs`, `compare.py`, `deskew_test.mjs`, `licensetext_test.mjs`,
     `ocr_pages.mjs`), `e2e/` (Playwright: `run.mjs`, `steps.mjs` — 38 bước tương ứng `tests/android/run_tests.py`,
-    `lib.mjs`, `make_inputs.py`), `serve.mjs` (máy chủ trang tĩnh). Playwright / ESLint KHÔNG nằm trong
+    `lib.mjs`, `make_inputs.py`; `summary.md` ghi lại sau TỪNG bước, bước chạy quá `STEP_TIMEOUT_S` giây bị coi là treo;
+    khác biệt giữa các trình duyệt thử đã gặp: Firefox của Playwright BỎ sự kiện bấm / nhả chuột ngoài khung nhìn và
+    không chặn (`route`) được yêu cầu của worker — bước thử dùng máy chủ riêng với `deny`; máy CI dùng phông DejaVu Sans
+    rộng hơn phông máy phát triển ~12 %, thử lại tại chỗ bằng `FONTCONFIG_FILE` trỏ tới cấu hình ánh xạ sang DejaVu),
+    `serve.mjs` (máy chủ trang tĩnh; `deny` giả lập bản cài thiếu file). Playwright / ESLint KHÔNG nằm trong
     `web/package.json` (ứng dụng không cần): cài riêng, phiên bản ghim ở đầu `web.yml`.
 - `tests/android/run_tests.py` — kiểm thử giao diện tự động trên máy ảo (adb + uiautomator); mã thoát khác 0 nếu có bước lỗi.
 - `tests/images/` — ảnh thử TỔNG HỢP (sinh bằng `tests/tools/make_test_images.py`), kèm `gt.txt` toạ độ góc thật;
@@ -257,7 +261,8 @@ Giao diện tiếng Việt.
   ESLint, `web/tests/coretests.sh` -> nhánh `ci/pwa` (`summary.md`, `pwa/QuetTaiLieu-<bản>-pwa.zip`, `core-log/`,
   `word-ocr/*.docx`; dòng commit `pwa run=… sha=… status=…`); job `e2e` chạy `web/tests/e2e/run.mjs` trên Chromium,
   Firefox và WebKit (file PDF / Word xuất ra kiểm bằng `check_pdfs.py`, `check_docx_zip.py`) -> nhánh `ci/pwa-chromium`,
-  `ci/pwa-firefox`, `ci/pwa-webkit` (`summary.md`, `shots/`, `fail_*.png|.log` của bước lỗi; dòng commit
+  `ci/pwa-firefox`, `ci/pwa-webkit` (`summary.md`, `shots/`, `fail_*.png|.log` của bước lỗi; bước kiểm thử có giới hạn
+  thời gian riêng ngắn hơn giới hạn của job nên lượt quá giờ vẫn đẩy kết quả dở dang, `status=failure`; dòng commit
   `pwa-<trình-duyệt> run=… sha=… status=…[ partial]`). KHÔNG dùng artifact (hạn mức lưu artifact của tài khoản đã từng
   đầy: "Artifact storage quota has been hit"): mỗi job tự dựng lại bản web và job `e2e` dừng nếu mã bản dựng của nó khác
   job `build` (cùng mã nguồn phải cho cùng bản dựng). Chạy khi đẩy lên `main` HOẶC nhánh `claude/**` có đổi `web/`, lõi

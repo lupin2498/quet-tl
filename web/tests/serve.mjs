@@ -13,8 +13,11 @@ const TYPES = {
   '.txt': 'text/plain; charset=utf-8', '.gz': 'application/octet-stream', '.map': 'application/json',
 };
 
-/** Phát thư mục root ở cổng port (0 = cổng trống bất kỳ). Trả về {server, port, url, requests, close()}. */
-export function startServer(root, port = 0, host = '127.0.0.1') {
+/**
+ * Phát thư mục root ở cổng port (0 = cổng trống bất kỳ). Trả về {server, port, url, requests, close()}.
+ * opts.deny(đường-dẫn): trả về true thì máy chủ coi như không có file đó (404) — kiểm thử dùng để giả lập bản cài thiếu file.
+ */
+export function startServer(root, port = 0, host = '127.0.0.1', opts = {}) {
   const base = path.resolve(root);
   const requests = [];
   const server = http.createServer((req, res) => {
@@ -26,6 +29,10 @@ export function startServer(root, port = 0, host = '127.0.0.1') {
       return;
     }
     requests.push(req.method + ' ' + rel);
+    if (opts.deny && opts.deny(rel)) {
+      res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' }).end('Không có file này');
+      return;
+    }
     if (rel.endsWith('/')) rel += 'index.html';
     const file = path.resolve(base, '.' + rel);
     if (file !== base && !file.startsWith(base + path.sep)) {

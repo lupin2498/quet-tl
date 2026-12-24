@@ -142,6 +142,8 @@ export class PageView {
       // nút nằm đè trên khung xem (lời nhắc ngón tay, Hoàn tác / Làm lại, So sánh): để nút tự nhận cú bấm — bắt con trỏ
       // ở đây thì sự kiện click bị chuyển về khung xem và nút không bao giờ được bấm
       if (ev.target && ev.target.closest && ev.target.closest('button, a, input, select, textarea, [role="button"]')) return;
+      // cùng con trỏ bấm lại khi cử chỉ trước chưa kết thúc = lần nhả trước không tới: kết thúc cử chỉ đó trước đã
+      if (this.pointers.has(ev.pointerId)) end(ev, !(this.gesture && this.gesture.type === 'draw'));
       this.pointers.set(ev.pointerId, local(ev));
       try {
         el.setPointerCapture(ev.pointerId);
@@ -172,6 +174,12 @@ export class PageView {
     });
     el.addEventListener('pointermove', (ev) => {
       if (!this.pointers.has(ev.pointerId)) return;
+      // chuột đã nhả nút mà sự kiện nhả không tới (nhả ngoài cửa sổ trình duyệt): kết thúc cử chỉ — nét đang vẽ thì giữ,
+      // còn lại thì bỏ — không để nét vẽ / trang chạy theo con trỏ
+      if (ev.pointerType === 'mouse' && ev.buttons === 0) {
+        end(ev, !(this.gesture && this.gesture.type === 'draw'));
+        return;
+      }
       const p = local(ev);
       this.pointers.set(ev.pointerId, p);
       const g = this.gesture;
@@ -259,6 +267,7 @@ export class PageView {
     };
     el.addEventListener('pointerup', (ev) => end(ev, false));
     el.addEventListener('pointercancel', (ev) => end(ev, true));
+    el.addEventListener('lostpointercapture', (ev) => end(ev, true));
     el.addEventListener('wheel', (ev) => {
       ev.preventDefault();
       const [x, y] = local(ev);

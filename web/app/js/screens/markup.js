@@ -650,7 +650,9 @@ export function openMarkup(doc, page, startTool, opts = {}) {
       return [ev.clientX - r.left, ev.clientY - r.top];
     };
     pad.addEventListener('pointerdown', (ev) => {
-      if (pid != null) return;
+      // cùng con trỏ bấm lại khi nét trước chưa kết thúc = lần nhả trước không tới (nhả ngoài cửa sổ trình duyệt…): nét cũ
+      // coi như xong — không thì khung ký không nhận nét nào nữa
+      if (pid != null && ev.pointerId !== pid) return;
       ev.preventDefault();
       pid = ev.pointerId;
       try {
@@ -664,6 +666,11 @@ export function openMarkup(doc, page, startTool, opts = {}) {
     });
     pad.addEventListener('pointermove', (ev) => {
       if (ev.pointerId !== pid || !cur) return;
+      // chuột đã nhả nút mà sự kiện nhả không tới: kết thúc nét, không vẽ theo con trỏ
+      if (ev.pointerType === 'mouse' && ev.buttons === 0) {
+        end(ev);
+        return;
+      }
       ev.preventDefault();
       const evs = ev.getCoalescedEvents ? ev.getCoalescedEvents() : [];
       for (const e of evs.length ? evs : [ev]) {
@@ -681,6 +688,7 @@ export function openMarkup(doc, page, startTool, opts = {}) {
     };
     pad.addEventListener('pointerup', end);
     pad.addEventListener('pointercancel', end);
+    pad.addEventListener('lostpointercapture', end);
 
     const reset = () => {
       paths = [];

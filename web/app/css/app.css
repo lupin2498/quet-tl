@@ -560,6 +560,7 @@ svg.ic {
 
 .dialog .buttons {
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
   padding: 8px 10px 10px;
   gap: 4px;
@@ -761,12 +762,22 @@ body.has-banner #app {
   vertical-align: -3px;
 }
 
+/* Không đủ chỗ trên một hàng (màn hình 320 px với phông chữ rộng, cỡ chữ lớn): nhóm nút xuống hàng riêng, sát phải —
+   không nút nào bị đẩy ra ngoài màn hình. */
 .crop-bar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
+  justify-content: space-between;
   padding: 8px 14px calc(14px + var(--safe-bottom));
-  gap: 10px;
+  gap: 4px 10px;
   flex: none;
+}
+
+.crop-actions {
+  display: flex;
+  gap: 10px;
+  margin-left: auto;
 }
 
 .radio {
@@ -776,6 +787,7 @@ body.has-banner #app {
   font-size: 15px;
   font-weight: 600;
   padding: 8px 4px;
+  white-space: nowrap;
 }
 
 .radio .dot {
@@ -1225,13 +1237,16 @@ body.has-banner #app {
   padding: 14px;
 }
 
+/* ba nút chia đều; hẹp quá thì nút cuối ("Lưu chữ ký") xuống hàng riêng thay vì tràn ra ngoài */
 .pad-layer .btns {
   display: flex;
+  flex-wrap: wrap;
   gap: 10px;
 }
 
 .pad-layer .btns .btn {
-  flex: 1;
+  flex: 1 1 auto;
+  padding: 0 12px;
 }
 
 /* ------------------------------------------------------------ màn hình tài liệu */
@@ -1538,10 +1553,6 @@ body.has-banner #app {
 
   .s-crop .crop-bar .radio {
     flex: 1 0 100%;
-  }
-
-  .s-crop .crop-bar .spacer {
-    display: none;
   }
 }
 
