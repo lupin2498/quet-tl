@@ -76,6 +76,12 @@ export function openHome() {
     const q = fold(query.trim());
     const shown = q ? docs.filter((d) => fold(d.title).includes(q)) : docs;
     count.textContent = docs.length ? docs.length + ' tài liệu' : '';
+    // Danh sách dựng lại từ đầu: tiêu điểm bàn phím đang ở dòng nào thì trả về đúng dòng đó. Dòng bị thay là mất tiêu
+    // điểm — người đang Tab qua danh sách bị đưa về đầu trang, phím Enter không mở gì (trang chủ tự nạp lại ngay sau khi
+    // trở về từ màn hình khác, máy chậm thì rơi đúng lúc người dùng vừa Tab tới dòng tài liệu).
+    const active = document.activeElement;
+    const activeRow = active && listEl.contains(active) ? active.closest('.row') : null;
+    const focused = activeRow ? { id: activeRow.dataset.id, more: !active.classList.contains('doc-row') } : null;
     clear(listEl);
     clear(emptyEl);
     const keep = new Set();
@@ -98,6 +104,7 @@ export function openHome() {
             h('div.name', { text: d.title }),
             h('div.meta', { text: dateText(d.modified) + '   ▢ ' + d.pages.length }))),
         iconButton('more', 'Tùy chọn tài liệu', () => docMenu(d)));
+      row.dataset.id = String(d.id);
       listEl.append(row);
       const p = d.pages[0];
       const name = p && p.out ? Store.thumbName(p.out) : null;
@@ -108,6 +115,11 @@ export function openHome() {
       }
     }
     urls.retain(keep);
+    if (focused) {
+      const row = Array.from(listEl.children).find((r) => r.dataset.id === focused.id);
+      const target = row && row.querySelector(focused.more ? 'button:not(.doc-row)' : 'button.doc-row');
+      if (target) target.focus({ preventScroll: true });
+    }
   }
 
   async function loadThumb(d, name, key, holder) {

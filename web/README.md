@@ -91,7 +91,7 @@ tiên của thẻ). Bộ e2e không thay được phép thử này: `page.goBack
 trình duyệt bỏ qua các mục mà trang tạo ra khi người dùng không thao tác (xem "Nút Quay lại" ở dưới). Kịch bản không
 được chạy lệnh nào vào trang giữa hai lần bấm — lệnh `evaluate` của Playwright kèm một "thao tác giả" làm trình duyệt
 gỡ dấu bỏ qua, lỗi biến mất — nên trang tự báo trạng thái qua console. Không tìm ra nút Quay lại (giao diện trình duyệt
-khác đi) thì ghi "không chạy được" và thoát mã 0, trừ khi có `--strict`. Riêng trường hợp "chọn ảnh chậm" trên WebKit
+khác đi) thì ghi "không chạy được" và thoát mã 0, trừ khi có `--strict` (CI chạy với `--strict`). Riêng trường hợp "chọn ảnh chậm" trên WebKit
 không thử được đúng như thật dưới Playwright (lệnh trao file kèm thao tác giả, hộp thoại chọn file thật không mở): đã
 thử tay bằng cách chạy thẳng `minibrowser-gtk/MiniBrowser <trang-khác>` của Playwright trong Xvfb, gõ địa chỉ ứng dụng
 vào thanh địa chỉ (để trước ứng dụng còn một trang), chọn ảnh qua hộp thoại thật để mở hơn 10 giây rồi bấm nút Quay lại

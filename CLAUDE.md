@@ -162,7 +162,9 @@ Giao diện tiếng Việt.
     mục ấy. Thêm lớp tự xử lý Quay lại (`onBack` trả về false) thì không cần làm gì thêm; thêm chỗ mở màn hình sau một
     việc lâu ngoài trang thì dùng `reserveBack`; ĐỪNG gọi `pushState` / `history.back()` ở nơi khác; chặn chạm đúp
     (`guard`, `blockTaps`,
-    `tapReady` — như `BaseActivity` / `Ui.show`), hộp thoại giữ tiêu điểm bàn phím + Esc, dải thông báo `banner` chiếm
+    `tapReady` — như `BaseActivity` / `Ui.show`), hộp thoại giữ tiêu điểm bàn phím + Esc (danh sách trang chủ dựng lại
+    từ đầu mỗi lần nạp lại: `renderList` trả tiêu điểm về đúng dòng đang đứng — mất tiêu điểm thì Enter không mở gì, máy
+    CI chậm từng lỗi bước "dùng bằng bàn phím" vì thế), dải thông báo `banner` chiếm
     chỗ riêng ở trên cùng (đặt nổi ở đáy thì che thanh nút); `store.js`: tài liệu + file ảnh trong IndexedDB, một `Doc`
     dùng chung cho mọi màn hình, bản nháp (`draft`) tới khi bấm ✓ và được khôi phục khi mở lại — như `DocStore`; dữ liệu
     ảnh lưu dạng `{type, data: ArrayBuffer}`, KHÔNG lưu Blob (Safari duyệt riêng tư — và mọi phiên WebKit của Playwright —
@@ -294,7 +296,7 @@ Giao diện tiếng Việt.
   `word-ocr/*.docx`; dòng commit `pwa run=… sha=… status=…`); job `e2e` chạy `web/tests/e2e/run.mjs` trên Chromium,
   Firefox và WebKit (file PDF / Word xuất ra kiểm bằng `check_pdfs.py`, `check_docx_zip.py`) -> nhánh `ci/pwa-chromium`,
   `ci/pwa-firefox`, `ci/pwa-webkit` (`summary.md`, `shots/`, `fail_*.png|.log` của bước lỗi, `realback/summary.md` —
-  nút Quay lại thật, cũng chép vào cuối `summary.md`; bước kiểm thử có giới hạn
+  nút Quay lại thật, chạy với `--strict`, cũng chép vào cuối `summary.md`; bước kiểm thử có giới hạn
   thời gian riêng ngắn hơn giới hạn của job nên lượt quá giờ vẫn đẩy kết quả dở dang, `status=failure`; dòng commit
   `pwa-<trình-duyệt> run=… sha=… status=…[ partial]`). KHÔNG dùng artifact (hạn mức lưu artifact của tài khoản đã từng
   đầy: "Artifact storage quota has been hit"): mỗi job tự dựng lại bản web và job `e2e` dừng nếu mã bản dựng của nó khác

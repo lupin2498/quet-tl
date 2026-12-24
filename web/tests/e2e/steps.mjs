@@ -2665,7 +2665,34 @@ step('Giới thiệu & giấy phép, cài ứng dụng lên máy, giữ dữ li�
   // Enter trên dòng tài liệu mở tài liệu
   const title = await page.locator('button.doc-row').first().getAttribute('aria-label');
   await page.locator('button.doc-row').first().focus();
-  await enter();
+  // danh sách được dựng lại từ đầu mỗi lần trang chủ nạp lại (vừa trở về trang chủ, vừa đổi tên / xoá...): tiêu điểm bàn
+  // phím phải ở lại đúng dòng — mất tiêu điểm thì phím Enter không mở gì (máy chậm: lần nạp lại rơi đúng vào lúc người
+  // dùng vừa Tab tới dòng tài liệu)
+  for (const more of [false, true]) {
+    const sel = more ? '.doc-list .row button:not(.doc-row)' : 'button.doc-row';
+    await page.locator(sel).first().focus();
+    const kept = await page.evaluate(async (m) => {
+      const before = document.activeElement;
+      await window.__qtl.home.reload();
+      const a = document.activeElement;
+      return {
+        replaced: a !== before,
+        inList: !!(a && a.closest('.doc-list')),
+        row: !!(a && a.classList.contains('doc-row')),
+        label: a ? a.getAttribute('aria-label') : null,
+        first: !!(a && a.closest('.row') === document.querySelector('.doc-list .row')),
+      };
+    }, more);
+    check(kept.inList && kept.first && kept.row === !more, 'Danh sách trang chủ nạp lại làm mất tiêu điểm bàn phím ở ' + (more ? 'nút "Tùy chọn tài liệu"' : 'dòng tài liệu') + ': ' + JSON.stringify(kept));
+    check(kept.label === (more ? 'Tùy chọn tài liệu' : title), 'Danh sách nạp lại đưa tiêu điểm sang phần tử khác: ' + JSON.stringify(kept));
+  }
+  await page.locator('button.doc-row').first().focus();
+  a = await active();
+  check(a && a.label === title && a.ring, 'Dòng tài liệu nhận tiêu điểm bàn phím mà không có viền báo: ' + JSON.stringify(a));
+  // nạp lại đúng lúc người dùng sắp gõ Enter: vẫn mở tài liệu
+  await s.tapReady();
+  await page.evaluate(() => window.__qtl.home.reload());
+  await page.keyboard.press('Enter');
   await s.screen('Tài liệu');
   check((await page.locator('section.screen:not([aria-hidden="true"])').last().locator('.topbar .title').textContent()) === title, 'Enter trên dòng tài liệu mở sai tài liệu');
   // màn hình phía sau không còn nhận tiêu điểm bàn phím
