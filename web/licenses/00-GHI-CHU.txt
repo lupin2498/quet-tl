@@ -1,0 +1,31 @@
+QUÉT TÀI LIỆU (bản web) — GIẤY PHÉP VÀ NGUỒN CỦA CÁC THÀNH PHẦN ĐI KÈM
+
+Mã của ứng dụng (giao diện, thuật toán tìm mép / nắn phẳng / bộ lọc / dàn trang Word / sửa chính tả) do dự án Quét Tài
+Liệu viết. Bản web đóng kèm các thành phần của bên thứ ba dưới đây; nguyên văn giấy phép ở các mục phía sau.
+
+1. Lõi thuật toán core.js
+   Mã Java của ứng dụng, biên dịch sang JavaScript bằng TeaVM 0.17.1 (https://teavm.org, © Alexey Andreev và những người
+   đóng góp, giấy phép Apache 2.0). File kết quả chứa phần thư viện chạy của TeaVM (Apache 2.0; một phần dựa trên Apache
+   Harmony của The Apache Software Foundation), gồm:
+   - JZlib 1.1.3 (nén DEFLATE) — © 2000-2011 ymnk, JCraft, Inc., giấy phép kiểu BSD (mục "JZlib");
+   - vài số liệu định dạng số của Unicode CLDR — © Unicode, Inc., giấy phép Unicode (mục "Unicode").
+
+2. Bộ nhận dạng chữ (thư mục vendor/tesseract/) — dùng cho tính năng chuyển sang Word, chạy hoàn toàn trên máy
+   - Tesseract.js @TESSERACT_JS@ (https://github.com/naptha/tesseract.js) — giấy phép Apache 2.0. File worker.min.js /
+     tesseract.esm.min.js gói kèm: buffer (Feross Aboukhadijeh, MIT), ieee754 (Feross Aboukhadijeh, BSD 3 điều khoản),
+     regenerator-runtime (Facebook, Inc., MIT), zlib.js (imaya, MIT), bmp-js (MIT), wasm-feature-detect (Google, Apache 2.0),
+     is-url, idb-keyval (Apache 2.0), node-fetch / opencollective-postinstall không nằm trong bản cho trình duyệt.
+   - tesseract.js-core @TESSERACT_CORE@ (https://github.com/naptha/tesseract.js-core) — giấy phép Apache 2.0: bản dựng
+     WebAssembly của Tesseract OCR (© Google Inc. và những người đóng góp, Apache 2.0) cùng các thư viện nó dùng:
+     Leptonica (BSD 2 điều khoản), zlib, libpng, libjpeg (Independent JPEG Group), libtiff, libwebp, giflib, OpenJPEG.
+     Phần mềm này dựa một phần trên công trình của Independent JPEG Group.
+   - Mô hình tiếng Việt vie.traineddata (gói @tesseract.js-data/vie @TESSDATA@, lấy từ tessdata_best của dự án Tesseract
+     OCR, https://github.com/tesseract-ocr/tessdata_best) — giấy phép Apache 2.0.
+
+3. Dữ liệu sửa chính tả vispell.txt
+   Bảng âm tiết tiếng Việt + tần suất + cặp từ ghép, sinh bằng tests/tools/gen_viet_spell.py của dự án từ wordfreq
+   (tần suất — giấy phép CC BY-SA 4.0), underthesea và pyvi (danh sách từ). Dữ liệu này mang giấy phép Creative Commons
+   Ghi công - Chia sẻ tương tự 4.0 Quốc tế (CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/); ghi chú nguồn
+   đầy đủ ở mục kế tiếp (nguyên văn đầu file dữ liệu). Phát hành lại phải giữ ghi chú này và nêu phần đã sửa.
+
+Không thành phần nào ở trên gửi dữ liệu đi đâu: ứng dụng chỉ nạp các file của chính nó.

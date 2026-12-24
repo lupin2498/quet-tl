@@ -10,6 +10,11 @@ android/.idea/
 ios/build/
 ios/*.xcodeproj/
 ios/DerivedData/
+# web (PWA)
+web/build/
+web/dist/
+web/.gradle/
+web/node_modules/
 # chung
 .DS_Store
 __pycache__/

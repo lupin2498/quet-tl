@@ -1,0 +1,52 @@
+// Biên dịch lõi thuật toán Java (android/.../scanner/core, dùng chung với bản Android, không sửa) + lớp nối WebCore
+// sang JavaScript bằng TeaVM -> build/core/core.js (mô-đun ES). Chạy: `../android/gradlew -p . generateJavaScript`
+// (hoặc `gradle generateJavaScript`); `web/build.sh` gọi lệnh này rồi gom thành thư mục dist/.
+plugins {
+    id 'java'
+    id 'org.teavm' version '0.17.1'
+}
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
+}
+
+sourceSets {
+    // phần bổ trợ lúc biên dịch (FloatPlugin: phép tính float đúng như JVM) — không nằm trong ứng dụng
+    plugin {
+        java { srcDirs = ['src/plugin/java'] }
+        resources { srcDirs = ['src/plugin/resources'] }
+    }
+    main {
+        java {
+            srcDirs = ['src/main/java', '../android/app/src/main/java']
+            include 'vn/quettailieu/scanner/web/**'
+            include 'vn/quettailieu/scanner/core/**'
+        }
+    }
+}
+
+dependencies {
+    pluginCompileOnly 'org.teavm:teavm-core:0.17.1'
+    compileOnly 'org.teavm:teavm-core:0.17.1'
+    compileOnly sourceSets.plugin.output
+    compileOnly teavm.libs.jso
+    teavm sourceSets.plugin.output
+    teavm teavm.libs.jso
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+teavm {
+    js {
+        mainClass = 'vn.quettailieu.scanner.web.WebCore'
+        moduleType = org.teavm.gradle.api.JSModuleType.ES2015
+        obfuscated = !project.hasProperty('readable')
+        optimization = org.teavm.gradle.api.OptimizationLevel.AGGRESSIVE
+        sourceMap = false
+        targetFileName = 'core.js'
+        outputDir = layout.buildDirectory.dir('core')
+    }
+}

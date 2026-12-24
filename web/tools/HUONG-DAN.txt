@@ -1,0 +1,46 @@
+QUÉT TÀI LIỆU — bản web (PWA) @VERSION@, bản dựng @BUILD@
+==========================================================
+
+Thư mục app/ là toàn bộ ứng dụng: một trang web tĩnh, tự chứa đủ mọi thứ, không cần máy chủ xử lý và không nạp gì từ nơi
+khác. Ảnh và tài liệu của người dùng chỉ nằm trên máy của họ (bộ nhớ của trình duyệt); mọi xử lý ảnh, nhận dạng chữ đều
+chạy ngay trên máy và dùng được khi không có mạng.
+
+1. ĐƯA LÊN MẠNG ĐỂ CÀI
+
+   Chép NGUYÊN thư mục app/ lên một nơi phát trang tĩnh qua HTTPS (GitHub Pages, Cloudflare Pages, Netlify, máy chủ
+   nginx / Apache của đơn vị...). Trình duyệt chỉ cho cài ứng dụng và dùng ngoại tuyến khi trang chạy qua HTTPS (hoặc
+   http://localhost để thử). Không cần cấu hình gì thêm; đặt ở thư mục con (vd. https://ten-mien/quet/) cũng được.
+
+   Nên có (không bắt buộc): máy chủ gửi file .wasm với kiểu "application/wasm" và nén gzip / brotli cho .js, .wasm, .txt.
+
+2. THỬ TRÊN MÁY TÍNH
+
+       cd app
+       python3 -m http.server 8080
+
+   rồi mở http://localhost:8080 bằng Chrome / Edge / Firefox / Safari.
+
+3. CÀI LÊN MÁY
+
+   - Android (Chrome, Edge, Samsung Internet): mở địa chỉ của ứng dụng, bấm "Cài đặt ứng dụng" / "Thêm vào màn hình
+     chính" trong thực đơn của trình duyệt, hoặc trong ứng dụng: nút ⋮ ở trang chủ -> "Cài ứng dụng lên máy".
+   - iPhone / iPad (iOS 16.4 trở lên): mở bằng Safari, bấm nút Chia sẻ -> "Thêm vào Màn hình chính".
+   - Máy tính (Chrome, Edge): bấm biểu tượng cài đặt ở cuối thanh địa chỉ.
+
+   Sau lần mở đầu tiên có mạng (tải khoảng 6 MB), ứng dụng chạy được hoàn toàn ngoại tuyến.
+
+4. CẬP NHẬT
+
+   Chép đè thư mục app/ của bản mới lên chỗ cũ. Người dùng mở ứng dụng khi có mạng sẽ thấy dòng "Có bản cập nhật" và bấm
+   "Tải lại"; tài liệu đã quét được giữ nguyên.
+
+5. LƯU Ý
+
+   - Tài liệu nằm trong bộ nhớ của trình duyệt trên từng máy: xoá dữ liệu trình duyệt hoặc gỡ ứng dụng là mất. Nhắc người
+     dùng lưu PDF / ảnh quan trọng ra máy. Ứng dụng đã cài lên màn hình chính được trình duyệt giữ dữ liệu lâu dài hơn.
+   - Đổi địa chỉ (tên miền / thư mục) là thành một ứng dụng khác đối với trình duyệt: tài liệu ở địa chỉ cũ không tự
+     chuyển sang.
+   - Chuyển sang Word dùng bộ nhận dạng chữ Tesseract chạy trên máy: chữ in rõ đọc tốt, chữ viết tay / ảnh mờ kém hơn
+     các bản Android (ML Kit) và iOS (Vision). Trang không đọc được chữ vào Word dưới dạng ảnh.
+   - Giấy phép của các thành phần đi kèm: GIAY-PHEP.txt (cũng có trong ứng dụng: ⋮ -> Giới thiệu & giấy phép). Dữ liệu
+     sửa chính tả mang giấy phép CC BY-SA 4.0: khi phát hành lại phải giữ ghi chú nguồn này.
