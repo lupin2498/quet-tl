@@ -90,6 +90,7 @@ const env = {
 const notes = [];
 /** Lịch sử trình duyệt (xem ui.js): tổng số lệnh lùi không có kết quả / popstate tới muộn / pushState bị từ chối qua mọi bước. */
 const backTotals = { lost: 0, late: 0, pushFail: 0 };
+let renamedDownloads = 0;
 const results = [];
 const foreign = new Set();
 const only = A.only ? new RegExp(A.only, 'i') : null;
@@ -106,6 +107,7 @@ function writeSummary(running) {
   if (backTotals.lost || backTotals.late || backTotals.pushFail) {
     all.push('Lịch sử trình duyệt: ' + backTotals.lost + ' lệnh lùi không có kết quả, ' + backTotals.late + ' popstate tới muộn, ' + backTotals.pushFail + ' lần pushState bị từ chối (ứng dụng tự chỉnh lại)');
   }
+  if (renamedDownloads) all.push('Trình duyệt đổi tên ' + renamedDownloads + ' file tải về (dấu cách thành "_"); bộ kiểm thử so theo tên ứng dụng yêu cầu');
   if (all.length) lines.push('', 'Ghi chú:', ...all.map((n) => '- ' + n));
   fs.writeFileSync(path.join(A.out, 'summary.md'), lines.join('\n') + '\n');
   return { ok, total: done.length };
@@ -230,6 +232,7 @@ async function runStep(st, index) {
   for (const s of sessions) {
     const bs = await within(s.page.evaluate(() => (window.__qtl && window.__qtl.backStats ? { ...window.__qtl.backStats } : null)).catch(() => null), 5000);
     if (bs) for (const k of Object.keys(backTotals)) backTotals[k] += bs[k] || 0;
+    renamedDownloads += s.renamed || 0;
   }
   for (const s of sessions) await within(s.close(), 20000);
   if (hung) {

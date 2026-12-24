@@ -486,7 +486,9 @@ step('Lưu tài liệu (✓) + nút Quay lại của trình duyệt qua từng m
     const depth = () => (history.state && history.state.qtl) || 0;
     const open = [];
     const count = () => document.querySelectorAll('.modal-layer').length;
-    const push = (dismissable = true) => {
+    // push / closeTop là thao tác của người dùng (chạm nút): báo cho ứng dụng như một cú chạm thật; pushAuto là lớp ứng
+    // dụng tự mở (không có thao tác)
+    const pushAuto = (dismissable = true) => {
       const m = ui.modal(() => {
         const box = document.createElement('div');
         box.className = 'dialog';
@@ -496,26 +498,34 @@ step('Lưu tài liệu (✓) + nút Quay lại của trình duyệt qua từng m
       open.push(m);
       return m;
     };
+    const push = (dismissable = true) => {
+      ui.gesture();
+      return pushAuto(dismissable);
+    };
     const closeTop = () => {
+      ui.gesture();
       const m = open.pop();
       if (m) m.close();
     };
     const prune = () => {
       for (let i = open.length - 1; i >= 0; i--) if (open[i].closed) open.splice(i, 1);
     };
-    const settle = async (label) => {
+    // lag: số lớp trên cùng đang "đi nhờ" mục lịch sử của lớp dưới (mở ra khi chưa được đẩy mục mới)
+    const settle = async (label, lag = 0) => {
       for (let i = 0; i < 400 && !ui.backSettled(); i++) await wait(10);
       prune();
-      if (!ui.backSettled()) fails.push(label + ': lịch sử không yên sau 4 giây');
-      else if (depth() !== count()) fails.push(label + ': lịch sử ở mục ' + depth() + ', đang mở ' + count() + ' lớp');
+      if (!ui.backSettled()) fails.push(label + ': lịch sử không yên sau 4 giây ' + JSON.stringify(ui.backState()));
+      else if (depth() !== count() - lag) fails.push(label + ': lịch sử ở mục ' + depth() + ', đang mở ' + count() + ' lớp' + (lag ? ' (cần thấp hơn ' + lag + ')' : ''));
       if (open.length !== count()) fails.push(label + ': ' + count() + ' lớp trên màn hình, sổ ghi ' + open.length);
+      if (location.href !== document.baseURI) fails.push(label + ': địa chỉ đổi thành ' + location.href);
     };
-    const userBack = async () => {
+    // người dùng bấm nút Quay lại của trình duyệt; skip > 0: trình duyệt bỏ qua thêm ngần ấy mục "không có thao tác"
+    const userBack = async (skip = 0) => {
       const got = new Promise((r) => {
         window.addEventListener('popstate', r, { once: true });
         setTimeout(r, 1500);
       });
-      history.back();
+      history.go(-1 - skip);
       await got;
       await wait(0);
       prune();
@@ -565,14 +575,112 @@ step('Lưu tài liệu (✓) + nút Quay lại của trình duyệt qua từng m
       while (open.length) closeTop();
       await settle('d' + gap + ' dọn');
     }
-    // e. lớp không cho đóng bằng Quay lại: vẫn mở, mục lịch sử được đặt lại
+    // e. lớp không cho đóng bằng Quay lại: vẫn mở; ứng dụng TIẾN lại mục lịch sử cũ chứ không đẩy mục mới (Chromium: mục
+    //    đẩy lúc này làm mọi mục của ứng dụng bị nút Quay lại bỏ qua); bấm mấy lần cũng vậy
     const fixed = push(false);
     await settle('e1');
+    const lenE = history.length;
+    for (let i = 0; i < 3; i++) {
+      await userBack();
+      await settle('e2.' + i);
+      if (fixed.closed || count() !== 1) fails.push('e: lớp không cho đóng mà Quay lại vẫn đóng');
+    }
+    if (history.length !== lenE) fails.push('e: từ chối Quay lại mà đẩy thêm mục lịch sử (' + lenE + ' -> ' + history.length + ')');
+    // ... và lớp ứng dụng tự mở lúc đó (hộp thoại hỏi lại) đi nhờ mục lịch sử của lớp dưới: Quay lại đóng đúng nó
+    pushAuto();
+    await settle('e3', 1);
+    if (ui.backState().pushAllowed) fails.push('e: sau lần Quay lại của người dùng, chưa có thao tác mà vẫn được đẩy mục mới');
     await userBack();
-    await settle('e2');
-    if (fixed.closed || count() !== 1) fails.push('e: lớp không cho đóng mà Quay lại vẫn đóng');
+    await settle('e4');
+    if (fixed.closed || count() !== 1) fails.push('e: Quay lại khi hộp thoại hỏi lại đang mở: còn ' + count() + ' lớp');
+    if (history.length !== lenE) fails.push('e: hộp thoại hỏi lại làm đẩy thêm mục lịch sử');
+    // có thao tác của người dùng thì lớp đi nhờ được đẩy bù mục lịch sử
+    pushAuto();
+    await settle('e5', 1);
+    ui.gesture();
+    await settle('e6');
     closeTop();
-    await settle('e3');
+    closeTop();
+    await settle('e7');
+    // h. người dùng bấm Quay lại đóng một lớp, rồi ứng dụng tự mở lớp khác (không có thao tác): dùng lại mục lịch sử còn
+    //    đó ở phía trước, không đẩy mục mới
+    push();
+    await settle('h1');
+    const lenH = history.length;
+    await userBack();
+    await settle('h2');
+    pushAuto();
+    await settle('h3');
+    if (history.length !== lenH) fails.push('h: lớp tự mở sau lần Quay lại làm đẩy thêm mục lịch sử');
+    closeTop();
+    await settle('h4');
+    // i. trình duyệt bỏ qua mục lịch sử khi người dùng bấm Quay lại (lùi 2, 3 mục một lần): vẫn chỉ đóng MỘT lớp
+    for (const skip of [1, 2]) {
+      push();
+      push();
+      push();
+      await settle('i' + skip + ' mở');
+      await userBack(skip);
+      await settle('i' + skip);
+      if (count() !== 2) fails.push('i: trình duyệt lùi ' + (1 + skip) + ' mục, còn ' + count() + ' lớp (cần 2)');
+      while (open.length) closeTop();
+      await settle('i' + skip + ' dọn');
+    }
+    // j. WebKit: mục lịch sử tạo quá ~10 giây sau thao tác cuối bị nút Quay lại bỏ qua — ứng dụng chỉ đẩy mục mới trong
+    //    5 giây sau thao tác (trừ khi nó là trang đầu tiên của thẻ); lớp mở muộn hơn đi nhờ mục của lớp dưới tới thao
+    //    tác kế tiếp, và Quay lại vẫn đóng đúng lớp đó
+    if (ui.backState().freshOnly && !ui.backState().rootFirst) {
+      push();
+      await settle('j1');
+      await wait(5300);
+      pushAuto();
+      await settle('j2', 1);
+      await userBack();
+      await settle('j3');
+      if (count() !== 1) fails.push('j: Quay lại ở lớp mở muộn: còn ' + count() + ' lớp (cần 1)');
+      pushAuto();
+      await settle('j4', 1);
+      ui.gesture();
+      await settle('j5');
+      closeTop();
+      closeTop();
+      await settle('j6');
+    }
+    // k. mục lịch sử giữ sẵn cho bộ chọn ảnh (reserveBack, chỉ WebKit khi trước ứng dụng còn trang khác): chạm nút là
+    //    có mục riêng; bộ chọn đóng thì lùi khỏi nó; màn hình mở muộn sau đó TIẾN lại đúng mục ấy — không đẩy mục mới,
+    //    không đi nhờ mục của lớp dưới; huỷ mà trình duyệt không báo thì lần chạm / lần Quay lại kế tiếp bỏ mục giữ sẵn
+    if (ui.backState().freshOnly && !ui.backState().rootFirst) {
+      ui.gesture();
+      const slot = ui.reserveBack();
+      await settle('k1', -1);
+      if (ui.backState().reserved !== 1) fails.push('k: không giữ sẵn mục lịch sử lúc mở bộ chọn ảnh');
+      const lenK = history.length;
+      await wait(5300);
+      slot.release();
+      await settle('k2');
+      pushAuto();
+      await settle('k3');
+      if (history.length !== lenK) fails.push('k: màn hình mở sau bộ chọn ảnh đẩy mục lịch sử mới thay vì dùng mục giữ sẵn');
+      await userBack();
+      await settle('k4');
+      if (count() !== 0) fails.push('k: Quay lại ở màn hình mở sau bộ chọn ảnh: còn ' + count() + ' lớp');
+      ui.gesture();
+      ui.reserveBack();
+      await settle('k5', -1);
+      ui.gesture();
+      await settle('k6');
+      if (ui.backState().reserved !== 0) fails.push('k: mục giữ sẵn còn lại sau lần chạm kế tiếp');
+      ui.gesture();
+      ui.reserveBack();
+      await settle('k7', -1);
+      await userBack();
+      await settle('k8');
+      if (ui.backState().reserved !== 0) fails.push('k: mục giữ sẵn còn lại sau lần Quay lại');
+    } else {
+      const slot = ui.reserveBack();
+      if (ui.backState().reserved !== 0 || ui.backState().want !== 0) fails.push('k: giữ sẵn mục lịch sử ở trình duyệt không cần');
+      slot.release();
+    }
     // f. hai lần Quay lại liền nhau (WebKit gộp làm một): số lớp còn lại khớp lịch sử
     push();
     push();

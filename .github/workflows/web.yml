@@ -213,6 +213,24 @@ jobs:
           STEP_TIMEOUT_S: "300"
         run: node web/tests/e2e/run.mjs --browser ${{ matrix.browser }} --out test-out
 
+      # Nút Quay lại THẬT trên thanh công cụ (trình duyệt có giao diện trong Xvfb, bấm bằng xdotool): page.goBack() của
+      # bộ e2e không đi qua cơ chế "bỏ qua mục lịch sử tạo ra khi người dùng không thao tác" của trình duyệt. Không tìm
+      # ra nút (giao diện trình duyệt trên máy CI khác đi) / thiếu xdotool thì công cụ ghi "không chạy được", thoát mã 0.
+      - name: Nút Quay lại thật của ${{ matrix.browser }} (trình duyệt có giao diện trong Xvfb)
+        if: ${{ !cancelled() }}
+        timeout-minutes: 12
+        env:
+          NODE_PATH: ${{ runner.temp }}/tools/node_modules
+        run: |
+          sudo apt-get install -y -q xvfb xdotool imagemagick > /dev/null 2>&1 || true
+          mkdir -p test-out
+          rc=0
+          xvfb-run -a -s "-screen 0 1280x900x24" node web/tests/realback/run.mjs --browser ${{ matrix.browser }} --out test-out/realback || rc=$?
+          if [ -f test-out/realback/summary.md ] && [ -f test-out/summary.md ]; then
+            { echo; sed 's/^# /## /' test-out/realback/summary.md; } >> test-out/summary.md
+          fi
+          exit $rc
+
       - name: Kiểm các file ứng dụng đã xuất (PDF bằng pypdf, .docx bằng bộ kiểm gói OOXML)
         if: ${{ !cancelled() }}
         run: |

@@ -187,6 +187,30 @@ export function msg(e) {
 // Trang được tải lại khi đang ở sâu trong ứng dụng (nút "Tải lại" của bản cập nhật): các mục lịch sử của lần nạp trước
 // còn nằm dưới mục hiện tại — về tới trang chủ thì lùi qua chúng về mục gốc (staleDepth), để nút Quay lại ở trang chủ
 // rời ứng dụng ngay chứ không phải bấm thêm mấy lần mà không thấy gì xảy ra.
+//
+// NÚT QUAY LẠI CỦA TRÌNH DUYỆT không lùi đúng một mục: cả ba hãng đều cho nút đó BỎ QUA các mục lịch sử mà trang tự tạo
+// khi người dùng không thao tác (chống trang web giữ chân người dùng) — mỗi hãng một kiểu, đo bằng trình duyệt có giao
+// diện, bấm nút trên thanh công cụ (web/tests/realback/):
+//  - Chromium: sau một lần người dùng bấm Quay lại / Tiến, pushState đầu tiên gọi khi chưa có thao tác mới làm MỌI mục
+//    lịch sử của trang thành "bỏ qua" — lần bấm Quay lại kế tiếp rời hẳn ứng dụng. Một thao tác mới gỡ dấu đó. Lệnh
+//    history.go() của trang không bị ảnh hưởng và không gây ra chuyện này.
+//  - Firefox: mục lịch sử mà người dùng chưa thao tác lúc nó đang hiện bị bỏ qua (mở hai lớp trong một lần chạm: mục của
+//    lớp dưới bị bỏ qua).
+//  - WebKit (Safari): mục tạo bằng pushState quá ~10 giây sau thao tác cuối bị đánh dấu VĨNH VIỄN (chọn ảnh trong bộ
+//    chọn file của hệ điều hành KHÔNG tính là thao tác: màn hình cắt trang mở ra sau khi chọn ảnh là rơi vào đây); bấm
+//    Quay lại khi đang đứng ở mục như thế thì lùi qua cả mục đã tạo ra nó — mục gốc của ứng dụng — tức là rời ứng dụng,
+//    trừ khi trước ứng dụng không còn trang nào (khi đó dừng ở mục gốc).
+// Vì vậy:
+//  1. một lần người dùng bấm Quay lại = đóng đúng MỘT lớp, dù trình duyệt đã lùi qua mấy mục;
+//  2. cần trở lại mục phía trước (lớp từ chối đóng, trình duyệt lùi quá) thì TIẾN lại bằng history.go(+n) tới mục còn
+//     đó (fwdMax) chứ không đẩy mục mới;
+//  3. chỉ pushState khi được phép (pushAllowed): sau lần bấm Quay lại của người dùng phải có thao tác mới; riêng WebKit
+//     còn phải vừa có thao tác (GESTURE_FRESH_MS) — trừ khi ứng dụng là trang đầu tiên của thẻ (ROOT_FIRST: mở từ biểu
+//     tượng trên màn hình chính, thẻ mới), lúc đó mục bị đánh dấu không gây hại. Chưa được phép thì lớp mới mở "đi nhờ"
+//     mục lịch sử của lớp dưới (vị trí thấp hơn số lớp): bấm Quay lại vẫn đóng đúng lớp trên cùng rồi tiến lại; có thao
+//     tác thì đẩy bù. Lớp đi nhờ mục GỐC thì nút Quay lại rời ứng dụng — như mọi trang web khi người dùng chưa chạm gì;
+//  4. việc biết trước là lâu và không được tính là thao tác — chọn ảnh / chụp ảnh bằng bộ chọn của hệ thống — thì giữ sẵn
+//     một mục lịch sử ngay lúc người dùng chạm nút (reserveBack), để màn hình mở ra sau đó có mục "sạch" mà tiến tới.
 const backStack = [];
 /** Mã của lần nạp trang này: mục lịch sử còn lại từ lần nạp trước (trang bị tải lại) không thuộc chồng hiện tại. */
 const SESSION = Math.random().toString(36).slice(2, 10);
@@ -207,6 +231,69 @@ let pushTimer = 0;
 let lateUntil = 0;
 /** Số liệu chẩn đoán (bộ kiểm thử ghi lại): lệnh lùi không có kết quả, popstate tới muộn, pushState bị trình duyệt từ chối. */
 export const backStats = { lost: 0, late: 0, pushFail: 0 };
+/** Mục lịch sử xa nhất phía trước còn đó của lần nạp trang này (tiến lại được tới đó mà không phải đẩy mục mới). */
+let fwdMax = 0;
+/** Người dùng vừa lùi / tiến bằng nút của trình duyệt và chưa thao tác lại vào trang: chưa được pushState. */
+let userNav = false;
+/** Thời điểm thao tác gần nhất của người dùng (chạm / bấm / gõ phím). */
+let lastGesture = -Infinity;
+/** WebKit: pushState chỉ "sạch" trong ~10 giây sau thao tác cuối — lấy 5 giây cho chắc. */
+const FRESH_GESTURE_ONLY = /Apple/.test(navigator.vendor || '');
+const GESTURE_FRESH_MS = 5000;
+/**
+ * Trước ứng dụng không có trang nào trong lịch sử của thẻ. Chỉ biết chắc ở lần mở bằng điều hướng mới (history.length
+ * = 1); tải lại / lùi về thì dùng lại điều đã ghi cho thẻ này (sessionStorage), không biết thì coi như có trang trước.
+ */
+const ROOT_FIRST = (() => {
+  const KEY = 'qtl-root-first';
+  try {
+    const nav = performance.getEntriesByType('navigation')[0];
+    if (nav && nav.type === 'navigate') {
+      const first = history.length === 1;
+      window.sessionStorage.setItem(KEY, first ? '1' : '0');
+      return first;
+    }
+    return window.sessionStorage.getItem(KEY) === '1';
+  } catch (e) {
+    return false;
+  }
+})();
+/** Chờ ngần này sau một thao tác rồi mới đẩy bù mục lịch sử (sự kiện click của cú chạm tới sau pointerup một nhịp). */
+const GESTURE_SYNC_MS = 80;
+let gestureTimer = 0;
+
+/** Lúc này pushState có tạo ra mục lịch sử mà nút Quay lại của trình duyệt dùng được không. */
+function pushAllowed() {
+  if (userNav) return false;
+  return !FRESH_GESTURE_ONLY || ROOT_FIRST || performance.now() - lastGesture < GESTURE_FRESH_MS;
+}
+
+/** Người dùng vừa thao tác vào trang (bộ kiểm thử gọi trực tiếp khi tự điều khiển chồng "Quay lại"). */
+export function gesture() {
+  userNav = false;
+  lastGesture = performance.now();
+  // người dùng chạm được vào trang thì bộ chọn ảnh đã đóng: mục giữ sẵn còn sót (trình duyệt không báo huỷ) hết việc
+  dropReserved();
+  // lớp đang đi nhờ mục lịch sử của lớp dưới: đẩy bù — sau khi thao tác này được xử lý xong (nó có thể đóng chính lớp đó)
+  if (histDepth() < backStack.length && !gestureTimer) {
+    gestureTimer = setTimeout(() => {
+      gestureTimer = 0;
+      changed(true);
+    }, GESTURE_SYNC_MS);
+  }
+}
+
+for (const type of ['click', 'pointerup', 'keydown']) {
+  window.addEventListener(type, (ev) => {
+    if (!ev.isTrusted) return;
+    if (type === 'keydown') {
+      // Esc và phím bổ trợ không được trình duyệt tính là thao tác; phím tắt của trình duyệt (Alt+←) cũng vậy
+      if (ev.altKey || ev.ctrlKey || ev.metaKey) return;
+      if (['Escape', 'Shift', 'Control', 'Alt', 'AltGraph', 'Meta', 'CapsLock', 'OS'].includes(ev.key)) return;
+    }
+    gesture();
+  }, true);
+}
 
 /** Vị trí hiện tại trong các mục lịch sử của ứng dụng: 0 = mục gốc (trang chủ), k = mục thứ k đã đẩy vào. */
 function histDepth() {
@@ -226,9 +313,9 @@ function staleDepth() {
   return st && st.s && st.s !== SESSION && Number.isInteger(st.qtl) && st.qtl > 0 && st.qtl < 100 ? st.qtl : 0;
 }
 
-/** Lùi lịch sử delta mục (delta < 0) tới vị trí target, chờ popstate. */
+/** Lùi (delta < 0) hoặc tiến (delta > 0) lịch sử delta mục tới vị trí target, chờ popstate. */
 function traverse(delta, target) {
-  traversal = { target, grace: false };
+  traversal = { target, grace: false, forward: delta > 0 };
   clearTimeout(travTimer);
   travTimer = setTimeout(traversalLost, TRAVERSAL_MS);
   try {
@@ -257,14 +344,24 @@ function sync() {
     return;
   }
   let refused = false;
+  if (have < want && !pushAllowed()) {
+    // chưa được đẩy mục mới: tiến lại tới mục còn đó ở phía trước; không có thì các lớp trên cùng đi nhờ mục hiện tại
+    lastDepth = have;
+    if (fwdMax > have && lostCount < 3) traverse(Math.min(want, fwdMax) - have, Math.min(want, fwdMax));
+    return;
+  }
   while (have < want && !refused) {
     try {
       history.pushState({ qtl: have + 1, s: SESSION }, '');
     } catch (e) {
       refused = true; // trình duyệt giới hạn số lần gọi (Safari: 100 lần / 30 giây)
     }
-    if (histDepth() === have + 1) have++;
-    else refused = true; // lệnh bị bỏ qua (Chromium chặn khi gọi dồn dập)
+    if (histDepth() === have + 1) {
+      have++;
+      fwdMax = have; // pushState bỏ hết các mục phía trước
+    } else {
+      refused = true; // lệnh bị bỏ qua (Chromium chặn khi gọi dồn dập)
+    }
   }
   lastDepth = have;
   if (refused) {
@@ -292,8 +389,8 @@ function popNow() {
 }
 
 /** Số mục đang mở vừa đổi: đồng bộ lịch sử ở cuối lượt xử lý hiện tại (các lần đóng / mở liền nhau gộp làm một). */
-function changed() {
-  lostCount = 0;
+function changed(keepLost) {
+  if (!keepLost) lostCount = 0;
   if (syncQueued) return;
   syncQueued = true;
   Promise.resolve().then(sync);
@@ -312,10 +409,16 @@ function traversalLost() {
     travTimer = setTimeout(traversalLost, 60);
     return;
   }
+  const forward = traversal.forward;
   traversal = null;
   lostCount++;
   backStats.lost++;
   lastDepth = histDepth();
+  if (forward) {
+    // không tiến được: coi như phía trước không còn mục nào (lớp trên cùng đi nhờ mục hiện tại tới lần thao tác sau)
+    fwdMax = lastDepth;
+    return;
+  }
   lateUntil = performance.now() + 1500;
   if (lastDepth <= backStack.length) sync(); // trong lúc chờ có mục mới mở: đẩy mục lịch sử cho nó
 }
@@ -351,6 +454,34 @@ function removeBack(entry) {
   changed();
 }
 
+/**
+ * Giữ sẵn một mục lịch sử cho lớp sẽ mở sau một việc mà trình duyệt KHÔNG tính là thao tác — bộ chọn ảnh / máy ảnh của
+ * hệ thống. Gọi ngay trong lúc xử lý cú chạm mở bộ chọn; gọi release() khi bộ chọn đóng (có ảnh hay huỷ).
+ * Chỉ WebKit khi trước ứng dụng còn trang khác mới cần (xem pushAllowed), nơi khác hàm này không làm gì: ở đó màn hình mở
+ * ra sau một lần chọn ảnh lâu không được đẩy mục mới, phải đi nhờ mục của lớp dưới — đi nhờ mục GỐC thì nút Quay lại rời
+ * ứng dụng. Mục giữ sẵn được đẩy lúc vừa có thao tác nên trình duyệt không đánh dấu nó; bộ chọn đóng thì ứng dụng lùi
+ * khỏi mục đó như đóng một lớp, và màn hình mở ra sau đấy TIẾN lại đúng mục ấy (fwdMax) thay vì đẩy mục mới.
+ * Trình duyệt không báo huỷ (Safari trước 16.4): mục giữ sẵn nằm lại tới lần chạm kế tiếp, hoặc một lần bấm Quay lại
+ * (lần bấm đó chỉ bỏ mục này, không đóng gì).
+ */
+export function reserveBack() {
+  if (!FRESH_GESTURE_ONLY || ROOT_FIRST) return { release() {} };
+  const entry = { reserved: true, onBack: () => true };
+  pushBack(entry);
+  return { release: () => removeBack(entry) };
+}
+
+function dropReserved() {
+  let dropped = false;
+  for (let i = backStack.length - 1; i >= 0; i--) {
+    if (backStack[i].reserved) {
+      backStack.splice(i, 1);
+      dropped = true;
+    }
+  }
+  if (dropped) changed();
+}
+
 window.addEventListener('popstate', () => {
   const have = histDepth();
   let expected = lastDepth;
@@ -362,17 +493,23 @@ window.addEventListener('popstate', () => {
     lostCount = 0;
     // lệnh lùi trước đó tưởng đã mất mà còn chạy thì popstate của nó tới ngay sau cái này
     if (lateUntil) lateUntil = Math.min(lateUntil, performance.now() + 300);
+  } else if (have !== expected && performance.now() >= lateUntil) {
+    // không phải lệnh của ứng dụng: người dùng lùi / tiến bằng nút của trình duyệt
+    userNav = true;
   }
   lastDepth = have;
+  if (have > fwdMax) fwdMax = have;
   if (have < expected) {
+    if (performance.now() >= lateUntil) userNav = true; // (bấm Quay lại đúng lúc lệnh của ứng dụng đang chạy)
     if (performance.now() < lateUntil) {
       // lệnh lùi tưởng đã mất nay mới tới: không phải người dùng bấm — không đóng gì, sync() xem lại số mục
       lateUntil = 0;
       backStats.late++;
     } else {
-      // người dùng bấm Quay lại (nút của trình duyệt, cử chỉ vuốt): mỗi mục lịch sử đã lùi qua đóng một mục trên cùng;
-      // mục từ chối đóng (đang bận / cần hỏi lại) thì dừng — sync() đặt lại mục lịch sử của nó
-      for (let n = expected - have; n > 0; n--) if (!backPressed()) break;
+      // người dùng bấm Quay lại (nút của trình duyệt, cử chỉ vuốt): đóng MỘT lớp trên cùng, dù trình duyệt đã lùi qua
+      // mấy mục (nó bỏ qua các mục "không có thao tác"). Lớp từ chối đóng (đang bận / cần hỏi lại) thì thôi. sync() tiến
+      // lại tới mục của lớp trên cùng còn mở.
+      backPressed();
     }
   }
   sync();
@@ -384,17 +521,36 @@ window.addEventListener('pageshow', (ev) => {
   traversal = null;
   clearTimeout(travTimer);
   lastDepth = histDepth();
+  // người dùng vừa lùi / tiến về lại trang này; các mục phía trước có thể đã bị trang khác thay
+  fwdMax = lastDepth;
+  userNav = true;
   sync();
 });
 
 /** Lịch sử trình duyệt đã khớp với các màn hình / hộp thoại đang mở (kiểm thử tự động chờ điều này). */
 export function backSettled() {
-  if (traversal || syncQueued || popTimer || pushTimer) return false;
+  if (traversal || syncQueued || popTimer || pushTimer || gestureTimer) return false;
   const have = histDepth();
   const want = backStack.length;
   // sau một lệnh lùi không có kết quả, mục thừa nằm lại tới lần thay đổi sau: cũng là đã yên
-  if (have !== want) return have > want && lostCount > 0;
+  if (have > want) return lostCount > 0;
+  // thiếu mục: lớp trên cùng đang đi nhờ mục hiện tại, chờ thao tác của người dùng
+  if (have < want) return !pushAllowed() && (fwdMax <= have || lostCount >= 3);
   return want > 0 || staleDepth() === 0 || lostCount > 0;
+}
+
+/** Trạng thái lịch sử (bộ kiểm thử đọc): vị trí, số lớp đang mở, mục xa nhất phía trước, có được đẩy mục mới không. */
+export function backState() {
+  return {
+    have: histDepth(),
+    want: backStack.length,
+    reserved: backStack.filter((e) => e.reserved).length,
+    fwdMax,
+    userNav,
+    pushAllowed: pushAllowed(),
+    freshOnly: FRESH_GESTURE_ONLY,
+    rootFirst: ROOT_FIRST,
+  };
 }
 
 // lúc trang nạp xong: xem có đang đứng ở mục lịch sử của lần nạp trước không

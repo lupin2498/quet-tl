@@ -148,7 +148,20 @@ Giao diện tiếng Việt.
     thoại, mỗi mục một mục lịch sử để nút Quay lại của trình duyệt đóng từng lớp — lịch sử được đồng bộ theo VỊ TRÍ (mỗi
     mục đánh số trong `history.state`; thừa thì lùi một lần sau một nhịp, thiếu thì đẩy thêm, lệnh lùi không có popstate
     thì gọi lại) chứ không đếm từng lệnh `history.back()`: WebKit gộp hai lệnh lùi liền nhau và bỏ lệnh lùi khi một lượt
-    tải file về bắt đầu, nút "Quay lại" trong giao diện đóng thẳng màn hình (`goBack`); chặn chạm đúp (`guard`, `blockTaps`,
+    tải file về bắt đầu, nút "Quay lại" trong giao diện đóng thẳng màn hình (`goBack`). Nút Quay lại THẬT của trình duyệt
+    BỎ QUA mục lịch sử tạo ra khi người dùng không thao tác (Chromium: sau lần bấm Quay lại, `pushState` khi chưa có
+    thao tác mới làm mọi mục của trang bị bỏ qua — lần bấm sau văng khỏi ứng dụng; Firefox: bỏ qua mục chưa được thao
+    tác; WebKit: mục tạo quá ~10 giây sau thao tác cuối bị đánh dấu vĩnh viễn, chọn file không tính là thao tác) nên:
+    một lần bấm = đóng MỘT lớp dù lùi qua mấy mục; lớp từ chối đóng (màn hình chỉnh sửa luôn từ chối: lưu rồi tự đóng)
+    thì TIẾN lại `history.go(+n)` tới mục còn đó (`fwdMax`), KHÔNG đẩy mục mới; `pushAllowed()` — sau lần bấm của người
+    dùng (`userNav`) phải có thao tác thật (`gesture()`: click / pointerup / keydown tin cậy) mới được `pushState`,
+    WebKit còn phải trong `GESTURE_FRESH_MS` trừ khi ứng dụng là trang đầu của thẻ (`ROOT_FIRST`); chưa được đẩy thì lớp
+    mới "đi nhờ" mục của lớp dưới (đi nhờ mục GỐC thì Quay lại rời ứng dụng); việc biết trước là lâu và không được tính
+    là thao tác — bộ chọn ảnh / máy ảnh của hệ thống, `capture.js: pickImages` — thì giữ sẵn một mục lịch sử ngay trong
+    cú chạm (`reserveBack`, chỉ có tác dụng ở WebKit khi trước ứng dụng còn trang khác), màn hình mở ra sau đó tiến tới
+    mục ấy. Thêm lớp tự xử lý Quay lại (`onBack` trả về false) thì không cần làm gì thêm; thêm chỗ mở màn hình sau một
+    việc lâu ngoài trang thì dùng `reserveBack`; ĐỪNG gọi `pushState` / `history.back()` ở nơi khác; chặn chạm đúp
+    (`guard`, `blockTaps`,
     `tapReady` — như `BaseActivity` / `Ui.show`), hộp thoại giữ tiêu điểm bàn phím + Esc, dải thông báo `banner` chiếm
     chỗ riêng ở trên cùng (đặt nổi ở đáy thì che thanh nút); `store.js`: tài liệu + file ảnh trong IndexedDB, một `Doc`
     dùng chung cho mọi màn hình, bản nháp (`draft`) tới khi bấm ✓ và được khôi phục khi mở lại — như `DocStore`; dữ liệu
@@ -183,7 +196,15 @@ Giao diện tiếng Việt.
     WebKit của Playwright: `setOffline` chặn cả yêu cầu do service worker trả lời (thử ngoại tuyến bằng cách tắt máy chủ),
     thuộc tính gán thẳng vào `navigator.storage` mất khi bộ dọn rác chạy (thay hàm ở nguyên mẫu), lớp phủ vẽ trong
     `requestAnimationFrame` chưa kịp vẽ khi lệnh kế tiếp tới (`s.painted()`), `page.screenshot()` tự chèn `<style>` nên
-    báo vi phạm CSP giả; nút Quay lại của trình duyệt bấm qua `s.back()` — chờ `backSettled`),
+    báo vi phạm CSP giả; nút Quay lại của trình duyệt bấm qua `s.back()` — chờ `backSettled`; `page.goBack()` KHÔNG
+    đi qua cơ chế bỏ qua mục lịch sử của trình duyệt, và mọi lệnh `evaluate` / `waitForFunction` / locator của
+    Playwright kèm một "thao tác giả" (Chromium `userGesture`, WebKit `emulateUserGesture`) — bước thử tự mở lớp bằng
+    `ui.modal` phải gọi `ui.gesture()` như người dùng vừa chạm; WebKit trên máy CI Ubuntu 26.04 đổi dấu cách trong tên
+    file tải về thành "_" — `Session.download` trả tên ứng dụng yêu cầu), `realback/run.mjs` (nút Quay lại THẬT: trình
+    duyệt có giao diện trong Xvfb, bấm nút trên thanh công cụ bằng `xdotool`, trang tự báo trạng thái qua console để
+    giữa hai lần bấm không lệnh nào chạy vào trang; kịch bản WebKit "trang đầu tiên của thẻ" mở ứng dụng bằng
+    `window.open`; bộ chọn file thật không mở được dưới Playwright — phép thử chọn ảnh chậm bằng hộp thoại thật làm
+    tay với `MiniBrowser`, cách làm ghi ở `slowImport`),
     `serve.mjs` (máy chủ trang tĩnh; `deny` giả lập bản cài thiếu file). Playwright / ESLint KHÔNG nằm trong
     `web/package.json` (ứng dụng không cần): cài riêng, phiên bản ghim ở đầu `web.yml`.
 - `tests/android/run_tests.py` — kiểm thử giao diện tự động trên máy ảo (adb + uiautomator); mã thoát khác 0 nếu có bước lỗi.
@@ -256,7 +277,9 @@ Giao diện tiếng Việt.
   `node web/tests/serve.mjs web/dist 8080`; kiểm thử lõi `web/tests/coretests.sh <thư-mục-tạm> [img word deskew licenses
   ocr]`; kiểm thử giao diện `node web/tests/e2e/run.mjs --browser chromium --out <thư-mục> [--only <biểu-thức>]` (cần
   Playwright; LUÔN dựng lại `dist` sau khi sửa `web/app`, và không dựng lại khi bộ kiểm thử đang chạy — bước kiểm thử
-  thấy mã bản dựng đổi giữa chừng); kiểm tĩnh `cd web && npx eslint@10 app tests tools`.
+  thấy mã bản dựng đổi giữa chừng); nút Quay lại thật `xvfb-run -a -s "-screen 0 1280x900x24" node
+  web/tests/realback/run.mjs --browser chromium --out <thư-mục>` (cần `xdotool`; chạy lại sau MỌI thay đổi ở chồng
+  "Quay lại" của `ui.js` hoặc ở `onBack` của một màn hình); kiểm tĩnh `cd web && npx eslint@10 app tests tools`.
 - Build iOS (macOS): `cd ios && xcodegen generate && xcodebuild -project QuetTaiLieu.xcodeproj -scheme QuetTaiLieu -sdk iphoneos -configuration Release CODE_SIGNING_ALLOWED=NO build`
 
 ## CI (GitHub Actions)
@@ -270,7 +293,8 @@ Giao diện tiếng Việt.
   ESLint, `web/tests/coretests.sh` -> nhánh `ci/pwa` (`summary.md`, `pwa/QuetTaiLieu-<bản>-pwa.zip`, `core-log/`,
   `word-ocr/*.docx`; dòng commit `pwa run=… sha=… status=…`); job `e2e` chạy `web/tests/e2e/run.mjs` trên Chromium,
   Firefox và WebKit (file PDF / Word xuất ra kiểm bằng `check_pdfs.py`, `check_docx_zip.py`) -> nhánh `ci/pwa-chromium`,
-  `ci/pwa-firefox`, `ci/pwa-webkit` (`summary.md`, `shots/`, `fail_*.png|.log` của bước lỗi; bước kiểm thử có giới hạn
+  `ci/pwa-firefox`, `ci/pwa-webkit` (`summary.md`, `shots/`, `fail_*.png|.log` của bước lỗi, `realback/summary.md` —
+  nút Quay lại thật, cũng chép vào cuối `summary.md`; bước kiểm thử có giới hạn
   thời gian riêng ngắn hơn giới hạn của job nên lượt quá giờ vẫn đẩy kết quả dở dang, `status=failure`; dòng commit
   `pwa-<trình-duyệt> run=… sha=… status=…[ partial]`). KHÔNG dùng artifact (hạn mức lưu artifact của tài khoản đã từng
   đầy: "Artifact storage quota has been hit"): mỗi job tự dựng lại bản web và job `e2e` dừng nếu mã bản dựng của nó khác

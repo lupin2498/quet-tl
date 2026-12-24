@@ -81,6 +81,23 @@ gán thẳng vào `navigator.storage` mất khi bộ dọn rác chạy, và lớ
 xong khi lệnh kế tiếp của bộ kiểm thử tới.
 
 ```bash
+xvfb-run -a -s "-screen 0 1280x900x24" node web/tests/realback/run.mjs --browser chromium --out <thư-mục-kết-quả>
+```
+
+Nút Quay lại THẬT của trình duyệt (cần thêm `xdotool`): mở trình duyệt có giao diện trong màn hình ảo, bấm nút Quay lại
+trên thanh công cụ như người dùng bấm, qua các kịch bản hay gặp (Sửa → Quay lại → Quay lại, bản quét mới hỏi "Bỏ tài
+liệu này?", hộp thoại, bảng bộ lọc, đang chuyển sang Word, chọn ảnh chậm; WebKit thêm trường hợp ứng dụng là trang đầu
+tiên của thẻ). Bộ e2e không thay được phép thử này: `page.goBack()` của Playwright lùi đúng một mục lịch sử, còn nút của
+trình duyệt bỏ qua các mục mà trang tạo ra khi người dùng không thao tác (xem "Nút Quay lại" ở dưới). Kịch bản không
+được chạy lệnh nào vào trang giữa hai lần bấm — lệnh `evaluate` của Playwright kèm một "thao tác giả" làm trình duyệt
+gỡ dấu bỏ qua, lỗi biến mất — nên trang tự báo trạng thái qua console. Không tìm ra nút Quay lại (giao diện trình duyệt
+khác đi) thì ghi "không chạy được" và thoát mã 0, trừ khi có `--strict`. Riêng trường hợp "chọn ảnh chậm" trên WebKit
+không thử được đúng như thật dưới Playwright (lệnh trao file kèm thao tác giả, hộp thoại chọn file thật không mở): đã
+thử tay bằng cách chạy thẳng `minibrowser-gtk/MiniBrowser <trang-khác>` của Playwright trong Xvfb, gõ địa chỉ ứng dụng
+vào thanh địa chỉ (để trước ứng dụng còn một trang), chọn ảnh qua hộp thoại thật để mở hơn 10 giây rồi bấm nút Quay lại
+— bản 1.7 đầu tiên văng về trang trước, bản này về trang chủ; xem ghi chú ở `slowImport` trong `run.mjs`.
+
+```bash
 cd web && npx eslint@10 app tests tools
 ```
 
@@ -122,6 +139,28 @@ lệnh `history.back()` gọi liền nhau làm một và bỏ lệnh lùi đang 
 khi `pushState` tới trước — nên `ui.js` không đếm từng lệnh mà đánh số từng mục lịch sử rồi đồng bộ theo vị trí: thừa
 thì lùi một lần, thiếu thì đẩy thêm, lệnh lùi không có kết quả thì gọi lại. Trang được tải lại khi đang ở sâu trong ứng
 dụng (nút "Tải lại" của bản cập nhật) thì các mục lịch sử cũ được lùi qua, nút Quay lại ở trang chủ rời ứng dụng ngay.
+
+Nút Quay lại của trình duyệt còn **bỏ qua** các mục lịch sử mà trang tạo ra khi người dùng không thao tác (cách các hãng
+chống trang web giữ chân người dùng), mỗi hãng một kiểu — đo bằng `web/tests/realback/`:
+
+- Chrome / Edge: sau một lần người dùng bấm Quay lại, `pushState` gọi khi chưa có thao tác mới làm MỌI mục lịch sử của
+  trang bị bỏ qua — lần bấm kế tiếp rời hẳn ứng dụng. Bản trước mắc đúng chỗ này: màn hình chỉnh sửa tự xử lý Quay lại
+  (lưu rồi mới đóng), ứng dụng đẩy lại mục lịch sử của nó, bấm Quay lại lần nữa là văng ra ngoài.
+- Firefox: mục mà người dùng chưa thao tác lúc nó đang hiện bị bỏ qua.
+- Safari (WebKit): mục tạo quá ~10 giây sau thao tác cuối bị đánh dấu vĩnh viễn, và chọn ảnh trong bộ chọn file của hệ
+  điều hành không tính là thao tác; bấm Quay lại ở mục như thế thì lùi qua cả mục gốc của ứng dụng, trừ khi trước ứng
+  dụng không còn trang nào.
+
+Vì vậy: một lần bấm Quay lại đóng đúng một lớp dù trình duyệt đã lùi qua mấy mục; lớp từ chối đóng (đang lưu, cần hỏi
+lại) thì ứng dụng TIẾN lại mục cũ bằng `history.go(+n)` chứ không đẩy mục mới; sau lần bấm Quay lại, chưa có thao tác
+mới thì không đẩy mục nào (Safari: chỉ đẩy trong 5 giây sau thao tác, trừ khi ứng dụng là trang đầu tiên của thẻ — mở từ
+biểu tượng trên màn hình chính) — lớp mở ra lúc đó dùng chung mục lịch sử của lớp dưới cho tới lần chạm kế tiếp. Chụp /
+chọn ảnh bằng bộ chọn của hệ thống thường lâu hơn thế, nên trên Safari ứng dụng giữ sẵn một mục lịch sử ngay lúc người
+dùng chạm nút mở bộ chọn (`reserveBack`), màn hình cắt trang mở ra sau đó tiến tới đúng mục ấy: bấm Quay lại ở đó đóng
+màn hình cắt chứ không rời ứng dụng (bản trước rời ứng dụng — đã thử bằng hộp thoại chọn file thật).
+Còn lại, không sửa được từ phía trang web: khi người dùng chưa chạm gì vào trang (vừa mở ứng dụng, kể cả khi ứng dụng
+được mở để nhận ảnh chia sẻ từ ứng dụng khác) thì nút Quay lại rời ứng dụng — bản đang quét dở vẫn được giữ và khôi
+phục khi mở lại.
 
 ## Giấy phép các thành phần đi kèm
 

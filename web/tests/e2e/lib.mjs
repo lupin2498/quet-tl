@@ -575,12 +575,24 @@ export class Session {
       if (Date.now() - t0 > timeout) throw new Fail('Chỉ có ' + (this.downloads.length - start) + '/' + n + ' file tải về sau ' + Math.round(timeout / 1000) + ' giây');
       await sleep(100);
     }
+    // Tên file ứng dụng yêu cầu (thuộc tính download của thẻ <a>). Bản WebKit của Playwright cho Ubuntu 26.04 đổi dấu
+    // cách trong tên file tải về thành "_" (bản cho 24.04 thì không; Safari thật không dùng thư viện đó): tên trả về là
+    // tên ứng dụng yêu cầu, tên trình duyệt đặt nằm ở `saved`, số file bị đổi tên cộng vào this.renamed (ghi ở summary.md).
+    const asked = await this.page.evaluate(() => (window.__qtlLastExport ? window.__qtlLastExport.files.map((f) => f.name) : [])).catch(() => []);
     const out = [];
     for (const d of this.downloads.slice(start, start + n)) {
-      const name = d.suggestedFilename();
+      const saved = d.suggestedFilename();
+      let name = saved;
+      if (!asked.includes(saved)) {
+        const want = asked.find((a) => a.replace(/\s/g, '_') === saved);
+        if (want) {
+          name = want;
+          this.renamed = (this.renamed || 0) + 1;
+        }
+      }
       const file = path.join(dir, name);
       await d.saveAs(file);
-      out.push({ name, path: file, bytes: fs.readFileSync(file) });
+      out.push({ name, saved, path: file, bytes: fs.readFileSync(file) });
     }
     return out;
   }

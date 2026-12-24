@@ -1,6 +1,8 @@
 // Lấy ảnh từ máy ảnh / thư viện ảnh của thiết bị qua bộ chọn file của trình duyệt.
 // Trên điện thoại, capture = true mở thẳng ứng dụng máy ảnh của hệ thống (ảnh đủ độ phân giải, lấy nét / HDR của máy).
 
+import { reserveBack } from './ui.js';
+
 let active = null;
 
 /**
@@ -11,9 +13,13 @@ export function pickImages(opts = {}) {
   // lần chọn trước chưa xong (trình duyệt không báo huỷ): bỏ
   if (active) {
     active.input.remove();
+    active.slot.release();
     active.resolve([]);
     active = null;
   }
+  // bộ chọn có thể mở rất lâu và trình duyệt không tính việc chọn ảnh là thao tác: giữ sẵn mục lịch sử cho màn hình sẽ
+  // mở ra sau đó, ngay lúc này — đang trong cú chạm của người dùng (xem reserveBack)
+  const slot = reserveBack();
   return new Promise((resolve) => {
     const input = document.createElement('input');
     input.type = 'file';
@@ -23,10 +29,11 @@ export function pickImages(opts = {}) {
     input.hidden = true;
     input.setAttribute('aria-hidden', 'true');
     input.dataset.role = opts.capture ? 'camera' : 'gallery';
-    const me = { input, resolve };
+    const me = { input, resolve, slot };
     const finish = (files) => {
       if (active === me) active = null;
       input.remove();
+      slot.release();
       resolve(files);
     };
     input.addEventListener('change', () => finish(Array.from(input.files || [])));
