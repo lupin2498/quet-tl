@@ -2,6 +2,11 @@ name: Web (PWA)
 
 # Bản web dùng chung lõi Java với bản Android (biên dịch sang JavaScript), nên đổi lõi / dữ liệu chính tả / bộ sinh trang thử
 # cũng chạy lại. Nhánh claude/**: chạy khi đẩy (workflow mới chưa có ở nhánh mặc định thì chưa gọi tay được).
+#
+# Không dùng artifact (hạn mức lưu artifact của tài khoản có thể đã đầy — lượt chạy đầu tiên hỏng vì thế): mỗi job tự dựng
+# bản web từ mã nguồn (dưới một phút; cùng mã nguồn phải cho CÙNG mã bản dựng — job kiểm thử giao diện đối chiếu với job
+# build) và tự đẩy kết quả lên nhánh riêng: ci/pwa (bản dựng + file bộ cài + kiểm thử lõi), ci/pwa-chromium,
+# ci/pwa-firefox, ci/pwa-webkit.
 on:
   push:
     branches: [main, "claude/**"]
@@ -44,6 +49,8 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    outputs:
+      build_id: ${{ steps.dist.outputs.build_id }}
     steps:
       - uses: actions/checkout@v4
 
@@ -67,10 +74,10 @@ jobs:
           pip3 install --break-system-packages -q numpy pillow pypdf || pip3 install -q numpy pillow pypdf
 
       - name: Dựng bản web (lõi Java -> JavaScript bằng TeaVM, bộ nhận dạng chữ đã ghim phiên bản, gom dist + file bộ cài)
+        id: dist
         run: |
           mkdir -p out
           GRADLE=gradle web/build.sh | tee out/build.txt
-          ls -la web/build/*.zip
           # file bộ cài phải mở được và chứa đúng bản dựng vừa gom
           python3 - <<'EOF' | tee -a out/build.txt
           import glob, os, zipfile
@@ -91,6 +98,9 @@ jobs:
               assert f.read(root + 'GIAY-PHEP.txt') == open('web/dist/licenses.txt', 'rb').read(), 'GIAY-PHEP.txt khác licenses.txt'
               print('file bộ cài %s: %d file của bản dựng + hướng dẫn + giấy phép, %.2f MB' % (os.path.basename(z), len(want) - 2, os.path.getsize(z) / 1048576))
           EOF
+          id=$(sed -n "s/.*BUILD = '\([0-9a-f]*\)'.*/\1/p" web/dist/js/version.js)
+          [ -n "$id" ] || { echo "không đọc được mã bản dựng"; exit 1; }
+          echo "build_id=$id" >> "$GITHUB_OUTPUT"
 
       - name: Kiểm tra tĩnh mã JavaScript (ESLint)
         run: |
@@ -109,27 +119,49 @@ jobs:
           cp "$RUNNER_TEMP"/core/ocr-out/*.docx out/word-ocr/ || true
           exit $rc
 
-      - name: Gom bản dựng
-        if: always()
+      - name: Đẩy kết quả lên nhánh ci/pwa
+        # lượt bị huỷ (có lượt mới hơn trên cùng nhánh) thì không ghi kết quả dở dang đè lên
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           mkdir -p out/pwa
           cp web/build/QuetTaiLieu-*-pwa.zip out/pwa/ || true
           (cd web/dist && find . -type f | sort | xargs sha256sum) > out/pwa/dist-sha256.txt || true
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: pwa-dist
-          path: web/dist/
-          if-no-files-found: error
-
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: result-build
-          path: out/
+          {
+            echo "# Bản web (PWA) — bản dựng + kiểm thử lõi"
+            echo
+            echo "Commit \`${GITHUB_SHA}\`, lượt chạy ${GITHUB_RUN_NUMBER}: **${{ job.status }}**. Kiểm thử giao diện: các nhánh \`ci/pwa-chromium\`, \`ci/pwa-firefox\`, \`ci/pwa-webkit\`."
+            echo
+            echo "## Bản dựng"
+            echo
+            echo '```'
+            grep -h '^dist:\|^file bộ cài\|^zip:' out/build.txt 2>/dev/null || echo "(không có bản dựng)"
+            tail -1 out/eslint.txt 2>/dev/null || echo "(ESLint không chạy)"
+            echo '```'
+            echo
+            echo "## Kiểm thử lõi (web/tests/coretests.sh)"
+            echo
+            echo '```'
+            cat out/core-tests.txt 2>/dev/null || echo "(không chạy)"
+            echo '```'
+          } > out/summary.md
+          cd out
+          git init -q
+          git checkout -q -b ci/pwa
+          git add -A
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "pwa run=${GITHUB_RUN_NUMBER} sha=${GITHUB_SHA} status=${{ job.status }}"
+          # mạng chập chờn: thử lại vài lần trước khi coi là lỗi
+          for n in 1 2 3 4; do
+            if git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:ci/pwa; then exit 0; fi
+            echo "Đẩy kết quả lỗi (lần $n), thử lại"; sleep $((n * 15))
+          done
+          exit 1
 
   e2e:
     needs: build
+    # job build lỗi (vd. ở kiểm thử lõi) thì vẫn kiểm thử giao diện: mỗi lượt cho đủ thông tin
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     strategy:
@@ -139,14 +171,30 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.14.3"
+
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
 
-      - uses: actions/download-artifact@v4
-        with:
-          name: pwa-dist
-          path: web/dist
+      - name: Dựng bản web (cùng mã nguồn phải cho đúng bản dựng của job build)
+        env:
+          EXPECT_BUILD: ${{ needs.build.outputs.build_id }}
+        run: |
+          GRADLE=gradle web/build.sh --no-zip
+          id=$(sed -n "s/.*BUILD = '\([0-9a-f]*\)'.*/\1/p" web/dist/js/version.js)
+          echo "bản dựng: $id (job build: ${EXPECT_BUILD:-không có})"
+          if [ -n "$EXPECT_BUILD" ] && [ "$id" != "$EXPECT_BUILD" ]; then
+            echo "::error::Bản dựng ở job này ($id) khác job build ($EXPECT_BUILD): bước dựng không còn cho cùng kết quả từ cùng mã nguồn"
+            exit 1
+          fi
 
       - name: Playwright + trình duyệt ${{ matrix.browser }}, công cụ sinh ảnh thử và kiểm file xuất ra
         run: |
@@ -162,7 +210,7 @@ jobs:
         run: node web/tests/e2e/run.mjs --browser ${{ matrix.browser }} --out test-out
 
       - name: Kiểm các file ứng dụng đã xuất (PDF bằng pypdf, .docx bằng bộ kiểm gói OOXML)
-        if: always()
+        if: ${{ !cancelled() }}
         run: |
           rc=0
           # check_pdfs.py không duyệt thư mục con: đưa từng file
@@ -174,80 +222,27 @@ jobs:
           fi
           exit $rc
 
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: result-${{ matrix.browser }}
-          path: test-out/
-
-  publish:
-    name: Đẩy kết quả lên nhánh ci/pwa
-    needs: [build, e2e]
-    # lượt bị huỷ (có lượt mới hơn trên cùng nhánh) thì không ghi kết quả dở dang đè lên
-    if: ${{ !cancelled() }}
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          pattern: result-*
-          path: art
-
-      - name: Gom kết quả, viết summary.md, đẩy lên nhánh ci/pwa
+      - name: Đẩy kết quả lên nhánh ci/pwa-${{ matrix.browser }}
+        if: ${{ !cancelled() }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TEST_ONLY: ${{ github.event.inputs.only }}
-          BUILD_RESULT: ${{ needs.build.result }}
-          E2E_RESULT: ${{ needs.e2e.result }}
         run: |
-          mkdir -p out
-          if [ -d art/result-build ]; then cp -r art/result-build/. out/; fi
-          status=failure
-          if [ "$BUILD_RESULT" = success ] && [ "$E2E_RESULT" = success ]; then status=success; fi
-          # chỉ chạy một phần (only, bớt trình duyệt) -> ghi "partial": không coi lượt này là đã kiểm thử đủ
+          mkdir -p test-out
+          if [ ! -f test-out/summary.md ]; then
+            echo "# Kết quả kiểm thử bản web (PWA) — ${{ matrix.browser }}: bộ kiểm thử không chạy được (lỗi ở bước trước đó)" > test-out/summary.md
+          fi
+          cd test-out
+          git init -q
+          git checkout -q -b ci/pwa-${{ matrix.browser }}
+          git add -A
+          # chỉ chạy một phần bước kiểm thử (only) -> ghi "partial": không coi lượt này là đã kiểm thử đủ
           scope=""
           if [ -n "$TEST_ONLY" ]; then scope=" partial"; fi
-          {
-            echo "# Bản web (PWA) — kết quả CI"
-            echo
-            echo "Commit \`${GITHUB_SHA}\`, lượt chạy ${GITHUB_RUN_NUMBER}: dựng + kiểm thử lõi **${BUILD_RESULT}**, kiểm thử giao diện **${E2E_RESULT}**."
-            echo
-            echo "## Bản dựng"
-            echo
-            echo '```'
-            grep -h '^dist:\|^file bộ cài\|^zip:' out/build.txt 2>/dev/null || echo "(không có bản dựng)"
-            tail -1 out/eslint.txt 2>/dev/null || true
-            echo '```'
-            echo
-            echo "## Kiểm thử lõi (web/tests/coretests.sh)"
-            echo
-            echo '```'
-            cat out/core-tests.txt 2>/dev/null || echo "(không chạy)"
-            echo '```'
-            echo
-            echo "## Kiểm thử giao diện (web/tests/e2e/run.mjs)"
-            echo
-          } > out/summary.md
-          for b in chromium firefox webkit; do
-            if [ -f "art/result-$b/summary.md" ]; then
-              mkdir -p "out/$b"
-              cp -r "art/result-$b/." "out/$b/"
-              {
-                echo "- **$b**: $(grep -m1 '^\*\*' "out/$b/summary.md") — $(grep -m1 '^Trình duyệt' "out/$b/summary.md") ([chi tiết]($b/summary.md))"
-                grep '❌' "out/$b/summary.md" | sed 's/^| \(.*\) | ❌.*$/  - ❌ \1/' || true
-              } >> out/summary.md
-            else
-              echo "- **$b**: không chạy / không có kết quả" >> out/summary.md
-              scope=" partial"
-            fi
-          done
-          cd out
-          git init -q
-          git checkout -q -b ci/pwa
-          git add -A
-          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "pwa run=${GITHUB_RUN_NUMBER} sha=${GITHUB_SHA} status=${status}${scope}"
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "pwa-${{ matrix.browser }} run=${GITHUB_RUN_NUMBER} sha=${GITHUB_SHA} status=${{ job.status }}${scope}"
           # mạng chập chờn: thử lại vài lần trước khi coi là lỗi
           for n in 1 2 3 4; do
-            if git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:ci/pwa; then exit 0; fi
+            if git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:ci/pwa-${{ matrix.browser }}; then exit 0; fi
             echo "Đẩy kết quả lỗi (lần $n), thử lại"; sleep $((n * 15))
           done
           exit 1

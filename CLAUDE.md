@@ -253,15 +253,19 @@ Giao diện tiếng Việt.
 - `.github/workflows/ios.yml`: kiểm thử thuật toán Swift trên Linux (so toạ độ thật, fuzz, đối chiếu với bản Java — kể cả lõi
   Word), build IPA (ký ad-hoc, bỏ ảnh thử) + chạy tự kiểm thử trên iOS Simulator (`SelfTest.swift`: có chuyển sang Word bằng
   Vision), chụp màn hình.
-- `.github/workflows/web.yml`: dựng bản web (TeaVM + Tesseract.js đã ghim) + ESLint + `web/tests/coretests.sh`, rồi
-  `web/tests/e2e/run.mjs` trên Chromium, Firefox và WebKit (file PDF / Word xuất ra kiểm bằng `check_pdfs.py`,
-  `check_docx_zip.py`); một nhánh kết quả `ci/pwa` cho cả ba (`summary.md` ở gốc, thư mục `chromium/`, `firefox/`,
-  `webkit/` có ảnh màn hình + `fail_*.png|.log` của bước lỗi, `pwa/QuetTaiLieu-<bản>-pwa.zip`; dòng commit
-  `pwa run=… sha=… status=…[ partial]`). Chạy khi đẩy lên `main` HOẶC nhánh `claude/**` có đổi `web/`, lõi Java,
-  `vispell.txt`, `tests/tools`, `tests/images`; gọi tay: `gh workflow run web.yml --ref <nhánh> -f only='<biểu-thức>'
-  -f browsers='["webkit"]'` (lượt chạy một phần ghi "partial").
+- `.github/workflows/web.yml`: job `build` dựng bản web (TeaVM + Tesseract.js đã ghim), kiểm file bộ cài khớp bản dựng,
+  ESLint, `web/tests/coretests.sh` -> nhánh `ci/pwa` (`summary.md`, `pwa/QuetTaiLieu-<bản>-pwa.zip`, `core-log/`,
+  `word-ocr/*.docx`; dòng commit `pwa run=… sha=… status=…`); job `e2e` chạy `web/tests/e2e/run.mjs` trên Chromium,
+  Firefox và WebKit (file PDF / Word xuất ra kiểm bằng `check_pdfs.py`, `check_docx_zip.py`) -> nhánh `ci/pwa-chromium`,
+  `ci/pwa-firefox`, `ci/pwa-webkit` (`summary.md`, `shots/`, `fail_*.png|.log` của bước lỗi; dòng commit
+  `pwa-<trình-duyệt> run=… sha=… status=…[ partial]`). KHÔNG dùng artifact (hạn mức lưu artifact của tài khoản đã từng
+  đầy: "Artifact storage quota has been hit"): mỗi job tự dựng lại bản web và job `e2e` dừng nếu mã bản dựng của nó khác
+  job `build` (cùng mã nguồn phải cho cùng bản dựng). Chạy khi đẩy lên `main` HOẶC nhánh `claude/**` có đổi `web/`, lõi
+  Java, `vispell.txt`, `tests/tools`, `tests/images`; gọi tay: `gh workflow run web.yml --ref <nhánh>
+  -f only='<biểu-thức>' -f browsers='["webkit"]'` (có `only` thì ghi "partial"; trình duyệt không chạy thì nhánh của nó
+  vẫn ở commit cũ).
 - Kết quả (APK/IPA, ảnh màn hình, logcat, summary.md) được đẩy đè lên các nhánh `ci/android-build`, `ci/android-24`,
-  `ci/android-29`, `ci/android-34`, `ci/ios`, `ci/ios-algo`, `ci/pwa`.
+  `ci/android-29`, `ci/android-34`, `ci/ios`, `ci/ios-algo`, `ci/pwa`, `ci/pwa-chromium`, `ci/pwa-firefox`, `ci/pwa-webkit`.
   Xem bằng `git fetch origin '+refs/heads/ci/*:refs/remotes/origin/ci/*' && git show origin/ci/android-34:summary.md`
   (log job trên GitHub có thể không tải được qua proxy — đọc kết quả từ các nhánh này).
 
@@ -271,9 +275,9 @@ Giao diện tiếng Việt.
 - Không thêm thư viện ngoài nếu không thật cần (hiện chỉ có ML Kit Text Recognition ở bản Android dựng bằng Gradle và
   Tesseract.js ở bản web — cả hai là bộ nhận dạng chữ của tính năng chuyển sang Word).
 - Bản web: tính năng / lời nhắn / thứ tự xử lý theo bản Android (sửa giao diện Android thì xem có phải sửa `web/app`
-  tương ứng); lõi thì không sửa riêng cho web. Phát hành bản web: lượt `web.yml` ĐỦ ba trình duyệt đạt trên đúng commit
-  (nhánh `ci/pwa`, không "partial"), lấy file zip từ `ci/pwa` hoặc dựng lại (cùng mã nguồn cho cùng file từng byte) —
-  `make_release.sh` chưa xuất bản web. Đưa lên mạng công khai (GitHub Pages…) là việc của chủ dự án quyết định.
+  tương ứng); lõi thì không sửa riêng cho web. Phát hành bản web: bốn nhánh `ci/pwa`, `ci/pwa-chromium`, `ci/pwa-firefox`,
+  `ci/pwa-webkit` đều `status=success` trên đúng commit, không "partial"; lấy file zip từ `ci/pwa` hoặc dựng lại (cùng
+  mã nguồn cho cùng bản dựng) — `make_release.sh` chưa xuất bản web. Đưa lên mạng công khai (GitHub Pages…) là việc của chủ dự án quyết định.
 - File Word: hàng bảng ghi `hRule="atLeast"` với `trHeight` = khoảng trống GIỮA hai viền (Word và LibreOffice >= 25 cộng
   bề dày viền vào hàng atLeast; LibreOffice 24.2 trở về trước thì không — `check_docx.py` tự dò trình dựng và bù). Kết quả
   dàn trang phải được kiểm bằng dữ liệu của bộ nhận dạng thật (ML Kit / Vision), không chỉ "nhận dạng lý tưởng" tổng hợp:

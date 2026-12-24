@@ -78,8 +78,8 @@ bước. File PDF / Word xuất ra kiểm tiếp bằng `tests/tools/check_pdfs.
 cd web && npx eslint@10 app tests tools
 ```
 
-CI: `.github/workflows/web.yml` chạy tất cả các bước trên với Chromium, Firefox và WebKit, kết quả (bộ cài, `summary.md`,
-ảnh màn hình) đẩy lên nhánh `ci/pwa`.
+CI: `.github/workflows/web.yml` chạy tất cả các bước trên với Chromium, Firefox và WebKit; kết quả đẩy lên nhánh `ci/pwa`
+(bản dựng, file bộ cài, kiểm thử lõi) và `ci/pwa-chromium`, `ci/pwa-firefox`, `ci/pwa-webkit` (`summary.md`, ảnh màn hình).
 
 ## Khác với bản Android / iOS
 
