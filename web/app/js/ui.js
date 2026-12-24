@@ -110,9 +110,23 @@ export function guard(fn) {
   };
 }
 
+/** Nút bấm lúc này có được nhận không (kiểm thử tự động chờ điều này thay vì ngủ một khoảng cố định). */
+export function tapReady() {
+  const now = performance.now();
+  return now >= blockUntil && now - lastAction >= TAP_GUARD_MS;
+}
+
 /** Bỏ mọi lần bấm trong ms mili giây tới (vừa hiện hộp thoại / vừa đổi màn hình: cú chạm đúp không rơi vào nút mới). */
 export function blockTaps(ms = TAP_GUARD_MS) {
   blockUntil = Math.max(blockUntil, performance.now() + ms);
+}
+
+// ---------------------------------------------------------------- thiết bị
+
+/** iPhone / iPad (iPad đời mới tự xưng là máy Mac nhưng có màn hình chạm). */
+export function isIos() {
+  const ua = navigator.userAgent || '';
+  return /iPad|iPhone|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
 }
 
 // ---------------------------------------------------------------- thông báo ngắn
@@ -214,6 +228,23 @@ window.addEventListener('popstate', () => {
 
 // ---------------------------------------------------------------- hộp thoại
 
+/** Các lớp hộp thoại đang mở, lớp trên cùng ở cuối. */
+const modals = [];
+
+/** Chỉ hộp thoại trên cùng nhận bàn phím / trình đọc màn hình: màn hình bên dưới và các hộp thoại khác bị khoá. */
+function syncModals() {
+  if (root) root.inert = modals.length > 0;
+  modals.forEach((m, i) => {
+    m.layer.inert = i < modals.length - 1;
+  });
+}
+
+document.addEventListener('keydown', (ev) => {
+  if (ev.key !== 'Escape' || !modals.length) return;
+  ev.preventDefault();
+  modals[modals.length - 1].escape();
+});
+
 /**
  * Mở một lớp hộp thoại. build(close) trả về phần tử hộp thoại. Tuỳ chọn: dismissable (chạm ra ngoài / Quay lại đóng,
  * mặc định có), onDismiss. Trả về {close, el}.
@@ -229,12 +260,24 @@ export function modal(build, opts = {}) {
       return true;
     },
   };
+  const me = {
+    layer,
+    /** Phím Esc: như chạm ra ngoài hộp thoại. */
+    escape() {
+      if (!dismissable) return;
+      if (opts.onDismiss) opts.onDismiss();
+      api.close();
+    },
+  };
   function finish(fromBack) {
     if (closed) return;
     closed = true;
     layer.remove();
+    const i = modals.indexOf(me);
+    if (i >= 0) modals.splice(i, 1);
+    syncModals();
     if (!fromBack) removeBack(entry, false);
-    if (prevFocus && prevFocus.focus) {
+    if (prevFocus && prevFocus.focus && prevFocus.isConnected) {
       try {
         prevFocus.focus({ preventScroll: true });
       } catch (e) { /* phần tử đã bị gỡ */ }
@@ -254,13 +297,8 @@ export function modal(build, opts = {}) {
   layer.addEventListener('pointerdown', (ev) => {
     if (ev.target === layer && dismissable) {
       ev.preventDefault();
-      if (opts.onDismiss) opts.onDismiss();
-      api.close();
-    }
-  });
-  layer.addEventListener('keydown', (ev) => {
-    if (ev.key === 'Escape' && dismissable) {
-      ev.stopPropagation();
+      // cú chạm thứ hai của một lần chạm đúp vào nút mở hộp thoại rơi ra ngoài hộp: không được đóng hộp thoại vừa hiện
+      if (performance.now() < blockUntil) return;
       if (opts.onDismiss) opts.onDismiss();
       api.close();
     }
@@ -272,6 +310,13 @@ export function modal(build, opts = {}) {
     return r;
   };
   document.body.appendChild(layer);
+  modals.push(me);
+  syncModals();
+  // bàn phím / trình đọc màn hình vào trong hộp thoại (ô nhập của hộp thoại tự lấy con trỏ sau đó)
+  if (!box.hasAttribute('tabindex')) box.tabIndex = -1;
+  try {
+    box.focus({ preventScroll: true });
+  } catch (e) { /* bỏ qua */ }
   pushBack(entry);
   // bộ chặn chạm đúp tính từ lúc hộp thoại hiện XONG: cú chạm thứ hai của một lần chạm đúp không bấm vào mục trong hộp thoại
   blockTaps();
@@ -288,7 +333,7 @@ export function menu(title, items, opts = {}) {
       done = true;
       resolve(i);
     };
-    const m = modal((api) => h('div.dialog', { role: 'dialog', 'aria-modal': 'true', 'aria-label': title || 'Thực đơn' },
+    modal((api) => h('div.dialog', { role: 'dialog', 'aria-modal': 'true', 'aria-label': title || 'Thực đơn' },
       title ? h('h3', { text: title }) : null,
       h('div.items', items.map((it, i) => (it == null ? null : h('button.item' + (opts.selected === i ? '.on' : ''), {
         type: 'button',
@@ -298,7 +343,6 @@ export function menu(title, items, opts = {}) {
           pick(i);
         }),
       }))))), { onDismiss: () => pick(-1) });
-    void m;
   });
 }
 
@@ -355,7 +399,7 @@ export function prompt(title, value, opts = {}) {
       ? h('textarea', { rows: 3, 'aria-label': title, placeholder: opts.hint || '', maxlength: opts.maxLength || 400 })
       : h('input', { type: 'text', 'aria-label': title, placeholder: opts.hint || '', maxlength: opts.maxLength || 200, autocomplete: 'off', enterkeyhint: 'done' });
     input.value = value || '';
-    const m = modal((api) => {
+    modal((api) => {
       const ok = () => {
         const v = opts.multiline ? input.value.replace(/\s+$/, '') : input.value.trim();
         if (!v && !opts.allowEmpty) return;
@@ -385,7 +429,6 @@ export function prompt(title, value, opts = {}) {
           }),
           button(opts.okLabel || 'OK', 'text', ok)));
     }, { onDismiss: () => end(null) });
-    void m;
     setTimeout(() => {
       try {
         input.focus();

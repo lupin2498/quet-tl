@@ -14,6 +14,7 @@ export class CoreWorker {
     this.pending = new Map();
     this.worker = null;
     this.ready = null;
+    this.stopReady = null;
     this.onRestart = null;
   }
 
@@ -22,6 +23,8 @@ export class CoreWorker {
     const w = new Worker(new URL('./worker.js', import.meta.url), { type: 'module', name: this.name });
     this.worker = w;
     this.ready = new Promise((resolve, reject) => {
+      // cancelAll() giữa lúc worker đang khởi động: lời gọi đang chờ start() phải được báo huỷ chứ không treo mãi
+      this.stopReady = () => reject(new Cancelled());
       const fail = (msg) => {
         if (this.worker !== w) return;
         this.worker = null;
@@ -77,8 +80,11 @@ export class CoreWorker {
   /** Dừng worker (bỏ mọi việc đang chạy / đang chờ — các lời gọi đó báo lỗi Cancelled); lần gọi sau dựng worker mới. */
   cancelAll() {
     const w = this.worker;
+    const stop = this.stopReady;
     this.worker = null;
     this.ready = null;
+    this.stopReady = null;
+    if (stop) stop();
     if (w) {
       try {
         w.terminate();

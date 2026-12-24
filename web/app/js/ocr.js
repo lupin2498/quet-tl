@@ -27,6 +27,14 @@ async function library() {
   return lib;
 }
 
+/** Bộ nhận dạng bị đóng (người dùng bấm Huỷ) giữa lúc đang đọc một ảnh. */
+export class Closed extends Error {
+  constructor() {
+    super('bộ nhận dạng đã đóng');
+    this.name = 'Closed';
+  }
+}
+
 /** Có dùng được bộ nhận dạng trên máy này không (cần WebAssembly + Worker). */
 export function supported() {
   return typeof WebAssembly === 'object' && typeof Worker === 'function';
@@ -53,14 +61,22 @@ export async function create() {
   });
   let closed = false;
   let psm = null;
+  // Tesseract.js không kết thúc lời hứa của việc đang chạy khi worker bị dừng (terminate): mọi lời gọi đang chờ được
+  // đua với "đã đóng" để nơi gọi không treo mãi
+  let stop = null;
+  const stopped = new Promise((resolve, reject) => {
+    stop = () => reject(new Closed());
+  });
+  stopped.catch(() => {});
+  const live = (p) => Promise.race([p, stopped]);
   const setMode = async (want) => {
     if (psm === want) return;
-    await worker.setParameters({ tessedit_pageseg_mode: want });
+    await live(worker.setParameters({ tessedit_pageseg_mode: want }));
     psm = want;
   };
   const run = async (image, mode, kx, ky) => {
     await setMode(mode);
-    const { data } = await worker.recognize(image, {}, { blocks: true });
+    const { data } = await live(worker.recognize(image, {}, { blocks: true }));
     if (failed) {
       const e = failed;
       failed = null;
@@ -81,7 +97,7 @@ export async function create() {
      * các trang có đáp án (web/tests/core/ocr_pages.mjs): gộp hai chế độ đúng hơn từng chế độ riêng.
      */
     async recognize(rgba, w, h, kx = 1, ky = 1, sparse = false) {
-      if (closed) throw new Error('bộ nhận dạng đã đóng');
+      if (closed) throw new Closed();
       const image = ppm(rgba, w, h);
       if (!sparse) return run(image, T.PSM.AUTO, kx, ky);
       const a = await run(image, T.PSM.SPARSE_TEXT, kx, ky);
@@ -91,6 +107,7 @@ export async function create() {
     async close() {
       if (closed) return;
       closed = true;
+      stop();
       try {
         await worker.terminate();
       } catch (e) { /* worker đã dừng */ }

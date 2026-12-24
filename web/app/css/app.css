@@ -505,6 +505,12 @@ svg.ic {
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
 }
 
+/* hộp thoại tự nhận con trỏ bàn phím khi mở (để phím Esc / Tab làm việc trong hộp): không vẽ viền quanh cả hộp */
+.dialog:focus,
+.dialog:focus-visible {
+  outline: none;
+}
+
 .dialog h3 {
   margin: 0;
   padding: 20px 22px 10px;

@@ -21,6 +21,11 @@ const OCR_MIN_LONG = 1600;
 const OCR_FULL_LONG = 3600;
 const JPEG_QUALITY = 0.9;
 
+/** Lỗi do người dùng bấm Huỷ (lõi dàn trang bị dừng / bộ nhận dạng bị đóng giữa chừng): không phải lỗi của trang. */
+function halted(e) {
+  return e instanceof Cancelled || e instanceof Ocr.Closed;
+}
+
 /** Dữ liệu sửa chính tả đã nạp vào worker nào (worker bị dựng lại khi huỷ thì phải nạp lại). */
 let spellWorker = null;
 let spellData = null;
@@ -39,7 +44,7 @@ async function loadSpeller() {
     await exportCore.call('spellLoad', { data: copy }, [copy]);
     spellWorker = w;
   } catch (e) {
-    if (e instanceof Cancelled) throw e;
+    if (halted(e)) throw e;
     // bản dựng không kèm dữ liệu / đọc lỗi: chữ vào Word đúng như bộ nhận dạng trả về
     console.warn('không nạp được dữ liệu sửa chính tả', e);
   }
@@ -83,7 +88,7 @@ async function recognizePage(eng, img, px, w, h) {
       const [bw, bh] = fitSize(fw, fh, OCR_FULL_LONG);
       if (Math.max(bw, bh) >= l + (l >> 3)) return await eng.recognize(raster(img, bw, bh), bw, bh, w / bw, h / bh);
     } catch (e) {
-      if (e instanceof Cancelled) throw e;
+      if (halted(e)) throw e;
       // thiếu bộ nhớ với ảnh đầy đủ: dùng ảnh phân tích
       console.warn('nhận dạng trên ảnh trang đầy đủ lỗi, dùng ảnh ' + w + 'x' + h, e);
     }
@@ -129,7 +134,7 @@ async function convertPage(blob, mode, eng, st, index, check) {
       try {
         words = await recognizePage(eng, img, px, w, h);
       } catch (e) {
-        if (e instanceof Cancelled) throw e;
+        if (halted(e)) throw e;
         console.warn('trang ' + (index + 1) + ': nhận dạng chữ lỗi', e);
       }
     }
@@ -150,7 +155,7 @@ async function convertPage(blob, mode, eng, st, index, check) {
             const rr = await exportCore.call('wordReread', { w, h });
             if (rr) words2 = await recognizePixels(eng, rr.buf, w, h, true);
           } catch (e) {
-            if (e instanceof Cancelled) throw e;
+            if (halted(e)) throw e;
             // bộ nhận dạng lỗi ở lượt 2: giữ kết quả lượt đầu
             console.warn('trang ' + (index + 1) + ': nhận dạng lại lỗi', e);
           }
@@ -178,7 +183,7 @@ async function convertPage(blob, mode, eng, st, index, check) {
           st.pictures += info.pics;
         }
       } catch (e) {
-        if (e instanceof Cancelled) throw e;
+        if (halted(e)) throw e;
         // thiếu bộ nhớ / dữ liệu bất thường: trang này vào Word dưới dạng ảnh
         console.warn('trang ' + (index + 1) + ': dàn trang lỗi', e);
       } finally {
@@ -186,7 +191,7 @@ async function convertPage(blob, mode, eng, st, index, check) {
           try {
             await exportCore.call('wordDrop');
           } catch (e) {
-            if (e instanceof Cancelled) throw e;
+            if (halted(e)) throw e;
           }
         }
       }
@@ -226,11 +231,18 @@ export async function build(blobs, title, mode, set, signal) {
   const check = () => {
     if (signal && signal.cancelled) throw new Cancelled();
   };
+  // Huỷ: dừng ngay cả bộ nhận dạng lẫn lõi dàn trang (một trang mất vài giây tới vài chục giây), kể cả khi bộ nhận dạng
+  // còn đang mở (nạp lõi + mô hình mất vài giây trên máy yếu)
+  let stopWait = () => {};
+  const stopped = new Promise((resolve, reject) => {
+    stopWait = () => reject(new Cancelled());
+  });
+  stopped.catch(() => {});
   if (signal) {
-    // Huỷ: dừng ngay cả bộ nhận dạng lẫn lõi dàn trang (một trang mất vài giây tới vài chục giây)
     signal.onCancel = () => {
       exportCore.cancelAll();
       if (eng) eng.close();
+      stopWait();
     };
   }
   const label = (i) => 'Đang chuyển sang Word… (trang ' + (i + 1) + '/' + blobs.length + ')';
@@ -238,10 +250,16 @@ export async function build(blobs, title, mode, set, signal) {
     set('Đang chuyển sang Word…');
     await loadSpeller();
     check();
+    const opening = Ocr.create();
     try {
-      eng = await Ocr.create();
+      eng = await Promise.race([opening, stopped]);
       st.engine = true;
     } catch (e) {
+      if (halted(e)) {
+        // bộ nhận dạng mở xong sau khi đã huỷ: đóng lại ngay
+        opening.then((x) => x.close(), () => {});
+        throw e;
+      }
       console.warn('không mở được bộ nhận dạng chữ', e);
       eng = null;
     }

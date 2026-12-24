@@ -1,5 +1,5 @@
 // "Giới thiệu & giấy phép" + cài ứng dụng lên máy (PWA).
-import { h, button, modal, toast } from './ui.js';
+import { h, button, modal, toast, isIos } from './ui.js';
 import * as Store from './store.js';
 import { VERSION, BUILD } from './version.js';
 
@@ -39,11 +39,6 @@ export function isStandalone() {
 
 export function installAvailable() {
   return !!deferred && !isStandalone();
-}
-
-function isIos() {
-  const ua = navigator.userAgent || '';
-  return /iPad|iPhone|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
 }
 
 export async function promptInstall() {

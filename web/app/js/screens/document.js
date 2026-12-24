@@ -1,6 +1,6 @@
 // Màn hình tài liệu (DocumentActivity của bản Android): các trang đã xử lý, Thêm / Sửa / Chia sẻ / Word / Lưu PDF / Lưu ảnh.
 import {
-  h, clear, iconButton, toolButton, toast, menu, confirm, prompt, pushScreen, closeScreen, goBack, guard,
+  h, iconButton, toolButton, toast, menu, confirm, prompt, pushScreen, closeScreen, goBack, guard,
 } from '../ui.js';
 import * as Store from '../store.js';
 import * as Processor from '../processor.js';
@@ -8,7 +8,7 @@ import * as Exporter from '../exporter.js';
 import * as WordExport from '../wordexport.js';
 import { Urls } from '../imaging.js';
 import { pickImages } from '../capture.js';
-import { addImages } from '../importer.js';
+import { addImages, replaceImage } from '../importer.js';
 import { openCrop } from './crop.js';
 import { openEditor } from './editor.js';
 
@@ -168,7 +168,6 @@ export function openDocument(doc) {
       async onRetake(cropScreen) {
         const files = await pickImages({ capture: true });
         if (!files.length || doc.pages.indexOf(page) < 0) return;
-        const { replaceImage } = await import('../importer.js');
         const r = await replaceImage(doc, page, files[0]);
         if (!r.ok) return;
         closeScreen(cropScreen);
@@ -267,7 +266,6 @@ export function openDocument(doc) {
     },
   };
   screen.debug = { doc };
-  void clear;
   pushScreen(screen);
   return screen;
 }

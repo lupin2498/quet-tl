@@ -139,6 +139,9 @@ export class PageView {
     };
     el.addEventListener('pointerdown', (ev) => {
       if (ev.pointerType === 'mouse' && ev.button !== 0) return;
+      // nút nằm đè trên khung xem (lời nhắc ngón tay, Hoàn tác / Làm lại, So sánh): để nút tự nhận cú bấm — bắt con trỏ
+      // ở đây thì sự kiện click bị chuyển về khung xem và nút không bao giờ được bấm
+      if (ev.target && ev.target.closest && ev.target.closest('button, a, input, select, textarea, [role="button"]')) return;
       this.pointers.set(ev.pointerId, local(ev));
       try {
         el.setPointerCapture(ev.pointerId);

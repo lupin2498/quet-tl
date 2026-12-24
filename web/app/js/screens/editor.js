@@ -2,13 +2,13 @@
 // Ảnh / Đánh dấu / Trang, bảng bộ lọc (có kết hợp nhiều bộ lọc), xoay, cắt lại, so sánh, chụp lại, xoá trang.
 // Mọi chỉnh sửa lưu ngay vào tài liệu (không phá huỷ); ảnh kết quả do processor.js dựng lại ở nền.
 import {
-  h, clear, icon, iconButton, toolButton, guard, toast, confirm, prompt, progress, pushScreen, closeScreen, goBack, msg,
+  h, icon, iconButton, toolButton, guard, toast, confirm, prompt, progress, pushScreen, closeScreen, goBack, msg,
 } from '../ui.js';
 import { Filter } from '../core.js';
 import * as Store from '../store.js';
 import * as Processor from '../processor.js';
 import { PageView } from '../pageview.js';
-import { Urls, release, rotate, toJpeg, ctx2d, makeCanvas } from '../imaging.js';
+import { Urls, release, rotate, toJpeg, ctx2d } from '../imaging.js';
 import { pickImages } from '../capture.js';
 import { replaceImage } from '../importer.js';
 import { openCrop } from './crop.js';
@@ -688,8 +688,6 @@ export function openEditor(doc, index, opts = {}) {
   };
   /** Cho kiểm thử tự động. */
   screen.debug = { view, index: () => idx, doc };
-  void clear;
-  void makeCanvas;
   selectTab(0, false);
   updateChecks();
   pushScreen(screen);

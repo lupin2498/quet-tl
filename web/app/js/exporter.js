@@ -3,7 +3,7 @@
 import { CoreWorker, Cancelled } from './core.js';
 import * as Store from './store.js';
 import * as Processor from './processor.js';
-import { h, button, modal, progress, toast, msg, fileName, nextFrame } from './ui.js';
+import { h, button, modal, progress, toast, msg, fileName, nextFrame, isIos } from './ui.js';
 
 export const SIZE_A4 = 0, SIZE_LETTER = 1, SIZE_FIT = 2;
 export const SIZE_NAMES = ['A4 (210 × 297 mm)', 'Letter (216 × 279 mm)', 'Theo kích thước ảnh'];
@@ -163,7 +163,7 @@ export async function share(files, title, kind) {
     return;
   }
   try {
-    await navigator.share({ files, title });
+    await navigator.share(title ? { files, title } : { files });
   } catch (e) {
     if (e && e.name === 'AbortError') return; // người dùng đóng bảng chia sẻ
     offer(files, title, true);
@@ -184,14 +184,23 @@ function offer(files, title, shareable) {
       shareable ? button('Chia sẻ', 'text', async () => {
         api.close();
         try {
-          await navigator.share({ files, title });
+          await navigator.share(title ? { files, title } : { files });
         } catch (e) {
           if (!e || e.name !== 'AbortError') toast('Không mở được bảng chia sẻ');
         }
       }) : null)));
 }
 
+/**
+ * "Lưu vào máy". Trên iPhone / iPad không có thư mục "Tải về" cho ứng dụng web như ở máy khác: ảnh phải vào ứng dụng Ảnh,
+ * file vào ứng dụng Tệp — cả hai đều nằm trong bảng chia sẻ của hệ thống ("Lưu hình ảnh", "Lưu vào Tệp"), nên ở đó
+ * "Lưu" mở bảng chia sẻ (ứng dụng đã cài lên màn hình chính cũng không tải file về theo kiểu trình duyệt được).
+ */
 export async function save(files, kind, doneText) {
+  if (isIos() && canShare(files)) {
+    await share(files, '', kind);
+    return;
+  }
   remember(kind, files);
   await downloadAll(files);
   toast(doneText);

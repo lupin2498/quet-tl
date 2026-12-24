@@ -1,7 +1,7 @@
 // "Cắt dán": ghép nhiều trang lên một tờ A4 (2, 4, 6 hoặc 8 trang mỗi tờ) và lưu thành tài liệu mới — port của
 // Collage.java. Mỗi tờ ghép là một trang bình thường (ảnh gốc = ảnh ghép, không cắt, không lọc).
 // Bố cục 2 trang: trang dọc nằm cạnh nhau trên tờ A4 ngang, trang ngang xếp chồng trên tờ A4 dọc.
-import { menu, toast, msg } from './ui.js';
+import { menu, toast } from './ui.js';
 import { Filter } from './core.js';
 import * as Store from './store.js';
 import * as Exporter from './exporter.js';
@@ -102,5 +102,4 @@ export async function collageMenu(doc, opts = {}) {
   if (!made) return;
   toast('Đã tạo tài liệu ghép');
   if (opts.onCreated) opts.onCreated(made);
-  void msg;
 }

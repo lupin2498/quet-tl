@@ -1,6 +1,6 @@
 // Trang chủ (MainActivity của bản Android): tìm kiếm, Quét / Hàng loạt / Nhập ảnh, danh sách tài liệu gần đây.
 import {
-  h, clear, icon, iconButton, guard, toast, menu, confirm, prompt, alert, pushScreen, dateText, fold, msg, modal, button,
+  h, clear, icon, iconButton, guard, toast, menu, confirm, prompt, pushScreen, closeScreen, dateText, fold, msg, modal, button,
 } from '../ui.js';
 import * as Store from '../store.js';
 import * as Exporter from '../exporter.js';
@@ -221,7 +221,6 @@ export function openHome() {
         const r = await replaceImage(doc, page, files[0]);
         if (!r.ok) return;
         // dựng lại màn hình cắt cho ảnh mới (đóng màn hình cũ không qua "Quay lại" để không xoá trang)
-        const { closeScreen } = await import('../ui.js');
         closeScreen(screen);
         cropNew(doc, page, r.found);
       },
@@ -319,7 +318,6 @@ export function openHome() {
     importFiles,
     reload,
   };
-  void alert;
   pushScreen(screen);
   return screen;
 }

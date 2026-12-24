@@ -323,6 +323,8 @@ async function pump() {
   } catch (e) {
     if (e instanceof Stale || e instanceof Cancelled) {
       job.again = true;
+    } else if (doc.deleted || !doc.page(job.pid)) {
+      // trang / tài liệu bị xoá giữa lúc đang dựng (ảnh gốc không còn): không phải lỗi, không có gì để báo
     } else {
       console.error('Lỗi xử lý trang', e);
       errors.set(job.key, e);
