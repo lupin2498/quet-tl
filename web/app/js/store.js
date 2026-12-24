@@ -6,7 +6,9 @@
 // openDoc() trả về MỘT đối tượng Doc dùng chung cho mọi màn hình đang mở tài liệu đó; tài liệu đã xoá thì save() bỏ qua.
 import { Filter } from './core.js';
 import * as Edits from './edits.js';
-import { newTitle } from './ui.js';
+import { newTitle, isQuota } from './ui.js';
+
+export { isQuota };
 
 const DB_NAME = 'quettailieu';
 const DB_VERSION = 1;

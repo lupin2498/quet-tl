@@ -1,31 +1,26 @@
 QUÉT TÀI LIỆU (bản web) — GIẤY PHÉP VÀ NGUỒN CỦA CÁC THÀNH PHẦN ĐI KÈM
 
-Mã của ứng dụng (giao diện, thuật toán tìm mép / nắn phẳng / bộ lọc / dàn trang Word / sửa chính tả) do dự án Quét Tài
-Liệu viết. Bản web đóng kèm các thành phần của bên thứ ba dưới đây; nguyên văn giấy phép ở các mục phía sau.
+Mã của ứng dụng (giao diện, thuật toán tìm mép / nắn phẳng / bộ lọc / dàn trang Word / sửa chính tả) do dự án Quét Tài Liệu viết. Bản web đóng kèm các thành phần của bên thứ ba dưới đây; nguyên văn giấy phép của từng thành phần ở các mục phía sau. Không thành phần nào gửi dữ liệu đi đâu: ứng dụng chỉ nạp các file của chính nó.
 
-1. Lõi thuật toán core.js
-   Mã Java của ứng dụng, biên dịch sang JavaScript bằng TeaVM 0.17.1 (https://teavm.org, © Alexey Andreev và những người
-   đóng góp, giấy phép Apache 2.0). File kết quả chứa phần thư viện chạy của TeaVM (Apache 2.0; một phần dựa trên Apache
-   Harmony của The Apache Software Foundation), gồm:
-   - JZlib 1.1.3 (nén DEFLATE) — © 2000-2011 ymnk, JCraft, Inc., giấy phép kiểu BSD (mục "JZlib");
-   - vài số liệu định dạng số của Unicode CLDR — © Unicode, Inc., giấy phép Unicode (mục "Unicode").
+1. LÕI THUẬT TOÁN (core.js)
 
-2. Bộ nhận dạng chữ (thư mục vendor/tesseract/) — dùng cho tính năng chuyển sang Word, chạy hoàn toàn trên máy
-   - Tesseract.js @TESSERACT_JS@ (https://github.com/naptha/tesseract.js) — giấy phép Apache 2.0. File worker.min.js /
-     tesseract.esm.min.js gói kèm: buffer (Feross Aboukhadijeh, MIT), ieee754 (Feross Aboukhadijeh, BSD 3 điều khoản),
-     regenerator-runtime (Facebook, Inc., MIT), zlib.js (imaya, MIT), bmp-js (MIT), wasm-feature-detect (Google, Apache 2.0),
-     is-url, idb-keyval (Apache 2.0), node-fetch / opencollective-postinstall không nằm trong bản cho trình duyệt.
-   - tesseract.js-core @TESSERACT_CORE@ (https://github.com/naptha/tesseract.js-core) — giấy phép Apache 2.0: bản dựng
-     WebAssembly của Tesseract OCR (© Google Inc. và những người đóng góp, Apache 2.0) cùng các thư viện nó dùng:
-     Leptonica (BSD 2 điều khoản), zlib, libpng, libjpeg (Independent JPEG Group), libtiff, libwebp, giflib, OpenJPEG.
-     Phần mềm này dựa một phần trên công trình của Independent JPEG Group.
-   - Mô hình tiếng Việt vie.traineddata (gói @tesseract.js-data/vie @TESSDATA@, lấy từ tessdata_best của dự án Tesseract
-     OCR, https://github.com/tesseract-ocr/tessdata_best) — giấy phép Apache 2.0.
+Mã Java của ứng dụng, biên dịch sang JavaScript bằng TeaVM @TEAVM@ (https://teavm.org, © Alexey Andreev và những người đóng góp, giấy phép Apache 2.0). File kết quả chứa phần thư viện chạy của TeaVM, trong đó có:
+- thư viện lớp Java của TeaVM, một phần lấy từ Apache Harmony (© The Apache Software Foundation, giấy phép Apache 2.0) — file NOTICE ở mục "TeaVM và Apache Harmony";
+- JZlib 1.1.3 (nén DEFLATE) — © 2000-2011 ymnk, JCraft, Inc., giấy phép kiểu BSD;
+- số liệu định dạng số của Unicode CLDR — © Unicode, Inc., giấy phép Unicode V3.
 
-3. Dữ liệu sửa chính tả vispell.txt
-   Bảng âm tiết tiếng Việt + tần suất + cặp từ ghép, sinh bằng tests/tools/gen_viet_spell.py của dự án từ wordfreq
-   (tần suất — giấy phép CC BY-SA 4.0), underthesea và pyvi (danh sách từ). Dữ liệu này mang giấy phép Creative Commons
-   Ghi công - Chia sẻ tương tự 4.0 Quốc tế (CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/); ghi chú nguồn
-   đầy đủ ở mục kế tiếp (nguyên văn đầu file dữ liệu). Phát hành lại phải giữ ghi chú này và nêu phần đã sửa.
+2. BỘ NHẬN DẠNG CHỮ (thư mục vendor/tesseract/)
 
-Không thành phần nào ở trên gửi dữ liệu đi đâu: ứng dụng chỉ nạp các file của chính nó.
+Dùng cho tính năng chuyển sang Word, chạy hoàn toàn trên máy. Các file lấy nguyên từ gói npm, không sửa.
+- Tesseract.js @TESSERACT_JS@ (https://github.com/naptha/tesseract.js) — giấy phép Apache 2.0. File worker.min.js gói kèm các gói base64-js, bmp-js, buffer, idb-keyval, ieee754, is-url, regenerator-runtime, wasm-feature-detect, zlib.js; file tesseract.esm.min.js gói kèm regenerator-runtime (giấy phép MIT, BSD 3 điều khoản hoặc Apache 2.0 — mục "Các gói JavaScript được gói trong...").
+- tesseract.js-core @TESSERACT_CORE@ (https://github.com/naptha/tesseract.js-core) — giấy phép Apache 2.0. Đây là bản dựng WebAssembly (bằng Emscripten) của Tesseract OCR 5.1 (© Hewlett-Packard Company, Google Inc. và những người đóng góp, giấy phép Apache 2.0) đã được dự án tesseract.js-core sửa đổi — các thay đổi liệt kê trong file README của dự án đó — cùng các thư viện: Leptonica, zlib, libpng, libjpeg 9a của Independent JPEG Group, LibTIFF, libwebp, GIFLIB, OpenLibm và phần thư viện chạy C / C++ của Emscripten (musl, libc++, libc++abi, compiler-rt).
+- Phần mềm này dựa một phần trên công trình của Independent JPEG Group (this software is based in part on the work of the Independent JPEG Group).
+- Mô hình tiếng Việt vie.traineddata (gói @tesseract.js-data/vie @TESSDATA@: bản số nguyên của mô hình "tessdata_best" của dự án Tesseract OCR, https://github.com/tesseract-ocr/tessdata_best) — giấy phép Apache 2.0.
+
+3. DỮ LIỆU SỬA CHÍNH TẢ (vispell.txt)
+
+Bảng âm tiết tiếng Việt + tần suất + cặp từ ghép, sinh bằng tests/tools/gen_viet_spell.py của dự án từ wordfreq (tần suất — giấy phép CC BY-SA 4.0), underthesea và pyvi (danh sách từ). Dữ liệu này mang giấy phép Creative Commons Ghi công - Chia sẻ tương tự 4.0 Quốc tế (CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/); ghi chú nguồn đầy đủ ở mục kế tiếp (nguyên văn đầu file dữ liệu). Phát hành lại phải giữ ghi chú này và nêu phần đã sửa.
+
+4. BIỂU TƯỢNG GIAO DIỆN
+
+Biểu tượng trên các nút bấm lấy từ bộ Material Design Icons của Google (https://github.com/google/material-design-icons, giấy phép Apache 2.0).

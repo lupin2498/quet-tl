@@ -1,6 +1,6 @@
 // Khởi động ứng dụng: kiểm tra trình duyệt, mở kho lưu trữ, khôi phục bản nháp bỏ dở, mở trang chủ, đăng ký service worker
 // (dùng ngoại tuyến + cập nhật), nhận ảnh do ứng dụng khác chia sẻ / mở bằng ứng dụng.
-import { setRoot, toast, banner, topScreen, screenCount, tapReady } from './ui.js';
+import { setRoot, toast, banner, topScreen, screenCount, tapReady, isQuota, storageFull } from './ui.js';
 import * as Store from './store.js';
 import * as Processor from './processor.js';
 import { previewCore } from './core.js';
@@ -246,6 +246,13 @@ async function boot() {
 }
 
 window.addEventListener('unhandledrejection', (ev) => {
+  // lần ghi không ai chờ kết quả (lưu tài liệu sau mỗi thao tác) gặp lúc trình duyệt hết chỗ: báo cho người dùng
+  if (isQuota(ev.reason)) {
+    ev.preventDefault();
+    console.warn('hết dung lượng lưu trữ', ev.reason);
+    storageFull();
+    return;
+  }
   console.error('lỗi chưa xử lý', ev.reason);
 });
 

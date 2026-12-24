@@ -613,9 +613,17 @@ export function openEditor(doc, index, opts = {}) {
       }
       if (destroyed || doc.deleted) return;
       // chỉ xem mà không sửa gì thì giữ nguyên thời điểm sửa (không đẩy tài liệu lên đầu danh sách)
+      const was = [doc.draft, doc.modified];
       if (doc.draft || dirty) doc.modified = Date.now();
       doc.draft = false;
-      await Store.save(doc);
+      try {
+        await Store.save(doc);
+      } catch (e) {
+        // không ghi được (trình duyệt hết chỗ…): ở lại màn hình này, tài liệu vẫn là bản đang quét dở như trên đĩa
+        [doc.draft, doc.modified] = was;
+        if (!destroyed) toast('Không lưu được tài liệu: ' + msg(e), 4000);
+        return;
+      }
       closeScreen(screen);
       if (isNew) openDocument(doc);
     } finally {

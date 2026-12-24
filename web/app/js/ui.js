@@ -145,10 +145,25 @@ export function toast(msg, ms = 2600) {
   }, ms);
 }
 
+/** Lỗi do trình duyệt hết chỗ lưu dành cho trang (IndexedDB / Cache). */
+export function isQuota(e) {
+  return !!e && (e.name === 'QuotaExceededError' || /quota/i.test(String(e.message)));
+}
+
+let fullAt = 0;
+
+/** Báo (không dồn dập) rằng thay đổi vừa rồi chưa lưu được vì trình duyệt hết chỗ — cho các lần ghi không ai chờ kết quả. */
+export function storageFull() {
+  const now = performance.now();
+  if (fullAt && now - fullAt < 4000) return;
+  fullAt = now;
+  toast('Chưa lưu được thay đổi: hết dung lượng lưu trữ — hãy xoá bớt tài liệu cũ rồi thử lại', 4000);
+}
+
 /** Lời nhắn lỗi gọn cho người dùng. */
 export function msg(e) {
   if (!e) return 'không rõ nguyên nhân';
-  if (e.name === 'QuotaExceededError' || /quota/i.test(String(e.message))) return 'hết dung lượng lưu trữ';
+  if (isQuota(e)) return 'hết dung lượng lưu trữ — hãy xoá bớt tài liệu cũ rồi thử lại';
   if (e instanceof RangeError || /out of memory|allocation/i.test(String(e.message))) return 'thiếu bộ nhớ';
   return String(e.message || e) || 'không rõ nguyên nhân';
 }
@@ -234,6 +249,7 @@ const modals = [];
 /** Chỉ hộp thoại trên cùng nhận bàn phím / trình đọc màn hình: màn hình bên dưới và các hộp thoại khác bị khoá. */
 function syncModals() {
   if (root) root.inert = modals.length > 0;
+  for (const b of document.querySelectorAll('.banner')) b.inert = modals.length > 0;
   modals.forEach((m, i) => {
     m.layer.inert = i < modals.length - 1;
   });
@@ -472,13 +488,24 @@ export function progress(text, opts = {}) {
   };
 }
 
-/** Dải thông báo cố định dưới đáy có một nút (vd. "Có bản cập nhật — Tải lại"). Trả về hàm gỡ. */
+/**
+ * Dải thông báo có một nút (vd. "Có bản cập nhật — Tải lại") + nút đóng. Dải chiếm chỗ riêng ở trên cùng — màn hình bên
+ * dưới thấp đi đúng bằng dải — nên không che nút nào của ứng dụng (đặt nổi ở đáy thì che thanh nút). Chỉ một dải một
+ * lúc. Trả về hàm gỡ.
+ */
 export function banner(text, actionLabel, onAction) {
+  for (const old of document.querySelectorAll('.banner')) old.remove();
+  const close = () => {
+    el.remove();
+    document.body.classList.toggle('has-banner', !!document.querySelector('.banner'));
+  };
   const el = h('div.banner', { role: 'status' }, h('span', { text }),
     button(actionLabel, 'text', onAction),
-    iconButton('close', 'Đóng thông báo', () => el.remove()));
+    iconButton('close', 'Đóng thông báo', close));
+  el.inert = modals.length > 0;
   document.body.appendChild(el);
-  return () => el.remove();
+  document.body.classList.add('has-banner');
+  return close;
 }
 
 // ---------------------------------------------------------------- chồng màn hình

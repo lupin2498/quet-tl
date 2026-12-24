@@ -11,7 +11,7 @@ const browser = names([
   'atob', 'btoa', 'self', 'globalThis', 'matchMedia', 'getComputedStyle', 'structuredClone', 'queueMicrotask',
   'AbortController', 'MessageChannel', 'postMessage', 'importScripts', 'IDBKeyRange', 'screen', 'devicePixelRatio',
   'innerWidth', 'innerHeight', 'visualViewport', 'FormData', 'clients', 'registration', 'skipWaiting', 'ClipboardEvent',
-  'PointerEvent', 'DragEvent', 'KeyboardEvent', 'MouseEvent', 'launchQueue', 'BroadcastChannel',
+  'PointerEvent', 'DragEvent', 'KeyboardEvent', 'MouseEvent', 'launchQueue', 'BroadcastChannel', 'MutationObserver',
 ]);
 const node = names(['process', 'Buffer']);
 

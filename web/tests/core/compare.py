@@ -75,6 +75,7 @@ def img(jd, sd):
             ok()
     worst = (0.0, 0.0, 0, "")
     n = 0
+    npdf = 0
     for f in sorted(os.listdir(jd)):
         if f.endswith(".raw"):
             p = os.path.join(sd, f)
@@ -87,14 +88,21 @@ def img(jd, sd):
                 worst = (r[0], r[1], r[2], f)
         elif f.endswith(".pdf"):
             p = os.path.join(sd, f)
+            npdf += 1
             if not os.path.exists(p) or open(os.path.join(jd, f), "rb").read() != open(p, "rb").read():
                 fail("PDF khác: " + f)
             else:
                 ok()
     for f in os.listdir(sd):
-        if f.endswith(".raw") and not os.path.exists(os.path.join(jd, f)):
+        if f.endswith((".raw", ".pdf")) and not os.path.exists(os.path.join(jd, f)):
             fail("bản JS thừa " + f)
-    print("ảnh: %d file; lệch nhiều nhất %s — %.3f%% điểm ảnh, %.3f%% quá 16 mức, tối đa %d mức" % (n, worst[3], worst[0], worst[1], worst[2]))
+    # PDF chỉ được ghi khi thư mục đầu vào có ảnh .jpg: không có file nào để so = phần PDF chưa hề được kiểm
+    if n == 0:
+        fail("không có ảnh nào để so")
+    if npdf == 0:
+        fail("không có PDF nào để so (thư mục đầu vào thiếu ảnh .jpg)")
+    print("ảnh: %d file; lệch nhiều nhất %s — %.3f%% điểm ảnh, %.3f%% quá 16 mức, tối đa %d mức; PDF: %d file trùng từng byte"
+          % (n, worst[3], worst[0], worst[1], worst[2], npdf))
 
 
 def word(jd, sd):
@@ -116,6 +124,8 @@ def word(jd, sd):
         else:
             i = next((k for k in range(min(len(a), len(b))) if a[k] != b[k]), min(len(a), len(b)))
             fail("%s: document.xml khác (từ ký tự %d): JVM …%s… JS …%s…" % (f, i, a[max(0, i - 60):i + 60], b[max(0, i - 60):i + 60]))
+    if n == 0:
+        fail("không có document.xml nào để so")
     print("Word: %d document.xml, %d trùng từng ký tự" % (n, exact))
     # ảnh nhận dạng lại + hình cắt: mã băm điểm ảnh (dòng "reread ..." / "pic ..." của word_results.txt)
     def marks(path):
@@ -157,6 +167,8 @@ def word(jd, sd):
             else:
                 ok()
             print("sửa chính tả: %d dòng, %s" % (len(a) - 1, "trùng" if not diff else "KHÁC"))
+    else:
+        print("sửa chính tả: không có spell.txt (không so)")
 
 
 def main():

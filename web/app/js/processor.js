@@ -326,7 +326,9 @@ async function pump() {
     } else if (doc.deleted || !doc.page(job.pid)) {
       // trang / tài liệu bị xoá giữa lúc đang dựng (ảnh gốc không còn): không phải lỗi, không có gì để báo
     } else {
-      console.error('Lỗi xử lý trang', e);
+      // hết chỗ lưu là tình trạng của máy (đã báo cho người dùng), không phải lỗi chương trình
+      if (Store.isQuota(e)) console.warn('Lỗi xử lý trang', e);
+      else console.error('Lỗi xử lý trang', e);
       errors.set(job.key, e);
       if (p && !doc.deleted) doc.emit({ type: 'page', page: p, error: e });
     }

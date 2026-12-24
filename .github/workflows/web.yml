@@ -1,0 +1,253 @@
+name: Web (PWA)
+
+# Bản web dùng chung lõi Java với bản Android (biên dịch sang JavaScript), nên đổi lõi / dữ liệu chính tả / bộ sinh trang thử
+# cũng chạy lại. Nhánh claude/**: chạy khi đẩy (workflow mới chưa có ở nhánh mặc định thì chưa gọi tay được).
+on:
+  push:
+    branches: [main, "claude/**"]
+    paths:
+      - "web/**"
+      - "android/app/src/main/java/vn/quettailieu/scanner/core/**"
+      - "android/app/src/main/assets/vispell.txt"
+      - "android/tools/desktop/**"
+      - "tests/tools/**"
+      - "tests/images/**"
+      - ".github/workflows/web.yml"
+  workflow_dispatch:
+    inputs:
+      only:
+        description: "Chỉ chạy các bước kiểm thử giao diện có tên khớp biểu thức này (để trống = chạy hết)"
+        required: false
+        default: ""
+      browsers:
+        description: "Danh sách trình duyệt (JSON)"
+        required: false
+        default: '["chromium", "firefox", "webkit"]'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: web-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  # ghim phiên bản công cụ kiểm thử (không nằm trong web/package.json: ứng dụng không cần chúng)
+  PLAYWRIGHT_VERSION: "1.63.0"
+  ESLINT_VERSION: "10.1.0"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.14.3"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Công cụ cho các bộ sinh trang thử (numpy, pillow, pypdf, phông chữ)
+        run: |
+          sudo apt-get update -q > /dev/null 2>&1 || true
+          sudo apt-get install -y -q fonts-dejavu-core fonts-dejavu-extra fonts-liberation > /dev/null 2>&1 || true
+          pip3 install --break-system-packages -q numpy pillow pypdf || pip3 install -q numpy pillow pypdf
+
+      - name: Dựng bản web (lõi Java -> JavaScript bằng TeaVM, bộ nhận dạng chữ đã ghim phiên bản, gom dist + file bộ cài)
+        run: |
+          mkdir -p out
+          GRADLE=gradle web/build.sh | tee out/build.txt
+          ls -la web/build/*.zip
+          # file bộ cài phải mở được và chứa đúng bản dựng vừa gom
+          python3 - <<'EOF' | tee -a out/build.txt
+          import glob, os, zipfile
+          (z,) = glob.glob('web/build/QuetTaiLieu-*-pwa.zip')
+          with zipfile.ZipFile(z) as f:
+              assert f.testzip() is None, 'file zip hỏng'
+              names = {n for n in f.namelist() if not n.endswith('/')}
+              root = os.path.basename(z)[:-4] + '/'
+              want = {root + 'HUONG-DAN.txt', root + 'GIAY-PHEP.txt'}
+              for dp, _, fs in os.walk('web/dist'):
+                  for fn in fs:
+                      p = os.path.join(dp, fn)
+                      name = root + 'app/' + os.path.relpath(p, 'web/dist').replace(os.sep, '/')
+                      assert name in names, 'thiếu trong zip: ' + name
+                      assert f.read(name) == open(p, 'rb').read(), 'khác bản dựng: ' + name
+                      want.add(name)
+              assert names == want, 'file thừa trong zip: ' + ', '.join(sorted(names - want))
+              assert f.read(root + 'GIAY-PHEP.txt') == open('web/dist/licenses.txt', 'rb').read(), 'GIAY-PHEP.txt khác licenses.txt'
+              print('file bộ cài %s: %d file của bản dựng + hướng dẫn + giấy phép, %.2f MB' % (os.path.basename(z), len(want) - 2, os.path.getsize(z) / 1048576))
+          EOF
+
+      - name: Kiểm tra tĩnh mã JavaScript (ESLint)
+        run: |
+          npm i --no-audit --no-fund --prefix "$RUNNER_TEMP/tools" "eslint@$ESLINT_VERSION" > /dev/null
+          cd web
+          "$RUNNER_TEMP/tools/node_modules/.bin/eslint" app tests tools | tee ../out/eslint.txt
+          echo "ESLint $ESLINT_VERSION: không lỗi" | tee -a ../out/eslint.txt
+
+      - name: Kiểm thử lõi web (đối chiếu JVM ↔ JavaScript, nắn nghiêng, giấy phép, chuyển sang Word bằng bộ nhận dạng thật)
+        run: |
+          rc=0
+          web/tests/coretests.sh "$RUNNER_TEMP/core" | tee out/core-tests.txt || rc=$?
+          mkdir -p out/core-log out/word-ocr
+          cp "$RUNNER_TEMP"/core/log/*.txt out/core-log/ || true
+          # file Word từ bộ nhận dạng thật (vài chục KB mỗi file) để mở xem / đối chiếu khi cần
+          cp "$RUNNER_TEMP"/core/ocr-out/*.docx out/word-ocr/ || true
+          exit $rc
+
+      - name: Gom bản dựng
+        if: always()
+        run: |
+          mkdir -p out/pwa
+          cp web/build/QuetTaiLieu-*-pwa.zip out/pwa/ || true
+          (cd web/dist && find . -type f | sort | xargs sha256sum) > out/pwa/dist-sha256.txt || true
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pwa-dist
+          path: web/dist/
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: result-build
+          path: out/
+
+  e2e:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: ${{ fromJSON(github.event.inputs.browsers || '["chromium", "firefox", "webkit"]') }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: pwa-dist
+          path: web/dist
+
+      - name: Playwright + trình duyệt ${{ matrix.browser }}, công cụ sinh ảnh thử và kiểm file xuất ra
+        run: |
+          npm i --no-audit --no-fund --prefix "$RUNNER_TEMP/tools" "playwright@$PLAYWRIGHT_VERSION" > /dev/null
+          "$RUNNER_TEMP/tools/node_modules/.bin/playwright" install --with-deps ${{ matrix.browser }}
+          sudo apt-get install -y -q fonts-dejavu-core fonts-dejavu-extra fonts-liberation > /dev/null 2>&1 || true
+          pip3 install --break-system-packages -q numpy pillow pypdf || pip3 install -q numpy pillow pypdf
+
+      - name: Kiểm thử giao diện trên ${{ matrix.browser }}
+        env:
+          NODE_PATH: ${{ runner.temp }}/tools/node_modules
+          TEST_ONLY: ${{ github.event.inputs.only }}
+        run: node web/tests/e2e/run.mjs --browser ${{ matrix.browser }} --out test-out
+
+      - name: Kiểm các file ứng dụng đã xuất (PDF bằng pypdf, .docx bằng bộ kiểm gói OOXML)
+        if: always()
+        run: |
+          rc=0
+          # check_pdfs.py không duyệt thư mục con: đưa từng file
+          if [ -n "$(find test-out -name '*.pdf' 2>/dev/null | head -1)" ]; then
+            find test-out -name '*.pdf' -print0 | xargs -0 python3 tests/tools/check_pdfs.py | tee test-out/check-pdf.txt || rc=$?
+          fi
+          if [ -n "$(find test-out -name '*.docx' 2>/dev/null | head -1)" ]; then
+            python3 tests/tools/check_docx_zip.py test-out | tee test-out/check-docx.txt || rc=$?
+          fi
+          exit $rc
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: result-${{ matrix.browser }}
+          path: test-out/
+
+  publish:
+    name: Đẩy kết quả lên nhánh ci/pwa
+    needs: [build, e2e]
+    # lượt bị huỷ (có lượt mới hơn trên cùng nhánh) thì không ghi kết quả dở dang đè lên
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: result-*
+          path: art
+
+      - name: Gom kết quả, viết summary.md, đẩy lên nhánh ci/pwa
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TEST_ONLY: ${{ github.event.inputs.only }}
+          BUILD_RESULT: ${{ needs.build.result }}
+          E2E_RESULT: ${{ needs.e2e.result }}
+        run: |
+          mkdir -p out
+          if [ -d art/result-build ]; then cp -r art/result-build/. out/; fi
+          status=failure
+          if [ "$BUILD_RESULT" = success ] && [ "$E2E_RESULT" = success ]; then status=success; fi
+          # chỉ chạy một phần (only, bớt trình duyệt) -> ghi "partial": không coi lượt này là đã kiểm thử đủ
+          scope=""
+          if [ -n "$TEST_ONLY" ]; then scope=" partial"; fi
+          {
+            echo "# Bản web (PWA) — kết quả CI"
+            echo
+            echo "Commit \`${GITHUB_SHA}\`, lượt chạy ${GITHUB_RUN_NUMBER}: dựng + kiểm thử lõi **${BUILD_RESULT}**, kiểm thử giao diện **${E2E_RESULT}**."
+            echo
+            echo "## Bản dựng"
+            echo
+            echo '```'
+            grep -h '^dist:\|^file bộ cài\|^zip:' out/build.txt 2>/dev/null || echo "(không có bản dựng)"
+            tail -1 out/eslint.txt 2>/dev/null || true
+            echo '```'
+            echo
+            echo "## Kiểm thử lõi (web/tests/coretests.sh)"
+            echo
+            echo '```'
+            cat out/core-tests.txt 2>/dev/null || echo "(không chạy)"
+            echo '```'
+            echo
+            echo "## Kiểm thử giao diện (web/tests/e2e/run.mjs)"
+            echo
+          } > out/summary.md
+          for b in chromium firefox webkit; do
+            if [ -f "art/result-$b/summary.md" ]; then
+              mkdir -p "out/$b"
+              cp -r "art/result-$b/." "out/$b/"
+              {
+                echo "- **$b**: $(grep -m1 '^\*\*' "out/$b/summary.md") — $(grep -m1 '^Trình duyệt' "out/$b/summary.md") ([chi tiết]($b/summary.md))"
+                grep '❌' "out/$b/summary.md" | sed 's/^| \(.*\) | ❌.*$/  - ❌ \1/' || true
+              } >> out/summary.md
+            else
+              echo "- **$b**: không chạy / không có kết quả" >> out/summary.md
+              scope=" partial"
+            fi
+          done
+          cd out
+          git init -q
+          git checkout -q -b ci/pwa
+          git add -A
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "pwa run=${GITHUB_RUN_NUMBER} sha=${GITHUB_SHA} status=${status}${scope}"
+          # mạng chập chờn: thử lại vài lần trước khi coi là lỗi
+          for n in 1 2 3 4; do
+            if git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:ci/pwa; then exit 0; fi
+            echo "Đẩy kết quả lỗi (lần $n), thử lại"; sleep $((n * 15))
+          done
+          exit 1

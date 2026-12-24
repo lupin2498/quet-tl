@@ -1,6 +1,6 @@
 # Quét Tài Liệu
 
-Ứng dụng quét giấy tờ kiểu CamScanner cho **Android** và **iOS**: tự tìm mép trang, kéo tay cầm chỉnh vùng cắt,
+Ứng dụng quét giấy tờ kiểu CamScanner cho **Android**, **iOS** và **web (PWA)**: tự tìm mép trang, kéo tay cầm chỉnh vùng cắt,
 nắn thẳng theo đúng khổ giấy (A4/Letter), làm rõ chữ, xuất PDF/JPG. Từ bản 1.3 có thêm phần làm đẹp trang và chỉnh sửa:
 bộ lọc Thần kỳ (gỡ ngón tay giữ giấy, khử bóng), Khử nhiễu, Không bóng, Ko viết tay; Xóa thông minh; Đánh dấu (ký tên,
 thêm văn bản, brush, khảm, hình mờ); Tiêu đề trang; Cắt dán nhiều trang lên một tờ A4. Bản 1.4 thêm bộ lọc **Làm phẳng**
@@ -26,11 +26,15 @@ Pắc và văn bản không dấu được giữ nguyên), và trang chụp đ�
 - Android: thư mục [`android/`](android/) — xem [android/README.md](android/README.md).
 - iOS: thư mục [`ios/`](ios/) — Swift/UIKit, iOS 15+. Bộ tìm mép `DocDetector.swift` là bản port từ Java
   (dùng chung thuật toán với Android), Vision làm dự phòng; dự án Xcode sinh bằng XcodeGen (`ios/project.yml`).
-- Kiểm thử tự động: [`tests/`](tests/) và GitHub Actions (`.github/workflows/`).
+- Web (PWA): thư mục [`web/`](web/) — bản chạy trên trình duyệt, cài được lên màn hình chính và dùng ngoại tuyến; dùng
+  chung lõi thuật toán Java với bản Android (biên dịch sang JavaScript, kết quả trùng từng điểm ảnh), nhận dạng chữ bằng
+  Tesseract chạy trên máy. Xem [web/README.md](web/README.md).
+- Kiểm thử tự động: [`tests/`](tests/), [`web/tests/`](web/tests/) và GitHub Actions (`.github/workflows/`).
 
 ## Dữ liệu bên thứ ba
 Bộ sửa chính tả chữ nhận dạng của tính năng Chuyển sang Word dùng file dữ liệu `vispell.txt` (âm tiết tiếng Việt + chi
-phí theo tần suất + cặp âm tiết của từ ghép; có trong bộ cài Android và iOS), sinh bằng `tests/tools/gen_viet_spell.py`.
+phí theo tần suất + cặp âm tiết của từ ghép; có trong bộ cài Android, iOS và bản web), sinh bằng
+`tests/tools/gen_viet_spell.py`.
 
 **Giấy phép của `vispell.txt`: [Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0)](https://creativecommons.org/licenses/by-sa/4.0/)**
 — được sao chép, phân phối lại, sửa đổi cho mọi mục đích với điều kiện ghi nguồn như dưới đây, nêu rõ phần đã thay đổi và
@@ -49,9 +53,17 @@ cho file dữ liệu đó. File là bản **đã biến đổi** của:
   wordfreq được giữ khi hunspell-vi cũng có — 244 / 7 096 âm tiết), không chép âm tiết nào từ đó.
 
 Ghi chú nguồn + giấy phép đầy đủ (kèm nguyên văn giấy phép MIT của pyvi) nằm ngay ở đầu file `vispell.txt` nên đi theo
-cả hai bộ cài; mỗi bản phát hành kèm thêm file `QuetTaiLieu-<phiên-bản>-GIAY-PHEP.txt` (do `tests/tools/make_release.sh`
+các bộ cài; mỗi bản phát hành kèm thêm file `QuetTaiLieu-<phiên-bản>-GIAY-PHEP.txt` (do `tests/tools/make_release.sh`
 xuất từ chính ghi chú đó).
+
+Bản web đóng kèm thêm bộ nhận dạng chữ Tesseract.js (Apache 2.0, cùng các thư viện biên dịch trong nó) và phần thư viện
+chạy của TeaVM (Apache 2.0): danh sách + nguyên văn giấy phép ở [`web/licenses/`](web/licenses/), bước dựng ghép cùng ghi
+chú của `vispell.txt` thành file giấy phép đi theo bản web (trong ứng dụng: ⋮ → Giới thiệu & giấy phép; trong file bộ
+cài: `GIAY-PHEP.txt`).
 
 ## Cài đặt
 - **Android**: cài file APK (Android 7.0+).
 - **iOS**: file IPA chưa ký — cài bằng Sideloadly/AltStore (Apple ID cá nhân), eSign/Scarlet hoặc TrollStore.
+- **Web (PWA)**: giải nén `QuetTaiLieu-<phiên-bản>-pwa.zip`, đưa thư mục `app/` lên một nơi phát trang tĩnh qua HTTPS,
+  mở địa chỉ đó bằng trình duyệt rồi chọn "Cài đặt ứng dụng" / "Thêm vào Màn hình chính" (chi tiết: `HUONG-DAN.txt`
+  trong file zip).

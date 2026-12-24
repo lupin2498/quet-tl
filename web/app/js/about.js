@@ -2,6 +2,7 @@
 import { h, button, modal, toast, isIos } from './ui.js';
 import * as Store from './store.js';
 import { VERSION, BUILD } from './version.js';
+import { licenseSections } from './licensetext.js';
 
 // ---------------------------------------------------------------- cài lên máy
 
@@ -121,18 +122,23 @@ export function openAbout() {
 }
 
 export function openLicenses() {
-  const text = h('pre.license', { text: 'Đang tải…', tabindex: '0' });
+  const box = h('div.license', { tabindex: '0' }, h('pre', { text: 'Đang tải…' }));
   const m = modal((api) => h('div.dialog.wide', { role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Giấy phép' },
     h('h3', { text: 'Giấy phép & nguồn dữ liệu' }),
-    h('div.body.scroll-y', text),
+    h('div.body.scroll-y', box),
     h('div.buttons', button('Đóng', 'text', () => api.close()))));
   fetch(new URL('../licenses.txt', import.meta.url)).then((r) => {
     if (!r.ok) throw new Error('HTTP ' + r.status);
     return r.text();
   }).then((t) => {
-    text.textContent = t;
+    box.textContent = '';
+    for (const s of licenseSections(t)) {
+      if (s.title) box.appendChild(h('h4', { text: s.title }));
+      box.appendChild(h('pre', { text: s.text }));
+    }
   }).catch(() => {
-    text.textContent = 'Không đọc được file giấy phép (licenses.txt) của bản cài này.';
+    box.textContent = '';
+    box.appendChild(h('pre', { text: 'Không đọc được file giấy phép (licenses.txt) của bản cài này.' }));
   });
   return m;
 }

@@ -284,6 +284,12 @@ svg.ic {
   color: var(--text2);
 }
 
+/* ô nhập không vẽ viền riêng: viền báo tiêu điểm bàn phím nằm ở cả khung tìm kiếm */
+.search:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
 .search input {
   flex: 1;
   min-width: 0;
@@ -379,6 +385,11 @@ svg.ic {
   gap: 12px;
   width: 100%;
   text-align: left;
+}
+
+/* dòng chạm mép màn hình: viền báo tiêu điểm vẽ vào trong, không thì bị cắt mất hai cạnh */
+.doc-row:focus-visible {
+  outline-offset: -2px;
 }
 
 .doc-row:active {
@@ -660,26 +671,39 @@ svg.ic {
   overflow-wrap: anywhere;
 }
 
+/* Dải thông báo ("Có bản cập nhật") nằm trên cùng và chiếm chỗ riêng: màn hình bên dưới thấp đi đúng bằng dải, nên dải
+   không che thanh nút nào (đặt nổi ở đáy thì che thanh nút của màn hình tài liệu / chỉnh sửa và nút máy ảnh). */
 .banner {
   position: fixed;
-  left: 12px;
-  right: 12px;
-  bottom: calc(14px + var(--safe-bottom));
-  margin: 0 auto;
-  max-width: 520px;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: calc(44px + env(safe-area-inset-top, 0px));
   background: #424145;
-  border-radius: 10px;
-  padding: 10px 8px 10px 16px;
+  padding: env(safe-area-inset-top, 0px) calc(4px + var(--safe-right)) 0 calc(16px + var(--safe-left));
   display: flex;
   align-items: center;
-  gap: 8px;
-  z-index: 150;
+  gap: 4px;
+  z-index: 50;
   font-size: 14px;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
 }
 
 .banner span {
   flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.banner .icon-btn {
+  width: 40px;
+  height: 40px;
+}
+
+body.has-banner #app {
+  top: calc(44px + env(safe-area-inset-top, 0px));
+  --safe-top: 0px;
 }
 
 /* ------------------------------------------------------------ cắt 4 góc */
@@ -1558,14 +1582,26 @@ svg.ic {
   max-width: 720px;
 }
 
-pre.license {
+.license {
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.license pre {
   margin: 0;
   font: 12px/1.45 ui-monospace, "Roboto Mono", Menlo, Consolas, monospace;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   color: #dddce0;
-  user-select: text;
-  -webkit-user-select: text;
+}
+
+.license h4 {
+  margin: 22px 0 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
 }
 
 /* ---------------------------------------------------------------- màn hình chờ lúc khởi động, lỗi khởi động */

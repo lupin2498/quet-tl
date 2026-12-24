@@ -148,7 +148,7 @@ step('Lưu sẵn để dùng ngoại tuyến (service worker) + mở lại khi m
     await s.menuItem('Giới thiệu & giấy phép');
     await s.tap('Giấy phép', { scope: await s.waitDialog('Giới thiệu') });
     const lic = await s.waitDialog('Giấy phép');
-    await lic.locator('pre.license', { hasText: 'CC BY-SA 4.0' }).waitFor({ timeout: 10000 }).catch(() => {
+    await lic.locator('.license', { hasText: 'CC BY-SA 4.0' }).waitFor({ timeout: 10000 }).catch(() => {
       throw new Fail('Mất mạng: không đọc được trang giấy phép');
     });
   } finally {
@@ -1987,9 +1987,30 @@ step('Cập nhật phiên bản ("Có bản cập nhật" → Tải lại; chưa
     await banner.waitFor({ state: 'visible', timeout: 20000 }).catch(() => {
       throw new Fail('Tải lại trang khi bản mới đang chờ: không hiện lại "Có bản cập nhật"');
     });
-    // đóng lời mời (✕): dùng tiếp bản cũ bình thường
+    // lời mời đang hiện mà vẫn dùng ứng dụng: dải thông báo chiếm chỗ riêng ở trên cùng, không che nút nào ở mọi cỡ màn
+    // hình (trước đây dải nổi ở đáy, che thanh nút của màn hình tài liệu / chỉnh sửa và nút máy ảnh)
+    const problems = [];
+    await sweepViews(t, s, 'Trang chủ khi có bản cập nhật', problems, ['điện thoại ngang']);
+    await s.tap(page.locator('.doc-list .doc-row').first());
+    await s.screen('Tài liệu');
+    await s.idle();
+    await sweepViews(t, s, 'Tài liệu khi có bản cập nhật', problems, ['điện thoại']);
+    await s.tap('Sửa');
+    await s.screen('Chỉnh sửa');
+    await s.idle();
+    await sweepViews(t, s, 'Chỉnh sửa khi có bản cập nhật', problems, ['điện thoại', 'điện thoại ngang']);
+    await s.tap('Bộ lọc');
+    await page.locator('.filter-panel').waitFor({ state: 'visible' });
+    await sweepViews(t, s, 'Bảng bộ lọc khi có bản cập nhật', problems, ['điện thoại ngang']);
+    await s.tap('Đóng bộ lọc');
+    check(!problems.length, 'Bố cục khi đang hiện "Có bản cập nhật": ' + problems.slice(0, 6).join('; '));
+    await s.tap('Xong');
+    await s.screen('Tài liệu');
+    await s.home();
+    // đóng lời mời (✕): màn hình lấy lại chỗ của dải; dùng tiếp bản cũ bình thường
     await s.tap('Đóng thông báo');
     await banner.waitFor({ state: 'detached', timeout: 5000 });
+    check((await page.evaluate(() => document.getElementById('app').getBoundingClientRect().top)) === 0, 'Đóng dải thông báo mà màn hình không lấy lại chỗ');
     await s.tap(page.locator('.doc-list .doc-row').first());
     await s.screen('Tài liệu');
     await s.idle();
@@ -2131,6 +2152,337 @@ step('Nhận ảnh do ứng dụng khác chia sẻ tới (share target) + "Mở 
   await s.screen('Cắt trang', 60000).catch(() => {
     throw new Fail('"Mở bằng" một ảnh: không mở màn hình cắt');
   });
+});
+
+step('Giới thiệu & giấy phép, cài ứng dụng lên máy, giữ dữ liệu lâu dài; dùng bằng bàn phím (Tab / Enter / Esc)', async (t) => {
+  const s = await t.open();
+  const page = s.page;
+  const active = () => page.evaluate(() => {
+    const a = document.activeElement;
+    if (!a || a === document.body) return null;
+    // ô tìm kiếm vẽ viền báo ở khung bao quanh nó
+    const cs = getComputedStyle(a.closest('.search') || a);
+    return {
+      tag: a.tagName, label: a.getAttribute('aria-label') || a.getAttribute('placeholder') || a.textContent.trim().slice(0, 40),
+      inModal: !!a.closest('.modal-layer'), inTop: a.closest('.modal-layer') === [...document.querySelectorAll('.modal-layer')].pop(),
+      ring: cs.outlineStyle !== 'none' && parseFloat(cs.outlineWidth) >= 2,
+    };
+  });
+  // phím Enter trên nút cũng qua bộ chặn bấm đúp như cú chạm: chờ bộ chặn mở (người dùng không gõ nhanh tới mức đó)
+  const enter = async () => {
+    await s.tapReady();
+    await page.keyboard.press('Enter');
+  };
+  // 1. Giới thiệu: phiên bản, lời cam kết dữ liệu ở trên máy, dung lượng, cách cài
+  await s.tap('Tùy chọn khác');
+  check((await s.dialogLabel()) === 'Quét Tài Liệu', 'Thực đơn trang chủ không mở');
+  check((await s.dialog().locator('button.item').allTextContents()).join('|') === 'Giới thiệu & giấy phép',
+    'Chưa có lời mời cài mà thực đơn đã có mục cài: ' + (await s.dialog().locator('button.item').allTextContents()).join('|'));
+  await s.menuItem('Giới thiệu & giấy phép');
+  const about = await s.waitDialog('Giới thiệu');
+  const body = await about.innerText();
+  check(body.includes('Phiên bản ' + t.env.version + ' (bản web, bản dựng ' + t.env.build + ')'), 'Giới thiệu không ghi đúng phiên bản / bản dựng: ' + body.slice(0, 120));
+  check(/chỉ nằm trên máy này/.test(body) && /không gửi gì lên mạng/.test(body), 'Giới thiệu thiếu lời nói rõ dữ liệu chỉ ở trên máy');
+  check(/Cài lên máy: mở thực đơn của trình duyệt/.test(body), 'Giới thiệu không chỉ cách cài khi trình duyệt chưa mời cài');
+  await page.waitForFunction(() => /Dung lượng đang dùng: [\d,]+ MB/.test([...document.querySelectorAll('.modal-layer .dialog')].pop().innerText), null, { timeout: 10000 }).catch(() => {
+    throw new Fail('Giới thiệu không hiện dung lượng đang dùng');
+  });
+  await t.shot(s, 'about');
+  // 2. giữ dữ liệu lâu dài: trình duyệt từ chối -> báo; cho phép -> ghi nhận, nút ẩn đi
+  await page.evaluate(() => {
+    window.__t.persist = false;
+    navigator.storage.persist = async () => window.__t.persist;
+    navigator.storage.persisted = async () => window.__t.persisted === true;
+  });
+  const keep = about.getByRole('button', { name: 'Giữ dữ liệu lâu dài' });
+  if (await keep.isVisible()) {
+    await s.tap(keep);
+    await s.toast('Trình duyệt chưa cho phép');
+    check(await keep.isVisible(), 'Bị từ chối mà nút "Giữ dữ liệu lâu dài" biến mất');
+    await page.evaluate(() => {
+      window.__t.persist = true;
+      navigator.storage.persist = async () => {
+        window.__t.persisted = true;
+        return true;
+      };
+    });
+    await sleep(700);
+    await s.tap(keep);
+    await s.toast('Trình duyệt sẽ không tự xoá dữ liệu');
+    await page.waitForFunction(() => /Dữ liệu được giữ lâu dài/.test([...document.querySelectorAll('.modal-layer .dialog')].pop().innerText), null, { timeout: 8000 }).catch(() => {
+      throw new Fail('Được phép giữ dữ liệu mà phần Giới thiệu không ghi nhận');
+    });
+    check(!(await keep.isVisible()), 'Đã được giữ dữ liệu lâu dài mà nút vẫn còn');
+  } else {
+    t.log('trình duyệt này đã giữ dữ liệu lâu dài sẵn / không có navigator.storage.persist: bỏ qua phần bấm nút');
+  }
+  // 3. giấy phép: nội dung đi kèm bản cài, đọc được khi không có mạng (file nằm trong bộ lưu sẵn)
+  await s.ctx.setOffline(true);
+  await s.tap('Giấy phép', { scope: about });
+  const lic = await s.waitDialog('Giấy phép');
+  await page.waitForFunction(() => {
+    const p = [...document.querySelectorAll('.modal-layer .license')].pop();
+    return p && p.textContent.length > 2000;
+  }, null, { timeout: 10000 }).catch(() => {
+    throw new Fail('Hộp thoại Giấy phép không nạp được nội dung khi không có mạng');
+  });
+  await s.ctx.setOffline(false);
+  const text = await lic.locator('.license').textContent();
+  for (const w of ['CC BY-SA 4.0', 'creativecommons.org/licenses/by-sa/4.0', 'wordfreq', 'underthesea', 'pyvi', 'TeaVM', 'Tesseract', 'Apache License']) {
+    check(text.includes(w), 'Giấy phép thiếu "' + w + '"');
+  }
+  check(!/Không đọc được file giấy phép/.test(text), 'Hộp thoại Giấy phép báo không đọc được file');
+  // cuộn được bằng bàn phím: vùng chữ nhận tiêu điểm
+  check((await lic.locator('.license').getAttribute('tabindex')) === '0', 'Vùng chữ giấy phép không nhận được tiêu điểm bàn phím');
+  await t.shot(s, 'licenses');
+  // Esc đóng từng lớp một: Giấy phép trước, Giới thiệu sau; tiêu điểm trở về nút đã mở
+  await page.keyboard.press('Escape');
+  await sleep(500);
+  check((await s.dialogLabel()) === 'Giới thiệu', 'Esc ở hộp thoại Giấy phép không trở về hộp thoại Giới thiệu (đang ở: ' + (await s.dialogLabel()) + ')');
+  // Tab chỉ đi trong hộp thoại trên cùng, không lọt xuống màn hình phía sau
+  for (let i = 0; i < 8; i++) {
+    await page.keyboard.press('Tab');
+    const a = await active();
+    check(!a || a.inTop, 'Tab ở hộp thoại Giới thiệu lọt ra ngoài hộp thoại: ' + JSON.stringify(a));
+    if (a && a.tag === 'BUTTON') check(a.ring, 'Nút "' + a.label + '" nhận tiêu điểm bàn phím mà không có viền báo');
+  }
+  await page.keyboard.press('Escape');
+  await s.noDialog();
+  let a = await active();
+  check(a && a.label === 'Tùy chọn khác', 'Đóng hộp thoại xong tiêu điểm không trở về nút "Tùy chọn khác": ' + JSON.stringify(a));
+  // 4. bàn phím: Enter mở thực đơn, Tab + Enter chọn mục, Esc đóng
+  await enter();
+  await s.waitDialog('Quét Tài Liệu');
+  await page.keyboard.press('Tab');
+  a = await active();
+  check(a && a.label === 'Giới thiệu & giấy phép' && a.ring, 'Tab trong thực đơn không tới mục đầu tiên: ' + JSON.stringify(a));
+  await enter();
+  await s.waitDialog('Giới thiệu');
+  await s.tapReady();
+  await page.keyboard.press('Escape');
+  await s.noDialog();
+  // 5. trình duyệt mời cài (beforeinstallprompt): ứng dụng tự giữ lời mời, đưa vào thực đơn + Giới thiệu
+  const prevented = await page.evaluate(() => {
+    const ev = new Event('beforeinstallprompt', { cancelable: true });
+    window.__t.prompts = 0;
+    ev.prompt = async () => {
+      window.__t.prompts++;
+    };
+    ev.userChoice = Promise.resolve({ outcome: 'accepted', platform: 'web' });
+    window.dispatchEvent(ev);
+    return ev.defaultPrevented;
+  });
+  check(prevented, 'Ứng dụng không chặn dải mời cài mặc định của trình duyệt');
+  await s.tap('Tùy chọn khác');
+  await s.waitDialog('Quét Tài Liệu');
+  check((await s.dialog().locator('button.item').allTextContents()).join('|') === 'Giới thiệu & giấy phép|Cài ứng dụng lên máy', 'Có lời mời cài mà thực đơn không có mục "Cài ứng dụng lên máy"');
+  await s.menuItem('Giới thiệu & giấy phép');
+  const about2 = await s.waitDialog('Giới thiệu');
+  check(await about2.getByRole('button', { name: 'Cài ứng dụng lên máy' }).isVisible(), 'Có lời mời cài mà Giới thiệu không có nút cài');
+  await s.tap('Cài ứng dụng lên máy', { scope: about2 });
+  await s.noDialog();
+  await page.waitForFunction(() => window.__t.prompts === 1, null, { timeout: 5000 }).catch(() => {
+    throw new Fail('Bấm "Cài ứng dụng lên máy" không gọi hộp thoại cài của trình duyệt');
+  });
+  // lời mời chỉ dùng được một lần: mục cài biến mất
+  await sleep(500);
+  await s.tap('Tùy chọn khác');
+  await s.waitDialog('Quét Tài Liệu');
+  check((await s.dialog().locator('button.item').allTextContents()).join('|') === 'Giới thiệu & giấy phép', 'Đã dùng lời mời cài mà mục cài vẫn còn');
+  await page.keyboard.press('Escape');
+  await s.noDialog();
+  // đã cài (appinstalled) rồi được mời lại: lời mời mới vẫn dùng được
+  await page.evaluate(() => {
+    window.dispatchEvent(new Event('appinstalled'));
+  });
+  // 6. bàn phím ở trang chủ: Tab đi qua các nút chính theo thứ tự nhìn thấy, đều có viền báo
+  await s.makeDocument([t.img('doc_4_beige.jpg')]);
+  await s.home();
+  await page.evaluate(() => {
+    if (document.activeElement) document.activeElement.blur();
+  });
+  const seen = [];
+  for (let i = 0; i < 12; i++) {
+    await page.keyboard.press('Tab');
+    a = await active();
+    if (!a) continue;
+    check(!a.inModal, 'Không có hộp thoại mà tiêu điểm nằm trong lớp hộp thoại');
+    check(a.ring, 'Phần tử "' + a.label + '" nhận tiêu điểm bàn phím mà không có viền báo');
+    seen.push(a.label);
+  }
+  for (const w of ['Tùy chọn khác', 'Nhập ảnh', 'Quét tài liệu', 'Tùy chọn tài liệu']) check(seen.some((x) => x.includes(w)), 'Tab ở trang chủ không tới được "' + w + '" (đã qua: ' + seen.join(', ') + ')');
+  // Enter trên dòng tài liệu mở tài liệu
+  const title = await page.locator('button.doc-row').first().getAttribute('aria-label');
+  await page.locator('button.doc-row').first().focus();
+  await enter();
+  await s.screen('Tài liệu');
+  check((await page.locator('section.screen:not([aria-hidden="true"])').last().locator('.topbar .title').textContent()) === title, 'Enter trên dòng tài liệu mở sai tài liệu');
+  // màn hình phía sau không còn nhận tiêu điểm bàn phím
+  await page.evaluate(() => {
+    if (document.activeElement) document.activeElement.blur();
+  });
+  for (let i = 0; i < 14; i++) {
+    await page.keyboard.press('Tab');
+    const where = await page.evaluate(() => {
+      const el = document.activeElement;
+      if (!el || el === document.body) return null;
+      const sc = el.closest('section.screen');
+      return sc ? sc.getAttribute('aria-label') : '(ngoài màn hình)';
+    });
+    check(where === null || where === 'Tài liệu', 'Tab ở màn hình Tài liệu lọt xuống màn hình "' + where + '" phía sau');
+  }
+});
+
+step('Trình duyệt hết chỗ lưu (hạn mức nhỏ): báo rõ, không mất tài liệu cũ, xoá bớt thì dùng tiếp được', async (t) => {
+  if (t.browser !== 'chromium') {
+    t.note('Hết chỗ lưu: chỉ thử trên Chromium (cần lệnh đặt hạn mức lưu trữ của trình duyệt).');
+    return;
+  }
+  const MB = 1024 * 1024;
+  // 1. đo chỗ mà bộ lưu sẵn (dùng ngoại tuyến) chiếm, trên một phiên không giới hạn
+  const s0 = await t.open();
+  await s0.toast('Đã sẵn sàng dùng khi không có mạng', 60000);
+  const base = await s0.page.evaluate(async () => (await navigator.storage.estimate()).usage);
+  await s0.close();
+  check(base > 3 * MB, 'Bộ lưu sẵn chỉ chiếm ' + base + ' byte — chưa lưu xong mà đã báo sẵn sàng?');
+  // 2. phiên mới, hạn mức = bộ lưu sẵn + 2,4 MB: đủ cho hai tài liệu nhỏ, không đủ thêm một trang 12 MP (ảnh gốc + ảnh
+  //    kết quả ~2,2 MB). Đặt hạn mức TRƯỚC khi trang ghi gì: IndexedDB nhớ tạm chỗ còn trống, đặt sau thì chưa có tác dụng
+  const s = await t.open({ noStart: true });
+  const page = s.page;
+  const cdp = await s.ctx.newCDPSession(page);
+  await cdp.send('Storage.overrideQuotaForOrigin', { origin: new URL(t.env.url).origin, quotaSize: Math.round(base + 2.4 * MB) });
+  await s.start();
+  await s.toast('Đã sẵn sàng dùng khi không có mạng', 60000);
+  await page.evaluate(() => {
+    window.__t.toasts = [];
+    let last = null;
+    new MutationObserver(() => {
+      const el = document.querySelector('.toast');
+      if (el && el !== last) {
+        last = el;
+        window.__t.toasts.push(el.textContent);
+      }
+    }).observe(document.body, { childList: true, subtree: true });
+  });
+  const full = async () => (await page.evaluate(() => window.__t.toasts)).filter((x) => x.includes('hết dung lượng lưu trữ'));
+  await s.makeDocument([t.img('doc_4_beige.jpg')]);
+  await s.home();
+  await s.makeDocument([t.img('doc_5_blue.jpg')]);
+  await s.home();
+  check((await full()).length === 0, 'Hai tài liệu nhỏ đã báo hết chỗ — hạn mức thử đặt quá thấp: ' + (await full())[0]);
+  check((await docCount(s)) === 2, 'Không tạo được hai tài liệu nhỏ trong hạn mức');
+  // 3. nhập trang lớn: tới bước nào đó (lưu ảnh gốc, dựng ảnh kết quả, bấm ✓) phải báo hết chỗ, không được im lặng
+  let where = null;
+  for (let round = 0; round < 3 && !where; round++) {
+    await s.pick(() => s.tap('Nhập ảnh'), [t.extra('big12mp.jpg')]);
+    const reached = async (label, ms) => {
+      const end = Date.now() + ms;
+      while (Date.now() < end) {
+        if ((await full()).length) return 'full';
+        if ((await s.top()) === label) return 'screen';
+        await sleep(200);
+      }
+      return 'timeout';
+    };
+    let r = await reached('Cắt trang', 60000);
+    if (r === 'full') {
+      where = 'lúc lưu ảnh gốc';
+      break;
+    }
+    check(r === 'screen', 'Nhập trang lớn: không tới màn hình cắt, cũng không báo gì');
+    await s.tap('Tiếp tục');
+    r = await reached('Chỉnh sửa', 60000);
+    check(r !== 'timeout', 'Nhập trang lớn: bấm Tiếp tục xong không tới màn hình chỉnh sửa, cũng không báo gì');
+    // chờ ảnh kết quả dựng xong (hoặc báo hết chỗ)
+    const end = Date.now() + 90000;
+    while (Date.now() < end && !(await full()).length) {
+      const st = await page.evaluate(() => {
+        const sc = window.__qtl.topScreen();
+        const d = sc.debug && sc.debug.doc;
+        return d ? { busy: window.__qtl.Processor.busy(d), current: d.pages.every((p) => window.__qtl.Processor.isCurrent(p)) } : null;
+      });
+      if (st && !st.busy && st.current) break;
+      await sleep(300);
+    }
+    if ((await full()).length) {
+      where = 'lúc dựng ảnh kết quả';
+      break;
+    }
+    await s.tap('Xong');
+    r = await reached('Tài liệu', 60000);
+    if (r === 'full') {
+      where = 'lúc bấm ✓';
+      break;
+    }
+    check(r === 'screen', 'Bấm ✓ xong không tới màn hình tài liệu, cũng không báo gì');
+    await s.home();
+  }
+  check(where, 'Nhập ba trang 12 MP vượt hạn mức lưu trữ mà ứng dụng không báo hết chỗ lần nào (đã lưu ' + (await docCount(s)) + ' tài liệu)');
+  const said = (await full())[0];
+  t.note('Hết chỗ lưu (' + t.browser + ', hạn mức = bộ lưu sẵn ' + (base / MB).toFixed(2) + ' MB + 2,4 MB): báo "' + said + '" ' + where);
+  check(/hãy xoá bớt tài liệu cũ/.test(said), 'Lời báo hết chỗ không chỉ cách xử lý: ' + said);
+  await t.shot(s, 'quota_full');
+  // ở màn hình chỉnh sửa: bấm ✓ khi không lưu được thì ở lại, có báo (không đóng im lặng với tài liệu hỏng)
+  if ((await s.top()) === 'Chỉnh sửa') {
+    await noToast(s);
+    await s.tap('Xong');
+    await sleep(3000);
+    const top = await s.top();
+    check(top === 'Tài liệu' || (await full()).length >= 2, 'Bấm ✓ lúc hết chỗ: không lưu được mà cũng không báo gì (đang ở "' + top + '")');
+  }
+  // 4. về trang chủ (tài liệu đang quét dở thì bỏ): hai tài liệu cũ còn nguyên, mở và xuất PDF được
+  for (let i = 0; i < 5 && (await s.top()) !== 'Quét tài liệu'; i++) {
+    // nút Quay lại của trình duyệt: ở màn hình cắt là bỏ ảnh vừa nhập, ở trình chỉnh sửa của tài liệu mới thì hỏi có bỏ không
+    await s.tapReady();
+    await page.goBack();
+    await sleep(700);
+    if ((await s.dialogLabel()) === 'Bỏ tài liệu này?') await s.tap('Bỏ', { scope: s.dialog() });
+    await sleep(700);
+  }
+  await s.screen('Quét tài liệu');
+  const rows = page.locator('.doc-list .doc-row');
+  const n0 = await rows.count();
+  check(n0 >= 2, 'Sau khi hết chỗ chỉ còn ' + n0 + ' tài liệu (hai tài liệu cũ phải còn)');
+  await s.tap(rows.last());
+  await s.screen('Tài liệu');
+  await s.idle();
+  const [pdf] = await s.download(() => s.tap('Lưu PDF'), 1, t.dir('quota'), 120000);
+  const info = readPdf(pdf.bytes);
+  check(info.pages === 1, 'Tài liệu cũ xuất PDF lúc hết chỗ: ' + info.pages + ' trang (cần 1)');
+  await s.home();
+  // 5. xoá một tài liệu cũ: có chỗ lại, nhập ảnh nhỏ được (trình duyệt dọn file đã xoá chậm vài giây: thử lại vài lần)
+  await s.tap(page.locator('.doc-list [role=listitem]').first().getByRole('button', { name: 'Tùy chọn tài liệu' }));
+  await s.menuItem('Xoá');
+  await s.tap('Xoá', { scope: await s.waitDialog('Xoá tài liệu?') });
+  await page.waitForFunction((n) => document.querySelectorAll('.doc-list .doc-row').length === n - 1, n0, { timeout: 10000 });
+  let ok = false;
+  for (let i = 0; i < 6 && !ok; i++) {
+    const before = (await full()).length;
+    await noToast(s);
+    await s.pick(() => s.tap('Nhập ảnh'), [t.img('doc_1_wood.jpg')]);
+    const end = Date.now() + 30000;
+    while (Date.now() < end && (await s.top()) !== 'Cắt trang' && (await full()).length === before) await sleep(200);
+    if ((await s.top()) === 'Cắt trang') {
+      await s.tap('Tiếp tục');
+      await s.screen('Chỉnh sửa', 60000);
+      await s.idle();
+      if ((await full()).length === before) {
+        await s.tap('Xong');
+        await s.screen('Tài liệu', 60000);
+        ok = (await full()).length === before;
+        await s.home();
+      } else {
+        await s.tap(page.locator('section.screen:not([aria-hidden="true"])').last().getByRole('button', { name: 'Quay lại', exact: true }));
+        await s.tap('Bỏ', { scope: await s.waitDialog('Bỏ tài liệu này?') });
+        await s.screen('Quét tài liệu');
+      }
+    }
+    if (!ok) await sleep(4000);
+  }
+  check(ok, 'Đã xoá bớt một tài liệu mà vẫn không nhập được ảnh nhỏ (vẫn báo hết chỗ)');
+  check((await rows.count()) === n0, 'Sau khi xoá một và thêm một, danh sách có ' + (await rows.count()) + ' tài liệu (cần ' + n0 + ')');
+  // lỗi hết chỗ được ghi ở mức cảnh báo (đã báo cho người dùng), không phải lỗi chương trình
+  s.allow(/QuotaExceededError|hết dung lượng lưu trữ/);
 });
 
 step('Kéo thả và dán ảnh vào trang chủ (máy tính)', async (t) => {
@@ -2330,6 +2682,23 @@ const layoutIssues = (s) => s.page.evaluate(() => {
       if (w > 6 && h > 6) out.push('"' + name(a) + '" đè lên "' + name(b) + '"');
     }
   }
+  // dải thông báo ("Có bản cập nhật") chiếm chỗ riêng: không che nút nào của màn hình, nút của nó đủ lớn và nằm trong màn hình
+  const banner = document.querySelector('.banner');
+  if (banner) {
+    const rb = banner.getBoundingClientRect();
+    if (!layers.length && !pad) {
+      for (const [b, r] of seen) {
+        if (r.left < rb.right - 1 && r.right > rb.left + 1 && r.top < rb.bottom - 1 && r.bottom > rb.top + 1) out.push('"' + name(b) + '" bị dải thông báo che');
+      }
+      const ra = document.getElementById('app').getBoundingClientRect();
+      if (Math.abs(ra.top - rb.bottom) > 1 || Math.abs(ra.bottom - H) > 1) out.push('màn hình không nằm ngay dưới dải thông báo (' + Math.round(ra.top) + '-' + Math.round(ra.bottom) + ', dải tới ' + Math.round(rb.bottom) + ')');
+    }
+    for (const b of banner.querySelectorAll('button')) {
+      const r = b.getBoundingClientRect();
+      if (r.left < -1 || r.right > W + 1 || r.top < -1 || r.bottom > H + 1) out.push('nút "' + name(b) + '" của dải thông báo nằm ngoài màn hình');
+      if (r.width < 24 || r.height < 24) out.push('nút "' + name(b) + '" của dải thông báo quá nhỏ để chạm');
+    }
+  }
   // hộp thoại nằm trọn trong màn hình
   const dlg = layers.length ? top.querySelector('.dialog') : null;
   if (dlg) {
@@ -2350,19 +2719,21 @@ const layoutIssues = (s) => s.page.evaluate(() => {
 
 const VIEWS = [['điện thoại nhỏ', 320, 568], ['điện thoại ngang', 740, 360], ['máy tính bảng', 768, 1024], ['máy tính', 1366, 768], ['điện thoại', 412, 915]];
 
+/** Kiểm bố cục của trạng thái hiện tại ở mọi cỡ màn hình (kết thúc ở cỡ điện thoại dọc); lỗi dồn vào problems. */
+async function sweepViews(t, s, label, problems, shots = []) {
+  for (const [vn, w, h] of VIEWS) {
+    await s.page.setViewportSize({ width: w, height: h });
+    await sleep(250);
+    for (const x of await layoutIssues(s)) problems.push(label + ' @ ' + vn + ' ' + w + 'x' + h + ': ' + x);
+    if (shots.includes(vn)) await t.shot(s, 'view_' + fold(label).replace(/[^a-z0-9]+/g, '_') + '_' + w + 'x' + h);
+  }
+}
+
 step('Xoay ngang / dọc và các cỡ màn hình (320 px, ngang, máy tính bảng, máy tính): bố cục không vỡ, thao tác vẫn đúng chỗ', async (t) => {
   const s = await t.open();
   const page = s.page;
   const problems = [];
-  /** Kiểm bố cục của trạng thái hiện tại ở mọi cỡ màn hình (kết thúc ở cỡ điện thoại dọc). */
-  const sweep = async (label, shots = []) => {
-    for (const [vn, w, h] of VIEWS) {
-      await page.setViewportSize({ width: w, height: h });
-      await sleep(250);
-      for (const x of await layoutIssues(s)) problems.push(label + ' @ ' + vn + ' ' + w + 'x' + h + ': ' + x);
-      if (shots.includes(vn)) await t.shot(s, 'view_' + fold(label).replace(/[^a-z0-9]+/g, '_') + '_' + w + 'x' + h);
-    }
-  };
+  const sweep = (label, shots = []) => sweepViews(t, s, label, problems, shots);
   await s.makeDocument([t.img('doc_1_wood.jpg'), t.img('doc_4_beige.jpg')]);
   await s.home();
   await sweep('Trang chủ', ['điện thoại nhỏ', 'điện thoại ngang']);

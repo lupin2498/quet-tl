@@ -67,11 +67,14 @@ public class RefCore {
     public static void main(String[] a) throws Exception {
         File in = new File(a[0]), out = new File(a[1]);
         out.mkdirs();
+        long t0 = System.currentTimeMillis();
+        int images = 0;
         String[] names = in.list();
         Arrays.sort(names);
         PrintWriter pw = new PrintWriter(new File(out, "results.txt"), "UTF-8");
         for (String n : names) {
             if (!n.endsWith(".ppm")) continue;
+            images++;
             String name = n.substring(0, n.length() - 4);
             int[] wh = new int[2];
             int[] src = readPpm(new File(in, n), wh);
@@ -112,5 +115,7 @@ public class RefCore {
                 fo.close();
             }
         }
+        System.out.println("JVM (ảnh): " + images + " ảnh, " + (jpegs.isEmpty() ? "không có" : "3") + " PDF từ " + jpegs.size()
+            + " ảnh JPEG, " + (System.currentTimeMillis() - t0) + " ms");
     }
 }

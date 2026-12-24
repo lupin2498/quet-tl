@@ -1,6 +1,6 @@
 # Quét Tài Liệu — hướng dẫn cho Claude Code
 
-Ứng dụng quét giấy tờ kiểu CamScanner: chụp → tự tìm mép trang → kéo tay cầm chỉnh vùng cắt →
+Ứng dụng quét giấy tờ kiểu CamScanner (Android, iOS, web): chụp → tự tìm mép trang → kéo tay cầm chỉnh vùng cắt →
 nắn phẳng theo khổ giấy (A4/Letter) → bộ lọc làm rõ chữ (có "Làm phẳng" cho giấy mấp mô / gấp nếp: nắn thẳng dòng chữ,
 bảng biểu và chỉ giữ nội dung) → chỉnh sửa (xoá thông minh, đánh dấu, tiêu đề trang, cắt dán; phóng to bằng hai ngón) →
 lưu/chia sẻ PDF, JPG, hoặc chuyển sang Word (.docx) giữ nguyên bố cục (nhận dạng chữ trên máy, bảng kẻ thành bảng Word).
@@ -133,6 +133,46 @@ Giao diện tiếng Việt.
     trường `VISPELL=none` tắt bộ sửa). `DocxWriter.swift` nhận hàm nén DEFLATE
     từ lớp ứng dụng (framework Compression không có trên Linux; không truyền thì ghi zip không nén).
   - Chạy app với tham số `-selftest` để tự kiểm thử trên Simulator (kết quả: Documents/selftest/).
+- `web/` — bản web (PWA, từ bản 1.7): trang tĩnh cài được lên màn hình chính, chạy ngoại tuyến, tài liệu chỉ nằm trong
+  trình duyệt (IndexedDB), không gọi máy chủ nào khác (CSP `default-src 'self'`). Xem `web/README.md`.
+  - KHÔNG có bản port thứ ba của lõi: `web/build.gradle` biên dịch NGUYÊN `android/.../core/*.java` + lớp nối
+    `web/src/main/java/.../web/WebCore.java` (các hàm xuất cho JavaScript; mảng điểm ảnh qua ranh giới không sao chép,
+    ARGB như bản Android) sang mô-đun ES `core.js` bằng TeaVM 0.17.1. Phần bổ trợ biên dịch `FloatPlugin` (+ `F32`) làm
+    tròn mọi phép tính float về độ chính xác đơn (`Math.fround`) nên bản JavaScript cho ĐÚNG kết quả của JVM: ảnh trùng
+    từng điểm ảnh, PDF từng byte, `document.xml` + chữ đã sửa chính tả từng ký tự (`web/tests/coretests.sh` đối chiếu).
+    Sửa lõi Java thì bản web đổi theo, không phải sửa gì thêm — nhưng lõi chỉ được dùng các lớp Java mà TeaVM có (không
+    `java.awt` / `javax.imageio` / luồng / phản chiếu); CI web chạy lại khi lõi đổi.
+  - `web/app/` — giao diện: mô-đun JavaScript thuần (không khung, không bộ đóng gói), DOM dựng bằng `h()` của `ui.js`,
+    chuỗi tiếng Việt trong mã. `main.js` khởi động + chỉ MỘT thẻ chạy ứng dụng (Web Lock `qtl-app`; thẻ mở sau chờ hoặc
+    "Dùng ở đây" — mỗi thẻ giữ bản `Doc` riêng trong bộ nhớ, hai thẻ sẽ ghi đè nhau); `ui.js`: chồng màn hình / hộp
+    thoại, mỗi mục một mục lịch sử để nút Quay lại của trình duyệt đóng từng lớp, chặn chạm đúp (`guard`, `blockTaps`,
+    `tapReady` — như `BaseActivity` / `Ui.show`), hộp thoại giữ tiêu điểm bàn phím + Esc, dải thông báo `banner` chiếm
+    chỗ riêng ở trên cùng (đặt nổi ở đáy thì che thanh nút); `store.js`: tài liệu + file ảnh trong IndexedDB, một `Doc`
+    dùng chung cho mọi màn hình, bản nháp (`draft`) tới khi bấm ✓ và được khôi phục khi mở lại — như `DocStore`;
+    `processor.js`: dựng ảnh kết quả không phá huỷ theo đúng thứ tự của `Processor.render`; `core.js` + `worker.js`: ba
+    Web Worker chạy lõi (xem trước / dựng ảnh / xuất file); `exporter.js` (PDF, JPG; lưu bằng tải về, iPhone qua bảng
+    chia sẻ; `REPEAT_GUARD_MS` như bản Android); `wordexport.js` + `ocr.js` + `ocrwords.js`: chuyển sang Word bằng
+    Tesseract.js (mô hình tiếng Việt đóng kèm; lớp nối quy từ / khung / độ tin cậy về thang của lõi; trang lớn nhận dạng
+    trên ảnh đầy đủ, lượt nhận dạng lại như bản Android; không chạy được bộ nhận dạng thì trang vào Word dạng ảnh);
+    `deskew.js` — RIÊNG bản web: ước lượng góc nghiêng bằng hình chiếu, trang nghiêng từ 3 độ được xoay thẳng trước khi
+    nhận dạng (Tesseract không đọc được trang nghiêng quá ~8 độ; lõi vẫn tự khử nghiêng 0,1-8 độ như cũ); `sw.js`: lưu
+    sẵn theo danh sách file + mã băm do bước dựng ghi, cập nhật chỉ tải file đã đổi, bản mới chờ tới khi người dùng bấm
+    "Tải lại", nhận ảnh chia sẻ (`share-target`); `about.js` + `licensetext.js`: Giới thiệu, cài lên máy, giấy phép.
+    `js/icons.js` sinh bằng `web/tools/gen_icons.py` từ `android/app/src/main/res/drawable` (không sửa tay).
+    Hết chỗ lưu (`QuotaExceededError`): mọi chỗ ghi báo "hết dung lượng lưu trữ — hãy xoá bớt tài liệu cũ rồi thử lại"
+    (`ui.isQuota` / `storageFull`), bấm ✓ không lưu được thì ở lại màn hình chỉnh sửa, tài liệu cũ không hỏng.
+  - `web/tools/build_dist.py` (gọi qua `web/build.sh`) gom `web/dist/` và `web/build/QuetTaiLieu-<bản>-pwa.zip` (thư mục
+    `app/` = `dist/`, kèm `HUONG-DAN.txt`, `GIAY-PHEP.txt`); cùng mã nguồn cho cùng kết quả từng byte, mã bản dựng = băm
+    nội dung. Phiên bản của bản web: `web/app/js/version.js` (+ `web/package.json`) — đổi cùng `versionName` của Android.
+    `web/licenses/`: ghi chú + nguyên văn giấy phép của các thành phần đi kèm (TeaVM và thư viện chạy của nó, Tesseract.js
+    / tesseract.js-core và các thư viện biên dịch trong lõi nhận dạng, các gói JavaScript gói trong file dựng sẵn); bước
+    dựng ghép cùng ghi chú đầu `vispell.txt` thành `licenses.txt` và DỪNG khi giấy phép của gói npm đang cài không còn
+    khớp nguyên văn đã ghi hoặc file dựng sẵn của Tesseract.js gói thêm / bớt gói (`NPM_LICENSES`, `BUNDLED`).
+  - `web/tests/` — `coretests.sh` (lõi JavaScript ↔ JVM, nắn nghiêng, file giấy phép, chuyển sang Word bằng Tesseract
+    thật trong Node), `core/` (`RefCore.java`, `dump.mjs`, `compare.py`, `deskew_test.mjs`, `licensetext_test.mjs`,
+    `ocr_pages.mjs`), `e2e/` (Playwright: `run.mjs`, `steps.mjs` — 38 bước tương ứng `tests/android/run_tests.py`,
+    `lib.mjs`, `make_inputs.py`), `serve.mjs` (máy chủ trang tĩnh). Playwright / ESLint KHÔNG nằm trong
+    `web/package.json` (ứng dụng không cần): cài riêng, phiên bản ghim ở đầu `web.yml`.
 - `tests/android/run_tests.py` — kiểm thử giao diện tự động trên máy ảo (adb + uiautomator); mã thoát khác 0 nếu có bước lỗi.
 - `tests/images/` — ảnh thử TỔNG HỢP (sinh bằng `tests/tools/make_test_images.py`), kèm `gt.txt` toạ độ góc thật;
   `edit_page.jpg` (trang có ngón tay giữ giấy + chữ viết tay + con dấu, sinh bằng `make_retouch_images.py <thư-mục> 1400 <thư-mục-ảnh>`)
@@ -198,6 +238,12 @@ Giao diện tiếng Việt.
   kiểm biên dịch mã Android không cần Gradle: `tests/tools/android_compile.sh <repo> <thư-mục-tạm>`.
 - Chạy riêng vài bước kiểm thử máy ảo: `gh workflow run android.yml --ref <nhánh> -f only='Xóa thông minh|Đánh dấu' -f apis='[34]'`
   (biến `TEST_ONLY` của `run_tests.py`; kết quả vẫn đẩy lên các nhánh `ci/android-*`).
+- Bản web: dựng `web/build.sh` (JDK 17+, Gradle hoặc `android/gradlew`, Node 18+, Python 3; `SKIP_CORE=1 web/build.sh
+  --no-zip` dựng lại nhanh khi chỉ sửa giao diện) -> `web/dist/` + `web/build/QuetTaiLieu-<bản>-pwa.zip`; chạy thử
+  `node web/tests/serve.mjs web/dist 8080`; kiểm thử lõi `web/tests/coretests.sh <thư-mục-tạm> [img word deskew licenses
+  ocr]`; kiểm thử giao diện `node web/tests/e2e/run.mjs --browser chromium --out <thư-mục> [--only <biểu-thức>]` (cần
+  Playwright; LUÔN dựng lại `dist` sau khi sửa `web/app`, và không dựng lại khi bộ kiểm thử đang chạy — bước kiểm thử
+  thấy mã bản dựng đổi giữa chừng); kiểm tĩnh `cd web && npx eslint@10 app tests tools`.
 - Build iOS (macOS): `cd ios && xcodegen generate && xcodebuild -project QuetTaiLieu.xcodeproj -scheme QuetTaiLieu -sdk iphoneos -configuration Release CODE_SIGNING_ALLOWED=NO build`
 
 ## CI (GitHub Actions)
@@ -207,15 +253,27 @@ Giao diện tiếng Việt.
 - `.github/workflows/ios.yml`: kiểm thử thuật toán Swift trên Linux (so toạ độ thật, fuzz, đối chiếu với bản Java — kể cả lõi
   Word), build IPA (ký ad-hoc, bỏ ảnh thử) + chạy tự kiểm thử trên iOS Simulator (`SelfTest.swift`: có chuyển sang Word bằng
   Vision), chụp màn hình.
+- `.github/workflows/web.yml`: dựng bản web (TeaVM + Tesseract.js đã ghim) + ESLint + `web/tests/coretests.sh`, rồi
+  `web/tests/e2e/run.mjs` trên Chromium, Firefox và WebKit (file PDF / Word xuất ra kiểm bằng `check_pdfs.py`,
+  `check_docx_zip.py`); một nhánh kết quả `ci/pwa` cho cả ba (`summary.md` ở gốc, thư mục `chromium/`, `firefox/`,
+  `webkit/` có ảnh màn hình + `fail_*.png|.log` của bước lỗi, `pwa/QuetTaiLieu-<bản>-pwa.zip`; dòng commit
+  `pwa run=… sha=… status=…[ partial]`). Chạy khi đẩy lên `main` HOẶC nhánh `claude/**` có đổi `web/`, lõi Java,
+  `vispell.txt`, `tests/tools`, `tests/images`; gọi tay: `gh workflow run web.yml --ref <nhánh> -f only='<biểu-thức>'
+  -f browsers='["webkit"]'` (lượt chạy một phần ghi "partial").
 - Kết quả (APK/IPA, ảnh màn hình, logcat, summary.md) được đẩy đè lên các nhánh `ci/android-build`, `ci/android-24`,
-  `ci/android-29`, `ci/android-34`, `ci/ios`, `ci/ios-algo`.
+  `ci/android-29`, `ci/android-34`, `ci/ios`, `ci/ios-algo`, `ci/pwa`.
   Xem bằng `git fetch origin '+refs/heads/ci/*:refs/remotes/origin/ci/*' && git show origin/ci/android-34:summary.md`
   (log job trên GitHub có thể không tải được qua proxy — đọc kết quả từ các nhánh này).
 
 ## Quy ước
 - Chuỗi giao diện tiếng Việt, đặt trực tiếp trong mã (UI dựng bằng code, không dùng XML layout).
 - Android: cú pháp Java 8 nhưng KHÔNG dùng lambda/method reference (để `build_apk.sh` với `dx` vẫn chạy).
-- Không thêm thư viện ngoài nếu không thật cần (hiện chỉ có ML Kit Text Recognition ở bản Android dựng bằng Gradle).
+- Không thêm thư viện ngoài nếu không thật cần (hiện chỉ có ML Kit Text Recognition ở bản Android dựng bằng Gradle và
+  Tesseract.js ở bản web — cả hai là bộ nhận dạng chữ của tính năng chuyển sang Word).
+- Bản web: tính năng / lời nhắn / thứ tự xử lý theo bản Android (sửa giao diện Android thì xem có phải sửa `web/app`
+  tương ứng); lõi thì không sửa riêng cho web. Phát hành bản web: lượt `web.yml` ĐỦ ba trình duyệt đạt trên đúng commit
+  (nhánh `ci/pwa`, không "partial"), lấy file zip từ `ci/pwa` hoặc dựng lại (cùng mã nguồn cho cùng file từng byte) —
+  `make_release.sh` chưa xuất bản web. Đưa lên mạng công khai (GitHub Pages…) là việc của chủ dự án quyết định.
 - File Word: hàng bảng ghi `hRule="atLeast"` với `trHeight` = khoảng trống GIỮA hai viền (Word và LibreOffice >= 25 cộng
   bề dày viền vào hàng atLeast; LibreOffice 24.2 trở về trước thì không — `check_docx.py` tự dò trình dựng và bù). Kết quả
   dàn trang phải được kiểm bằng dữ liệu của bộ nhận dạng thật (ML Kit / Vision), không chỉ "nhận dạng lý tưởng" tổng hợp:

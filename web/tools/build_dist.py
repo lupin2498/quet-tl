@@ -38,7 +38,8 @@ TESS = [
     ('tesseract.js-core/tesseract-core-lstm.js', 'tesseract-core-lstm.js', 'plain'),
     ('tesseract.js-core/tesseract-core-lstm.wasm', 'tesseract-core-lstm.wasm', 'plain'),
 ]
-# file sinh ra khi chạy thẳng từ mã nguồn (web/tools/dev_link.sh) — không chép từ app/
+# file do bước dựng tự đặt vào bản phát hành: nếu ai đó chép / liên kết chúng vào app/ để chạy thử thẳng từ mã nguồn thì
+# bản trong app/ bị bỏ qua
 GENERATED = {'core.js', 'vispell.txt', 'licenses.txt'}
 
 
@@ -80,6 +81,10 @@ def licenses():
     head = read(os.path.join(WEB, 'licenses/00-GHI-CHU.txt')).decode('utf-8')
     head = head.replace('@TESSERACT_JS@', pinned('tesseract.js')).replace('@TESSERACT_CORE@', pinned('tesseract.js-core'))
     head = head.replace('@TESSDATA@', pinned('@tesseract.js-data/vie'))
+    teavm = re.search(r"id 'org\.teavm' version '([0-9.]+)'", read(os.path.join(WEB, 'build.gradle')).decode('utf-8'))
+    if not teavm:
+        die('không đọc được phiên bản TeaVM trong build.gradle')
+    head = head.replace('@TEAVM@', teavm.group(1))
     if re.search(r'@[A-Z_]+@', head):
         die('licenses/00-GHI-CHU.txt còn chỗ chưa điền (@...@)')
     parts.append(head.rstrip('\n') + '\n')
@@ -103,7 +108,40 @@ def licenses():
         text = read(os.path.join(WEB, 'licenses', name)).decode('utf-8')
         title, _, body = text.partition('\n')
         parts.append(bar(title.strip()) + body.strip('\n') + '\n')
-    return ('\n'.join(parts)).encode('utf-8')
+    out = '\n'.join(parts)
+    check_licenses(out)
+    return out.encode('utf-8')
+
+
+# File giấy phép của các gói npm đi vào bộ cài (đường dẫn trong node_modules). Nâng phiên bản mà chữ giấy phép đổi thì bản
+# dựng dừng ở đây: xem lại rồi cập nhật web/licenses/.
+NPM_LICENSES = [
+    'tesseract.js/LICENSE.md', 'tesseract.js-core/LICENSE', 'bmp-js/LICENSE', 'idb-keyval/LICENCE', 'is-url/LICENSE-MIT',
+    'regenerator-runtime/LICENSE', 'zlibjs/LICENSE',
+]
+# Các gói được gói trong file dựng sẵn của Tesseract.js (theo "sources" của file .map đi kèm) — mỗi gói phải có mục riêng.
+BUNDLED = {
+    'worker.min.js': ['base64-js', 'bmp-js', 'buffer', 'idb-keyval', 'ieee754', 'is-url', 'regenerator-runtime', 'wasm-feature-detect', 'zlibjs'],
+    'tesseract.esm.min.js': ['regenerator-runtime'],
+}
+
+
+def check_licenses(text):
+    """File giấy phép phải chứa nguyên văn giấy phép của các gói npm đang cài và đủ mục cho mọi gói được gói kèm."""
+    def norm(s):
+        return re.sub(r'\s+', ' ', s).strip()
+    whole = norm(text)
+    for rel in NPM_LICENSES:
+        if norm(read(os.path.join(WEB, 'node_modules', rel)).decode('utf-8')) not in whole:
+            die('licenses.txt không chứa nguyên văn node_modules/%s — cập nhật web/licenses/' % rel)
+    for name, want in BUNDLED.items():
+        srcs = json.loads(read(os.path.join(WEB, 'node_modules/tesseract.js/dist', name + '.map')))['sources']
+        got = sorted({m.group(1) for m in (re.search(r'node_modules/((?:@[^/]+/)?[^/]+)', x) for x in srcs) if m})
+        if got != sorted(want):
+            die('%s gói kèm %s, khác danh sách đã ghi giấy phép %s — cập nhật web/licenses/ và BUNDLED' % (name, got, sorted(want)))
+        for pkg in want:
+            if not re.search(r'^%s( \(.*\))?\n-+$' % re.escape(pkg), text, re.M):
+                die('licenses.txt thiếu mục cho gói %s (gói trong %s)' % (pkg, name))
 
 
 def bar(title):
