@@ -29,6 +29,98 @@ function supported() {
     && typeof HTMLCanvasElement.prototype.toBlob === 'function' && typeof ResizeObserver === 'function';
 }
 
+// ---------------------------------------------------------------- một thẻ chạy ứng dụng
+
+const APP_LOCK = 'qtl-app';
+/** Thẻ này đang chờ thẻ khác (chưa khởi động). */
+let waitingTurn = false;
+
+/**
+ * Chỉ MỘT thẻ / cửa sổ chạy ứng dụng tại một thời điểm: mỗi thẻ giữ bản tài liệu riêng trong bộ nhớ, hai thẻ cùng sửa
+ * một tài liệu sẽ ghi đè lên nhau (trang đã xoá hiện lại, ảnh kết quả bị dọn mất). Thẻ mở sau hiện lời báo và chờ: thẻ
+ * kia đóng thì tự chạy tiếp, hoặc bấm "Dùng ở đây" để thẻ kia nhường. Trình duyệt không có Web Locks thì không có lớp
+ * bảo vệ này. Promise xong khi thẻ này được chạy.
+ */
+function claimInstance() {
+  let channel = null;
+  try {
+    channel = new BroadcastChannel(APP_LOCK);
+  } catch (e) { /* không hỗ trợ: không có nút "Dùng ở đây" */ }
+  let take = null;
+  const run = () => {
+    waitingTurn = false;
+    if (take) take.remove();
+    if (bootText) {
+      bootText.className = '';
+      bootText.textContent = 'Đang mở…';
+    }
+    // thẻ khác xin dùng: nhường bằng cách tải lại (thành thẻ chờ); tài liệu đang quét dở ở đây được thẻ kia khôi phục
+    if (channel) {
+      channel.onmessage = (ev) => {
+        if (ev.data && ev.data.type === 'yield') location.reload();
+      };
+    }
+  };
+  const wait = () => {
+    waitingTurn = true;
+    if (!bootEl || !bootText) return;
+    bootEl.hidden = false;
+    bootText.className = 'err';
+    bootText.textContent = 'Quét Tài Liệu đang mở ở một thẻ hoặc cửa sổ khác. Đóng thẻ kia thì thẻ này tự chạy tiếp.';
+    if (channel) {
+      take = document.createElement('button');
+      take.type = 'button';
+      take.className = 'btn primary';
+      take.textContent = 'Dùng ở đây';
+      take.addEventListener('click', () => {
+        take.disabled = true;
+        channel.postMessage({ type: 'yield' });
+        // thẻ kia không trả lời (đang treo): cho bấm lại
+        setTimeout(() => {
+          if (take) take.disabled = false;
+        }, 3000);
+      });
+      bootEl.appendChild(take);
+    }
+    // thẻ đang chạy nhận bản cập nhật trong lúc thẻ này chờ: tải lại để không chạy mã cũ với các file mới
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (waitingTurn) location.reload();
+      });
+    }
+  };
+  if (!navigator.locks || !navigator.locks.request) {
+    run();
+    return Promise.resolve();
+  }
+  return new Promise((resolve) => {
+    // giữ khoá tới khi thẻ đóng / tải lại
+    const forever = () => new Promise(() => {});
+    const got = () => {
+      run();
+      resolve();
+      return forever();
+    };
+    try {
+      navigator.locks.request(APP_LOCK, { ifAvailable: true }, (lock) => {
+        if (lock) return got();
+        wait();
+        navigator.locks.request(APP_LOCK, got).catch(() => {});
+        return undefined;
+      }).catch(() => {
+        // trình duyệt từ chối (vd. chế độ riêng tư): chạy không có lớp bảo vệ
+        if (!waitingTurn) {
+          run();
+          resolve();
+        }
+      });
+    } catch (e) {
+      run();
+      resolve();
+    }
+  });
+}
+
 // ---------------------------------------------------------------- service worker
 
 function registerServiceWorker() {
@@ -127,6 +219,7 @@ async function boot() {
     fail('Trình duyệt này thiếu tính năng cần thiết để chạy ứng dụng. Hãy cập nhật trình duyệt (Chrome, Edge, Safari hoặc Firefox bản mới) rồi mở lại.');
     return;
   }
+  await claimInstance();
   setRoot(document.getElementById('app'));
   initInstall();
   let recovered = 0;

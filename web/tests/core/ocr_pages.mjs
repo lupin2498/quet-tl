@@ -7,12 +7,14 @@
 // Ghi <tên>.docx, <tên>.words.tsv (+ .words2.tsv: lượt nhận dạng lại), in thời gian. Khác bản web ở hai chỗ nhỏ: trang
 // nhỏ được phóng lên bằng nội suy song tuyến tính (trình duyệt: canvas), hình cắt nhúng vào Word là ảnh JPEG 1x1 (Node
 // không có bộ mã hoá JPEG; trình duyệt dùng canvas). Biến môi trường: OCR_PSM / OCR_PSM2 (chế độ tách trang của lượt 1 /
-// lượt nhận dạng lại; "11+6" = đọc hai lần rồi gộp, như ứng dụng), REREAD_DUMP=1 (ghi ảnh nhận dạng lại <tên>.reread.ppm).
+// lượt nhận dạng lại; "11+6" = đọc hai lần rồi gộp, như ứng dụng), REREAD_DUMP=1 (ghi ảnh nhận dạng lại <tên>.reread.ppm),
+// DESKEW=0 (không nắn nghiêng trang trước khi nhận dạng — app/js/deskew.js — để đo riêng tác dụng của bước đó).
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 import { wordsFromTesseract, wordsToTsv, mergeWords } from '../../app/js/ocrwords.js';
+import { pageTilt, rotate } from '../../app/js/deskew.js';
 
 const require = createRequire(import.meta.url);
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -87,6 +89,25 @@ function upscale(px, w, h, k) {
   return { px: out, w: bw, h: bh };
 }
 
+/** Trang nghiêng nhiều được quay thẳng lại trước khi nhận dạng và dàn trang, như ứng dụng. Trả về [ảnh ARGB, góc (độ)]. */
+function deskewed(px, w, h) {
+  if (process.env.DESKEW === '0') return [px, 0];
+  const rgba = new Uint8ClampedArray(w * h * 4);
+  for (let i = 0, o = 0; i < w * h; i++, o += 4) {
+    const c = px[i];
+    rgba[o] = (c >> 16) & 255;
+    rgba[o + 1] = (c >> 8) & 255;
+    rgba[o + 2] = c & 255;
+    rgba[o + 3] = 255;
+  }
+  const tilt = pageTilt(rgba, w, h);
+  if (!tilt) return [px, 0];
+  const r = rotate(rgba, w, h, -tilt);
+  const out = new Int32Array(w * h);
+  for (let i = 0, o = 0; i < w * h; i++, o += 4) out[i] = (255 << 24) | (r[o] << 16) | (r[o + 1] << 8) | r[o + 2];
+  return [out, tilt * 180 / Math.PI];
+}
+
 /** Ảnh đưa cho bộ nhận dạng: trang cạnh dài dưới 1600 được phóng lên (tối đa 3 lần, tới 2400) như app/js/wordexport.js. */
 function forOcr(px, w, h) {
   const l = Math.max(w, h);
@@ -124,6 +145,8 @@ let tOcr = 0, tCore = 0, nWords = 0, nReread = 0, nPages = 0;
 for (const name of names) {
   const img = readPpm(path.join(inDir, name + '.ppm'));
   let t1 = Date.now();
+  const [upright, tilt] = deskewed(img.px, img.w, img.h);
+  img.px = upright;
   const in1 = forOcr(img.px, img.w, img.h);
   const ws = await ocr(in1.file, in1.kx, in1.ky);
   tOcr += Date.now() - t1;
@@ -167,7 +190,8 @@ for (const name of names) {
   nWords += ws.texts.length;
   nReread += again;
   nPages++;
-  console.log(name + ' ' + img.w + 'x' + img.h + ': ' + ws.texts.length + ' từ (+' + again + ' nhận dạng lại) -> ' + info[0] + ' dòng, ' + info[1] + ' bảng, ' + info[3] + ' hình');
+  console.log(name + ' ' + img.w + 'x' + img.h + ': ' + ws.texts.length + ' từ (+' + again + ' nhận dạng lại) -> ' + info[0] + ' dòng, ' + info[1] + ' bảng, ' + info[3] + ' hình'
+    + (tilt ? ', đã nắn nghiêng ' + tilt.toFixed(1) + ' độ' : ''));
 }
 await worker.terminate();
 console.log('Tesseract.js (vie): ' + nPages + ' trang, ' + nWords + ' từ (+' + nReread + '), khởi động ' + tInit + ' ms, nhận dạng ' + Math.round(tOcr / Math.max(1, nPages)) + ' ms/trang, dàn trang '

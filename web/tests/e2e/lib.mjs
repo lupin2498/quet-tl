@@ -66,6 +66,17 @@ function initScript(opts) {
       window.__t.shared.push({ title: d.title || '', files: (d.files || []).map((f) => ({ name: f.name, type: f.type, size: f.size })) });
     };
   }
+  if (opts.launch) {
+    // "Mở bằng" trên máy tính: giữ hàm nhận của ứng dụng để bước thử gọi như hệ điều hành
+    const q = {
+      setConsumer(fn) {
+        window.__t.launchConsumer = fn;
+      },
+    };
+    try {
+      Object.defineProperty(window, 'launchQueue', { value: q, configurable: true });
+    } catch (e) { /* trình duyệt không cho thay */ }
+  }
   if (opts.ios) {
     // điện thoại iPhone: "Lưu" đi qua bảng chia sẻ (xem exporter.js)
     Object.defineProperty(navigator, 'userAgent', { get: () => 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1' });
@@ -251,6 +262,31 @@ export class Session {
     await m.down();
     for (let i = 1; i < points.length; i++) await m.move(points[i][0], points[i][1], { steps });
     await m.up();
+  }
+
+  /**
+   * Cử chỉ chạm thật bằng một / nhiều ngón (chỉ Chromium, phiên mở với touch: true). frames: các khung hình liên tiếp,
+   * mỗi khung là mảng điểm [[x, y], ...] (mỗi phần tử một ngón, cùng thứ tự ở mọi khung).
+   */
+  async touch(frames, stepMs = 16) {
+    if (!this.cdp) this.cdp = await this.ctx.newCDPSession(this.page);
+    const pts = (f) => f.map(([x, y], id) => ({ x: Math.round(x), y: Math.round(y), id, radiusX: 4, radiusY: 4, force: 1 }));
+    await this.cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: pts(frames[0]) });
+    for (let i = 1; i < frames.length; i++) {
+      await this.cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: pts(frames[i]) });
+      await sleep(stepMs);
+    }
+    await this.cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  }
+
+  /** Chụm / dang hai ngón: hai ngón đi từ cặp điểm from tới cặp điểm to. */
+  async pinch(from, to, steps = 12) {
+    const frames = [];
+    for (let i = 0; i <= steps; i++) {
+      const k = i / steps;
+      frames.push(from.map(([x, y], j) => [x + (to[j][0] - x) * k, y + (to[j][1] - y) * k]));
+    }
+    await this.touch(frames);
   }
 
   /** Kéo qua các điểm cho theo tỉ lệ của khung một phần tử. */

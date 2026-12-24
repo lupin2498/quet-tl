@@ -58,7 +58,7 @@ export function openCrop(opts) {
     button('Tiếp tục', 'primary', accept));
 
   const screen = {
-    el: h('section.screen.black', { 'aria-label': 'Cắt trang' }, stage, hint, bar),
+    el: h('section.screen.black.s-crop', { 'aria-label': 'Cắt trang' }, stage, hint, bar),
     onShow() {
       layout();
     },

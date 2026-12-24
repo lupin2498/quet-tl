@@ -11,6 +11,7 @@
   big24mp.jpg                        ảnh 4000 x 6000 (24 MP): ảnh gốc phải được thu về cỡ tối đa của ứng dụng
   hires_page.jpg + hires_tokens.json trang A4 300 dpi chữ 9,5 pt chụp 3000 x 4000 và các từ có dấu của nó (đáp án) — dùng
                                      chung bộ sinh với kiểm thử Android (tests/android/run_tests.py)
+  tilted.jpg                         trang chụp lệch 11 độ, không có mép giấy để cắt (chuyển sang Word phải nắn thẳng trước)
   tiny.png                           ảnh 24 x 30 điểm ảnh
   corrupt.jpg, text.jpg, empty.jpg   không phải ảnh (byte ngẫu nhiên / văn bản / rỗng) mang đuôi .jpg
   truncated.jpg                      ảnh JPEG bị cắt cụt còn 35%
@@ -81,6 +82,9 @@ def main():
     rgba = Image.new('RGBA', flat.size, (0, 0, 0, 0))
     rgba.paste(Image.new('RGBA', flat.size, (20, 20, 24, 255)), (0, 0), alpha)
     rgba.save(p('alpha.png'))
+
+    # trang lệch 11 độ theo chiều kim đồng hồ trên nền trắng
+    flat.rotate(-11, resample=Image.BICUBIC, fillcolor=(255, 255, 255)).save(p('tilted.jpg'), quality=90)
 
     wood.resize((3000, 4000), Image.BICUBIC).save(p('big12mp.jpg'), quality=88)
     wood.resize((4000, 6000), Image.BICUBIC).crop((0, 0, 4000, 6000)).save(p('big24mp.jpg'), quality=80)

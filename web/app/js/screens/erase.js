@@ -129,7 +129,7 @@ export function openErase(doc, page, opts = {}) {
     else selectTool(t);
   }));
 
-  const el = h('section.screen.dark', { 'aria-label': 'Xóa thông minh' },
+  const el = h('section.screen.dark.s-erase', { 'aria-label': 'Xóa thông minh' },
     view.el,
     sizeRow,
     h('div.tools-row.scroll-x', toolBtns),

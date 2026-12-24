@@ -93,7 +93,7 @@ export function openMarkup(doc, page, startTool, opts = {}) {
 
   const toolBtns = TOOL_NAMES.map((name, k) => toolButton(TOOL_ICONS[k], name, () => selectTool(k, true)));
   const padLayer = buildPad();
-  const el = h('section.screen.dark', { 'aria-label': 'Đánh dấu' },
+  const el = h('section.screen.dark.s-markup', { 'aria-label': 'Đánh dấu' },
     view.el,
     options,
     h('div.tools-row.scroll-x', toolBtns),

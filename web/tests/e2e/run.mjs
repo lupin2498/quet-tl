@@ -116,7 +116,7 @@ async function runStep(st, index) {
     },
     /**
      * Mở một phiên mới (ngữ cảnh trình duyệt riêng). opts: {viewport, touch, dpr, share: 'ok' | 'deny' | 'abort', ios,
-     * url, noStart, context: tuỳ chọn thêm của Playwright, baseUrl}.
+     * launch: giả lập "Mở bằng" (launchQueue), url, noStart, context: tuỳ chọn thêm của Playwright}.
      */
     async open(opts = {}) {
       const ctx = await browser.newContext({
@@ -129,7 +129,7 @@ async function runStep(st, index) {
         serviceWorkers: 'allow',
         ...(opts.context || {}),
       });
-      await ctx.addInitScript(initScript, { share: opts.share || 'none', ios: !!opts.ios });
+      await ctx.addInitScript(initScript, { share: opts.share || 'none', ios: !!opts.ios, launch: !!opts.launch });
       const page = await ctx.newPage();
       const s = new Session(env, ctx, page);
       ctx.on('request', (r) => {
@@ -140,6 +140,16 @@ async function runStep(st, index) {
       sessions.push(s);
       if (!opts.noStart) await s.start(opts.url);
       return s;
+    },
+    /** Mở thêm một thẻ trong cùng ngữ cảnh với phiên s (chung kho lưu trữ + service worker). opts: {url, noStart}. */
+    async tab(s, opts = {}) {
+      const page = await s.ctx.newPage();
+      const s2 = new Session(env, s.ctx, page);
+      s2.requests = s.requests;
+      sessions.push(s2);
+      if (opts.noStart) await page.goto(opts.url || s.page.url());
+      else await s2.start(opts.url || s.page.url());
+      return s2;
     },
   };
   fs.mkdirSync(path.join(A.out, 'shots'), { recursive: true });

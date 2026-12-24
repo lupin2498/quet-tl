@@ -1311,6 +1311,216 @@ svg.ic {
   }
 }
 
+/* ------------------------------------------------------------ điện thoại xoay ngang (màn hình thấp) */
+
+/* Bản Android / iOS khoá màn hình dọc; trên trình duyệt máy vẫn xoay được. Màn hình thấp: các thanh công cụ sang cột bên
+   phải, trang chiếm trọn chiều cao còn lại — không thì trang chỉ còn cao vài chục điểm, nút bị đẩy ra ngoài màn hình. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .topbar {
+    height: 48px;
+  }
+
+  .s-editor,
+  .s-erase,
+  .s-markup,
+  .s-crop {
+    display: grid;
+  }
+
+  /* chỉnh sửa: trang bên trái, công cụ / bảng bộ lọc bên phải */
+  .s-editor {
+    grid-template-columns: minmax(0, 1fr) 296px;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-areas: "top side" "stage side" "pager side";
+  }
+
+  .s-editor > .topbar {
+    grid-area: top;
+  }
+
+  .s-editor > .stage {
+    grid-area: stage;
+  }
+
+  .s-editor > .editor-sub {
+    grid-area: stage;
+    align-self: start;
+    justify-self: end;
+    height: auto;
+    padding: 6px 10px;
+    z-index: 2;
+  }
+
+  .s-editor > .pager {
+    grid-area: pager;
+    height: 36px;
+  }
+
+  .s-editor > .col,
+  .s-editor > .filter-panel {
+    grid-area: side;
+    min-height: 0;
+    background: #262528;
+  }
+
+  .s-editor .tabs {
+    display: none;
+  }
+
+  .s-editor .toolbar {
+    flex: 1;
+    min-height: 0;
+    flex-direction: column;
+    padding-bottom: 0;
+  }
+
+  .s-editor .toolbar .tools {
+    flex: 1;
+    min-height: 0;
+    flex-wrap: wrap;
+    align-content: flex-start;
+    justify-content: flex-start;
+    overflow-x: hidden;
+    overflow-y: auto;
+    padding-top: 6px;
+  }
+
+  .s-editor .tool {
+    width: 33.33%;
+    min-width: 0;
+  }
+
+  .s-editor .tool.sep {
+    border-left: 0;
+    border-radius: 6px;
+  }
+
+  .s-editor .toolbar .done {
+    align-self: stretch;
+    width: auto;
+    margin: 8px 12px calc(10px + var(--safe-bottom));
+  }
+
+  .s-editor > .filter-panel {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .s-editor .filter-strip {
+    flex: 1;
+    min-height: 0;
+    flex-wrap: wrap;
+    align-content: flex-start;
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+
+  .s-editor .filter-panel .check {
+    padding: 6px 14px;
+    flex: none;
+  }
+
+  /* xoá thông minh / đánh dấu */
+  .s-erase,
+  .s-markup {
+    grid-template-columns: minmax(0, 1fr) 264px;
+    grid-template-rows: minmax(0, 1fr) auto auto;
+    grid-template-areas: "stage tools" "stage opts" "stage bar";
+  }
+
+  .s-erase > .stage,
+  .s-markup > .stage {
+    grid-area: stage;
+  }
+
+  .s-erase > .tools-row,
+  .s-markup > .tools-row {
+    grid-area: tools;
+    min-height: 0;
+    flex-wrap: wrap;
+    align-content: flex-start;
+    overflow-x: hidden;
+    overflow-y: auto;
+    padding-top: 6px;
+  }
+
+  .s-erase .tools-row .tool,
+  .s-markup .tools-row .tool {
+    flex: none;
+    width: 50%;
+    min-width: 0;
+  }
+
+  .s-erase > .options,
+  .s-markup > .options {
+    grid-area: opts;
+    flex-wrap: wrap;
+    row-gap: 8px;
+    min-height: 44px;
+    max-height: 38vh;
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+
+  .s-erase > .sheet-bar,
+  .s-markup > .sheet-bar {
+    grid-area: bar;
+    height: 44px;
+  }
+
+  /* khung ký tên: khung ký co theo chiều cao còn lại để các nút không bị đẩy ra ngoài */
+  .pad-layer {
+    padding: 6px 16px calc(6px + var(--safe-bottom));
+  }
+
+  .pad-layer .cap {
+    padding: 4px;
+    font-size: 14px;
+  }
+
+  .pad-layer canvas {
+    flex: 1 1 0;
+    height: auto;
+    min-height: 80px;
+    max-height: 230px;
+  }
+
+  .pad-layer .inks {
+    padding: 8px;
+  }
+
+  /* cắt 4 góc */
+  .s-crop {
+    grid-template-columns: minmax(0, 1fr) 252px;
+    grid-template-rows: minmax(0, 1fr) auto;
+    grid-template-areas: "stage hint" "stage bar";
+  }
+
+  .s-crop > .crop-stage {
+    grid-area: stage;
+  }
+
+  .s-crop > .crop-hint {
+    grid-area: hint;
+    align-self: center;
+    font-size: 14px;
+  }
+
+  .s-crop > .crop-bar {
+    grid-area: bar;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+
+  .s-crop .crop-bar .radio {
+    flex: 1 0 100%;
+  }
+
+  .s-crop .crop-bar .spacer {
+    display: none;
+  }
+}
+
 @media (hover: hover) {
   .icon-btn:hover:not(:disabled),
   .tool:hover:not(:disabled),

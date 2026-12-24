@@ -135,7 +135,7 @@ export function openEditor(doc, index, opts = {}) {
       filterTitle,
       iconButton('check', 'Đóng bộ lọc', () => closeFilter(true), 'ok')));
 
-  const el = h('section.screen.dark', { 'aria-label': 'Chỉnh sửa' },
+  const el = h('section.screen.dark.s-editor', { 'aria-label': 'Chỉnh sửa' },
     h('div.topbar',
       iconButton('back', 'Quay lại', goBack),
       titleBtn,

@@ -2,7 +2,8 @@
 // đa 2400 (ảnh phân tích) -> nhận dạng chữ trên máy (ocr.js) -> lõi DocLayout dàn trang (chữ, bảng Word thật, con dấu /
 // chữ ký dạng hình; chữ được sửa chính tả bằng VietSpell) -> còn cụm mực chữ chưa đọc thì nhận dạng lại trên ảnh chỉ còn
 // các cụm đó và phân tích lại -> DocxWriter ghi file. Trang không đọc được chữ (hoặc máy không chạy được bộ nhận dạng) vào
-// Word dưới dạng ảnh.
+// Word dưới dạng ảnh. Riêng bản web: trang nghiêng từ 3 độ được quay thẳng lại trước khi nhận dạng (deskew.js) — Tesseract
+// không đọc được trang nghiêng từ ~8 độ.
 import * as Ocr from './ocr.js';
 import {
   exportCore, Cancelled, runWithProgress, sizeMode, share, save, checkReady, pageBlobs,
@@ -11,6 +12,7 @@ import {
   decode, closeImage, sizeOf, fitSize, makeCanvas, ctx2d, release, toJpeg, fromPixels,
 } from './imaging.js';
 import { fileName, toast } from './ui.js';
+import { pageTilt, rotate } from './deskew.js';
 
 export const MIME = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 /** Cạnh dài của ảnh phân tích (dàn trang). */
@@ -50,8 +52,8 @@ async function loadSpeller() {
   }
 }
 
-/** Vẽ ảnh trang lên canvas w x h (nền trắng) và trả về điểm ảnh RGBA. */
-function raster(img, w, h) {
+/** Vẽ ảnh trang lên canvas w x h (nền trắng) và trả về điểm ảnh RGBA; tilt khác 0: trang được quay thẳng lại góc đó. */
+function raster(img, w, h, tilt = 0) {
   const c = makeCanvas(w, h);
   try {
     const ctx = ctx2d(c, true);
@@ -60,7 +62,8 @@ function raster(img, w, h) {
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(img, 0, 0, w, h);
-    return ctx.getImageData(0, 0, w, h).data.buffer;
+    const buf = ctx.getImageData(0, 0, w, h).data.buffer;
+    return tilt ? rotate(buf, w, h, -tilt).buffer : buf;
   } finally {
     release(c);
   }
@@ -78,15 +81,16 @@ async function jpegOf(buf, w, h) {
 
 /**
  * Nhận dạng chữ của trang: trang lớn hơn hẳn ảnh phân tích thì nhận dạng trên ảnh trang đầy đủ; trang nhỏ được phóng lên
- * trước. Khung các từ luôn theo điểm ảnh của ảnh phân tích (w x h). px: điểm ảnh của ảnh phân tích (không bị chuyển đi).
+ * trước. Khung các từ luôn theo điểm ảnh của ảnh phân tích (w x h). px: điểm ảnh của ảnh phân tích (không bị chuyển đi);
+ * tilt: góc đã quay ảnh phân tích cho thẳng (ảnh trang đầy đủ được quay cùng góc).
  */
-async function recognizePage(eng, img, px, w, h) {
+async function recognizePage(eng, img, px, w, h, tilt) {
   const [fw, fh] = sizeOf(img);
   const l = Math.max(w, h), fl = Math.max(fw, fh);
   if (fl >= l + (l >> 3)) {
     try {
       const [bw, bh] = fitSize(fw, fh, OCR_FULL_LONG);
-      if (Math.max(bw, bh) >= l + (l >> 3)) return await eng.recognize(raster(img, bw, bh), bw, bh, w / bw, h / bh);
+      if (Math.max(bw, bh) >= l + (l >> 3)) return await eng.recognize(raster(img, bw, bh, tilt), bw, bh, w / bw, h / bh);
     } catch (e) {
       if (halted(e)) throw e;
       // thiếu bộ nhớ với ảnh đầy đủ: dùng ảnh phân tích
@@ -128,11 +132,23 @@ async function convertPage(blob, mode, eng, st, index, check) {
   try {
     const [fw, fh] = sizeOf(img);
     const [w, h] = fitSize(fw, fh, MAX_LONG);
-    const px = raster(img, w, h);
+    // ảnh trang như đã lưu: trang không thành chữ vào Word bằng ảnh này
+    const flat = raster(img, w, h);
+    // ảnh phân tích: trang nghiêng nhiều được quay thẳng lại trước khi nhận dạng và dàn trang
+    let px = flat, tilt = 0;
     let words = null;
     if (eng && w >= 32 && h >= 32) {
       try {
-        words = await recognizePage(eng, img, px, w, h);
+        tilt = pageTilt(flat, w, h);
+        if (tilt) px = rotate(flat, w, h, -tilt).buffer;
+      } catch (e) {
+        // thiếu bộ nhớ: nhận dạng trên ảnh chưa quay
+        console.warn('trang ' + (index + 1) + ': không nắn nghiêng được', e);
+        tilt = 0;
+        px = flat;
+      }
+      try {
+        words = await recognizePage(eng, img, px, w, h, tilt);
       } catch (e) {
         if (halted(e)) throw e;
         console.warn('trang ' + (index + 1) + ': nhận dạng chữ lỗi', e);
@@ -181,6 +197,7 @@ async function convertPage(blob, mode, eng, st, index, check) {
           st.textPages++;
           st.tables += info.tables;
           st.pictures += info.pics;
+          if (tilt) st.deskewed++;
         }
       } catch (e) {
         if (halted(e)) throw e;
@@ -197,7 +214,7 @@ async function convertPage(blob, mode, eng, st, index, check) {
       }
     }
     if (!kept) {
-      const jpeg = await jpegOf(px, w, h);
+      const jpeg = await jpegOf(flat, w, h);
       await exportCore.call('wordPicturePage', { w, h, sizeMode: mode, jpeg }, [jpeg]);
     }
     st.pages++;
@@ -225,7 +242,7 @@ function isoNow() {
  * Trả về {file, stats}.
  */
 export async function build(blobs, title, mode, set, signal) {
-  const st = { pages: 0, textPages: 0, words: 0, reread: 0, tables: 0, pictures: 0, engine: false, ms: 0 };
+  const st = { pages: 0, textPages: 0, words: 0, reread: 0, tables: 0, pictures: 0, deskewed: 0, engine: false, ms: 0 };
   const t0 = performance.now();
   let eng = null;
   const check = () => {

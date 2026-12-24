@@ -695,6 +695,42 @@ step('Chuyển sang Word trang lớn (ảnh 3000 x 4000: nhận dạng trên ả
   check(n * 100 >= want.length * 88, 'Word trang lớn: file Word chỉ đúng ' + n + '/' + want.length + ' từ có dấu (cần >= 88%)');
 });
 
+step('Chuyển sang Word trang chụp lệch 11 độ (trang được nắn thẳng trước khi nhận dạng: có chữ, có bảng)', async (t) => {
+  const s = await t.open();
+  const page = s.page;
+  // tắt "Tự động cắt" để lấy cả ảnh: trang giữ nguyên độ lệch (như khi máy không tìm ra mép giấy)
+  await s.makeDocument([t.extra('tilted.jpg')], {
+    onCrop: async () => {
+      const auto = page.getByRole('radio', { name: 'Tự động cắt' });
+      if ((await auto.getAttribute('aria-checked')) === 'true') await s.tap(auto);
+      check((await auto.getAttribute('aria-checked')) === 'false', 'Không tắt được "Tự động cắt"');
+      await sleep(400);
+    },
+  });
+  await s.tap('Word');
+  const [docx] = await s.download(() => s.menuItem('Lưu file Word vào máy'), 1, t.dir('word'), 300000);
+  fs.renameSync(docx.path, path.join(t.dir('word'), 'word_tilted.docx'));
+  const st = await page.evaluate(() => window.__qtlWordStats);
+  const d = readDocx(docx.bytes);
+  const big = d.tables.reduce((a, b) => (b.rows > a.rows ? b : a), { rows: 0, cols: 0 });
+  const text = fold(d.lines.join(' | '));
+  const want = ['bien ban', 'thiet bi', 'may in laser', 'man hinh', 'ban phim', 'chuot khong day', 'mh-003', 'mh-052', 'mh-080', 'ben giao', 'ben nhan', 'cong ty'];
+  const hit = want.filter((w) => text.includes(w));
+  t.note('Word trang lệch 11 độ (' + t.browser + '): ' + st.words + ' từ + ' + st.reread + ' từ nhận dạng lại, ' + d.lines.length + ' dòng chữ, bảng lớn nhất ' + big.rows + ' x '
+    + big.cols + ', khớp ' + hit.length + '/' + want.length + ' cụm từ mẫu');
+  check(st.deskewed === 1, 'Trang lệch 11 độ không được nắn thẳng trước khi nhận dạng (' + JSON.stringify(st) + ')');
+  check(st.textPages === 1 && st.words >= 100, 'Trang lệch 11 độ: chỉ đọc được ' + st.words + ' từ');
+  check(hit.length >= 8, 'Trang lệch 11 độ: chỉ đọc đúng ' + hit.length + '/' + want.length + ' cụm từ mẫu (' + hit.join(', ') + ')');
+  check(big.rows >= 12 && big.cols >= 5, 'Trang lệch 11 độ: bảng không được dựng lại (lớn nhất ' + big.rows + ' hàng x ' + big.cols + ' cột)');
+  // trang thẳng không bị quay: lần chuyển của trang chụp thường không có trang nào được nắn
+  await s.home();
+  await s.makeDocument([t.img('doc_5_blue.jpg')]);
+  await s.tap('Word');
+  await s.download(() => s.menuItem('Lưu file Word vào máy'), 1, t.dir('word/thang'), 300000);
+  const st2 = await page.evaluate(() => window.__qtlWordStats);
+  check(st2.deskewed === 0 && st2.textPages === 1, 'Trang thẳng bị quay trước khi nhận dạng: ' + JSON.stringify(st2));
+});
+
 step('Chuyển sang Word khi máy không chạy được bộ nhận dạng chữ (trang vào Word dạng ảnh, có báo)', async (t) => {
   const s = await t.open({ noStart: true });
   // chặn mọi file của bộ nhận dạng: như trình duyệt không tải / không chạy được WebAssembly
@@ -1875,4 +1911,716 @@ step('Khôi phục tài liệu đang quét dở khi tải lại trang (ở màn 
   await s.screen('Tài liệu');
   d = await s.idle();
   check(d.pages[0].rot === 270, 'Thay đổi (xoay trang) mất sau khi tải lại');
+});
+
+// ================================================================== vỏ PWA: cập nhật, nhận ảnh từ ứng dụng khác, nhiều thẻ
+
+/** Chờ ứng dụng khởi động xong sau một lần trang tự tải lại (ngữ cảnh cũ có thể bị huỷ giữa chừng). */
+async function settled(s, want = null, timeout = 40000) {
+  const t0 = Date.now();
+  for (;;) {
+    const st = await s.page.evaluate(() => (window.__qtl && window.__qtl.ready ? window.__qtl.build : null)).catch(() => null);
+    if (st != null && (want == null || st === want)) return st;
+    if (Date.now() - t0 > timeout) throw new Fail('Ứng dụng không khởi động lại' + (want ? ' với bản ' + want : '') + ' (đang là ' + st + ')');
+    await sleep(100);
+  }
+}
+
+/** Giả lập bản mới trên máy chủ (cùng địa chỉ): đổi css/app.css + mã bản dựng, ghi lại danh sách file trong sw.js. */
+function stampUpdate(dir, build) {
+  const swPath = path.join(dir, 'sw.js');
+  const sw = fs.readFileSync(swPath, 'utf8');
+  const m = /const MANIFEST = (\{.*\});/.exec(sw);
+  if (!m) throw new Fail('sw.js của bản dựng không có danh sách file');
+  const man = JSON.parse(m[1]);
+  const old = man.build;
+  man.build = build;
+  const tag = (build + '0000000000000000').slice(0, 16);
+  for (const e of man.files) if (e[0] === 'css/app.css' || e[0] === 'js/version.js') e[1] = tag;
+  fs.appendFileSync(path.join(dir, 'css/app.css'), '\n/* ' + build + ' */\n');
+  const vp = path.join(dir, 'js/version.js');
+  fs.writeFileSync(vp, fs.readFileSync(vp, 'utf8').replace("'" + old + "'", "'" + build + "'"));
+  fs.writeFileSync(swPath, sw.replace(m[1], JSON.stringify(man)));
+  return tag;
+}
+
+const controlled = (s) => s.page.evaluate(async () => {
+  await navigator.serviceWorker.ready;
+  for (let i = 0; i < 150 && !navigator.serviceWorker.controller; i++) await new Promise((r) => setTimeout(r, 100));
+  return !!navigator.serviceWorker.controller;
+});
+
+step('Cập nhật phiên bản ("Có bản cập nhật" → Tải lại; chưa bấm thì vẫn bản cũ; dữ liệu giữ nguyên; chỉ tải file đã đổi)', async (t) => {
+  const { startServer } = await import('../serve.mjs');
+  const dir = path.join(t.dir('tmp'), 'update');
+  fs.rmSync(dir, { recursive: true, force: true });
+  fs.cpSync(t.env.dist, dir, { recursive: true });
+  const srv = await startServer(dir);
+  try {
+    const s = await t.open({ url: srv.url });
+    const page = s.page;
+    await s.toast('Đã sẵn sàng dùng khi không có mạng', 60000);
+    check(await controlled(s), 'Service worker chưa điều khiển trang');
+    const v1 = await page.evaluate(() => window.__qtl.build);
+    check(v1 === t.env.build, 'Mã bản dựng của trang (' + v1 + ') khác bản dựng đang thử (' + t.env.build + ')');
+    const d = await s.makeDocument([t.img('doc_1_wood.jpg')]);
+    await s.home();
+    const banner = page.locator('.banner', { hasText: 'Có bản cập nhật' });
+    check(!(await banner.count()), 'Chưa có bản mới mà đã hiện "Có bản cập nhật"');
+    // bản mới được đưa lên máy chủ; ứng dụng hỏi bản mới khi người dùng quay lại (ở đây gọi thẳng)
+    const V2 = 'capnhat002';
+    const n0 = srv.requests.length;
+    const tag = stampUpdate(dir, V2);
+    await page.evaluate(async () => (await navigator.serviceWorker.getRegistration()).update());
+    await banner.waitFor({ state: 'visible', timeout: 60000 }).catch(() => {
+      throw new Fail('Có bản mới trên máy chủ mà không hiện "Có bản cập nhật"');
+    });
+    await t.shot(s, 'update_banner');
+    const got = srv.requests.slice(n0).filter((r) => r.startsWith('GET ')).map((r) => r.slice(4));
+    check(got.includes('/css/app.css') && got.includes('/js/version.js'), 'Bản cập nhật không tải file đã đổi: ' + got.join(', '));
+    const extra = got.filter((r) => !['/sw.js', '/css/app.css', '/js/version.js'].includes(r));
+    check(!extra.length, 'Bản cập nhật tải lại cả file không đổi: ' + extra.slice(0, 6).join(', '));
+    // chưa bấm "Tải lại": vẫn là bản cũ, kể cả khi tải lại trang; lời mời hiện lại
+    check((await page.evaluate(() => window.__qtl.build)) === v1, 'Chưa bấm "Tải lại" mà trang đã đổi bản');
+    await page.reload();
+    await settled(s, v1);
+    await banner.waitFor({ state: 'visible', timeout: 20000 }).catch(() => {
+      throw new Fail('Tải lại trang khi bản mới đang chờ: không hiện lại "Có bản cập nhật"');
+    });
+    // đóng lời mời (✕): dùng tiếp bản cũ bình thường
+    await s.tap('Đóng thông báo');
+    await banner.waitFor({ state: 'detached', timeout: 5000 });
+    await s.tap(page.locator('.doc-list .doc-row').first());
+    await s.screen('Tài liệu');
+    await s.idle();
+    const [pdf] = await s.download(() => s.tap('Lưu PDF'), 1, t.dir('update'));
+    check(readPdf(pdf.bytes).pages === 1, 'Bản cũ không xuất được PDF khi bản mới đang chờ');
+    // mở lại ứng dụng -> lời mời -> "Tải lại": sang bản mới
+    await page.reload();
+    await settled(s, v1);
+    await banner.waitFor({ state: 'visible', timeout: 20000 });
+    await s.tap(banner.getByRole('button', { name: 'Tải lại' }));
+    await settled(s, V2).catch((e) => {
+      throw new Fail('Bấm "Tải lại" không sang bản mới: ' + e.message);
+    });
+    await sleep(600);
+    check(!(await banner.count()), 'Đã sang bản mới mà vẫn hiện "Có bản cập nhật"');
+    check(await page.evaluate(() => !!navigator.serviceWorker.controller), 'Sau khi cập nhật trang không do service worker phục vụ');
+    // dữ liệu giữ nguyên
+    const rows = page.locator('.doc-list .doc-row');
+    await rows.first().waitFor({ state: 'visible', timeout: 10000 }).catch(() => {
+      throw new Fail('Sau khi cập nhật tài liệu biến mất');
+    });
+    await s.tap(rows.first());
+    await s.screen('Tài liệu');
+    const d2 = await s.idle();
+    check(d2.id === d.id && d2.pages.length === 1 && d2.pages[0].out === d.pages[0].out, 'Sau khi cập nhật tài liệu bị đổi');
+    const st = await s.pageStats(0);
+    check(st && st.w > 0, 'Sau khi cập nhật ảnh trang không đọc được');
+    // bộ nhớ đệm: file đổi mang khoá mới, khoá cũ đã dọn, số file như trước
+    const keys = await page.evaluate(async () => (await (await caches.open('qtl-files-v1')).keys()).map((r) => r.url));
+    check(keys.includes(srv.url + 'css/app.css?v=' + tag) && keys.includes(srv.url + 'js/version.js?v=' + tag), 'Bộ nhớ đệm thiếu file của bản mới');
+    const stale = keys.filter((k) => /\/(css\/app\.css|js\/version\.js)\?v=/.test(k) && !k.endsWith('?v=' + tag));
+    check(!stale.length, 'Bộ nhớ đệm còn file của bản cũ: ' + stale.join(', '));
+    const css = await page.evaluate(async () => (await (await fetch('css/app.css')).text()).slice(-40));
+    check(css.includes(V2), 'Trang sau cập nhật vẫn nhận css của bản cũ');
+    // tải lại lần nữa: không còn lời mời
+    await page.reload();
+    await settled(s, V2);
+    await sleep(800);
+    check(!(await banner.count()), 'Tải lại sau khi cập nhật vẫn hiện "Có bản cập nhật"');
+  } finally {
+    await srv.close();
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+/** Ảnh trong máy -> danh sách {name, type, b64} để dựng File / DataTransfer trong trang. */
+const MIME = { '.jpg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.txt': 'text/plain', '.pdf': 'application/pdf' };
+const fileItems = (files) => files.map((f) => ({ name: path.basename(f), type: MIME[path.extname(f).toLowerCase()] || 'application/octet-stream', b64: fs.readFileSync(f).toString('base64') }));
+
+step('Nhận ảnh do ứng dụng khác chia sẻ tới (share target) + "Mở bằng" trên máy tính', async (t) => {
+  const s = await t.open({ launch: true });
+  const page = s.page;
+  check(await controlled(s), 'Service worker chưa điều khiển trang');
+  check(t.env.manifest && true, 'thiếu danh sách file');
+  const man = JSON.parse(fs.readFileSync(path.join(t.env.dist, 'manifest.webmanifest'), 'utf8'));
+  check(man.share_target && man.share_target.action === 'share-target' && man.share_target.method === 'POST' && man.share_target.enctype === 'multipart/form-data'
+    && man.share_target.params.files[0].name === 'images', 'manifest thiếu share_target nhận ảnh');
+  /** Hệ điều hành gửi ảnh tới ứng dụng đã cài: POST multipart tới share-target (service worker nhận). */
+  const share = async (files) => {
+    await page.evaluate(() => {
+      const f = document.createElement('form');
+      f.method = 'post';
+      f.enctype = 'multipart/form-data';
+      f.action = 'share-target';
+      f.id = 'tshare';
+      f.hidden = true;
+      const i = document.createElement('input');
+      i.type = 'file';
+      i.name = 'images';
+      i.multiple = true;
+      f.append(i);
+      document.body.append(f);
+    });
+    await page.setInputFiles('#tshare input', files);
+    await Promise.all([page.waitForEvent('load', { timeout: 30000 }), page.evaluate(() => document.getElementById('tshare').submit())]);
+    await settled(s);
+  };
+  // một ảnh -> màn hình cắt
+  await share([t.img('doc_1_wood.jpg')]);
+  await s.screen('Cắt trang', 60000).catch(() => {
+    throw new Fail('Chia sẻ một ảnh tới ứng dụng: không mở màn hình cắt');
+  });
+  check(!/share/.test(page.url()), 'Địa chỉ trang còn tham số share: ' + page.url());
+  check(!(await page.evaluate(() => caches.has('qtl-share'))), 'Ảnh được chia sẻ còn nằm lại trong bộ nhớ đệm tạm');
+  await s.tap('Tiếp tục');
+  await s.screen('Chỉnh sửa');
+  let d = await s.idle();
+  check(quadError(d.pages[0].quad, GT(t)['doc_1_wood.jpg'], 1200, 1600) < 0.015, 'Ảnh được chia sẻ: vùng cắt tự động sai');
+  await s.finishToDocument();
+  // tải lại trang: không nhập lại lần nữa
+  await page.reload();
+  await settled(s);
+  await sleep(800);
+  check((await s.top()) === 'Quét tài liệu' && (await docCount(s)) === 1, 'Tải lại sau khi nhận ảnh chia sẻ thì nhập thêm lần nữa');
+  // hai ảnh -> vào thẳng trình chỉnh sửa
+  await share([t.img('doc_4_beige.jpg'), t.img('doc_5_blue.jpg')]);
+  await s.screen('Chỉnh sửa', 90000).catch(() => {
+    throw new Fail('Chia sẻ hai ảnh tới ứng dụng: không mở trình chỉnh sửa');
+  });
+  d = await s.idle(120000);
+  check(d.pages.length === 2, 'Chia sẻ hai ảnh được ' + d.pages.length + ' trang');
+  await s.finishToDocument();
+  await s.home();
+  // chia sẻ thứ không phải ảnh: báo, không tạo gì
+  await share([t.extra('note.txt')]);
+  await s.toast('Không nhận được ảnh nào');
+  check((await s.top()) === 'Quét tài liệu' && (await docCount(s)) === 2, 'Chia sẻ file không phải ảnh mà tạo tài liệu');
+  // ảnh hỏng lẫn ảnh tốt
+  await noToast(s);
+  await share([t.extra('corrupt.jpg'), t.img('doc_2_dark.jpg')]);
+  await s.toast('1 ảnh không đọc được', 60000);
+  await s.screen('Cắt trang', 60000);
+  await page.goBack();
+  await s.screen('Quét tài liệu');
+  // mở thẳng địa chỉ share-target (GET): vào ứng dụng bình thường
+  await noToast(s);
+  await page.goto(t.env.url + 'share-target');
+  await settled(s);
+  await sleep(600);
+  check((await s.top()) === 'Quét tài liệu' && !(await page.locator('.toast').count()), 'Mở địa chỉ share-target bằng GET không vào trang chủ bình thường');
+  await page.goto(t.env.url);
+  await settled(s);
+  // "Mở bằng" (máy tính, manifest file_handlers): hệ điều hành trao file qua launchQueue
+  check(Array.isArray(man.file_handlers) && man.file_handlers[0].accept['image/*'].includes('.jpg'), 'manifest thiếu file_handlers cho ảnh');
+  const has = await page.evaluate(() => typeof window.__t.launchConsumer === 'function');
+  if (!has) {
+    t.note('"Mở bằng" (launchQueue): trình duyệt ' + t.browser + ' không cho giả lập — không thử');
+    return;
+  }
+  await page.evaluate(async (items) => {
+    const files = items.map((it) => {
+      const bin = atob(it.b64);
+      const u8 = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+      return new File([u8], it.name, { type: it.type });
+    });
+    await window.__t.launchConsumer({ files: files.map((f) => ({ getFile: async () => f })) });
+  }, fileItems([t.img('doc_3_gray.jpg'), t.extra('note.txt')]));
+  await s.screen('Cắt trang', 60000).catch(() => {
+    throw new Fail('"Mở bằng" một ảnh: không mở màn hình cắt');
+  });
+});
+
+step('Kéo thả và dán ảnh vào trang chủ (máy tính)', async (t) => {
+  const s = await t.open({ viewport: { width: 1280, height: 800 } });
+  const page = s.page;
+  const home = 'section[aria-label="Quét tài liệu"]';
+  const transfer = (files) => page.evaluateHandle((items) => {
+    const dt = new DataTransfer();
+    for (const it of items) {
+      const bin = atob(it.b64);
+      const u8 = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+      dt.items.add(new File([u8], it.name, { type: it.type }));
+    }
+    return dt;
+  }, fileItems(files));
+  const hint = page.getByText('Thả ảnh vào đây để quét');
+  // kéo file vào: hiện gợi ý; kéo ra: ẩn
+  let dt = await transfer([t.img('doc_1_wood.jpg')]);
+  await page.dispatchEvent(home, 'dragenter', { dataTransfer: dt });
+  await hint.waitFor({ state: 'visible', timeout: 5000 }).catch(() => {
+    throw new Fail('Kéo ảnh vào trang chủ không hiện gợi ý thả');
+  });
+  await t.shot(s, 'desktop_drop_hint');
+  await page.dispatchEvent(home, 'dragleave', { dataTransfer: dt });
+  await hint.waitFor({ state: 'hidden', timeout: 5000 }).catch(() => {
+    throw new Fail('Kéo ảnh ra khỏi trang chủ mà gợi ý thả vẫn còn');
+  });
+  // thả một ảnh -> màn hình cắt
+  await page.dispatchEvent(home, 'dragenter', { dataTransfer: dt });
+  await page.dispatchEvent(home, 'dragover', { dataTransfer: dt });
+  await page.dispatchEvent(home, 'drop', { dataTransfer: dt });
+  await s.screen('Cắt trang', 60000).catch(() => {
+    throw new Fail('Thả một ảnh vào trang chủ: không mở màn hình cắt');
+  });
+  check(await hint.isHidden(), 'Sau khi thả gợi ý vẫn còn');
+  await t.shot(s, 'desktop_crop');
+  await s.tap('Tiếp tục');
+  await s.screen('Chỉnh sửa');
+  await s.idle();
+  await t.shot(s, 'desktop_editor');
+  await s.finishToDocument();
+  await t.shot(s, 'desktop_document');
+  await s.home();
+  await t.shot(s, 'desktop_home');
+  // thả hai ảnh + một file văn bản: nhập hai ảnh
+  dt = await transfer([t.img('doc_4_beige.jpg'), t.extra('note.txt'), t.img('doc_5_blue.jpg')]);
+  await page.dispatchEvent(home, 'drop', { dataTransfer: dt });
+  await s.screen('Chỉnh sửa', 90000);
+  let d = await s.idle(120000);
+  check(d.pages.length === 2, 'Thả hai ảnh + một file văn bản được ' + d.pages.length + ' trang');
+  await s.finishToDocument();
+  await s.home();
+  // thả thứ không phải ảnh
+  await noToast(s);
+  dt = await transfer([t.extra('note.txt'), t.extra('clip.pdf')]);
+  await page.dispatchEvent(home, 'drop', { dataTransfer: dt });
+  await s.toast('Không đọc được ảnh');
+  check((await s.top()) === 'Quét tài liệu' && (await docCount(s)) === 2, 'Thả file không phải ảnh mà tạo tài liệu');
+  // dán ảnh (Ctrl+V) ở trang chủ
+  await noToast(s);
+  const paste = async (files) => {
+    const h = await transfer(files);
+    await page.evaluate((x) => {
+      document.dispatchEvent(new ClipboardEvent('paste', { clipboardData: x, bubbles: true, cancelable: true }));
+    }, h);
+  };
+  const pasteWorks = await page.evaluate(() => {
+    try {
+      const x = new DataTransfer();
+      return new ClipboardEvent('paste', { clipboardData: x }).clipboardData === x;
+    } catch (e) {
+      return false;
+    }
+  });
+  if (!pasteWorks) {
+    t.note('Dán ảnh: trình duyệt ' + t.browser + ' không cho tạo sự kiện dán có dữ liệu — không thử');
+    return;
+  }
+  await paste([t.img('doc_2_dark.jpg')]);
+  await s.screen('Cắt trang', 60000).catch(() => {
+    throw new Fail('Dán một ảnh ở trang chủ: không mở màn hình cắt');
+  });
+  // dán khi không ở trang chủ: bỏ qua
+  await paste([t.img('doc_3_gray.jpg')]);
+  await sleep(800);
+  check((await s.top()) === 'Cắt trang' && (await s.screenCount()) === 2, 'Dán ảnh ở màn hình cắt mà vẫn nhập');
+  await page.goBack();
+  await s.screen('Quét tài liệu');
+  // dán khi đang mở hộp thoại: bỏ qua
+  await s.tap('Tùy chọn khác');
+  await s.waitDialog('Quét Tài Liệu');
+  await paste([t.img('doc_3_gray.jpg')]);
+  await sleep(800);
+  check((await s.top()) === 'Quét tài liệu' && (await s.dialogLabel()) === 'Quét Tài Liệu', 'Dán ảnh khi đang mở thực đơn mà vẫn nhập');
+  await page.keyboard.press('Escape');
+  await s.noDialog();
+  // dán chữ vào ô tìm kiếm vẫn như thường
+  await page.getByLabel('Tìm kiếm').focus();
+  await page.keyboard.insertText('scan');
+  check((await page.getByLabel('Tìm kiếm').inputValue()) === 'scan', 'Ô tìm kiếm không nhận chữ');
+  check((await docCount(s)) === 2, 'Số tài liệu đổi sau các lần dán bị bỏ qua');
+});
+
+step('Hai thẻ cùng lúc: thẻ mở sau chờ; "Dùng ở đây" thì thẻ kia nhường; đóng thẻ đang chạy thì thẻ chờ tự chạy', async (t) => {
+  const a = await t.open();
+  if (!(await a.page.evaluate(() => !!(navigator.locks && navigator.locks.request)))) {
+    t.note('Hai thẻ: trình duyệt ' + t.browser + ' không có Web Locks — không có lớp bảo vệ, không thử');
+    return;
+  }
+  // thẻ A đang quét dở một tài liệu mới (chưa bấm ✓)
+  let d = await a.importToEditor([t.img('doc_1_wood.jpg')]);
+  const id = d.id;
+  const waitingText = 'đang mở ở một thẻ hoặc cửa sổ khác';
+  // thẻ B mở sau: không khởi động, không đụng tới bản nháp của A
+  const b = await t.tab(a, { noStart: true });
+  await b.page.locator('#boot').getByText(waitingText).waitFor({ timeout: 20000 }).catch(() => {
+    throw new Fail('Thẻ thứ hai không báo ứng dụng đang mở ở thẻ khác');
+  });
+  await sleep(500);
+  check(await b.page.evaluate(() => window.__qtl.ready === false && !document.querySelector('section.screen')), 'Thẻ thứ hai vẫn khởi động khi thẻ đầu đang chạy');
+  await t.shot(b, 'second_tab_waiting');
+  await a.tap('Bên trái');
+  d = await a.idle();
+  check(d.draft === true && d.pages[0].rot === 270, 'Thẻ đầu không còn làm việc bình thường khi thẻ thứ hai mở');
+  // "Dùng ở đây": A nhường (thành thẻ chờ), B chạy và khôi phục tài liệu A đang quét dở
+  await b.page.getByRole('button', { name: 'Dùng ở đây' }).click();
+  await settled(b);
+  await b.toast('Đã khôi phục 1 tài liệu đang quét dở');
+  await a.page.locator('#boot').getByText(waitingText).waitFor({ timeout: 20000 }).catch(() => {
+    throw new Fail('Bấm "Dùng ở đây" mà thẻ kia không nhường');
+  });
+  check(await a.page.evaluate(() => !document.querySelector('section.screen')), 'Thẻ đã nhường vẫn còn màn hình của ứng dụng');
+  const rowsB = b.page.locator('.doc-list .doc-row');
+  await rowsB.first().waitFor({ state: 'visible', timeout: 10000 });
+  check((await rowsB.count()) === 1, 'Thẻ B thấy ' + (await rowsB.count()) + ' tài liệu');
+  await b.tap(rowsB.first());
+  await b.screen('Tài liệu');
+  d = await b.idle();
+  check(d.id === id && !d.draft && d.pages[0].rot === 270, 'Tài liệu chuyển sang thẻ B bị sai (xoay ' + d.pages[0].rot + ', nháp ' + d.draft + ')');
+  // đóng thẻ B: thẻ A tự chạy tiếp, thấy đúng tài liệu đó, không báo khôi phục lần nữa
+  await b.page.close();
+  await settled(a);
+  const rowsA = a.page.locator('.doc-list .doc-row');
+  await rowsA.first().waitFor({ state: 'visible', timeout: 10000 }).catch(() => {
+    throw new Fail('Thẻ chờ chạy lại mà không thấy tài liệu');
+  });
+  check((await rowsA.count()) === 1 && !(await a.page.locator('.toast', { hasText: 'khôi phục' }).count()), 'Thẻ A chạy lại: danh sách / thông báo sai');
+  check(await a.page.locator('#boot').count() === 0 || await a.page.locator('#boot').isHidden(), 'Thẻ A chạy lại mà lời báo chờ vẫn còn');
+  // thẻ C mở khi A đang chạy, rồi A đóng: C tự chạy
+  const c = await t.tab(a, { noStart: true });
+  await c.page.locator('#boot').getByText(waitingText).waitFor({ timeout: 20000 });
+  await a.page.close();
+  await settled(c);
+  await c.page.locator('.doc-list .doc-row').first().waitFor({ state: 'visible', timeout: 10000 });
+  check((await docCount(c)) === 1, 'Thẻ C thấy ' + (await docCount(c)) + ' tài liệu');
+});
+
+// ================================================================== cỡ màn hình, phóng to, bàn phím
+
+/** Lỗi bố cục của màn hình / hộp thoại trên cùng ở cỡ cửa sổ hiện tại (mảng rỗng = không có). */
+const layoutIssues = (s) => s.page.evaluate(() => {
+  const out = [];
+  const W = window.innerWidth, H = window.innerHeight;
+  const de = document.documentElement;
+  if (de.scrollWidth > W + 1) out.push('trang tràn ngang ' + (de.scrollWidth - W) + ' px');
+  if (de.scrollHeight > H + 1) out.push('trang tràn dọc ' + (de.scrollHeight - H) + ' px');
+  const layers = document.querySelectorAll('.modal-layer');
+  const pad = document.querySelector('.pad-layer:not([hidden])');
+  const top = layers.length ? layers[layers.length - 1] : pad || window.__qtl.topScreen().el;
+  const scrolls = (el) => {
+    for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+      const cs = getComputedStyle(p);
+      if (/(auto|scroll)/.test(cs.overflowX) && p.scrollWidth > p.clientWidth + 1) return true;
+      if (/(auto|scroll)/.test(cs.overflowY) && p.scrollHeight > p.clientHeight + 1) return true;
+    }
+    return false;
+  };
+  const name = (b) => b.getAttribute('aria-label') || b.textContent.trim().slice(0, 24) || b.className;
+  const seen = [];
+  for (const b of top.querySelectorAll('button, input, textarea, [role=checkbox], [role=radio]')) {
+    if (b.closest('[hidden]') || b.closest('[inert]') || b.type === 'file') continue;
+    const cs = getComputedStyle(b);
+    const r = b.getBoundingClientRect();
+    if (cs.visibility === 'hidden' || cs.display === 'none' || !r.width || !r.height) continue;
+    const inScroll = scrolls(b);
+    if ((r.left < -1 || r.right > W + 1 || r.top < -1 || r.bottom > H + 1) && !inScroll) out.push('"' + name(b) + '" nằm ngoài màn hình');
+    if ((r.width < 24 || r.height < 24) && b.tagName === 'BUTTON') out.push('nút "' + name(b) + '" quá nhỏ để chạm (' + Math.round(r.width) + ' x ' + Math.round(r.height) + ')');
+    if (!inScroll) seen.push([b, r]);
+  }
+  // hai nút không nằm trong vùng cuộn đè lên nhau
+  for (let i = 0; i < seen.length; i++) {
+    for (let j = i + 1; j < seen.length; j++) {
+      const [a, ra] = seen[i], [b, rb] = seen[j];
+      if (a.contains(b) || b.contains(a)) continue;
+      const w = Math.min(ra.right, rb.right) - Math.max(ra.left, rb.left), h = Math.min(ra.bottom, rb.bottom) - Math.max(ra.top, rb.top);
+      if (w > 6 && h > 6) out.push('"' + name(a) + '" đè lên "' + name(b) + '"');
+    }
+  }
+  // hộp thoại nằm trọn trong màn hình
+  const dlg = layers.length ? top.querySelector('.dialog') : null;
+  if (dlg) {
+    const r = dlg.getBoundingClientRect();
+    if (r.left < -1 || r.right > W + 1 || r.top < -1 || r.bottom > H + 1) out.push('hộp thoại "' + dlg.getAttribute('aria-label') + '" tràn màn hình');
+  }
+  // trang đang xem phải thấy được
+  if (!layers.length && !pad) {
+    const img = top.querySelector('.stage .page');
+    if (img) {
+      const r = img.getBoundingClientRect();
+      const vw = Math.min(r.right, W) - Math.max(r.left, 0), vh = Math.min(r.bottom, H) - Math.max(r.top, 0);
+      if (vw < 60 || vh < 60) out.push('trang chỉ còn thấy ' + Math.round(vw) + ' x ' + Math.round(vh) + ' điểm');
+    }
+  }
+  return out;
+});
+
+const VIEWS = [['điện thoại nhỏ', 320, 568], ['điện thoại ngang', 740, 360], ['máy tính bảng', 768, 1024], ['máy tính', 1366, 768], ['điện thoại', 412, 915]];
+
+step('Xoay ngang / dọc và các cỡ màn hình (320 px, ngang, máy tính bảng, máy tính): bố cục không vỡ, thao tác vẫn đúng chỗ', async (t) => {
+  const s = await t.open();
+  const page = s.page;
+  const problems = [];
+  /** Kiểm bố cục của trạng thái hiện tại ở mọi cỡ màn hình (kết thúc ở cỡ điện thoại dọc). */
+  const sweep = async (label, shots = []) => {
+    for (const [vn, w, h] of VIEWS) {
+      await page.setViewportSize({ width: w, height: h });
+      await sleep(250);
+      for (const x of await layoutIssues(s)) problems.push(label + ' @ ' + vn + ' ' + w + 'x' + h + ': ' + x);
+      if (shots.includes(vn)) await t.shot(s, 'view_' + fold(label).replace(/[^a-z0-9]+/g, '_') + '_' + w + 'x' + h);
+    }
+  };
+  await s.makeDocument([t.img('doc_1_wood.jpg'), t.img('doc_4_beige.jpg')]);
+  await s.home();
+  await sweep('Trang chủ', ['điện thoại nhỏ', 'điện thoại ngang']);
+  await s.tap('Tùy chọn khác');
+  await s.waitDialog('Quét Tài Liệu');
+  await sweep('Thực đơn trang chủ');
+  await s.menuItem('Giới thiệu & giấy phép');
+  await s.waitDialog('Giới thiệu');
+  await sweep('Giới thiệu', ['điện thoại nhỏ', 'điện thoại ngang']);
+  await s.tap('Giấy phép', { scope: s.dialog() });
+  await s.waitDialog('Giấy phép');
+  await sweep('Giấy phép', ['điện thoại ngang']);
+  await page.keyboard.press('Escape');
+  await s.waitDialog('Giới thiệu');
+  await page.keyboard.press('Escape');
+  await s.noDialog();
+  // màn hình cắt
+  await s.pick(() => s.tap('Nhập ảnh'), [t.img('doc_5_blue.jpg')]);
+  await s.screen('Cắt trang', 60000);
+  await sweep('Cắt trang', ['điện thoại nhỏ', 'điện thoại ngang']);
+  // ở màn hình ngang: các tay cầm nằm trong khung, kéo góc vẫn đúng chỗ
+  await page.setViewportSize({ width: 740, height: 360 });
+  await sleep(300);
+  const q0 = await page.evaluate(() => window.__qtl.topScreen().debug.quad());
+  const p0 = await page.evaluate(() => {
+    const d = window.__qtl.topScreen().debug;
+    return [0, 1, 2, 3].map((i) => d.toScreen(i));
+  });
+  for (const [x, y] of p0) check(x >= 0 && x <= 740 && y >= 0 && y <= 360, 'Màn hình cắt nằm ngang: tay cầm góc nằm ngoài màn hình (' + Math.round(x) + ', ' + Math.round(y) + ')');
+  await s.drag([p0[0], [p0[0][0] + 30, p0[0][1] + 20]], 6);
+  const q1 = await page.evaluate(() => window.__qtl.topScreen().debug.quad());
+  check(q1[0] > q0[0] + 20 && q1[1] > q0[1] + 20 && Math.abs(q1[4] - q0[4]) < 1 && Math.abs(q1[5] - q0[5]) < 1, 'Màn hình cắt nằm ngang: kéo góc trên trái không đổi đúng góc đó: ' + q0.map(Math.round) + ' -> ' + q1.map(Math.round));
+  // xoay về dọc: vùng cắt giữ nguyên
+  await page.setViewportSize({ width: 412, height: 915 });
+  await sleep(300);
+  const q2 = await page.evaluate(() => window.__qtl.topScreen().debug.quad());
+  check(q2.every((v, i) => Math.abs(v - q1[i]) < 0.5), 'Xoay màn hình làm đổi vùng cắt');
+  // trả về vùng máy tìm: ở màn hình ngang ảnh rất nhỏ, kéo 30 điểm đã làm méo cả trang — các bước sau cần trang không méo
+  await s.tap(page.getByRole('radio', { name: 'Tự động cắt' }));
+  const q3 = await page.evaluate(() => window.__qtl.topScreen().debug.quad());
+  check(q3.every((v, i) => Math.abs(v - q0[i]) < 0.5), 'Bật lại "Tự động cắt" không trả về vùng máy tìm: ' + q3.map(Math.round));
+  await s.tap('Tiếp tục');
+  await s.screen('Chỉnh sửa');
+  await s.idle();
+  await sweep('Chỉnh sửa', ['điện thoại nhỏ', 'điện thoại ngang', 'máy tính bảng']);
+  await s.tap('Bộ lọc');
+  await page.locator('.filter-panel').waitFor({ state: 'visible' });
+  await sweep('Bảng bộ lọc', ['điện thoại nhỏ', 'điện thoại ngang']);
+  await s.tap('Đóng bộ lọc');
+  await s.tap('Tiêu đề trang');
+  await s.waitDialog('Tiêu đề trang');
+  await sweep('Hộp thoại tiêu đề trang', ['điện thoại ngang']);
+  await page.keyboard.press('Escape');
+  await s.noDialog();
+  // Xóa thông minh ở màn hình ngang: vẽ đúng chỗ
+  await s.tap('Xóa thông minh');
+  await s.screen('Xóa thông minh');
+  await s.editReady();
+  await sweep('Xóa thông minh', ['điện thoại nhỏ', 'điện thoại ngang']);
+  await page.setViewportSize({ width: 740, height: 360 });
+  await sleep(300);
+  let P = await s.mapper();
+  await s.tap('Hình chữ nhật');
+  await s.drag([P(0.2, 0.3), P(0.8, 0.5)]);
+  await s.editReady();
+  const op = await page.evaluate(() => {
+    const d = window.__qtl.topScreen().debug;
+    const o = d.ops;
+    return { n: o.length, last: o[o.length - 1], size: d.size() };
+  });
+  check(op.n === 1 && op.last.k === 1, 'Màn hình ngang: không ghi được nét xoá hình chữ nhật: ' + JSON.stringify(op.last));
+  await page.setViewportSize({ width: 412, height: 915 });
+  await sleep(300);
+  await s.tap('Áp dụng');
+  await s.screen('Chỉnh sửa');
+  await s.idle();
+  const [hole, keep] = await s.measure(0, [{ box: [0.24, 0.33, 0.76, 0.47], kind: 'dark' }, { box: [0.2, 0.55, 0.8, 0.7], kind: 'dark' }]);
+  check(hole < 0.003 && keep > 0.01, 'Vẽ ở màn hình ngang xoá sai chỗ (trong vùng ' + hole.toFixed(4) + ', ngoài vùng ' + keep.toFixed(4) + ')');
+  // Đánh dấu + khung ký tên
+  await s.tap('Brush');
+  await s.screen('Đánh dấu');
+  await s.editReady();
+  await sweep('Đánh dấu', ['điện thoại nhỏ', 'điện thoại ngang']);
+  await s.tap('Ký tên');
+  await page.locator('.pad-layer:not([hidden])').waitFor({ state: 'visible', timeout: 10000 });
+  await sweep('Khung ký tên', ['điện thoại nhỏ', 'điện thoại ngang']);
+  // ký ở màn hình ngang rồi lưu: chữ ký vào trang
+  await page.setViewportSize({ width: 740, height: 360 });
+  await sleep(300);
+  await s.dragIn(page.getByLabel('Khung ký tên'), [[0.2, 0.6], [0.4, 0.3], [0.6, 0.7], [0.8, 0.4]], 8);
+  await s.tap('Lưu chữ ký');
+  await page.locator('.pad-layer').waitFor({ state: 'hidden', timeout: 10000 });
+  await page.setViewportSize({ width: 412, height: 915 });
+  await sleep(300);
+  const marks = await page.evaluate(() => window.__qtl.topScreen().debug.marks());
+  check(marks.length === 1 && marks[0].type === 3 && /^sg_/.test(marks[0].file || ''), 'Ký ở màn hình ngang không tạo chữ ký trên trang: ' + JSON.stringify(marks).slice(0, 120));
+  await s.tap('Áp dụng');
+  await s.screen('Chỉnh sửa');
+  await s.idle();
+  await s.finishToDocument();
+  await sweep('Tài liệu', ['điện thoại nhỏ', 'điện thoại ngang', 'máy tính bảng']);
+  await s.tap('Tùy chọn khác');
+  await page.locator('.modal-layer .dialog').waitFor({ state: 'visible', timeout: 10000 });
+  await sweep('Thực đơn tài liệu', ['điện thoại ngang']);
+  await page.keyboard.press('Escape');
+  await s.noDialog();
+  // xoay màn hình giữa lúc đang chuyển sang Word: hộp thoại chờ còn nguyên, kết quả vẫn ra
+  await s.tap('Word');
+  const [docx] = await Promise.all([
+    s.download(() => s.menuItem('Lưu file Word vào máy'), 1, t.dir('views'), 240000),
+    (async () => {
+      await page.locator('.dialog[aria-label="Đang xử lý"]').waitFor({ state: 'visible', timeout: 30000 });
+      await sweep('Hộp thoại chờ');
+    })(),
+  ]);
+  const wd = readDocx(docx[0].bytes);
+  const stats = await page.evaluate(() => window.__qtlWordStats);
+  t.log('Word khi xoay màn hình: ' + wd.lines.length + ' dòng, ' + wd.tables.length + ' bảng, ' + JSON.stringify(stats));
+  check(stats.engine === true && stats.textPages === 1 && stats.words >= 40, 'Xoay màn hình khi đang chuyển sang Word: file Word thiếu chữ (' + stats.words + ' từ)');
+  if (problems.length) {
+    for (const x of problems.slice(0, 40)) t.log(x);
+    throw new Fail(problems.length + ' lỗi bố cục, vd.: ' + problems.slice(0, 3).join(' | '));
+  }
+});
+
+step('Phóng to trang (lăn chuột, chạm đúp, chụm / dang hai ngón tới 6 lần; giữ mức phóng khi đổi bộ lọc; vẽ đúng chỗ khi đang phóng)', async (t) => {
+  const s = await t.open({ touch: t.browser === 'chromium' });
+  const page = s.page;
+  await s.importToEditor([t.img('edit_page.jpg'), t.img('doc_4_beige.jpg')], { timeout: 120000 });
+  const view = () => page.evaluate(() => {
+    const v = window.__qtl.topScreen().debug.view;
+    const b = v.el.getBoundingClientRect();
+    return { zoom: v.zoom, tx: v.tx, ty: v.ty, x: b.left, y: b.top, w: b.width, h: b.height };
+  });
+  let v = await view();
+  check(Math.abs(v.zoom - 1) < 1e-6, 'Trang mới mở phải vừa khung (mức phóng ' + v.zoom + ')');
+  const cx = v.x + v.w / 2, cy = v.y + v.h / 2;
+  // lăn chuột: phóng tại chỗ con trỏ, tối đa 6 lần, không nhỏ hơn vừa khung
+  await page.mouse.move(cx, cy);
+  await page.mouse.wheel(0, -300);
+  await sleep(200);
+  v = await view();
+  check(v.zoom > 1.3 && v.zoom <= 6, 'Lăn chuột không phóng to trang (mức phóng ' + v.zoom.toFixed(2) + ')');
+  for (let i = 0; i < 12; i++) await page.mouse.wheel(0, -600);
+  await sleep(200);
+  v = await view();
+  check(Math.abs(v.zoom - 6) < 1e-6, 'Phóng tối đa phải là 6 lần, đang là ' + v.zoom.toFixed(2));
+  await t.shot(s, 'zoom_max');
+  // đang phóng: kéo là dời ảnh, không sang trang khác
+  const tx0 = v.tx;
+  await s.drag([[cx + 60, cy], [cx - 90, cy]], 6);
+  v = await view();
+  check(Math.abs(v.tx - tx0 + 150) < 3, 'Kéo khi đang phóng không dời ảnh đúng 150 điểm (' + (v.tx - tx0).toFixed(1) + ')');
+  check((await page.evaluate(() => window.__qtl.topScreen().debug.index())) === 0, 'Kéo khi đang phóng lại sang trang khác');
+  // đổi bộ lọc: giữ mức phóng và vị trí
+  const before = await view();
+  await s.tap('Bộ lọc');
+  await pickFilter(s, 'Thần kỳ', F.PRO);
+  await sleep(300);
+  v = await view();
+  check(Math.abs(v.zoom - before.zoom) < 1e-6, 'Đổi bộ lọc làm mất mức phóng (' + before.zoom.toFixed(2) + ' -> ' + v.zoom.toFixed(2) + ')');
+  await s.tap('Đóng bộ lọc');
+  await page.mouse.move(cx, cy);
+  for (let i = 0; i < 20; i++) await page.mouse.wheel(0, 600);
+  await sleep(200);
+  v = await view();
+  check(Math.abs(v.zoom - 1) < 1e-6, 'Lăn chuột thu nhỏ phải dừng ở vừa khung, đang là ' + v.zoom.toFixed(3));
+  // chạm đúp: phóng 2,5 lần tại chỗ chạm; chạm đúp lần nữa: về vừa khung
+  await page.mouse.dblclick(cx, cy);
+  await sleep(250);
+  v = await view();
+  check(Math.abs(v.zoom - 2.5) < 1e-6, 'Chạm đúp phải phóng 2,5 lần, đang là ' + v.zoom.toFixed(2));
+  await sleep(450);
+  await page.mouse.dblclick(cx, cy);
+  await sleep(250);
+  v = await view();
+  check(Math.abs(v.zoom - 1) < 1e-6, 'Chạm đúp lần hai phải về vừa khung, đang là ' + v.zoom.toFixed(2));
+  // sang trang khác rồi quay lại: vừa khung
+  await page.mouse.move(cx, cy);
+  await page.mouse.wheel(0, -300);
+  await s.tap('Trang sau');
+  await sleep(300);
+  v = await view();
+  check(Math.abs(v.zoom - 1) < 1e-6, 'Sang trang khác phải về vừa khung, đang là ' + v.zoom.toFixed(2));
+  await s.tap('Trang trước');
+  // Xóa thông minh khi đang phóng: nét vẽ rơi đúng chỗ trên trang
+  await s.tap('Xóa thông minh');
+  await s.screen('Xóa thông minh');
+  await s.editReady();
+  const ev = await view();
+  await page.mouse.move(ev.x + ev.w * 0.6, ev.y + ev.h * 0.55);
+  await page.mouse.wheel(0, -350);
+  await sleep(250);
+  check((await view()).zoom > 1.5, 'Màn hình Xóa thông minh không phóng được bằng lăn chuột');
+  await s.tap('Hình chữ nhật');
+  const P = await s.mapper();
+  const a = P(0.5, 0.5), b = P(0.62, 0.58);
+  await s.drag([a, b]);
+  await s.editReady();
+  const op = await page.evaluate(() => {
+    const dd = window.__qtl.topScreen().debug;
+    const o = dd.ops;
+    return { n: o.length, p: o.length ? o[o.length - 1].p : null };
+  });
+  check(op.n === 1 && op.p && op.p.length >= 4, 'Đang phóng: không ghi được nét xoá');
+  /** Khung bao các điểm của một nét (toạ độ chuẩn hoá theo trang): [x nhỏ nhất, y nhỏ nhất, x lớn nhất, y lớn nhất]. */
+  const bounds = (p) => {
+    const xs = p.filter((_, i) => i % 2 === 0), ys = p.filter((_, i) => i % 2 === 1);
+    return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+  };
+  const near = (got, want) => got.every((g, i) => Math.abs(g - want[i]) < 0.012);
+  check(near(bounds(op.p), [0.5, 0.5, 0.62, 0.58]), 'Đang phóng: nét xoá lệch chỗ: ' + bounds(op.p).map((x) => x.toFixed(3)) + ' (cần 0,50 0,50 0,62 0,58)');
+  if (t.browser !== 'chromium') {
+    t.note('Chụm / dang hai ngón: chỉ thử trên Chromium (cần giả lập cảm ứng nhiều ngón)');
+    await s.tap('Hủy');
+    return;
+  }
+  // chụm hai ngón về vừa khung rồi dang ra: mức phóng theo khoảng cách hai ngón
+  const m = { x: ev.x + ev.w / 2, y: ev.y + ev.h / 2 };
+  await s.pinch([[m.x - 150, m.y], [m.x + 150, m.y]], [[m.x - 20, m.y], [m.x + 20, m.y]]);
+  await sleep(200);
+  v = await view();
+  check(Math.abs(v.zoom - 1) < 1e-6, 'Chụm hai ngón phải thu về vừa khung, đang là ' + v.zoom.toFixed(2));
+  const nOps = await page.evaluate(() => window.__qtl.topScreen().debug.ops.length);
+  check(nOps === 1, 'Chụm hai ngón ở màn hình Xóa thông minh lại vẽ thêm nét (' + nOps + ' nét)');
+  await s.pinch([[m.x - 40, m.y], [m.x + 40, m.y]], [[m.x - 120, m.y], [m.x + 120, m.y]]);
+  await sleep(200);
+  v = await view();
+  check(Math.abs(v.zoom - 3) < 0.25, 'Dang hai ngón ra 3 lần khoảng cách phải phóng ~3 lần, đang là ' + v.zoom.toFixed(2));
+  check((await page.evaluate(() => window.__qtl.topScreen().debug.ops.length)) === 1, 'Dang hai ngón lại vẽ thêm nét xoá');
+  // một ngón khi đang phóng ở màn hình vẽ: vẽ (không dời ảnh)
+  const P2 = await s.mapper();
+  const c1 = P2(0.45, 0.45), c2 = P2(0.55, 0.5);
+  const tx1 = v.tx;
+  await s.touch([c1, [(c1[0] + c2[0]) / 2, (c1[1] + c2[1]) / 2], c2].map((p) => [p]));
+  await s.editReady();
+  v = await view();
+  check(Math.abs(v.tx - tx1) < 1, 'Vẽ một ngón khi đang phóng lại dời ảnh');
+  const op2 = await page.evaluate(() => {
+    const o = window.__qtl.topScreen().debug.ops;
+    return { n: o.length, p: o[o.length - 1].p };
+  });
+  check(op2.n === 2, 'Vẽ một ngón khi đang phóng không ghi nét (' + op2.n + ' nét)');
+  check(near(bounds(op2.p), [0.45, 0.45, 0.55, 0.5]), 'Vẽ bằng ngón tay khi đang phóng lệch chỗ: ' + bounds(op2.p).map((x) => x.toFixed(3)) + ' (cần 0,45 0,45 0,55 0,50)');
+  await s.tap('Hủy');
+  await s.screen('Chỉnh sửa');
+  // trình chỉnh sửa: dang hai ngón phóng tới tối đa 6 lần; vuốt một ngón khi vừa khung thì sang trang
+  const e2 = await view();
+  const n = { x: e2.x + e2.w / 2, y: e2.y + e2.h / 2 };
+  await s.pinch([[n.x - 15, n.y], [n.x + 15, n.y]], [[n.x - 160, n.y], [n.x + 160, n.y]]);
+  await sleep(200);
+  v = await view();
+  check(Math.abs(v.zoom - 6) < 1e-6, 'Dang hai ngón quá mức phải dừng ở 6 lần, đang là ' + v.zoom.toFixed(2));
+  await s.pinch([[n.x - 160, n.y], [n.x + 160, n.y]], [[n.x - 10, n.y], [n.x + 10, n.y]]);
+  await sleep(200);
+  check(Math.abs((await view()).zoom - 1) < 1e-6, 'Chụm hai ngón ở trình chỉnh sửa không về vừa khung');
+  await s.touch([[n.x + 120, n.y], [n.x + 40, n.y], [n.x - 40, n.y], [n.x - 120, n.y]].map((p) => [p]));
+  await page.waitForFunction(() => window.__qtl.topScreen().debug.index() === 1, null, { timeout: 5000 }).catch(() => {
+    throw new Fail('Vuốt một ngón sang trái (khi vừa khung) không sang trang sau');
+  });
 });
