@@ -88,6 +88,8 @@ const env = {
 };
 
 const notes = [];
+/** Lịch sử trình duyệt (xem ui.js): tổng số lệnh lùi không có kết quả / popstate tới muộn / pushState bị từ chối qua mọi bước. */
+const backTotals = { lost: 0, late: 0, pushFail: 0 };
 const results = [];
 const foreign = new Set();
 const only = A.only ? new RegExp(A.only, 'i') : null;
@@ -100,7 +102,11 @@ function writeSummary(running) {
   if (running != null) lines.push('**LƯỢT CHẠY CHƯA XONG** — đang ở bước: ' + (running || '(kết thúc)'), '');
   lines.push('**' + ok + '/' + done.length + ' bước đạt**', '', '| Bước | Kết quả | Giây |', '|---|---|---|');
   for (const r of results) lines.push('| ' + r.name + ' | ' + (r.skipped ? '➖ ' + r.skipped : r.ok ? '✅' : '❌ ' + r.message.split('\n')[0].replace(/\|/g, '\\|')) + ' | ' + (r.skipped ? '' : r.sec.toFixed(1)) + ' |');
-  if (notes.length) lines.push('', 'Ghi chú:', ...notes.map((n) => '- ' + n));
+  const all = notes.slice();
+  if (backTotals.lost || backTotals.late || backTotals.pushFail) {
+    all.push('Lịch sử trình duyệt: ' + backTotals.lost + ' lệnh lùi không có kết quả, ' + backTotals.late + ' popstate tới muộn, ' + backTotals.pushFail + ' lần pushState bị từ chối (ứng dụng tự chỉnh lại)');
+  }
+  if (all.length) lines.push('', 'Ghi chú:', ...all.map((n) => '- ' + n));
   fs.writeFileSync(path.join(A.out, 'summary.md'), lines.join('\n') + '\n');
   return { ok, total: done.length };
 }
@@ -134,7 +140,19 @@ async function runStep(st, index) {
       return d;
     },
     async shot(s, name) {
+      // WebKit: khi chụp, Playwright chèn tạm một thẻ <style> vào trang (để đồng bộ hoạt ảnh) -> trình duyệt báo vi phạm CSP
+      // và ghi một dòng console.error. Đó là việc của công cụ thử, không phải của trang: bỏ các dòng sinh ra trong lúc chụp.
+      const wk = A.browser === 'webkit';
+      const nCsp = wk ? await s.page.evaluate(() => (window.__t ? window.__t.csp.length : 0)).catch(() => 0) : 0;
+      const nErr = s.errors.length;
       await s.page.screenshot({ path: path.join(A.out, 'shots', name + '.png') }).catch(() => {});
+      if (!wk) return;
+      await s.page.evaluate((n) => new Promise((done) => setTimeout(() => {
+        const c = window.__t ? window.__t.csp : [];
+        for (let i = c.length - 1; i >= n; i--) if (/^style-src(-elem)? inline$/.test(c[i])) c.splice(i, 1);
+        done();
+      }, 60)), nCsp).catch(() => {});
+      for (let i = s.errors.length - 1; i >= nErr; i--) if (/Refused to apply a stylesheet/.test(s.errors[i])) s.errors.splice(i, 1);
     },
     /**
      * Mở một phiên mới (ngữ cảnh trình duyệt riêng). opts: {viewport, touch, dpr, share: 'ok' | 'deny' | 'abort', ios,
@@ -208,6 +226,10 @@ async function runStep(st, index) {
       await within(s.page.screenshot({ path: path.join(A.out, 'fail_' + id + (k ? '_' + k : '') + '.png'), timeout: 15000 }), 20000);
       k++;
     }
+  }
+  for (const s of sessions) {
+    const bs = await within(s.page.evaluate(() => (window.__qtl && window.__qtl.backStats ? { ...window.__qtl.backStats } : null)).catch(() => null), 5000);
+    if (bs) for (const k of Object.keys(backTotals)) backTotals[k] += bs[k] || 0;
   }
   for (const s of sessions) await within(s.close(), 20000);
   if (hung) {

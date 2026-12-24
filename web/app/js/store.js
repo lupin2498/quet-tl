@@ -1,8 +1,11 @@
 // Lưu tài liệu trong IndexedDB của trình duyệt (tương ứng DocStore.java: mỗi tài liệu là doc.json + ảnh gốc / ảnh đã xử
 // lý của từng trang). Mọi thứ nằm trên máy người dùng — ứng dụng không gửi gì đi đâu.
 //
-// Kho: docs (khoá id -> nội dung như doc.json của bản Android), files (khoá "<id tài liệu>/<tên>" -> Blob),
+// Kho: docs (khoá id -> nội dung như doc.json của bản Android), files (khoá "<id tài liệu>/<tên>" -> {type, data}),
 // signs (chữ ký đã lưu), kv (cài đặt).
+// Dữ liệu ảnh lưu dạng ArrayBuffer kèm kiểu nội dung chứ KHÔNG lưu Blob: Safari ở chế độ duyệt riêng tư từ chối mọi Blob /
+// File đưa vào IndexedDB (giao dịch hỏng, không lưu được gì), và iOS từng có lỗi Blob lấy từ bộ chọn file đọc lại không
+// được sau khi mở lại ứng dụng. ArrayBuffer thì trình duyệt nào cũng nhận. Bên gọi vẫn đưa vào / nhận về Blob.
 // openDoc() trả về MỘT đối tượng Doc dùng chung cho mọi màn hình đang mở tài liệu đó; tài liệu đã xoá thì save() bỏ qua.
 import { Filter } from './core.js';
 import * as Edits from './edits.js';
@@ -28,6 +31,18 @@ function done(tx) {
     tx.onerror = () => reject(tx.error || new Error('lỗi lưu trữ'));
     tx.onabort = () => reject(tx.error || new Error('lỗi lưu trữ'));
   });
+}
+
+/** Blob -> bản ghi lưu trong kho. */
+async function pack(blob) {
+  return { type: blob.type || '', data: await blob.arrayBuffer() };
+}
+
+/** Bản ghi trong kho -> Blob (null nếu không có / rỗng). Nhận cả Blob lưu thẳng. */
+function unpack(v) {
+  if (v instanceof Blob) return v.size > 0 ? v : null;
+  if (v && v.data instanceof ArrayBuffer && v.data.byteLength > 0) return new Blob([v.data], { type: v.type || '' });
+  return null;
 }
 
 export function db() {
@@ -389,9 +404,12 @@ export async function deleteDoc(d) {
 
 export async function putFile(d, name, blob) {
   if (d.deleted) return;
+  // đọc dữ liệu TRƯỚC khi mở giao dịch: giao dịch IndexedDB tự đóng khi phải chờ việc khác
+  const rec = await pack(blob);
+  if (d.deleted) return;
   const dbase = await db();
   const tx = dbase.transaction('files', 'readwrite');
-  tx.objectStore('files').put(blob, d.key(name));
+  tx.objectStore('files').put(rec, d.key(name));
   await done(tx);
 }
 
@@ -399,8 +417,7 @@ export async function putFile(d, name, blob) {
 export async function getFile(d, name) {
   if (!name) return null;
   const dbase = await db();
-  const b = await req(dbase.transaction('files').objectStore('files').get(d.key(name)));
-  return b instanceof Blob && b.size > 0 ? b : null;
+  return unpack(await req(dbase.transaction('files').objectStore('files').get(d.key(name))));
 }
 
 export async function hasFile(d, name) {
@@ -544,16 +561,19 @@ export async function recoverDrafts(olderThanMs = 0) {
 export async function signList() {
   const dbase = await db();
   const all = await req(dbase.transaction('signs').objectStore('signs').getAll());
-  return all.filter((s) => s && s.blob instanceof Blob && s.blob.size > 0).sort((a, b) => b.time - a.time);
+  return all.map((s) => s && { name: s.name, time: s.time, blob: unpack(s.blob || s) })
+    .filter((s) => s && s.blob).sort((a, b) => b.time - a.time);
 }
 
 export async function signAdd(blob) {
-  const rec = { name: 's' + Date.now().toString(36) + '.png', blob, time: Date.now() };
+  const name = 's' + Date.now().toString(36) + '.png';
+  const time = Date.now();
+  const rec = await pack(blob);
   const dbase = await db();
   const tx = dbase.transaction('signs', 'readwrite');
-  tx.objectStore('signs').put(rec);
+  tx.objectStore('signs').put({ name, time, type: rec.type, data: rec.data });
   await done(tx);
-  return rec;
+  return { name, time, blob };
 }
 
 export async function signDelete(name) {

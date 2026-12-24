@@ -145,10 +145,15 @@ Giao diện tiếng Việt.
   - `web/app/` — giao diện: mô-đun JavaScript thuần (không khung, không bộ đóng gói), DOM dựng bằng `h()` của `ui.js`,
     chuỗi tiếng Việt trong mã. `main.js` khởi động + chỉ MỘT thẻ chạy ứng dụng (Web Lock `qtl-app`; thẻ mở sau chờ hoặc
     "Dùng ở đây" — mỗi thẻ giữ bản `Doc` riêng trong bộ nhớ, hai thẻ sẽ ghi đè nhau); `ui.js`: chồng màn hình / hộp
-    thoại, mỗi mục một mục lịch sử để nút Quay lại của trình duyệt đóng từng lớp, chặn chạm đúp (`guard`, `blockTaps`,
+    thoại, mỗi mục một mục lịch sử để nút Quay lại của trình duyệt đóng từng lớp — lịch sử được đồng bộ theo VỊ TRÍ (mỗi
+    mục đánh số trong `history.state`; thừa thì lùi một lần sau một nhịp, thiếu thì đẩy thêm, lệnh lùi không có popstate
+    thì gọi lại) chứ không đếm từng lệnh `history.back()`: WebKit gộp hai lệnh lùi liền nhau và bỏ lệnh lùi khi một lượt
+    tải file về bắt đầu, nút "Quay lại" trong giao diện đóng thẳng màn hình (`goBack`); chặn chạm đúp (`guard`, `blockTaps`,
     `tapReady` — như `BaseActivity` / `Ui.show`), hộp thoại giữ tiêu điểm bàn phím + Esc, dải thông báo `banner` chiếm
     chỗ riêng ở trên cùng (đặt nổi ở đáy thì che thanh nút); `store.js`: tài liệu + file ảnh trong IndexedDB, một `Doc`
-    dùng chung cho mọi màn hình, bản nháp (`draft`) tới khi bấm ✓ và được khôi phục khi mở lại — như `DocStore`;
+    dùng chung cho mọi màn hình, bản nháp (`draft`) tới khi bấm ✓ và được khôi phục khi mở lại — như `DocStore`; dữ liệu
+    ảnh lưu dạng `{type, data: ArrayBuffer}`, KHÔNG lưu Blob (Safari duyệt riêng tư — và mọi phiên WebKit của Playwright —
+    từ chối Blob / File trong IndexedDB: không nhập được ảnh nào), bên gọi vẫn đưa vào / nhận về Blob;
     `processor.js`: dựng ảnh kết quả không phá huỷ theo đúng thứ tự của `Processor.render`; `core.js` + `worker.js`: ba
     Web Worker chạy lõi (xem trước / dựng ảnh / xuất file); `exporter.js` (PDF, JPG; lưu bằng tải về, iPhone qua bảng
     chia sẻ; `REPEAT_GUARD_MS` như bản Android); `wordexport.js` + `ocr.js` + `ocrwords.js`: chuyển sang Word bằng
@@ -174,7 +179,11 @@ Giao diện tiếng Việt.
     `lib.mjs`, `make_inputs.py`; `summary.md` ghi lại sau TỪNG bước, bước chạy quá `STEP_TIMEOUT_S` giây bị coi là treo;
     khác biệt giữa các trình duyệt thử đã gặp: Firefox của Playwright BỎ sự kiện bấm / nhả chuột ngoài khung nhìn và
     không chặn (`route`) được yêu cầu của worker — bước thử dùng máy chủ riêng với `deny`; máy CI dùng phông DejaVu Sans
-    rộng hơn phông máy phát triển ~12 %, thử lại tại chỗ bằng `FONTCONFIG_FILE` trỏ tới cấu hình ánh xạ sang DejaVu),
+    rộng hơn phông máy phát triển ~12 %, thử lại tại chỗ bằng `FONTCONFIG_FILE` trỏ tới cấu hình ánh xạ sang DejaVu;
+    WebKit của Playwright: `setOffline` chặn cả yêu cầu do service worker trả lời (thử ngoại tuyến bằng cách tắt máy chủ),
+    thuộc tính gán thẳng vào `navigator.storage` mất khi bộ dọn rác chạy (thay hàm ở nguyên mẫu), lớp phủ vẽ trong
+    `requestAnimationFrame` chưa kịp vẽ khi lệnh kế tiếp tới (`s.painted()`), `page.screenshot()` tự chèn `<style>` nên
+    báo vi phạm CSP giả; nút Quay lại của trình duyệt bấm qua `s.back()` — chờ `backSettled`),
     `serve.mjs` (máy chủ trang tĩnh; `deny` giả lập bản cài thiếu file). Playwright / ESLint KHÔNG nằm trong
     `web/package.json` (ứng dụng không cần): cài riêng, phiên bản ghim ở đầu `web.yml`.
 - `tests/android/run_tests.py` — kiểm thử giao diện tự động trên máy ảo (adb + uiautomator); mã thoát khác 0 nếu có bước lỗi.

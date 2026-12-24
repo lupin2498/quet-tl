@@ -270,7 +270,7 @@ step('Bỏ ảnh ở màn hình cắt / bỏ tài liệu mới ở màn hình ch
   // Quay lại ở màn hình cắt = bỏ ảnh vừa nhập
   await s.pick(() => s.tap('Nhập ảnh'), [t.img('doc_1_wood.jpg')]);
   await s.screen('Cắt trang', 60000);
-  await page.goBack();
+  await s.back();
   await s.screen('Quét tài liệu');
   await page.getByText('Chưa có tài liệu nào').waitFor({ timeout: 10000 });
   check((await count()) === 0, 'Bỏ ảnh ở màn hình cắt mà tài liệu vẫn còn');
@@ -281,7 +281,7 @@ step('Bỏ ảnh ở màn hình cắt / bỏ tài liệu mới ở màn hình ch
   await s.tap('Hủy', { scope: dlg });
   await s.noDialog();
   check((await s.top()) === 'Chỉnh sửa', 'Bấm Hủy mà rời màn hình chỉnh sửa');
-  await page.goBack();
+  await s.back();
   await s.tap('Bỏ', { scope: await s.waitDialog('Bỏ tài liệu này?') });
   await s.screen('Quét tài liệu');
   await page.getByText('Chưa có tài liệu nào').waitFor({ timeout: 10000 });
@@ -413,9 +413,9 @@ step('Lưu tài liệu (✓) + nút Quay lại của trình duyệt qua từng m
   // mở trình chỉnh sửa rồi lùi bằng nút Quay lại của trình duyệt: về tài liệu, rồi về trang chủ, không rời ứng dụng
   await s.tap('Sửa');
   await s.screen('Chỉnh sửa');
-  await page.goBack();
+  await s.back();
   await s.screen('Tài liệu');
-  await page.goBack();
+  await s.back();
   await s.screen('Quét tài liệu');
   check((await s.screenCount()) === 1, 'Về trang chủ mà còn ' + (await s.screenCount()) + ' màn hình');
   const row = page.locator('.doc-list .doc-row');
@@ -427,6 +427,198 @@ step('Lưu tài liệu (✓) + nút Quay lại của trình duyệt qua từng m
   check((await page.locator('.section-head .count').textContent()) === '1 tài liệu', 'Số tài liệu ở trang chủ sai');
   check(new URL(page.url()).href === t.env.url, 'Địa chỉ trang đổi thành ' + page.url());
   await t.shot(s, 'home_list');
+  // nút Quay lại của trình duyệt bấm NGAY khi một hộp thoại vừa đóng (ứng dụng chưa kịp lùi mục lịch sử của hộp thoại đó):
+  // vẫn đóng đúng mục trên cùng — màn hình tài liệu — không rời ứng dụng; sau đó lịch sử không còn mục thừa nào
+  const histDepth = () => page.evaluate(() => (history.state && history.state.qtl) || 0);
+  await s.tap(row.first());
+  await s.screen('Tài liệu');
+  await s.backSettled();
+  check((await histDepth()) === 1, 'Mở tài liệu: lịch sử ở mục ' + (await histDepth()) + ' (cần 1)');
+  await s.tap('Thêm');
+  await s.waitDialog('Thêm trang');
+  await s.backSettled();
+  check((await histDepth()) === 2, 'Mở hộp thoại: lịch sử ở mục ' + (await histDepth()) + ' (cần 2)');
+  await page.keyboard.press('Escape');
+  await s.back({ now: true });
+  await s.screen('Quét tài liệu');
+  await s.noDialog();
+  check((await s.screenCount()) === 1, 'Quay lại ngay sau khi đóng hộp thoại: còn ' + (await s.screenCount()) + ' màn hình');
+  await s.backSettled();
+  check((await histDepth()) === 0, 'Về trang chủ mà lịch sử còn ở mục ' + (await histDepth()));
+  // nút Tiến của trình duyệt không mở lại gì (mục lịch sử phía trước không còn ứng với màn hình nào)
+  await page.goForward();
+  await sleep(400);
+  await s.backSettled();
+  check((await s.top()) === 'Quét tài liệu' && (await s.screenCount()) === 1 && (await histDepth()) === 0,
+    'Bấm Tiến ở trang chủ: đang ở "' + (await s.top()) + '", ' + (await s.screenCount()) + ' màn hình, lịch sử mục ' + (await histDepth()));
+  check(new URL(page.url()).href === t.env.url, 'Địa chỉ trang đổi thành ' + page.url());
+  // tải lại trang khi đang ở sâu trong ứng dụng (màn hình tài liệu + một hộp thoại = hai mục lịch sử): mở lại ở trang chủ,
+  // và các mục lịch sử cũ được lùi qua — nút Quay lại của trình duyệt ở trang chủ rời ứng dụng ngay
+  await s.tap(row.first());
+  await s.screen('Tài liệu');
+  await s.tap('Thêm');
+  await s.waitDialog('Thêm trang');
+  await s.backSettled();
+  const histLen = await page.evaluate(() => history.length);
+  await page.reload();
+  await s.ready();
+  await s.backSettled();
+  const st = await page.evaluate(() => ({ state: history.state, len: history.length, top: window.__qtl.topScreen().el.getAttribute('aria-label'), n: window.__qtl.screenCount() }));
+  check(st.top === 'Quét tài liệu' && st.n === 1, 'Tải lại ở màn hình tài liệu: mở lại ở "' + st.top + '", ' + st.n + ' màn hình');
+  check(st.state === null && st.len === histLen, 'Tải lại khi đang ở mục lịch sử thứ 2: không lùi về mục gốc (state ' + JSON.stringify(st.state) + ', ' + st.len + ' / ' + histLen + ' mục)');
+  await page.goBack().catch(() => null);
+  await sleep(300);
+  if (histLen > 3) {
+    // trước ứng dụng còn một trang (about:blank của thẻ mới): bấm Quay lại là tới trang đó
+    check(!page.url().startsWith(t.env.url), 'Quay lại ở trang chủ sau khi tải lại mà vẫn ở trong ứng dụng (' + page.url() + ')');
+    await page.goto(t.env.url);
+    await s.ready();
+  } else {
+    // thẻ không có trang nào trước ứng dụng (Firefox): bấm Quay lại không đi đâu, ứng dụng vẫn ở trang chủ, đúng mục gốc
+    check((await s.top()) === 'Quét tài liệu' && (await page.evaluate(() => history.state)) === null, 'Quay lại ở mục lịch sử gốc làm đổi trạng thái ứng dụng');
+  }
+  // lịch sử trình duyệt giữ đúng số lớp đang mở qua các chuỗi mở / đóng / Quay lại sát nhau (đóng rồi mở ngay, Quay lại
+  // ngay sau khi đóng, hai lần Quay lại liền, 80 thao tác ngẫu nhiên): gọi thẳng ui.js của trang để điều khiển được nhịp
+  const hist = await page.evaluate(async () => {
+    const ui = await import(new URL('js/ui.js', document.baseURI).href);
+    const fails = [];
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    const depth = () => (history.state && history.state.qtl) || 0;
+    const open = [];
+    const count = () => document.querySelectorAll('.modal-layer').length;
+    const push = (dismissable = true) => {
+      const m = ui.modal(() => {
+        const box = document.createElement('div');
+        box.className = 'dialog';
+        box.setAttribute('aria-label', 'thử lịch sử');
+        return box;
+      }, { dismissable });
+      open.push(m);
+      return m;
+    };
+    const closeTop = () => {
+      const m = open.pop();
+      if (m) m.close();
+    };
+    const prune = () => {
+      for (let i = open.length - 1; i >= 0; i--) if (open[i].closed) open.splice(i, 1);
+    };
+    const settle = async (label) => {
+      for (let i = 0; i < 400 && !ui.backSettled(); i++) await wait(10);
+      prune();
+      if (!ui.backSettled()) fails.push(label + ': lịch sử không yên sau 4 giây');
+      else if (depth() !== count()) fails.push(label + ': lịch sử ở mục ' + depth() + ', đang mở ' + count() + ' lớp');
+      if (open.length !== count()) fails.push(label + ': ' + count() + ' lớp trên màn hình, sổ ghi ' + open.length);
+    };
+    const userBack = async () => {
+      const got = new Promise((r) => {
+        window.addEventListener('popstate', r, { once: true });
+        setTimeout(r, 1500);
+      });
+      history.back();
+      await got;
+      await wait(0);
+      prune();
+    };
+    const len0 = history.length;
+    // a. mở rồi đóng
+    push();
+    await settle('a1');
+    closeTop();
+    await settle('a2');
+    // b. đóng rồi mở ngay: dùng lại mục lịch sử, không lùi rồi đẩy
+    push();
+    await settle('b1');
+    closeTop();
+    push();
+    await Promise.resolve();
+    if (depth() !== 1) fails.push('b: đóng rồi mở ngay mà lịch sử ở mục ' + depth());
+    await settle('b2');
+    closeTop();
+    await settle('b3');
+    // c. đóng, chờ tới đúng lúc lệnh lùi chạy, rồi mở
+    for (const gap of [100, 112, 118, 121, 124, 130, 150]) {
+      push();
+      await settle('c' + gap + ' mở');
+      closeTop();
+      await wait(gap);
+      push();
+      await settle('c' + gap);
+      closeTop();
+      await settle('c' + gap + ' đóng');
+    }
+    // d. hai lớp, đóng lớp trên bằng nút rồi Quay lại ngay: lớp dưới đóng theo, không còn lớp nào
+    for (const gap of [0, 40, 119, 200]) {
+      push();
+      push();
+      await settle('d' + gap + ' mở');
+      closeTop();
+      const t0 = performance.now();
+      if (gap) await wait(gap);
+      // bấm Quay lại khi mục lịch sử của lớp vừa đóng còn nằm đó (ứng dụng chờ ~0,12 giây mới lùi), hoặc khi mọi thứ đã
+      // yên; đúng lúc lệnh lùi của ứng dụng đang chạy thì không bấm — người dùng không bấm trúng quãng vài mili giây đó
+      if (performance.now() - t0 < 90 || ui.backSettled()) await userBack();
+      else closeTop();
+      for (let i = 0; i < 200 && count() > 0; i++) await wait(10);
+      await settle('d' + gap);
+      if (count() !== 0) fails.push('d' + gap + ': còn ' + count() + ' lớp');
+      while (open.length) closeTop();
+      await settle('d' + gap + ' dọn');
+    }
+    // e. lớp không cho đóng bằng Quay lại: vẫn mở, mục lịch sử được đặt lại
+    const fixed = push(false);
+    await settle('e1');
+    await userBack();
+    await settle('e2');
+    if (fixed.closed || count() !== 1) fails.push('e: lớp không cho đóng mà Quay lại vẫn đóng');
+    closeTop();
+    await settle('e3');
+    // f. hai lần Quay lại liền nhau (WebKit gộp làm một): số lớp còn lại khớp lịch sử
+    push();
+    push();
+    push();
+    await settle('f1');
+    history.back();
+    history.back();
+    await wait(400);
+    await settle('f2');
+    if (count() > 2 || count() < 1) fails.push('f: sau hai lần Quay lại còn ' + count() + ' lớp');
+    while (open.length) closeTop();
+    await settle('f3');
+    // g. 80 thao tác ngẫu nhiên (hạt giống cố định)
+    let seed = 20261224;
+    const rnd = () => {
+      seed = (seed + 0x6D2B79F5) | 0;
+      let x = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+      x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x;
+      return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
+    };
+    const gaps = [0, 0, 0, 1, 4, 15, 60, 119, 125, 180];
+    let backs = 0;
+    for (let i = 0; i < 80 && fails.length < 5; i++) {
+      const r = rnd();
+      prune();
+      if (r < 0.42 && open.length < 4) push();
+      else if (r < 0.75 && open.length) closeTop();
+      else if (open.length && ui.backSettled()) {
+        const before = count();
+        await userBack();
+        backs++;
+        if (count() !== before - 1) fails.push('g' + i + ': Quay lại khi đang mở ' + before + ' lớp mà còn ' + count());
+      }
+      const gap = gaps[Math.floor(rnd() * gaps.length)];
+      if (gap) await wait(gap);
+      if (location.href !== document.baseURI) fails.push('g' + i + ': địa chỉ đổi thành ' + location.href);
+    }
+    await settle('g');
+    while (open.length) closeTop();
+    await settle('g dọn');
+    return { fails, backs, stats: { ...ui.backStats }, grew: history.length - len0 };
+  });
+  check(!hist.fails.length, 'Lịch sử trình duyệt lệch khỏi các lớp đang mở: ' + hist.fails.slice(0, 4).join(' | '));
+  check(hist.backs >= 5, 'Chuỗi thao tác ngẫu nhiên chỉ bấm Quay lại ' + hist.backs + ' lần');
+  check((await s.top()) === 'Quét tài liệu' && (await s.screenCount()) === 1 && (await page.locator('.modal-layer').count()) === 0, 'Sau chuỗi thao tác lịch sử ứng dụng không còn ở trang chủ');
+  t.log('lịch sử: ' + hist.backs + ' lần Quay lại ngẫu nhiên, ' + JSON.stringify(hist.stats) + ', history.length ' + (hist.grew >= 0 ? '+' : '') + hist.grew);
   // tải lại trang: tài liệu vẫn còn, không bị coi là bản nháp bỏ dở
   await page.reload();
   await s.ready();
@@ -1056,7 +1248,7 @@ step('Xóa thông minh (Bút, Hình chữ nhật, Thần kỳ, Xóa văn bản, 
   await s.editReady();
   await s.tap('Hoàn tác');
   await s.editReady();
-  await page.goBack();
+  await s.back();
   await s.screen('Chỉnh sửa');
   d = await s.idle();
   check(d.pages[0].out === out1 && JSON.parse(d.pages[0].erase).length === 5, 'Nút Quay lại ở Xóa thông minh vẫn làm đổi trang');
@@ -1130,7 +1322,8 @@ step('Đánh dấu (Brush, Khảm, Thêm văn bản, hình mờ, Ký tên + kéo
   await s.drag([P(sg.x, sg.y), P(0.72, 0.9)], 10);
   ms = await marks();
   check(Math.abs(ms[5].x - 0.72) < 0.03 && Math.abs(ms[5].y - 0.9) < 0.03, 'Kéo chữ ký không tới vị trí mong đợi: (' + ms[5].x.toFixed(3) + ', ' + ms[5].y.toFixed(3) + ')');
-  // co giãn bằng tay cầm góc dưới-phải: kéo ra xa tâm -> chữ ký lớn hơn
+  // co giãn bằng tay cầm góc dưới-phải: kéo ra xa tâm -> chữ ký lớn hơn (khung chọn theo chữ ký ở khung hình kế tiếp)
+  await s.painted();
   const handle = await page.evaluate(() => {
     const g = document.querySelectorAll('section.screen:not([aria-hidden="true"]) svg.overlay.sel g');
     const r = g[1].getBoundingClientRect();
@@ -1258,6 +1451,8 @@ step('Tiêu đề trang (dòng chữ lề trên + số trang, tự đánh lại 
   dlg = await s.waitDialog('Xoá trang này?');
   await s.tap('Xoá', { scope: dlg });
   await page.waitForFunction(() => window.__qtl.topScreen().debug.doc.pages.length === 2, null, { timeout: 10000 });
+  // (trang bị gỡ khỏi tài liệu trước, số trang của các trang còn lại được đánh lại ngay sau khi ghi xong: chờ tới lúc đó)
+  await page.waitForFunction(() => window.__qtl.topScreen().debug.doc.pages.every((p, i) => p.hdr === 'BB_2026\n' + (i + 1) + '/2'), null, { timeout: 30000 }).catch(() => {});
   d = await s.idle(180000);
   check(d.pages.map((p) => p.hdr).join('|') === 'BB_2026\n1/2|BB_2026\n2/2' && d.pages.every((p) => !olds.has(p.out)), 'Xoá trang không đánh lại số trang: ' + JSON.stringify(d.pages.map((p) => p.hdr)));
   // Cắt dán: ghép 2 trang lên một tờ A4 -> tài liệu mới
@@ -1309,7 +1504,7 @@ step('Thêm trang (một ảnh qua màn hình cắt, nhiều ảnh vào thẳng)
   await s.tap('Thêm');
   await s.pick(() => s.menuItem('Chọn ảnh từ máy'), [t.img('doc_5_blue.jpg')]);
   await s.screen('Cắt trang', 60000);
-  await page.goBack();
+  await s.back();
   await s.screen('Tài liệu');
   await page.waitForFunction(() => window.__qtl.topScreen().debug.doc.pages.length === 2, null, { timeout: 10000 }).catch(() => {
     throw new Fail('Bỏ ảnh ở màn hình cắt mà trang vẫn được thêm');
@@ -1379,6 +1574,8 @@ step('Thêm trang (một ảnh qua màn hình cắt, nhiều ảnh vào thẳng)
   await s.tap('Xoá trang');
   await s.tap('Xoá', { scope: await s.waitDialog('Xoá trang này?') });
   await page.waitForFunction(() => window.__qtl.topScreen().debug.doc.pages.length === 4, null, { timeout: 10000 });
+  // (trang bị gỡ khỏi tài liệu trước; màn hình vẽ lại sau khi việc xoá ghi xong vào kho: chờ chỉ số trang đổi)
+  await ind.filter({ hasText: '4/4' }).waitFor({ timeout: 10000 }).catch(() => {});
   d = await s.idle();
   check(!d.pages.some((p) => p.id === id4) && (await ind.textContent()) === '4/4', 'Xoá trang 4: còn ' + d.pages.length + ' trang, chỉ số ' + (await ind.textContent()));
   // file của trang đã xoá không còn trong kho
@@ -1426,7 +1623,10 @@ step('Đổi tên, danh sách, tìm kiếm không dấu, tên dài / ký tự l�
   await s.makeDocument([t.img('doc_1_wood.jpg')]);
   await s.tap('Đổi tên');
   await rename('Biên bản bàn giao');
-  check((await page.locator('section[aria-label="Tài liệu"] .topbar .title').textContent()) === 'Biên bản bàn giao', 'Tiêu đề màn hình tài liệu không đổi theo tên mới');
+  // (tên mới hiện lên sau khi ghi xong vào kho)
+  const docTitle = page.locator('section[aria-label="Tài liệu"] .topbar .title');
+  await page.waitForFunction(() => document.querySelector('section[aria-label="Tài liệu"] .topbar .title').textContent === 'Biên bản bàn giao', null, { timeout: 5000 }).catch(() => {});
+  check((await docTitle.textContent()) === 'Biên bản bàn giao', 'Tiêu đề màn hình tài liệu không đổi theo tên mới: "' + (await docTitle.textContent()) + '"');
   await s.home();
   // 2: đổi tên trong trình chỉnh sửa (chạm vào tên)
   await s.importToEditor([t.img('doc_4_beige.jpg')]);
@@ -1620,7 +1820,7 @@ step('Chạm đúp không mở trùng màn hình / hộp thoại, không xuất 
     await s.screen(label);
     await sleep(700);
     check((await s.screenCount()) === 4 && (await layers()) === 0, 'Chạm đúp "' + tool + '": ' + (await s.screenCount()) + ' màn hình, ' + (await layers()) + ' hộp thoại');
-    await page.goBack();
+    await s.back();
     await s.screen('Chỉnh sửa');
   }
   // nút mở hộp thoại: một hộp thoại, và cú chạm thứ hai không bấm nhầm nút trong hộp thoại vừa hiện
@@ -2152,7 +2352,7 @@ step('Nhận ảnh do ứng dụng khác chia sẻ tới (share target) + "Mở 
   await share([t.extra('corrupt.jpg'), t.img('doc_2_dark.jpg')]);
   await s.toast('1 ảnh không đọc được', 60000);
   await s.screen('Cắt trang', 60000);
-  await page.goBack();
+  await s.back();
   await s.screen('Quét tài liệu');
   // mở thẳng địa chỉ share-target (GET): vào ứng dụng bình thường
   await noToast(s);
@@ -2218,10 +2418,12 @@ step('Giới thiệu & giấy phép, cài ứng dụng lên máy, giữ dữ li�
   });
   await t.shot(s, 'about');
   // 2. giữ dữ liệu lâu dài: trình duyệt từ chối -> báo; cho phép -> ghi nhận, nút ẩn đi
+  // (thay hàm ở nguyên mẫu: WebKit dọn đối tượng navigator.storage khi không ai giữ, thuộc tính gán thẳng vào nó mất theo)
   await page.evaluate(() => {
+    const proto = Object.getPrototypeOf(navigator.storage);
     window.__t.persist = false;
-    navigator.storage.persist = async () => window.__t.persist;
-    navigator.storage.persisted = async () => window.__t.persisted === true;
+    proto.persist = async () => window.__t.persist;
+    proto.persisted = async () => window.__t.persisted === true;
   });
   const keep = about.getByRole('button', { name: 'Giữ dữ liệu lâu dài' });
   if (await keep.isVisible()) {
@@ -2230,7 +2432,7 @@ step('Giới thiệu & giấy phép, cài ứng dụng lên máy, giữ dữ li�
     check(await keep.isVisible(), 'Bị từ chối mà nút "Giữ dữ liệu lâu dài" biến mất');
     await page.evaluate(() => {
       window.__t.persist = true;
-      navigator.storage.persist = async () => {
+      Object.getPrototypeOf(navigator.storage).persist = async () => {
         window.__t.persisted = true;
         return true;
       };
@@ -2245,8 +2447,18 @@ step('Giới thiệu & giấy phép, cài ứng dụng lên máy, giữ dữ li�
   } else {
     t.log('trình duyệt này đã giữ dữ liệu lâu dài sẵn / không có navigator.storage.persist: bỏ qua phần bấm nút');
   }
-  // 3. giấy phép: nội dung đi kèm bản cài, đọc được khi không có mạng (file nằm trong bộ lưu sẵn)
-  await s.ctx.setOffline(true);
+  // 3. giấy phép: nội dung đi kèm bản cài, đọc được khi không có mạng (file nằm trong bộ lưu sẵn — chờ bộ lưu sẵn xong,
+  // tức service worker đã nhận trang, rồi mới ngắt mạng)
+  const controlled = await page.evaluate(async () => {
+    for (let i = 0; i < 300 && !navigator.serviceWorker.controller; i++) await new Promise((r) => setTimeout(r, 100));
+    return !!navigator.serviceWorker.controller;
+  });
+  check(controlled, 'Service worker chưa nhận trang sau 30 giây (bộ lưu sẵn chưa xong)');
+  // WebKit của Playwright: setOffline chặn luôn cả yêu cầu mà service worker trả lời từ bộ lưu sẵn (máy chủ tắt thật thì
+  // WebKit vẫn đọc được — bước "Lưu sẵn để dùng ngoại tuyến" thử đúng điều đó), nên ở WebKit chỉ kiểm file không lấy từ mạng
+  const emulateOffline = t.env.browserName !== 'webkit';
+  const reqs0 = t.env.srv.requests.length;
+  if (emulateOffline) await s.ctx.setOffline(true);
   await s.tap('Giấy phép', { scope: about });
   const lic = await s.waitDialog('Giấy phép');
   await page.waitForFunction(() => {
@@ -2255,7 +2467,9 @@ step('Giới thiệu & giấy phép, cài ứng dụng lên máy, giữ dữ li�
   }, null, { timeout: 10000 }).catch(() => {
     throw new Fail('Hộp thoại Giấy phép không nạp được nội dung khi không có mạng');
   });
-  await s.ctx.setOffline(false);
+  if (emulateOffline) await s.ctx.setOffline(false);
+  const fromNet = t.env.srv.requests.slice(reqs0).filter((r) => /licenses\.txt/.test(r));
+  check(!fromNet.length, 'Giấy phép được lấy từ máy chủ chứ không phải từ bộ lưu sẵn: ' + fromNet.join(', '));
   const text = await lic.locator('.license').textContent();
   for (const w of ['CC BY-SA 4.0', 'creativecommons.org/licenses/by-sa/4.0', 'wordfreq', 'underthesea', 'pyvi', 'TeaVM', 'Tesseract', 'Apache License']) {
     check(text.includes(w), 'Giấy phép thiếu "' + w + '"');
@@ -2463,7 +2677,7 @@ step('Trình duyệt hết chỗ lưu (hạn mức nhỏ): báo rõ, không mấ
   for (let i = 0; i < 5 && (await s.top()) !== 'Quét tài liệu'; i++) {
     // nút Quay lại của trình duyệt: ở màn hình cắt là bỏ ảnh vừa nhập, ở trình chỉnh sửa của tài liệu mới thì hỏi có bỏ không
     await s.tapReady();
-    await page.goBack();
+    await s.back();
     await sleep(700);
     if ((await s.dialogLabel()) === 'Bỏ tài liệu này?') await s.tap('Bỏ', { scope: s.dialog() });
     await sleep(700);
@@ -2599,7 +2813,7 @@ step('Kéo thả và dán ảnh vào trang chủ (máy tính)', async (t) => {
   await paste([t.img('doc_3_gray.jpg')]);
   await sleep(800);
   check((await s.top()) === 'Cắt trang' && (await s.screenCount()) === 2, 'Dán ảnh ở màn hình cắt mà vẫn nhập');
-  await page.goBack();
+  await s.back();
   await s.screen('Quét tài liệu');
   // dán khi đang mở hộp thoại: bỏ qua
   await s.tap('Tùy chọn khác');

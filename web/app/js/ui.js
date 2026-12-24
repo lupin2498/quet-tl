@@ -172,64 +172,158 @@ export function msg(e) {
 
 // Mỗi màn hình / hộp thoại đang mở là một mục trong chồng; nút Quay lại của trình duyệt / cử chỉ vuốt của hệ điều hành
 // đóng mục trên cùng. Mỗi mục ứng với một mục lịch sử (history.pushState) để nút Quay lại không thoát khỏi ứng dụng.
+//
+// Lịch sử được ĐỒNG BỘ theo vị trí chứ không đếm từng lệnh: mỗi mục lịch sử của ứng dụng mang số thứ tự (history.state
+// = {qtl: k}); sync() so vị trí hiện tại với số mục đang mở rồi đẩy thêm cho đủ, hoặc lùi MỘT lần history.go(-n). Các
+// trình duyệt xử lý lệnh lùi khác nhau, đếm từng lệnh thì lệch:
+//  - WebKit (Safari) gộp hai lệnh history.back() gọi liền nhau thành một, và bỏ luôn lệnh lùi đang chờ khi một lượt tải
+//    file về bắt đầu ngay sau đó — sự kiện popstate không bao giờ tới;
+//  - lệnh lùi chạy không đồng bộ: pushState gọi trước khi nó xong thì mục mới bị lùi mất (Chromium, WebKit) hoặc lệnh
+//    lùi bị huỷ (Firefox).
+// Nút "Quay lại" trong giao diện đóng thẳng mục trên cùng rồi mới chỉnh lịch sử, không đi vòng qua history.back().
+// Lệnh lùi chờ POP_DELAY_MS sau khi đóng: đóng một mục rồi mở ngay mục khác (hộp thoại chờ -> màn hình kết quả) thì số
+// mục không đổi, mục lịch sử được dùng lại — không có quãng nào màn hình mới đã hiện mà chưa có mục lịch sử (bấm Quay
+// lại đúng lúc đó là rời khỏi ứng dụng). Trong lúc chờ, lịch sử chỉ THỪA mục: bấm Quay lại vẫn đóng đúng mục trên cùng.
+// Trang được tải lại khi đang ở sâu trong ứng dụng (nút "Tải lại" của bản cập nhật): các mục lịch sử của lần nạp trước
+// còn nằm dưới mục hiện tại — về tới trang chủ thì lùi qua chúng về mục gốc (staleDepth), để nút Quay lại ở trang chủ
+// rời ứng dụng ngay chứ không phải bấm thêm mấy lần mà không thấy gì xảy ra.
 const backStack = [];
-/** Số lần history.back() do ứng dụng gọi mà sự kiện popstate chưa tới. */
-let pendingPops = 0;
-/** Số mục lịch sử còn nợ: pushState phải chờ các lần history.back() ở trên xong (không thì mục mới bị lùi mất). */
-let deferredPushes = 0;
+/** Mã của lần nạp trang này: mục lịch sử còn lại từ lần nạp trước (trang bị tải lại) không thuộc chồng hiện tại. */
+const SESSION = Math.random().toString(36).slice(2, 10);
+const POP_DELAY_MS = 120;
+/** Chờ popstate của một lệnh lùi tối đa ngần này rồi coi là lệnh đã bị trình duyệt bỏ. */
+const TRAVERSAL_MS = 700;
+/** Lệnh lùi lịch sử do ứng dụng gọi, đang chờ popstate: {target: vị trí sẽ tới, grace} — hoặc null. */
+let traversal = null;
+let travTimer = 0;
 let popTimer = 0;
+/** Số lần liên tiếp lệnh lùi không có kết quả (để không gọi lại mãi). */
+let lostCount = 0;
+/** Vị trí lịch sử lần cuối ứng dụng biết (để biết người dùng vừa lùi qua mấy mục). */
+let lastDepth = 0;
+let syncQueued = false;
+let pushTimer = 0;
+/** Tới thời điểm này, popstate đưa vị trí xuống thấp hơn mong đợi là của lệnh lùi tưởng đã mất, không phải người dùng bấm. */
+let lateUntil = 0;
+/** Số liệu chẩn đoán (bộ kiểm thử ghi lại): lệnh lùi không có kết quả, popstate tới muộn, pushState bị trình duyệt từ chối. */
+export const backStats = { lost: 0, late: 0, pushFail: 0 };
 
-function statePush() {
+/** Vị trí hiện tại trong các mục lịch sử của ứng dụng: 0 = mục gốc (trang chủ), k = mục thứ k đã đẩy vào. */
+function histDepth() {
+  let st = null;
   try {
-    history.pushState({ qtl: 1 }, '');
-  } catch (e) { /* một số trình duyệt giới hạn số lần gọi */ }
+    st = history.state;
+  } catch (e) { /* trang đang bị gỡ */ }
+  return st && st.s === SESSION && st.qtl > 0 ? st.qtl : 0;
 }
 
-function flushPushes() {
-  pendingPops = 0;
-  clearTimeout(popTimer);
-  while (deferredPushes > 0) {
-    deferredPushes--;
-    statePush();
-  }
-}
-
-function pushBack(entry) {
-  backStack.push(entry);
-  if (pendingPops > 0) deferredPushes++;
-  else statePush();
-}
-
-function removeBack(entry, fromPop) {
-  const i = backStack.lastIndexOf(entry);
-  if (i < 0) return;
-  backStack.splice(i, 1);
-  if (fromPop) return;
-  // mục bị đóng bằng nút trong giao diện: bỏ mục lịch sử tương ứng (mục chưa kịp tạo thì chỉ việc huỷ)
-  if (deferredPushes > 0) {
-    deferredPushes--;
-    return;
-  }
-  pendingPops++;
-  clearTimeout(popTimer);
-  // popstate không tới (trình duyệt bỏ qua lệnh lùi): không để các mục đang nợ treo mãi
-  popTimer = setTimeout(flushPushes, 700);
+/** Đang đứng ở mục lịch sử của lần nạp trang TRƯỚC: số mục cũ từ đây về mục gốc (0 = không phải). */
+function staleDepth() {
+  let st = null;
   try {
-    history.back();
+    st = history.state;
+  } catch (e) { /* trang đang bị gỡ */ }
+  return st && st.s && st.s !== SESSION && Number.isInteger(st.qtl) && st.qtl > 0 && st.qtl < 100 ? st.qtl : 0;
+}
+
+/** Lùi lịch sử delta mục (delta < 0) tới vị trí target, chờ popstate. */
+function traverse(delta, target) {
+  traversal = { target, grace: false };
+  clearTimeout(travTimer);
+  travTimer = setTimeout(traversalLost, TRAVERSAL_MS);
+  try {
+    history.go(delta);
   } catch (e) {
-    pendingPops--;
+    traversal = null;
+    clearTimeout(travTimer);
   }
 }
 
-window.addEventListener('popstate', () => {
-  if (pendingPops > 0) {
-    pendingPops--;
-    if (pendingPops === 0) flushPushes();
+/** Đưa lịch sử trình duyệt về đúng số mục đang mở. */
+function sync() {
+  syncQueued = false;
+  if (traversal) return; // chờ lệnh lùi đang chạy xong (popstate hoặc hết giờ) rồi mới làm tiếp
+  const want = backStack.length;
+  let have = histDepth();
+  if (have > want) {
+    // thừa mục lịch sử: lùi sau một nhịp (lostCount: trình duyệt không chịu lùi thì thôi, lần thay đổi sau thử lại)
+    if (!popTimer && lostCount < 3) popTimer = setTimeout(popNow, POP_DELAY_MS);
     return;
   }
+  clearTimeout(popTimer);
+  popTimer = 0;
+  if (want === 0 && staleDepth() > 0 && lostCount === 0) {
+    traverse(-staleDepth(), 0);
+    return;
+  }
+  let refused = false;
+  while (have < want && !refused) {
+    try {
+      history.pushState({ qtl: have + 1, s: SESSION }, '');
+    } catch (e) {
+      refused = true; // trình duyệt giới hạn số lần gọi (Safari: 100 lần / 30 giây)
+    }
+    if (histDepth() === have + 1) have++;
+    else refused = true; // lệnh bị bỏ qua (Chromium chặn khi gọi dồn dập)
+  }
+  lastDepth = have;
+  if (refused) {
+    // thiếu mục lịch sử thì nút Quay lại vẫn đóng mục trên cùng; thử đẩy lại sau
+    backStats.pushFail++;
+    if (!pushTimer) {
+      pushTimer = setTimeout(() => {
+        pushTimer = 0;
+        sync();
+      }, 2000);
+    }
+  }
+}
+
+function popNow() {
+  popTimer = 0;
+  if (traversal) return;
+  const want = backStack.length;
+  const have = histDepth();
+  if (have <= want) {
+    sync();
+    return;
+  }
+  traverse(want - have, want);
+}
+
+/** Số mục đang mở vừa đổi: đồng bộ lịch sử ở cuối lượt xử lý hiện tại (các lần đóng / mở liền nhau gộp làm một). */
+function changed() {
+  lostCount = 0;
+  if (syncQueued) return;
+  syncQueued = true;
+  Promise.resolve().then(sync);
+}
+
+/**
+ * popstate không tới: lệnh lùi bị trình duyệt bỏ. KHÔNG gọi lại ngay — lệnh cũ có thể chỉ chậm, hai lệnh cùng chạy thì
+ * lùi quá (đang ở trang chủ là rời khỏi ứng dụng). Mục lịch sử thừa nằm lại tới lần thay đổi / lần bấm Quay lại sau:
+ * bấm Quay lại lúc đó vẫn đóng đúng mục trên cùng.
+ */
+function traversalLost() {
+  if (!traversal) return;
+  if (!traversal.grace) {
+    // luồng chính vừa bận lâu thì popstate có thể đang xếp hàng ngay sau bộ hẹn giờ này: cho nó thêm một nhịp
+    traversal.grace = true;
+    travTimer = setTimeout(traversalLost, 60);
+    return;
+  }
+  traversal = null;
+  lostCount++;
+  backStats.lost++;
+  lastDepth = histDepth();
+  lateUntil = performance.now() + 1500;
+  if (lastDepth <= backStack.length) sync(); // trong lúc chờ có mục mới mở: đẩy mục lịch sử cho nó
+}
+
+/** Một lần "Quay lại": hỏi mục trên cùng; nó đồng ý thì đóng nó. Trả về false khi không có gì để đóng / mục từ chối. */
+function backPressed() {
   const top = backStack[backStack.length - 1];
-  if (!top) return;
-  // mục lịch sử đã bị lấy ra; nếu mục giao diện từ chối đóng (đang bận / cần hỏi lại) thì đặt lại mục lịch sử
+  if (!top) return false;
   let closed = false;
   try {
     closed = top.onBack() !== false;
@@ -237,9 +331,75 @@ window.addEventListener('popstate', () => {
     console.error(e);
     closed = true;
   }
-  if (closed) removeBack(top, true);
-  else statePush();
+  if (closed) {
+    const i = backStack.lastIndexOf(top);
+    if (i >= 0) backStack.splice(i, 1);
+  }
+  return closed;
+}
+
+function pushBack(entry) {
+  backStack.push(entry);
+  changed();
+}
+
+/** Bỏ một mục đã đóng bằng nút trong giao diện (mục lịch sử tương ứng được lùi đi ở lần đồng bộ tới). */
+function removeBack(entry) {
+  const i = backStack.lastIndexOf(entry);
+  if (i < 0) return;
+  backStack.splice(i, 1);
+  changed();
+}
+
+window.addEventListener('popstate', () => {
+  const have = histDepth();
+  let expected = lastDepth;
+  if (traversal) {
+    // lệnh lùi của chính ứng dụng đã tới nơi
+    expected = traversal.target;
+    traversal = null;
+    clearTimeout(travTimer);
+    lostCount = 0;
+    // lệnh lùi trước đó tưởng đã mất mà còn chạy thì popstate của nó tới ngay sau cái này
+    if (lateUntil) lateUntil = Math.min(lateUntil, performance.now() + 300);
+  }
+  lastDepth = have;
+  if (have < expected) {
+    if (performance.now() < lateUntil) {
+      // lệnh lùi tưởng đã mất nay mới tới: không phải người dùng bấm — không đóng gì, sync() xem lại số mục
+      lateUntil = 0;
+      backStats.late++;
+    } else {
+      // người dùng bấm Quay lại (nút của trình duyệt, cử chỉ vuốt): mỗi mục lịch sử đã lùi qua đóng một mục trên cùng;
+      // mục từ chối đóng (đang bận / cần hỏi lại) thì dừng — sync() đặt lại mục lịch sử của nó
+      for (let n = expected - have; n > 0; n--) if (!backPressed()) break;
+    }
+  }
+  sync();
 });
+
+// trang được lấy lại nguyên trạng từ bộ nhớ đệm lùi / tiến của trình duyệt: xem lại vị trí lịch sử
+window.addEventListener('pageshow', (ev) => {
+  if (!ev.persisted) return;
+  traversal = null;
+  clearTimeout(travTimer);
+  lastDepth = histDepth();
+  sync();
+});
+
+/** Lịch sử trình duyệt đã khớp với các màn hình / hộp thoại đang mở (kiểm thử tự động chờ điều này). */
+export function backSettled() {
+  if (traversal || syncQueued || popTimer || pushTimer) return false;
+  const have = histDepth();
+  const want = backStack.length;
+  // sau một lệnh lùi không có kết quả, mục thừa nằm lại tới lần thay đổi sau: cũng là đã yên
+  if (have !== want) return have > want && lostCount > 0;
+  return want > 0 || staleDepth() === 0 || lostCount > 0;
+}
+
+// lúc trang nạp xong: xem có đang đứng ở mục lịch sử của lần nạp trước không
+if (document.readyState === 'complete') changed();
+else window.addEventListener('load', () => changed(), { once: true });
 
 // ---------------------------------------------------------------- hộp thoại
 
@@ -292,7 +452,7 @@ export function modal(build, opts = {}) {
     const i = modals.indexOf(me);
     if (i >= 0) modals.splice(i, 1);
     syncModals();
-    if (!fromBack) removeBack(entry, false);
+    if (!fromBack) removeBack(entry);
     if (prevFocus && prevFocus.focus && prevFocus.isConnected) {
       try {
         prevFocus.focus({ preventScroll: true });
@@ -565,13 +725,18 @@ function dropScreen(screen) {
 /** Đóng màn hình (không hỏi lại onBack). Màn hình không ở trên cùng cũng gỡ được (vd. bỏ màn hình cắt khi đã xong). */
 export function closeScreen(screen) {
   if (screens.indexOf(screen) < 0) return;
-  if (screen.backEntry) removeBack(screen.backEntry, false);
+  if (screen.backEntry) removeBack(screen.backEntry);
   dropScreen(screen);
 }
 
-/** Bấm nút Quay lại trong giao diện: như nút Quay lại của hệ thống (màn hình có thể từ chối). */
+/**
+ * Bấm nút Quay lại trong giao diện: như nút Quay lại của hệ thống (màn hình có thể từ chối). Đóng thẳng mục trên cùng
+ * rồi mới chỉnh lịch sử — không đi vòng qua history.back() + popstate (WebKit có thể bỏ lệnh lùi: nút bấm mà không đóng).
+ */
 export function goBack() {
-  if (backStack.length) history.back();
+  if (!backStack.length) return;
+  backPressed();
+  changed();
 }
 
 export function topScreen() {

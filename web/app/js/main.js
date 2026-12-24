@@ -1,6 +1,6 @@
 // Khởi động ứng dụng: kiểm tra trình duyệt, mở kho lưu trữ, khôi phục bản nháp bỏ dở, mở trang chủ, đăng ký service worker
 // (dùng ngoại tuyến + cập nhật), nhận ảnh do ứng dụng khác chia sẻ / mở bằng ứng dụng.
-import { setRoot, toast, banner, topScreen, screenCount, tapReady, isQuota, storageFull } from './ui.js';
+import { setRoot, toast, banner, topScreen, screenCount, tapReady, backSettled, backStats, isQuota, storageFull } from './ui.js';
 import * as Store from './store.js';
 import * as Processor from './processor.js';
 import { previewCore } from './core.js';
@@ -9,7 +9,7 @@ import { initInstall } from './about.js';
 import { VERSION, BUILD } from './version.js';
 
 /** Cho kiểm thử tự động (web/tests/e2e): trạng thái màn hình, kho tài liệu, hàng đợi xử lý. */
-window.__qtl = { version: VERSION, build: BUILD, topScreen, screenCount, tapReady, Store, Processor, ready: false };
+window.__qtl = { version: VERSION, build: BUILD, topScreen, screenCount, tapReady, backSettled, backStats, Store, Processor, ready: false };
 
 const bootEl = document.getElementById('boot');
 const bootText = document.getElementById('boot-text');

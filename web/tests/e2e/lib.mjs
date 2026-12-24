@@ -516,6 +516,25 @@ export class Session {
     return this.finishToDocument();
   }
 
+  /** Chờ trang vẽ xong khung hình kế tiếp (lớp phủ vùng chọn / tay cầm vẽ lại trong requestAnimationFrame). */
+  async painted() {
+    await this.page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+  }
+
+  /** Ứng dụng đã chỉnh xong lịch sử trình duyệt theo các màn hình / hộp thoại đang mở (việc nền, ~0,1 giây sau khi đóng). */
+  async backSettled(timeout = 10000) {
+    await this.page.waitForFunction(() => window.__qtl && window.__qtl.backSettled(), null, { timeout });
+  }
+
+  /**
+   * Nút Quay lại của TRÌNH DUYỆT. Mặc định chờ ứng dụng chỉnh xong lịch sử rồi mới bấm (người dùng không bấm được trong
+   * vòng 0,1 giây sau khi một hộp thoại đóng); `now` = bấm ngay, để thử đúng quãng đó.
+   */
+  async back(opts = {}) {
+    if (!opts.now) await this.backSettled();
+    await this.page.goBack();
+  }
+
   /** Về trang chủ bằng nút Quay lại trong giao diện (qua mọi màn hình đang mở). */
   async home() {
     for (let i = 0; i < 6; i++) {

@@ -75,7 +75,10 @@ Playwright cài riêng (`npm i --no-save playwright && npx playwright install ch
 bước. File PDF / Word xuất ra kiểm tiếp bằng `tests/tools/check_pdfs.py`, `check_docx_zip.py`. `summary.md` được ghi
 lại sau từng bước (lượt chạy bị dừng giữa chừng vẫn để lại kết quả, dòng đầu ghi "LƯỢT CHẠY CHƯA XONG"); bước chạy quá
 `STEP_TIMEOUT_S` giây (mặc định 360) bị coi là treo và tính là lỗi. Phông chữ của máy chạy thử đổi bề rộng chữ (máy CI
-dùng DejaVu Sans, rộng hơn Roboto / Inter ~12 %): bố cục không được dựa vào bề rộng chữ.
+dùng DejaVu Sans, rộng hơn Roboto / Inter ~12 %): bố cục không được dựa vào bề rộng chữ. Riêng WebKit của Playwright:
+`setOffline` chặn cả yêu cầu mà service worker trả lời từ bộ lưu sẵn (bước thử ngoại tuyến tắt hẳn máy chủ), thuộc tính
+gán thẳng vào `navigator.storage` mất khi bộ dọn rác chạy, và lớp phủ vẽ trong `requestAnimationFrame` có thể chưa vẽ
+xong khi lệnh kế tiếp của bộ kiểm thử tới.
 
 ```bash
 cd web && npx eslint@10 app tests tools
@@ -108,6 +111,17 @@ CI: `.github/workflows/web.yml` chạy tất cả các bước trên với Chrom
 JavaScript trong Web Worker, WebAssembly, IndexedDB — theo tài liệu của các trình duyệt là Chrome / Edge 80+, Safari 15+,
 Firefox 114+ (các bản cũ chưa được thử); cài lên màn hình chính trên iPhone / iPad nên dùng iOS 16.4 trở lên. Trình duyệt
 quá cũ nhận được lời báo thay vì màn hình trắng. Chưa được thử trên điện thoại thật.
+
+Phiên WebKit của bộ kiểm thử là phiên tạm, như chế độ duyệt riêng tư của Safari: ở đó IndexedDB từ chối mọi Blob / File,
+nên dữ liệu ảnh được lưu dạng ArrayBuffer (`store.js`) — ứng dụng dùng được cả khi duyệt riêng tư (tài liệu mất khi đóng
+cửa sổ riêng tư, theo cách trình duyệt làm).
+
+Nút Quay lại: mỗi màn hình / hộp thoại ứng với một mục lịch sử của trình duyệt, nên nút Quay lại (hoặc cử chỉ vuốt)
+đóng từng lớp và không thoát khỏi ứng dụng giữa chừng. Các trình duyệt xử lý lệnh lùi lịch sử khác nhau — WebKit gộp hai
+lệnh `history.back()` gọi liền nhau làm một và bỏ lệnh lùi đang chờ khi một lượt tải file về bắt đầu, Firefox huỷ lệnh lùi
+khi `pushState` tới trước — nên `ui.js` không đếm từng lệnh mà đánh số từng mục lịch sử rồi đồng bộ theo vị trí: thừa
+thì lùi một lần, thiếu thì đẩy thêm, lệnh lùi không có kết quả thì gọi lại. Trang được tải lại khi đang ở sâu trong ứng
+dụng (nút "Tải lại" của bản cập nhật) thì các mục lịch sử cũ được lùi qua, nút Quay lại ở trang chủ rời ứng dụng ngay.
 
 ## Giấy phép các thành phần đi kèm
 
