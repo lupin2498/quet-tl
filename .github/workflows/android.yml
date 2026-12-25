@@ -75,10 +75,12 @@ jobs:
           cp android/app/build/outputs/apk/release/*.apk out/apk/ || true
           ls -la out/apk
 
-      - uses: actions/upload-artifact@v4
-        with:
-          name: apk
-          path: out/apk/
+      - name: Đưa bộ cài lên mục Releases (không tính vào hạn mức lưu trữ Actions)
+        if: ${{ success() && github.event_name != 'pull_request' }}
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/scripts/publish-release.sh out/apk/
 
       - name: Đẩy kết quả lên nhánh ci/android-build
         if: always()
@@ -108,10 +110,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/download-artifact@v4
-        with:
-          name: apk
-          path: apk
+      - name: Tải APK từ mục Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p apk
+          gh release download "build-${GITHUB_REF_NAME//\//-}" -R "$GITHUB_REPOSITORY" -p '*.apk' -D apk --clobber
 
       - name: Cài Pillow + pypdf (tạo ảnh thử, kiểm tra PDF xuất ra)
         run: pip3 install --break-system-packages -q pillow pypdf || pip3 install -q pillow pypdf || true

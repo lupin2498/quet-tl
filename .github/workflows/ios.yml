@@ -220,10 +220,18 @@ jobs:
           if grep -q "failed=0" out/selftest/done.txt; then exit 0; else echo "SELF-TEST CÓ LỖI"; exit 1; fi
 
       - uses: actions/upload-artifact@v4
+        continue-on-error: true
         if: always()
         with:
           name: ios
           path: out/
+
+      - name: Đưa bộ cài lên mục Releases (không tính vào hạn mức lưu trữ Actions)
+        if: ${{ !cancelled() && github.event_name != 'pull_request' }}
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/scripts/publish-release.sh out/
 
       - name: Đẩy kết quả lên nhánh ci/ios
         if: always()
