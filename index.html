@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- Ứng dụng chỉ nạp mã, ảnh, dữ liệu từ chính nó: không có yêu cầu nào ra máy chủ khác (tài liệu ở lại trên máy). -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' blob:; worker-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'self'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="description" content="Quét giấy tờ bằng máy ảnh: tự tìm mép trang, nắn phẳng, làm rõ chữ, lưu PDF / JPG hoặc chuyển sang Word. Chạy hoàn toàn trên máy, không gửi tài liệu đi đâu.">
+<meta name="theme-color" content="#201f22">
+<meta name="color-scheme" content="dark">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Quét Tài Liệu">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="css/app.css">
+<title>Quét Tài Liệu</title>
+</head>
+<body>
+<div id="app"></div>
+<div id="boot" class="boot">
+  <img src="icons/icon-192.png" alt="" width="96" height="96">
+  <div id="boot-text">Đang mở…</div>
+</div>
+<noscript><div class="boot"><div class="err">Ứng dụng cần bật JavaScript để chạy.</div></div></noscript>
+<script type="module" src="js/main.js"></script>
+<script nomodule src="js/old-browser.js"></script>
+</body>
+</html>
