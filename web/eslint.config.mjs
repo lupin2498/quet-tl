@@ -9,7 +9,7 @@ const browser = names([
   'Headers', 'ResizeObserver', 'HTMLCanvasElement', 'HTMLElement', 'Node', 'Event', 'CustomEvent', 'DataTransfer',
   'OffscreenCanvas', 'createImageBitmap', 'ImageBitmap', 'Path2D', 'DOMException', 'TextEncoder', 'TextDecoder', 'crypto',
   'atob', 'btoa', 'self', 'globalThis', 'matchMedia', 'getComputedStyle', 'structuredClone', 'queueMicrotask',
-  'AbortController', 'MessageChannel', 'postMessage', 'importScripts', 'IDBKeyRange', 'screen', 'devicePixelRatio',
+  'AbortController', 'AbortSignal', 'MessageChannel', 'postMessage', 'importScripts', 'IDBKeyRange', 'screen', 'devicePixelRatio',
   'innerWidth', 'innerHeight', 'visualViewport', 'FormData', 'clients', 'registration', 'skipWaiting', 'ClipboardEvent',
   'PointerEvent', 'DragEvent', 'KeyboardEvent', 'MouseEvent', 'launchQueue', 'BroadcastChannel', 'MutationObserver',
 ]);

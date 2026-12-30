@@ -2,7 +2,11 @@
 // Kiểm thử giao diện tự động của bản web (PWA) trên trình duyệt thật (Playwright) — tương ứng tests/android/run_tests.py.
 //
 //   node web/tests/e2e/run.mjs [--dist web/dist] [--out <thư-mục-kết-quả>] [--browser chromium|firefox|webkit]
-//                              [--only <biểu-thức>] [--inputs <thư-mục>] [--headed]
+//                              [--only <biểu-thức>] [--inputs <thư-mục>] [--headed] [--pages /quet-tl/] [--url <địa-chỉ>]
+//
+// --pages: phát bản dựng ở thư mục con đó theo cách của GitHub Pages (đệm 10 phút, nén gzip — xem serve.mjs). --url: thử
+// trang ĐANG đặt trên mạng thay cho máy chủ tại chỗ (bản dựng ở --dist phải đúng là bản đó; dùng kèm --only, vài bước tự
+// mở máy chủ riêng nên không nói gì về trang ấy).
 //
 // Mỗi bước chạy trong một ngữ cảnh trình duyệt riêng (kho lưu trữ trống) trên bản dựng web/dist phát qua máy chủ tại chỗ.
 // Kết quả: <out>/summary.md (bảng các bước + ghi chú), ảnh màn hình, các file xuất ra (PDF / JPG / DOCX — kiểm tiếp bằng
@@ -25,7 +29,7 @@ const WEB = path.resolve(HERE, '..', '..');
 const REPO = path.resolve(WEB, '..');
 
 function args() {
-  const a = { dist: path.join(WEB, 'dist'), out: path.join(WEB, 'build', 'e2e'), browser: 'chromium', only: process.env.TEST_ONLY || '', inputs: '', headed: false };
+  const a = { dist: path.join(WEB, 'dist'), out: path.join(WEB, 'build', 'e2e'), browser: 'chromium', only: process.env.TEST_ONLY || '', inputs: '', pages: '', url: '', headed: false };
   const v = process.argv.slice(2);
   for (let i = 0; i < v.length; i++) {
     const k = v[i];
@@ -71,7 +75,7 @@ const browserVersion = browser.version();
 const STEP_TIMEOUT = Math.max(30, Number(process.env.STEP_TIMEOUT_S) || 360) * 1000;
 /** Chờ p tối đa ms mili giây (việc dọn dẹp trên trình duyệt đã treo không được làm treo cả lượt chạy). */
 const within = (p, ms) => Promise.race([Promise.resolve(p).catch(() => {}), new Promise((r) => setTimeout(r, ms))]);
-const srv = await startServer(A.dist);
+const srv = A.url ? { url: A.url, requests: [], close: async () => {} } : await startServer(A.dist, 0, '127.0.0.1', { pages: A.pages });
 const swManifest = (() => {
   const m = /const MANIFEST = (\{.*\});/.exec(fs.readFileSync(path.join(A.dist, 'sw.js'), 'utf8'));
   return m ? JSON.parse(m[1]) : null;

@@ -176,7 +176,9 @@ Giao diện tiếng Việt.
     trên ảnh đầy đủ, lượt nhận dạng lại như bản Android; không chạy được bộ nhận dạng thì trang vào Word dạng ảnh);
     `deskew.js` — RIÊNG bản web: ước lượng góc nghiêng bằng hình chiếu, trang nghiêng từ 3 độ được xoay thẳng trước khi
     nhận dạng (Tesseract không đọc được trang nghiêng quá ~8 độ; lõi vẫn tự khử nghiêng 0,1-8 độ như cũ); `sw.js`: lưu
-    sẵn theo danh sách file + mã băm do bước dựng ghi, cập nhật chỉ tải file đã đổi, bản mới chờ tới khi người dùng bấm
+    sẵn theo danh sách file + mã băm do bước dựng ghi, ĐỐI CHIẾU nội dung tải về với mã băm (`fetchChecked`: GitHub Pages
+    đệm 10 phút nên `sw.js` mới có thể đi cùng file cũ; cất nhầm là ứng dụng đã cài trộn hai bản, mà xoá dữ liệu trang để
+    chữa thì mất tài liệu — còn lệch thì bản mới không được cài), cập nhật chỉ tải file đã đổi, bản mới chờ tới khi bấm
     "Tải lại", nhận ảnh chia sẻ (`share-target`); `about.js` + `licensetext.js`: Giới thiệu, cài lên máy, giấy phép.
     `js/icons.js` sinh bằng `web/tools/gen_icons.py` từ `android/app/src/main/res/drawable` (không sửa tay).
     Hết chỗ lưu (`QuotaExceededError`): mọi chỗ ghi báo "hết dung lượng lưu trữ — hãy xoá bớt tài liệu cũ rồi thử lại"
@@ -190,7 +192,7 @@ Giao diện tiếng Việt.
     khớp nguyên văn đã ghi hoặc file dựng sẵn của Tesseract.js gói thêm / bớt gói (`NPM_LICENSES`, `BUNDLED`).
   - `web/tests/` — `coretests.sh` (lõi JavaScript ↔ JVM, nắn nghiêng, file giấy phép, chuyển sang Word bằng Tesseract
     thật trong Node), `core/` (`RefCore.java`, `dump.mjs`, `compare.py`, `deskew_test.mjs`, `licensetext_test.mjs`,
-    `ocr_pages.mjs`), `e2e/` (Playwright: `run.mjs`, `steps.mjs` — 38 bước tương ứng `tests/android/run_tests.py`,
+    `ocr_pages.mjs`), `e2e/` (Playwright: `run.mjs`, `steps.mjs` — 40 bước tương ứng `tests/android/run_tests.py`,
     `lib.mjs`, `make_inputs.py`; `summary.md` ghi lại sau TỪNG bước, bước chạy quá `STEP_TIMEOUT_S` giây bị coi là treo;
     khác biệt giữa các trình duyệt thử đã gặp: Firefox của Playwright BỎ sự kiện bấm / nhả chuột ngoài khung nhìn và
     không chặn (`route`) được yêu cầu của worker — bước thử dùng máy chủ riêng với `deny`; máy CI dùng phông DejaVu Sans
@@ -207,7 +209,9 @@ Giao diện tiếng Việt.
     giữa hai lần bấm không lệnh nào chạy vào trang; kịch bản WebKit "trang đầu tiên của thẻ" mở ứng dụng bằng
     `window.open`; bộ chọn file thật không mở được dưới Playwright — phép thử chọn ảnh chậm bằng hộp thoại thật làm
     tay với `MiniBrowser`, cách làm ghi ở `slowImport`),
-    `serve.mjs` (máy chủ trang tĩnh; `deny` giả lập bản cài thiếu file). Playwright / ESLint KHÔNG nằm trong
+    `serve.mjs` (máy chủ trang tĩnh; `deny` giả lập bản cài thiếu file, `swap` giả lập CDN còn giữ file cũ, `pages` phát
+    ở thư mục con theo cách của GitHub Pages: `run.mjs --pages /quet-tl/`, CI chạy như vậy), `live.mjs` (so từng file của
+    trang ĐANG đặt trên mạng với bản dựng; dùng thử trang đó: `run.mjs --url <địa-chỉ>`). Playwright / ESLint KHÔNG nằm trong
     `web/package.json` (ứng dụng không cần): cài riêng, phiên bản ghim ở đầu `web.yml`.
 - `tests/android/run_tests.py` — kiểm thử giao diện tự động trên máy ảo (adb + uiautomator); mã thoát khác 0 nếu có bước lỗi.
 - `tests/images/` — ảnh thử TỔNG HỢP (sinh bằng `tests/tools/make_test_images.py`), kèm `gt.txt` toạ độ góc thật;
@@ -304,6 +308,12 @@ Giao diện tiếng Việt.
   Java, `vispell.txt`, `tests/tools`, `tests/images`; gọi tay: `gh workflow run web.yml --ref <nhánh>
   -f only='<biểu-thức>' -f browsers='["webkit"]'` (có `only` thì ghi "partial"; trình duyệt không chạy thì nhánh của nó
   vẫn ở commit cũ).
+- `.github/workflows/pages.yml` (chỉ gọi tay: `gh workflow run pages.yml --ref <nhánh>`): đưa bản web lên
+  <https://lupin2498.github.io/quet-tl/>. Không dựng lại — lấy file zip ở `ci/pwa`, dừng nếu bốn nhánh `ci/pwa*` chưa đều
+  success đủ bước trên ĐÚNG commit của `--ref` (nên mọi commit, kể cả tài liệu, phải nằm trước lượt `web.yml` cuối) ->
+  đẩy đè nhánh `gh-pages` (nguồn của GitHub Pages, chủ repo bật một lần trong Settings → Pages) -> chờ trang thật phát
+  đúng bản, so từng file, dùng thử trên ba trình duyệt -> nhánh `ci/pages` (`summary.md`; dòng commit
+  `pages run=… sha=… status=…`, `chua-bat-pages` = chưa bật Pages). `-f check_only=true`: chỉ kiểm trang đang chạy.
 - Kết quả (APK/IPA, ảnh màn hình, logcat, summary.md) được đẩy đè lên các nhánh `ci/android-build`, `ci/android-24`,
   `ci/android-29`, `ci/android-34`, `ci/ios`, `ci/ios-algo`, `ci/pwa`, `ci/pwa-chromium`, `ci/pwa-firefox`, `ci/pwa-webkit`.
   Xem bằng `git fetch origin '+refs/heads/ci/*:refs/remotes/origin/ci/*' && git show origin/ci/android-34:summary.md`
@@ -317,7 +327,8 @@ Giao diện tiếng Việt.
 - Bản web: tính năng / lời nhắn / thứ tự xử lý theo bản Android (sửa giao diện Android thì xem có phải sửa `web/app`
   tương ứng); lõi thì không sửa riêng cho web. Phát hành bản web: bốn nhánh `ci/pwa`, `ci/pwa-chromium`, `ci/pwa-firefox`,
   `ci/pwa-webkit` đều `status=success` trên đúng commit, không "partial"; lấy file zip từ `ci/pwa` hoặc dựng lại (cùng
-  mã nguồn cho cùng bản dựng) — `make_release.sh` chưa xuất bản web. Đưa lên mạng công khai (GitHub Pages…) là việc của chủ dự án quyết định.
+  mã nguồn cho cùng bản dựng) — `make_release.sh` chưa xuất bản web. Đưa bản mới lên
+  trang công khai (`pages.yml`) chỉ làm khi chủ dự án yêu cầu (bản 1.7 đầu tiên: chủ dự án đồng ý, 30/12/2026).
 - File Word: hàng bảng ghi `hRule="atLeast"` với `trHeight` = khoảng trống GIỮA hai viền (Word và LibreOffice >= 25 cộng
   bề dày viền vào hàng atLeast; LibreOffice 24.2 trở về trước thì không — `check_docx.py` tự dò trình dựng và bù). Kết quả
   dàn trang phải được kiểm bằng dữ liệu của bộ nhận dạng thật (ML Kit / Vision), không chỉ "nhận dạng lý tưởng" tổng hợp:

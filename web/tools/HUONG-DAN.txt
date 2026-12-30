@@ -38,8 +38,9 @@ chạy ngay trên máy và dùng được khi không có mạng.
 
    - Tài liệu nằm trong bộ nhớ của trình duyệt trên từng máy: xoá dữ liệu trình duyệt hoặc gỡ ứng dụng là mất. Nhắc người
      dùng lưu PDF / ảnh quan trọng ra máy. Ứng dụng đã cài lên màn hình chính được trình duyệt giữ dữ liệu lâu dài hơn.
-   - Đổi địa chỉ (tên miền / thư mục) là thành một ứng dụng khác đối với trình duyệt: tài liệu ở địa chỉ cũ không tự
-     chuyển sang.
+   - Đổi tên miền là thành một ứng dụng khác đối với trình duyệt: tài liệu ở địa chỉ cũ không tự chuyển sang.
+   - Mọi trang trên CÙNG tên miền dùng chung bộ nhớ của trình duyệt, tức là đọc được tài liệu của ứng dụng: đừng đặt cạnh
+     trang mà bạn không tin (GitHub Pages: mọi trang của cùng một tài khoản nằm chung tên miền <tài-khoản>.github.io).
    - Chuyển sang Word dùng bộ nhận dạng chữ Tesseract chạy trên máy: chữ in rõ đọc tốt, chữ viết tay / ảnh mờ kém hơn
      các bản Android (ML Kit) và iOS (Vision). Trang không đọc được chữ vào Word dưới dạng ảnh.
    - Giấy phép của các thành phần đi kèm: GIAY-PHEP.txt (cũng có trong ứng dụng: ⋮ -> Giới thiệu & giấy phép). Dữ liệu

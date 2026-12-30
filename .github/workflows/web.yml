@@ -211,7 +211,8 @@ jobs:
           NODE_PATH: ${{ runner.temp }}/tools/node_modules
           TEST_ONLY: ${{ github.event.inputs.only }}
           STEP_TIMEOUT_S: "300"
-        run: node web/tests/e2e/run.mjs --browser ${{ matrix.browser }} --out test-out
+        # phát theo cách của GitHub Pages (thư mục con, đệm 10 phút, gzip): đúng nơi bản web được đặt
+        run: node web/tests/e2e/run.mjs --browser ${{ matrix.browser }} --out test-out --pages /quet-tl/
 
       # Nút Quay lại THẬT trên thanh công cụ (trình duyệt có giao diện trong Xvfb, bấm bằng xdotool): page.goBack() của
       # bộ e2e không đi qua cơ chế "bỏ qua mục lịch sử tạo ra khi người dùng không thao tác" của trình duyệt. --strict:

@@ -1,5 +1,6 @@
 // Các bước kiểm thử giao diện bản web. Mỗi bước mở phiên riêng (t.open()) nên không phụ thuộc bước trước.
 // Tên bước phỏng theo tests/android/run_tests.py để hai bảng kết quả so được với nhau.
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { check, Fail, sleep, fold, readDocx, readPdf, jpegSize } from './lib.mjs';
@@ -155,6 +156,23 @@ step('Lưu sẵn để dùng ngoại tuyến (service worker) + mở lại khi m
     if (!closed) await srv.close();
   }
 });
+
+// WebKit của Playwright: chế độ ngoại tuyến giả chặn cả yêu cầu do service worker trả lời (bước trên thử bằng cách tắt máy chủ)
+step('Mất mạng ở đúng địa chỉ đang thử (cả khi đặt ở thư mục con, sau CDN): mở lại, quét, xuất PDF', async (t) => {
+  const s = await t.open();
+  const page = s.page;
+  await s.toast('Đã sẵn sàng dùng khi không có mạng', 60000);
+  check(await controlled(s), 'Service worker chưa điều khiển trang');
+  check((await page.evaluate(async () => (await navigator.serviceWorker.getRegistration()).scope)) === t.env.url, 'Phạm vi service worker không phải thư mục ứng dụng');
+  await page.context().setOffline(true);
+  s.allow(/sw\.js/, /ERR_INTERNET_DISCONNECTED|NS_ERROR_OFFLINE|Failed to fetch|Load failed/i);
+  await page.goto(t.env.url);
+  await s.ready();
+  await s.makeDocument([t.img('doc_1_wood.jpg')]);
+  const [pdf] = await s.download(() => s.tap('Lưu PDF'), 1, t.dir('offline-url'));
+  check(readPdf(pdf.bytes).pages === 1, 'PDF tạo khi mất mạng không có đúng 1 trang');
+  await page.context().setOffline(false);
+}, { browsers: ['chromium', 'firefox'] });
 
 // ================================================================== nhập ảnh + cắt
 
@@ -2272,13 +2290,18 @@ function stampUpdate(dir, build) {
   const man = JSON.parse(m[1]);
   const old = man.build;
   man.build = build;
-  const tag = (build + '0000000000000000').slice(0, 16);
-  for (const e of man.files) if (e[0] === 'css/app.css' || e[0] === 'js/version.js') e[1] = tag;
   fs.appendFileSync(path.join(dir, 'css/app.css'), '\n/* ' + build + ' */\n');
   const vp = path.join(dir, 'js/version.js');
   fs.writeFileSync(vp, fs.readFileSync(vp, 'utf8').replace("'" + old + "'", "'" + build + "'"));
+  // mã băm thật của nội dung mới, như bước dựng ghi: service worker đối chiếu nội dung tải về với mã này
+  const tags = {};
+  for (const e of man.files) {
+    if (e[0] !== 'css/app.css' && e[0] !== 'js/version.js') continue;
+    e[1] = crypto.createHash('sha256').update(fs.readFileSync(path.join(dir, e[0]))).digest('hex').slice(0, 16);
+    tags[e[0]] = e[1];
+  }
   fs.writeFileSync(swPath, sw.replace(m[1], JSON.stringify(man)));
-  return tag;
+  return tags;
 }
 
 const controlled = (s) => s.page.evaluate(async () => {
@@ -2307,7 +2330,7 @@ step('Cập nhật phiên bản ("Có bản cập nhật" → Tải lại; chưa
     // bản mới được đưa lên máy chủ; ứng dụng hỏi bản mới khi người dùng quay lại (ở đây gọi thẳng)
     const V2 = 'capnhat002';
     const n0 = srv.requests.length;
-    const tag = stampUpdate(dir, V2);
+    const tags = stampUpdate(dir, V2);
     await page.evaluate(async () => (await navigator.serviceWorker.getRegistration()).update());
     await banner.waitFor({ state: 'visible', timeout: 60000 }).catch(() => {
       throw new Fail('Có bản mới trên máy chủ mà không hiện "Có bản cập nhật"');
@@ -2377,8 +2400,9 @@ step('Cập nhật phiên bản ("Có bản cập nhật" → Tải lại; chưa
     check(st && st.w > 0, 'Sau khi cập nhật ảnh trang không đọc được');
     // bộ nhớ đệm: file đổi mang khoá mới, khoá cũ đã dọn, số file như trước
     const keys = await page.evaluate(async () => (await (await caches.open('qtl-files-v1')).keys()).map((r) => r.url));
-    check(keys.includes(srv.url + 'css/app.css?v=' + tag) && keys.includes(srv.url + 'js/version.js?v=' + tag), 'Bộ nhớ đệm thiếu file của bản mới');
-    const stale = keys.filter((k) => /\/(css\/app\.css|js\/version\.js)\?v=/.test(k) && !k.endsWith('?v=' + tag));
+    const now = Object.entries(tags).map(([p, h]) => srv.url + p + '?v=' + h);
+    check(now.length === 2 && now.every((k) => keys.includes(k)), 'Bộ nhớ đệm thiếu file của bản mới');
+    const stale = keys.filter((k) => /\/(css\/app\.css|js\/version\.js)\?v=/.test(k) && !now.includes(k));
     check(!stale.length, 'Bộ nhớ đệm còn file của bản cũ: ' + stale.join(', '));
     const css = await page.evaluate(async () => (await (await fetch('css/app.css')).text()).slice(-40));
     check(css.includes(V2), 'Trang sau cập nhật vẫn nhận css của bản cũ');
@@ -2387,6 +2411,66 @@ step('Cập nhật phiên bản ("Có bản cập nhật" → Tải lại; chưa
     await settled(s, V2);
     await sleep(800);
     check(!(await banner.count()), 'Tải lại sau khi cập nhật vẫn hiện "Có bản cập nhật"');
+  } finally {
+    await srv.close();
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+step('Cập nhật khi máy chủ còn phát file bản cũ (CDN chưa đổi hết): không bao giờ trộn hai bản, tự cập nhật được sau đó', async (t) => {
+  // GitHub Pages phát qua CDN có đệm 10 phút: ngay sau khi đưa bản mới lên, sw.js có thể đã mới mà file khác vẫn cũ. File cũ
+  // bị cất dưới mã của bản mới thì ứng dụng đã cài hỏng tới tận bản sau — mà xoá dữ liệu trang để chữa là mất tài liệu.
+  const { startServer } = await import('../serve.mjs');
+  const dir = path.join(t.dir('tmp'), 'stale');
+  fs.rmSync(dir, { recursive: true, force: true });
+  fs.cpSync(t.env.dist, dir, { recursive: true });
+  let mode = '';
+  const srv = await startServer(dir, 0, '127.0.0.1', {
+    pages: '/quet-tl/',
+    swap: (rel, query) => (rel === '/css/app.css' && (mode === 'all' || (mode === 'plain' && !query)) ? path.join(t.env.dist, 'css/app.css') : null),
+  });
+  try {
+    const s = await t.open({ url: srv.url });
+    const page = s.page;
+    await s.toast('Đã sẵn sàng dùng khi không có mạng', 60000);
+    check(await controlled(s), 'Service worker chưa điều khiển trang');
+    const v1 = await page.evaluate(() => window.__qtl.build);
+    const banner = page.locator('.banner', { hasText: 'Có bản cập nhật' });
+    /** Hỏi bản mới rồi chờ service worker mới cài xong hoặc bị bỏ. */
+    const update = () => page.evaluate(async () => {
+      const reg = await navigator.serviceWorker.getRegistration();
+      await reg.update().catch(() => {});
+      for (let i = 0; i < 300 && reg.installing; i++) await new Promise((r) => setTimeout(r, 100));
+      return reg.waiting ? 'waiting' : reg.installing ? 'installing' : 'none';
+    });
+    const cached = (tags) => page.evaluate(async ([p, h]) => {
+      const hit = await (await caches.open('qtl-files-v1')).match(new URL(p + '?v=' + h, location.href).href);
+      return hit ? (await hit.text()).slice(-40) : null;
+    }, ['css/app.css', tags['css/app.css']]);
+
+    // mọi lần tải đều ra file cũ: bản mới không được cài, bản đang dùng vẫn nguyên
+    const A2 = 'cdncu00002';
+    mode = 'all';
+    const tags2 = stampUpdate(dir, A2);
+    check((await update()) === 'none', 'Máy chủ còn phát css của bản cũ mà bản mới vẫn được cài (trộn hai bản)');
+    check((await cached(tags2)) === null, 'File của bản cũ bị cất dưới mã của bản mới');
+    check(!(await banner.count()), 'Bản mới chưa tải đủ mà đã mời "Tải lại"');
+    await page.reload();
+    await settled(s, v1);
+    // CDN đã đổi xong: lần hỏi sau cài được, đúng nội dung mới
+    mode = '';
+    check((await update()) === 'waiting', 'Máy chủ đã phát đủ bản mới mà ứng dụng vẫn không cập nhật được');
+    check(((await cached(tags2)) || '').includes(A2), 'Bộ nhớ đệm không có css của bản mới');
+    await banner.waitFor({ state: 'visible', timeout: 20000 });
+    await s.tap(banner.getByRole('button', { name: 'Tải lại' }));
+    await settled(s, A2);
+
+    // chỉ địa chỉ thường còn cũ: tải lại bằng địa chỉ kèm mã băm thì qua được bản đệm, cập nhật ngay
+    const A3 = 'cdncu00003';
+    mode = 'plain';
+    const tags3 = stampUpdate(dir, A3);
+    check((await update()) === 'waiting', 'Địa chỉ kèm mã băm ra file mới mà ứng dụng không cập nhật được');
+    check(((await cached(tags3)) || '').includes(A3), 'Bộ nhớ đệm giữ css cũ dưới mã của bản mới');
   } finally {
     await srv.close();
     fs.rmSync(dir, { recursive: true, force: true });

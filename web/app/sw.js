@@ -32,9 +32,31 @@ function precacheList() {
   return [...M.files, ...M.ocr.common, ...(hasSimd() ? M.ocr.simd : M.ocr.plain)];
 }
 
-async function fetchFresh(path) {
-  const resp = await fetch(new Request(new URL(path, SCOPE).href, { cache: 'no-cache', credentials: 'same-origin' }));
+async function fetchFresh(path, cache = 'no-cache') {
+  const resp = await fetch(new Request(new URL(path, SCOPE).href, { cache, credentials: 'same-origin' }));
   if (!resp.ok) throw new Error('không tải được ' + path + ' (HTTP ' + resp.status + ')');
+  return resp;
+}
+
+/** Mã băm của nội dung, cùng cách với bước dựng: 16 chữ số hex đầu của SHA-256. */
+async function digest(resp) {
+  const sum = new Uint8Array(await crypto.subtle.digest('SHA-256', await resp.arrayBuffer()));
+  return Array.from(sum.subarray(0, 8), (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+/**
+ * Tải file và đối chiếu nội dung với mã băm trong danh sách. Trang đặt sau CDN (GitHub Pages đệm 10 phút): vừa đưa bản mới
+ * lên thì sw.js có thể đã mới mà file khác vẫn cũ — cất file cũ dưới mã của bản mới là ứng dụng đã cài trộn hai bản tới tận
+ * bản sau. Sai mã thì thử lại bằng địa chỉ kèm mã băm (qua được bản đệm); vẫn sai thì báo lỗi: bản mới không được cài, bản
+ * đang dùng giữ nguyên, lần mở sau trình duyệt tự thử lại.
+ */
+async function fetchChecked(path, hash) {
+  try {
+    const resp = await fetchFresh(path);
+    if (await digest(resp.clone()) === hash) return resp;
+  } catch (e) { /* thử lại bên dưới */ }
+  const resp = await fetchFresh(path + '?v=' + hash, 'reload');
+  if (await digest(resp.clone()) !== hash) throw new Error('máy chủ còn phát bản khác của ' + path);
   return resp;
 }
 
@@ -46,7 +68,7 @@ async function install() {
   const GROUP = 6;
   for (let i = 0; i < todo.length; i += GROUP) {
     await Promise.all(todo.slice(i, i + GROUP).map(async ([path, hash]) => {
-      await cache.put(key(path, hash), await fetchFresh(path));
+      await cache.put(key(path, hash), await fetchChecked(path, hash));
     }));
   }
 }
@@ -83,7 +105,12 @@ async function serve(path, hash) {
   const k = key(path, hash);
   const hit = await cache.match(k);
   if (hit) return hit;
-  const resp = await fetchFresh(path);
+  let resp;
+  try {
+    resp = await fetchChecked(path, hash);
+  } catch (e) {
+    return fetchFresh(path); // máy chủ đã sang bản khác: dùng tạm, không cất
+  }
   try {
     await cache.put(k, resp.clone());
   } catch (e) { /* hết chỗ lưu: vẫn trả kết quả */ }

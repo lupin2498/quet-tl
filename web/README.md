@@ -48,13 +48,28 @@ Chạy thử trên máy:
 node web/tests/serve.mjs web/dist 8080
 ```
 
-rồi mở `http://localhost:8080`.
+rồi mở `http://localhost:8080` (`PAGES=/quet-tl/` đặt trước lệnh: phát ở thư mục con theo cách của GitHub Pages).
 
 ## Đưa lên mạng, cài lên máy
 
 Chép nguyên thư mục `dist/` (thư mục `app/` trong file bộ cài) lên một nơi phát trang tĩnh qua **HTTPS** — GitHub Pages,
 Cloudflare Pages, Netlify, máy chủ riêng; đặt ở thư mục con cũng được. Cách cài trên từng loại máy, cách cập nhật và các
 lưu ý cho người dùng: `tools/HUONG-DAN.txt`.
+
+Trang chính thức: <https://lupin2498.github.io/quet-tl/> (GitHub Pages, phát từ nhánh `gh-pages`). Đưa bản mới lên — chỉ
+gọi tay, sau khi `web.yml` đạt đủ trên commit đó:
+
+```bash
+gh workflow run pages.yml --ref <nhánh>
+```
+
+`pages.yml` không dựng lại: lấy file bộ cài đã kiểm thử ở `ci/pwa`, dừng nếu bốn nhánh `ci/pwa*` chưa đều success đủ bước
+trên đúng commit, đẩy lên `gh-pages`, chờ trang thật phát đúng bản rồi so từng file (`tests/live.mjs`) và dùng thử trên ba
+trình duyệt (`run.mjs --url`). Kết quả ở nhánh `ci/pages`; `-f check_only=true` chỉ kiểm trang đang chạy.
+
+GitHub Pages đệm mọi file 10 phút: ngay sau khi đưa bản mới lên, `sw.js` có thể đã mới mà file khác còn cũ. Service worker
+đối chiếu từng file tải về với mã băm trong danh sách; còn lệch thì bản mới không được cài, bản đang dùng giữ nguyên và lần
+mở sau tự thử lại — không bao giờ trộn hai bản.
 
 ## Kiểm thử
 
@@ -69,7 +84,7 @@ nghiêng, file giấy phép, chuyển sang Word bằng Tesseract thật trên c�
 node web/tests/e2e/run.mjs --browser chromium --out <thư-mục-kết-quả>
 ```
 
-Kiểm thử giao diện trên trình duyệt thật (38 bước: từ nhập ảnh, cắt, lọc, xoá, đánh dấu tới xuất PDF / JPG / Word, ngoại
+Kiểm thử giao diện trên trình duyệt thật (40 bước: từ nhập ảnh, cắt, lọc, xoá, đánh dấu tới xuất PDF / JPG / Word, ngoại
 tuyến, cập nhật phiên bản, khôi phục bản đang quét dở, hết chỗ lưu, hai thẻ cùng lúc, xoay màn hình, bàn phím…). Cần
 Playwright cài riêng (`npm i --no-save playwright && npx playwright install chromium`); `--only <biểu-thức>` chạy vài
 bước. File PDF / Word xuất ra kiểm tiếp bằng `tests/tools/check_pdfs.py`, `check_docx_zip.py`. `summary.md` được ghi

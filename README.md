@@ -64,6 +64,6 @@ cài: `GIAY-PHEP.txt`).
 ## Cài đặt
 - **Android**: cài file APK (Android 7.0+).
 - **iOS**: file IPA chưa ký — cài bằng Sideloadly/AltStore (Apple ID cá nhân), eSign/Scarlet hoặc TrollStore.
-- **Web (PWA)**: giải nén `QuetTaiLieu-<phiên-bản>-pwa.zip`, đưa thư mục `app/` lên một nơi phát trang tĩnh qua HTTPS,
-  mở địa chỉ đó bằng trình duyệt rồi chọn "Cài đặt ứng dụng" / "Thêm vào Màn hình chính" (chi tiết: `HUONG-DAN.txt`
-  trong file zip).
+- **Web (PWA)**: mở <https://lupin2498.github.io/quet-tl/> bằng trình duyệt rồi chọn "Cài đặt ứng dụng" / "Thêm vào Màn
+  hình chính". Tự đặt ở nơi khác: giải nén `QuetTaiLieu-<phiên-bản>-pwa.zip`, đưa thư mục `app/` lên một nơi phát trang
+  tĩnh qua HTTPS (chi tiết: `HUONG-DAN.txt` trong file zip).

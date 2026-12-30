@@ -1,0 +1,153 @@
+name: Đưa bản web lên GitHub Pages
+
+# Chỉ chạy khi gọi tay (đưa lên mạng công khai là việc của chủ dự án quyết định):
+#   gh workflow run pages.yml --ref <nhánh>                       đưa bản web của commit đó lên, rồi kiểm trang thật
+#   gh workflow run pages.yml --ref <nhánh> -f check_only=true    chỉ kiểm trang đang chạy
+#
+# Không dựng lại: lấy đúng file bộ cài mà web.yml đã dựng VÀ kiểm thử (nhánh ci/pwa), chỉ khi cả bốn nhánh ci/pwa* đều
+# success, đủ bước, trên đúng commit này. Trang nằm ở nhánh gh-pages (một commit, đè lên bản trước); chủ repo bật một lần ở
+# Settings → Pages → Deploy from a branch → gh-pages, / (root). Kết quả: nhánh ci/pages (summary.md).
+on:
+  workflow_dispatch:
+    inputs:
+      check_only:
+        description: "Chỉ kiểm trang đang chạy, không đưa bản mới lên"
+        type: boolean
+        default: false
+  # Lần đẩy file này chỉ để GitHub ghi nhận workflow (chưa có ở nhánh mặc định thì chưa gọi tay được): job bên dưới bỏ qua.
+  push:
+    branches: [main, "claude/**"]
+    paths: [".github/workflows/pages.yml"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  PLAYWRIGHT_VERSION: "1.63.0"
+
+jobs:
+  publish:
+    if: ${{ github.event_name == 'workflow_dispatch' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      SITE: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Lấy bộ cài đã kiểm thử đủ trên đúng commit này
+        run: |
+          mkdir -p "$RUNNER_TEMP/out"
+          echo "# Bản web trên GitHub Pages" > "$RUNNER_TEMP/out/summary.md"
+          git fetch -q --depth=1 origin '+refs/heads/ci/pwa*:refs/remotes/origin/ci/pwa*'
+          for b in pwa pwa-chromium pwa-firefox pwa-webkit; do
+            line=$(git log -1 --format=%s "origin/ci/$b")
+            echo "ci/$b: $line"
+            if ! [[ "$line" =~ ^$b\ run=[0-9]+\ sha=$GITHUB_SHA\ status=success$ ]]; then
+              echo "::error::Nhánh ci/$b chưa đạt đủ bước trên commit $GITHUB_SHA — không đưa lên."
+              echo "Không đưa lên: \`ci/$b\` là \`$line\`, cần success đủ bước trên \`$GITHUB_SHA\`." >> "$RUNNER_TEMP/out/summary.md"
+              exit 1
+            fi
+          done
+          zip=$(git ls-tree --name-only origin/ci/pwa pwa/ | grep -- '-pwa\.zip$')
+          git show "origin/ci/pwa:$zip" > "$RUNNER_TEMP/pwa.zip"
+          mkdir "$RUNNER_TEMP/unzip"
+          unzip -q "$RUNNER_TEMP/pwa.zip" -d "$RUNNER_TEMP/unzip"
+          mv "$RUNNER_TEMP"/unzip/*/app "$RUNNER_TEMP/site"
+          test -f "$RUNNER_TEMP/site/index.html" && test -f "$RUNNER_TEMP/site/licenses.txt"
+          build=$(sed -n "s/.*BUILD = '\([0-9a-f]*\)'.*/\1/p" "$RUNNER_TEMP/site/js/version.js")
+          echo "BUILD=$build" >> "$GITHUB_ENV"
+          {
+            echo
+            echo "- Địa chỉ: $SITE"
+            echo "- Bản dựng \`$build\` từ commit \`$GITHUB_SHA\`, sha256 của bộ cài \`$(sha256sum "$RUNNER_TEMP/pwa.zip" | cut -c1-64)\`"
+            echo
+          } >> "$RUNNER_TEMP/out/summary.md"
+
+      - name: Đẩy trang lên nhánh gh-pages
+        if: ${{ !inputs.check_only }}
+        run: |
+          cp -r "$RUNNER_TEMP/site" "$RUNNER_TEMP/push"
+          cd "$RUNNER_TEMP/push"
+          touch .nojekyll # phát nguyên file, không qua Jekyll
+          git init -q
+          git checkout -q -b gh-pages
+          git add -A
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "Bản web $BUILD từ commit $GITHUB_SHA"
+          for n in 1 2 3 4; do
+            if git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:gh-pages; then exit 0; fi
+            echo "Đẩy lỗi (lần $n), thử lại"; sleep $((n * 15))
+          done
+          exit 1
+
+      - name: Pages đã bật chưa
+        id: pages
+        run: |
+          on=false
+          for n in 1 2 3; do
+            on=$(gh api "repos/$GITHUB_REPOSITORY" --jq .has_pages)
+            if [ "$on" = true ]; then break; fi
+            sleep 10
+          done
+          echo "on=$on" >> "$GITHUB_OUTPUT"
+          if [ "$on" != true ]; then
+            echo "Trang đã nằm ở nhánh gh-pages nhưng GitHub Pages CHƯA BẬT: vào Settings → Pages → Deploy from a branch → gh-pages, / (root) → Save, rồi chạy lại với check_only." | tee -a "$RUNNER_TEMP/out/summary.md"
+          fi
+
+      - name: Chờ trang thật phát đúng bản, so từng file
+        if: ${{ steps.pages.outputs.on == 'true' }}
+        run: |
+          rc=0
+          node web/tests/live.mjs "$SITE" "$RUNNER_TEMP/site" 15 | tee -a "$RUNNER_TEMP/out/summary.md" || rc=$?
+          exit $rc
+
+      - name: Playwright + ba trình duyệt
+        if: ${{ steps.pages.outputs.on == 'true' }}
+        run: |
+          npm i --no-audit --no-fund --prefix "$RUNNER_TEMP/tools" "playwright@$PLAYWRIGHT_VERSION" > /dev/null
+          "$RUNNER_TEMP/tools/node_modules/.bin/playwright" install --with-deps chromium firefox webkit > /dev/null
+          sudo apt-get install -y -q fonts-dejavu-core fonts-dejavu-extra fonts-liberation > /dev/null 2>&1 || true
+          pip3 install --break-system-packages -q numpy pillow || pip3 install -q numpy pillow
+
+      - name: Dùng thử trang thật (mở, nhập ảnh, xuất PDF, chuyển sang Word, mất mạng)
+        if: ${{ steps.pages.outputs.on == 'true' }}
+        env:
+          NODE_PATH: ${{ runner.temp }}/tools/node_modules
+        run: |
+          rc=0
+          for b in chromium firefox webkit; do
+            node web/tests/e2e/run.mjs --browser $b --url "$SITE" --dist "$RUNNER_TEMP/site" --out "$RUNNER_TEMP/e2e-$b" \
+              --only '^Mở ứng dụng|^Mất mạng ở đúng|^Nhập ảnh doc_1|^Lưu PDF|^Chuyển sang Word \(2 trang' || rc=1
+            { echo; sed 's/^# /## /' "$RUNNER_TEMP/e2e-$b/summary.md"; } >> "$RUNNER_TEMP/out/summary.md" || true
+          done
+          exit $rc
+
+      - name: Đẩy kết quả lên nhánh ci/pages
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/out"
+          cd "$RUNNER_TEMP/out"
+          status=${{ job.status }}
+          if [ "$status" = success ] && [ "${{ steps.pages.outputs.on }}" != true ]; then status=chua-bat-pages; fi
+          git init -q
+          git checkout -q -b ci/pages
+          git add -A
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -q --allow-empty -m "pages run=${GITHUB_RUN_NUMBER} sha=${GITHUB_SHA} status=${status}"
+          for n in 1 2 3 4; do
+            if git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:ci/pages; then exit 0; fi
+            echo "Đẩy kết quả lỗi (lần $n), thử lại"; sleep $((n * 15))
+          done
+          exit 1
