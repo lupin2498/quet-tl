@@ -239,6 +239,25 @@ public class StorageTest {
     }
 
     @Test
+    public void headerThatCannotBeSavedIsNotAnnouncedAsApplied() throws Exception {
+        DocStore.Doc d = Fx.doc(app, 2);
+        ActivityController<EditorActivity> c = Robolectric.buildActivity(EditorActivity.class, Fx.open(app, EditorActivity.class, d)).setup();
+        Fx.spin(100);
+        File b = Fx.block(d);
+        Edits.Header h = new Edits.Header();
+        h.text = "Phòng Tổ chức";
+        c.get().setHeader(h);
+        Fx.spin(100);
+        assertTrue("phải báo không lưu được, đang là: " + ShadowToast.getTextOfLatestToast(), Fx.toasted("Không lưu được"));
+        assertFalse("không lưu được mà vẫn báo đã áp dụng", Fx.toasted("Đã áp dụng"));
+        Fx.unblock(b);
+        c.get().setHeader(null);
+        Fx.spin(100);
+        assertTrue(Fx.toasted("Đã gỡ"));
+        c.pause().stop().destroy();
+    }
+
+    @Test
     public void pageThatCannotBeRemovedComesBack() throws Exception {
         DocStore.Doc d = Fx.doc(app, 3);
         DocStore.Page p = d.pages.get(1);

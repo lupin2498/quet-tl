@@ -1227,16 +1227,16 @@ public class EditorActivity extends BaseActivity {
         Ui.showDialog(this, b);
     }
 
-    private void setHeader(Edits.Header h) {
+    void setHeader(Edits.Header h) {
         String before = doc.header == null ? "" : doc.header.text + "|" + doc.header.pageNum;
         String after = h == null ? "" : h.text + "|" + h.pageNum;
         if (before.equals(after)) return;
         doc.header = h;
         dirty = true;
         // lưu cũng điền lại tiêu đề từng trang; trang nào đổi thì dựng lại
-        saveDoc(doc);
+        boolean ok = saveDoc(doc);
         for (DocStore.Page p : doc.pages) if (!upToDate(p)) schedule(p);
-        Ui.toast(this, h == null ? "Đã gỡ tiêu đề trang" : "Đã áp dụng tiêu đề trang cho " + doc.pages.size() + " trang");
+        if (ok) Ui.toast(this, h == null ? "Đã gỡ tiêu đề trang" : "Đã áp dụng tiêu đề trang cho " + doc.pages.size() + " trang");
     }
 
     /** Cắt dán: ghép các trang của tài liệu lên tờ A4 và lưu thành tài liệu mới. */
