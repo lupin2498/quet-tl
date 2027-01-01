@@ -310,7 +310,7 @@ export class Session {
         busy: P.busy(d),
         pages: d.pages.map((p) => ({
           id: p.id, filter: p.filter, rot: p.rot, out: p.out, ver: p.ver, quad: p.quad ? Array.from(p.quad) : null, auto: p.auto,
-          erase: p.erase, marks: p.marks, finger: p.finger, fingerOff: !!p.fingerOff, srcW: p.srcW, srcH: p.srcH, hdr: p.hdr || null,
+          erase: p.erase, marks: p.marks, finger: p.finger, fingerOff: !!p.fingerOff, src: p.src, srcW: p.srcW, srcH: p.srcH, hdr: p.hdr || null,
           current: P.isCurrent(p), error: P.lastError(d, p) ? String(P.lastError(d, p).message || P.lastError(d, p)) : null,
         })),
       };

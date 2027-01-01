@@ -947,9 +947,11 @@ step('Tài liệu ' + BIG_PAGES + ' trang: mở, cuộn, sửa trang cuối, lư
   const opened = Date.now() - t0;
   ok(opened < 15000, 'mở tài liệu mất ' + opened + ' ms');
   const last = page.locator('.page-card').last();
+  // ảnh đã "complete" mà sự kiện load chưa chạy (WebKit: khoảng 1 trong 8 lần) thì thẻ còn giữ chỗ theo khổ A4: chờ cả
+  // lúc ứng dụng bỏ chỗ giữ sẵn, đo chiều cao trước lúc đó là đo nhầm
   const firstShown = () => page.waitForFunction(() => {
     const im = document.querySelector('.page-card img');
-    return im && !im.hidden && im.complete && im.naturalWidth > 100;
+    return im && !im.hidden && im.complete && im.naturalWidth > 100 && !im.closest('.page-card').style.aspectRatio;
   }, null, { timeout: 20000 }).then(() => true, () => false);
   const firstHeight = () => page.evaluate(() => document.querySelector('.page-card').offsetHeight);
   ok(await firstShown(), 'mở tài liệu mà ảnh trang đầu không hiện');
@@ -1605,7 +1607,8 @@ step('Kho từ chối ghi khi đặt tiêu đề trang / chụp lại / xoá tra
   ok(await said('Lỗi lưu ảnh'), 'chụp lại không lưu được mà không báo');
   await broken(false);
   let d = await s.doc();
-  ok(d.pages[0].src === first.pages[0].src, 'chụp lại báo lỗi mà trang đã đổi sang ảnh mới');
+  ok(!!first.pages[0].src && d.pages[0].src === first.pages[0].src,
+    'chụp lại báo lỗi mà trang đã đổi sang ảnh mới: ' + first.pages[0].src + ' -> ' + d.pages[0].src);
 
   // 3: xoá trang — lần đầu không ghi được, bấm lại chỉ được mất đúng trang ấy
   const remove = async () => {
