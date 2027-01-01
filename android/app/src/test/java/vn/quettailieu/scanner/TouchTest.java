@@ -379,6 +379,44 @@ public class TouchTest {
         assertTrue("nét ký nhảy sang chỗ lòng bàn tay: ảnh chữ ký " + b.getWidth() + "x" + b.getHeight(), b.getWidth() < 300 && b.getHeight() < 200);
     }
 
+    /** Lòng bàn tay tì xuống khung TRƯỚC rồi mới ký: ngón chạm sau vẫn ký được, chấm của lòng bàn tay không nằm trong chữ ký. */
+    @Test
+    public void palmRestingFirstDoesNotBlockSigning() {
+        MarkupActivity.SignPadView v = signPad();
+        int down1 = MotionEvent.ACTION_POINTER_DOWN | (1 << MotionEvent.ACTION_POINTER_INDEX_SHIFT);
+        int up1 = MotionEvent.ACTION_POINTER_UP | (1 << MotionEvent.ACTION_POINTER_INDEX_SHIFT);
+        int[] both = {0, 1};
+        sendPointers(v, MotionEvent.ACTION_DOWN, new int[]{0}, new float[]{900, 560});
+        sendPointers(v, down1, both, new float[]{900, 560, 100, 100});
+        sendPointers(v, MotionEvent.ACTION_MOVE, both, new float[]{902, 561, 160, 130});
+        sendPointers(v, MotionEvent.ACTION_MOVE, both, new float[]{901, 562, 300, 200});
+        sendPointers(v, up1, both, new float[]{901, 562, 300, 200});
+        // nét thứ hai trong lúc lòng bàn tay vẫn tì
+        sendPointers(v, down1, both, new float[]{901, 562, 320, 100});
+        sendPointers(v, MotionEvent.ACTION_MOVE, both, new float[]{901, 562, 360, 220});
+        sendPointers(v, up1, both, new float[]{901, 562, 360, 220});
+        sendPointers(v, MotionEvent.ACTION_UP, new int[]{0}, new float[]{901, 562});
+        Bitmap b = v.export();
+        assertNotNull("tì tay trước khi ký: không ký được nét nào", b);
+        String s = "ảnh chữ ký " + b.getWidth() + "x" + b.getHeight();
+        assertTrue("tì tay trước khi ký: " + s, b.getWidth() > 230 && b.getWidth() < 330 && b.getHeight() > 100 && b.getHeight() < 200);
+    }
+
+    /** Ngón ký đặt xuống trước, lòng bàn tay chạm theo ngay khi ngón ký chưa kịp di chuyển: vẫn là ngón ký vẽ. */
+    @Test
+    public void palmLandingBeforeFirstMoveDoesNotStealStroke() {
+        MarkupActivity.SignPadView v = signPad();
+        int[] both = {0, 1};
+        sendPointers(v, MotionEvent.ACTION_DOWN, new int[]{0}, new float[]{100, 100});
+        sendPointers(v, MotionEvent.ACTION_POINTER_DOWN | (1 << MotionEvent.ACTION_POINTER_INDEX_SHIFT), both, new float[]{100, 100, 900, 560});
+        sendPointers(v, MotionEvent.ACTION_MOVE, both, new float[]{300, 200, 901, 561});
+        sendPointers(v, MotionEvent.ACTION_POINTER_UP | (1 << MotionEvent.ACTION_POINTER_INDEX_SHIFT), both, new float[]{300, 200, 901, 561});
+        sendPointers(v, MotionEvent.ACTION_UP, new int[]{0}, new float[]{320, 210});
+        Bitmap b = v.export();
+        assertNotNull(b);
+        assertTrue("ảnh chữ ký " + b.getWidth() + "x" + b.getHeight(), b.getWidth() > 200 && b.getWidth() < 300 && b.getHeight() < 200);
+    }
+
     @Test
     public void cancelledSignatureStrokeDoesNotJump() {
         MarkupActivity.SignPadView v = signPad();

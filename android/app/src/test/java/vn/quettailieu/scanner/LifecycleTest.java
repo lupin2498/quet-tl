@@ -258,6 +258,40 @@ public class LifecycleTest {
         c2.pause().stop().destroy();
     }
 
+    // ------------------------------------------------------------------ màn hình cắt
+
+    /** Bấm "Tự động cắt" rồi kéo góc ngay trong lúc máy còn đang tìm mép: tìm xong không được giật khung khỏi tay người dùng. */
+    @Test
+    public void dragWhileDetectingKeepsUserFrame() throws Exception {
+        DocStore.Doc d = Fx.doc(app, 1);
+        Intent i = new Intent(app, CropActivity.class);
+        i.putExtra(CropActivity.EXTRA_PATH, new File(d.dir, d.pages.get(0).src).getPath());
+        i.putExtra(CropActivity.EXTRA_QUAD, new float[]{100, 120, 520, 120, 520, 760, 100, 760});
+        i.putExtra(CropActivity.EXTRA_AUTO, false);
+        ActivityController<CropActivity> c = Robolectric.buildActivity(CropActivity.class, i).setup();
+        final CropView v = (CropView) Fx.byType(c.get(), CropView.class);
+        Fx.until("màn hình cắt nạp xong", new Callable<Boolean>() {
+            @Override
+            public Boolean call() {
+                return v.getQuad() != null;
+            }
+        });
+        held = Fx.hold(Processor.IO, 2);
+        Fx.clickText(c.get(), "Tự động cắt");
+        float[] q = v.getQuad(), p = Fx.cropPoint(v, 620, 877, q[0], q[1]);
+        Fx.drag(v, p[0], p[1], p[0] + 60, p[1] + 80);
+        float[] mine = v.getQuad();
+        assertTrue("góc trên-trái phải theo tay", mine[0] > q[0] + 5 && mine[1] > q[1] + 5);
+        held.countDown();
+        Fx.spin(1500);
+        org.junit.Assert.assertArrayEquals("tìm mép xong đã giật mất khung người dùng vừa kéo", mine, v.getQuad(), 0.01f);
+        // kết quả tìm mép vẫn được giữ: bấm "Tự động cắt" lần nữa thì dùng ngay
+        Fx.clickText(c.get(), "Tự động cắt");
+        float[] auto = v.getQuad();
+        assertTrue("bấm lại Tự động cắt: dùng khung vừa tìm được", Math.abs(auto[0] - mine[0]) > 5 || Math.abs(auto[1] - mine[1]) > 5);
+        c.pause().stop().destroy();
+    }
+
     // ------------------------------------------------------------------ màn hình bị dựng lại khi đang xuất file
 
     @Test

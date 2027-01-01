@@ -9,6 +9,7 @@ import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.Path;
+import android.graphics.PointF;
 import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.drawable.GradientDrawable;
@@ -913,8 +914,43 @@ public class MarkupActivity extends BaseActivity {
 
         /** Ngón đang ký (-1: không có). Đa chạm: bỏ qua các ngón khác — lòng bàn tay tì vào khung khi đang ký. */
         private int pointer = -1;
+        /** Ngón đang ký chưa rời chỗ đặt xuống (mới có một chấm): có thể là lòng bàn tay tì xuống trước khi ký. */
+        private boolean still;
+        /** Chỗ đặt xuống của từng ngón đang chạm. */
+        private final android.util.SparseArray<PointF> downs = new android.util.SparseArray<>();
+        private final RectF boundsBefore = new RectF();
+        private boolean anyBefore;
+
+        private boolean moved(MotionEvent e, int i) {
+            PointF p = downs.get(e.getPointerId(i));
+            return p != null && Math.hypot(e.getX(i) - p.x, e.getY(i) - p.y) > Ui.dp(6);
+        }
+
+        /** Lòng bàn tay tì xuống trước rồi đứng yên, ngón chạm sau di chuyển: ngón sau mới là ngón ký — bỏ chấm của lòng bàn tay. */
+        private void findSigningFinger(MotionEvent e) {
+            int k = e.findPointerIndex(pointer);
+            if (k >= 0 && moved(e, k)) {
+                still = false;
+                return;
+            }
+            for (int i = 0; i < e.getPointerCount(); i++) {
+                if (i == k || !moved(e, i)) continue;
+                paths.remove(paths.size() - 1);
+                inks.remove(inks.size() - 1);
+                bounds.set(boundsBefore);
+                any = anyBefore;
+                pointer = e.getPointerId(i);
+                PointF p = downs.get(pointer);
+                begin(p.x, p.y);
+                still = false;
+                return;
+            }
+        }
 
         private void begin(float x, float y) {
+            boundsBefore.set(bounds);
+            anyBefore = any;
+            still = true;
             cur = new Path();
             cur.moveTo(x, y);
             cur.lineTo(x + 0.01f, y + 0.01f);
@@ -951,9 +987,12 @@ public class MarkupActivity extends BaseActivity {
                 case MotionEvent.ACTION_DOWN:
                     getParent().requestDisallowInterceptTouchEvent(true);
                     pointer = e.getPointerId(i);
+                    downs.clear();
+                    downs.put(pointer, new PointF(e.getX(i), e.getY(i)));
                     begin(e.getX(i), e.getY(i));
                     break;
                 case MotionEvent.ACTION_POINTER_DOWN:
+                    downs.put(e.getPointerId(i), new PointF(e.getX(i), e.getY(i)));
                     // nét sau trong lúc lòng bàn tay vẫn tì trên khung
                     if (pointer < 0) {
                         pointer = e.getPointerId(i);
@@ -961,6 +1000,7 @@ public class MarkupActivity extends BaseActivity {
                     }
                     break;
                 case MotionEvent.ACTION_MOVE: {
+                    if (pointer >= 0 && still) findSigningFinger(e);
                     int k = pointer < 0 ? -1 : e.findPointerIndex(pointer);
                     if (k < 0 || cur == null) break;
                     // các điểm được gộp giữa hai khung hình: bỏ qua thì nét ký nhanh bị gãy khúc
@@ -972,6 +1012,7 @@ public class MarkupActivity extends BaseActivity {
                 case MotionEvent.ACTION_POINTER_UP:
                 case MotionEvent.ACTION_UP:
                     if (e.getPointerId(i) == pointer) end(e.getX(i), e.getY(i));
+                    downs.remove(e.getPointerId(i));
                     break;
                 case MotionEvent.ACTION_CANCEL:
                     // thao tác bị hệ thống huỷ: giữ phần đã ký, không nối nét tới điểm huỷ

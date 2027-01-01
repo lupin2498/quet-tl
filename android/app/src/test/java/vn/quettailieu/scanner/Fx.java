@@ -180,6 +180,42 @@ final class Fx {
     private static long clock = 1000;
 
     /** Vẽ một nét zigzag `n` điểm trong khung nhìn v. */
+    /** Kéo một ngón từ (x0, y0) tới (x1, y1), toạ độ trong view. */
+    static void drag(View v, float x0, float y0, float x1, float y1) {
+        long t = android.os.SystemClock.uptimeMillis();
+        float[][] at = {{x0, y0}, {(x0 + x1) / 2, (y0 + y1) / 2}, {x1, y1}};
+        for (int i = 0; i <= at.length; i++) {
+            float[] p = at[Math.min(i, at.length - 1)];
+            int a = i == 0 ? android.view.MotionEvent.ACTION_DOWN : i == at.length ? android.view.MotionEvent.ACTION_UP : android.view.MotionEvent.ACTION_MOVE;
+            android.view.MotionEvent e = android.view.MotionEvent.obtain(t, t + 16L * i, a, p[0], p[1], 0);
+            v.dispatchTouchEvent(e);
+            e.recycle();
+        }
+    }
+
+    /** Điểm ảnh (x, y) của ảnh w x h trong màn hình cắt -> toạ độ trong view (cùng cách đặt ảnh với CropView). */
+    static float[] cropPoint(View v, int w, int h, float x, float y) {
+        float pad = Ui.dpf(22);
+        float s = Math.min((v.getWidth() - 2 * pad) / w, (v.getHeight() - 2 * pad) / h);
+        return new float[]{(v.getWidth() - w * s) / 2f + x * s, (v.getHeight() - h * s) / 2f + y * s};
+    }
+
+    static View byType(Activity a, Class<?> k) {
+        return byType(a.getWindow().getDecorView(), k);
+    }
+
+    private static View byType(View v, Class<?> k) {
+        if (k.isInstance(v)) return v;
+        if (v instanceof android.view.ViewGroup) {
+            android.view.ViewGroup g = (android.view.ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) {
+                View f = byType(g.getChildAt(i), k);
+                if (f != null) return f;
+            }
+        }
+        return null;
+    }
+
     static void stroke(View v, int n, float y0) {
         float w = v.getWidth(), h = v.getHeight();
         long t0 = clock;
