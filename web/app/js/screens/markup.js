@@ -67,6 +67,7 @@ export function openMarkup(doc, page, startTool, opts = {}) {
   let dirtyFrame = false;
   let signs = [];
   let padOpen = false;
+  let padSaving = false;
 
   const cv = h('canvas', { 'aria-label': 'Trang đang đánh dấu' });
   const overlay = svgEl('svg', { class: 'overlay sel', 'aria-hidden': 'true' });
@@ -391,7 +392,11 @@ export function openMarkup(doc, page, startTool, opts = {}) {
           timer = setTimeout(async () => {
             held = true;
             if (await confirm('Xoá chữ ký đã lưu này?', null, 'Xoá')) {
-              await Store.signDelete(rec.name);
+              try {
+                await Store.signDelete(rec.name);
+              } catch (e) {
+                toast('Không xoá được chữ ký: ' + msg(e));
+              }
               await loadSigns();
             }
           }, 600);
@@ -780,6 +785,9 @@ export function openMarkup(doc, page, startTool, opts = {}) {
   }
 
   async function savePad() {
+    // máy chậm mã hoá ảnh lâu hơn khoảng chặn chạm đúp: bấm lần nữa không được thêm một chữ ký y hệt
+    if (padSaving) return;
+    padSaving = true;
     let rec = null;
     try {
       const blob = await padLayer.exportPng();
@@ -791,6 +799,8 @@ export function openMarkup(doc, page, startTool, opts = {}) {
     } catch (e) {
       toast('Không lưu được chữ ký: ' + msg(e));
       return;
+    } finally {
+      padSaving = false;
     }
     closePad();
     await loadSigns();

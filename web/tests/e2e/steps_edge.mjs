@@ -795,3 +795,74 @@ step('Lõi xử lý ảnh chết giữa lúc Xóa thông minh: các nét đã xo
   ok(seen, 'So sánh không hiện được trang gốc sau khi lõi khởi động lại');
   ok.done();
 });
+
+step('Khung ký tên trên máy chậm: bấm Lưu hai lần chỉ thêm một chữ ký; không xoá được chữ ký mẫu thì báo', async (t) => {
+  const s = await t.open();
+  const page = s.page;
+  const ok = gather();
+  await s.importToEditor([t.img('edit_page.jpg')]);
+  await s.idle();
+  await s.tap('Brush');
+  await s.screen('Đánh dấu');
+  await s.editReady();
+  await s.tap('Ký tên');
+  const pad = page.locator('.pad-layer');
+  const area = pad.getByLabel('Khung ký tên');
+  const box = await area.boundingBox();
+  const B = (u, v) => [box.x + u * box.width, box.y + v * box.height];
+  await flick(area, [B(0.2, 0.5), B(0.4, 0.3), B(0.7, 0.6)]);
+  // máy chậm: mã hoá ảnh PNG của chữ ký mất 1,5 giây (canvas thường hoặc OffscreenCanvas)
+  await page.evaluate(() => {
+    const a = window.HTMLCanvasElement.prototype;
+    const toBlob = a.toBlob;
+    window.__calls = 0;
+    a.toBlob = function (cb, ...x) {
+      window.__calls++;
+      setTimeout(() => toBlob.call(this, cb, ...x), 1500);
+    };
+    const b = window.OffscreenCanvas && window.OffscreenCanvas.prototype;
+    const conv = b && b.convertToBlob;
+    if (conv) b.convertToBlob = async function (x) {
+      window.__calls++;
+      await new Promise((done) => setTimeout(done, 1500));
+      return conv.call(this, x);
+    };
+    window.__fast = () => {
+      a.toBlob = toBlob;
+      if (conv) b.convertToBlob = conv;
+    };
+  });
+  const save = await pad.getByRole('button', { name: 'Lưu chữ ký' }).boundingBox();
+  const at = [save.x + save.width / 2, save.y + save.height / 2];
+  await s.tap(pad.getByRole('button', { name: 'Lưu chữ ký' }));
+  await page.waitForTimeout(700);
+  check(await pad.isVisible(), 'phép thử không làm chậm được việc cất chữ ký');
+  await page.mouse.click(...at);
+  await pad.waitFor({ state: 'hidden', timeout: 15000 });
+  await page.waitForTimeout(2500);
+  const n = await page.evaluate(async () => {
+    window.__fast();
+    const Store = await import(new URL('js/store.js', document.baseURI).href);
+    return [(await Store.signList()).length, window.__qtl.topScreen().debug.marks().length, window.__calls];
+  });
+  check(n[2] >= 1, 'phép thử không chạm tới bước mã hoá ảnh chữ ký');
+  ok(n[0] === 1, 'bấm Lưu hai lần thì cất ' + n[0] + ' chữ ký giống nhau');
+  ok(n[1] === 1, 'bấm Lưu hai lần thì đặt ' + n[1] + ' chữ ký chồng lên nhau trên trang');
+
+  s.allow(/giả lập/, /^Error$/);
+  await page.evaluate(() => {
+    window.IDBObjectStore.prototype.delete = () => {
+      throw new Error('giả lập kho hỏng');
+    };
+  });
+  const th = await page.locator('.sign-thumb').first().boundingBox();
+  await page.mouse.move(th.x + th.width / 2, th.y + th.height / 2);
+  await page.mouse.down();
+  await s.waitDialog('Xoá chữ ký đã lưu này?');
+  await page.mouse.up();
+  await page.waitForTimeout(500);
+  await s.tap(page.locator('.modal-layer').getByRole('button', { name: 'Xoá' }));
+  const said = await page.getByText('Không xoá được chữ ký').first().waitFor({ timeout: 4000 }).then(() => true, () => false);
+  ok(said, 'xoá chữ ký mẫu không được mà không báo gì');
+  ok.done();
+});
