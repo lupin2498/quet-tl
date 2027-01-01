@@ -535,6 +535,9 @@ export async function replaceSource(d, p, blob, size, quad, auto, focal) {
   // nét xoá / đánh dấu thuộc về ảnh cũ
   clearEdits(p);
   d.modified = Date.now();
+  // lưu danh sách trang TRƯỚC khi xoá file: đóng ứng dụng / lưu lỗi giữa hai bước chỉ thừa file (dọn lúc khởi động),
+  // không để lại trang trỏ tới ảnh gốc đã mất
+  await save(d);
   await deleteFiles(d, old);
 }
 
@@ -542,19 +545,43 @@ export async function removePage(d, p) {
   const i = d.pages.indexOf(p);
   if (i >= 0) d.pages.splice(i, 1);
   d.modified = Date.now();
+  await save(d); // trước khi xoá file, như replaceSource
   await deleteFiles(d, [p.src, p.warp, p.out, thumbName(p.out)]);
 }
 
 // ---------------------------------------------------------------- bản nháp bỏ dở
 
 /**
+ * Dọn file không trang nào dùng (ảnh gốc ghi xong mà ứng dụng bị đóng trước khi lưu danh sách trang, ảnh cũ của trang vừa
+ * thay / xoá, chữ ký đã bỏ). CHỈ chạy lúc khởi động, cho tài liệu không mở ở thẻ nào: ảnh vừa ghi, chữ ký vừa chọn của
+ * tài liệu đang mở chưa nằm trong danh sách trang nên trông y như file thừa.
+ */
+async function sweep(keys, used) {
+  if (!(navigator.locks && navigator.locks.query)) return; // không biết thẻ khác đang mở gì: không dọn
+  const drop = keys.filter((k) => {
+    const t = String(k);
+    const i = t.indexOf('/');
+    const u = used.get(t.slice(0, i));
+    return u && !u.has(t.slice(i + 1));
+  });
+  if (!drop.length) return;
+  await work('files', 'readwrite', (tx) => {
+    for (const k of drop) tx.objectStore('files').delete(k);
+    return done(tx);
+  });
+}
+
+/**
  * Dọn rác và khôi phục: bản nháp / tài liệu KHÔNG có trang nào và đã cũ bị xoá; bản nháp còn trang nhưng không màn hình
  * nào đang dùng (ứng dụng bị đóng giữa lúc quét) được đưa trở lại danh sách. Trả về số tài liệu đã khôi phục.
  */
 export async function recoverDrafts(olderThanMs = 0) {
+  // đọc danh sách file TRƯỚC danh sách tài liệu: file ghi thêm sau đó không nằm trong danh sách nên không bị dọn nhầm
+  const keys = await work('files', 'readonly', (tx) => req(tx.objectStore('files').getAllKeys()));
   const all = await work('docs', 'readonly', (tx) => req(tx.objectStore('docs').getAll()));
   const now = Date.now();
   const busy = await heldIds();
+  const used = new Map();
   let n = 0;
   for (const o of all) {
     if (isOpen(o.id) || busy.has(o.id)) continue;
@@ -563,20 +590,23 @@ export async function recoverDrafts(olderThanMs = 0) {
       if (now - d.modified > (d.draft ? olderThanMs : 3600 * 1000)) await deleteDoc(d);
       continue;
     }
-    if (!d.draft) continue;
-    // bỏ trang mất ảnh gốc (không thể xử lý lại)
-    for (let i = d.pages.length - 1; i >= 0; i--) {
-      const p = d.pages[i];
-      if (!p.src || !(await hasFile(d, p.src))) d.pages.splice(i, 1);
+    if (d.draft) {
+      // bỏ trang mất ảnh gốc (không thể xử lý lại)
+      for (let i = d.pages.length - 1; i >= 0; i--) {
+        const p = d.pages[i];
+        if (!p.src || !(await hasFile(d, p.src))) d.pages.splice(i, 1);
+      }
+      if (!d.pages.length) {
+        await deleteDoc(d);
+        continue;
+      }
+      d.draft = false;
+      await save(d);
+      n++;
     }
-    if (!d.pages.length) {
-      await deleteDoc(d);
-      continue;
-    }
-    d.draft = false;
-    await save(d);
-    n++;
+    used.set(o.id, referenced(d));
   }
+  await sweep(keys, used).catch((e) => console.warn('Chưa dọn được file thừa', e));
   return n;
 }
 

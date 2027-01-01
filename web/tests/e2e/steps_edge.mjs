@@ -1,6 +1,7 @@
 // Các bước kiểm thử "chỗ hiểm": thao tác lệch nhịp, dữ liệu hỏng / thiếu, việc nền bị cắt ngang, trình duyệt thu hồi tài
 // nguyên… — những tình huống người dùng thật gặp mà luồng chính ở steps.mjs không đi qua. Dùng chung danh sách bước.
-import { check } from './lib.mjs';
+import { readFileSync } from 'node:fs';
+import { check, jpegSize } from './lib.mjs';
 import { step } from './steps.mjs';
 
 /**
@@ -243,6 +244,17 @@ step('Ngón thứ hai chạm giữa lúc kéo mục: mục trở về chỗ cũ,
   check(!bad.length, bad.join('; '));
 });
 
+/** Gom mọi chỗ sai của một bước rồi mới báo: biết hết trong một lượt chạy. */
+function gather() {
+  const bad = [];
+  const ok = (cond, msg) => {
+    if (!cond) bad.push(msg);
+    return !!cond;
+  };
+  ok.done = () => check(!bad.length, bad.join('; '));
+  return ok;
+}
+
 /** Từng tài liệu trong danh sách: số trang, số trang mất ảnh gốc, file không trang nào dùng. */
 function audit(page) {
   return page.evaluate(async () => {
@@ -256,6 +268,89 @@ function audit(page) {
     return out;
   });
 }
+
+step('Đóng ứng dụng giữa lúc nhập / thay / xoá trang: ảnh đã nhập không mất, file thừa được dọn', async (t) => {
+  const s = await t.open();
+  const page = s.page;
+  const ok = gather();
+  const files = [t.img('edit_page.jpg'), t.extra('tilted.jpg'), t.extra('hires_page.jpg')];
+  check(new Set(files.map((f) => jpegSize(readFileSync(f)).join('x'))).size === 3, 'Ba ảnh thử phải khác cỡ nhau');
+  // việc ghi ảnh này "treo" như khi trang bị đóng băng giữa chừng
+  const hangAt = (f) => page.evaluate(([w, h]) => {
+    const real = HTMLCanvasElement.prototype.toBlob;
+    window.__hung = false;
+    HTMLCanvasElement.prototype.toBlob = function (...a) {
+      if (this.width !== w || this.height !== h) return real.apply(this, a);
+      window.__hung = true;
+      return undefined;
+    };
+  }, jpegSize(readFileSync(f)));
+  const reopen = async () => {
+    await page.waitForFunction(() => window.__hung !== false, null, { timeout: 60000 });
+    // tải lại lúc luồng xử lý còn đang nạp core.js thì Firefox in lỗi tải dở: chờ nạp xong
+    await page.evaluate(async () => {
+      const C = await import(new URL('js/core.js', document.baseURI).href);
+      await C.previewCore.start();
+    });
+    await page.reload();
+    await s.screen('Quét tài liệu');
+    return audit(page);
+  };
+
+  // 1. nhập ba ảnh, đóng ở ảnh thứ ba
+  await hangAt(files[2]);
+  await s.pick(() => s.tap('Nhập ảnh'), files);
+  const first = await reopen();
+  ok(first.length === 1 && first[0].pages === 2, 'Đóng ứng dụng ở ảnh thứ ba: còn ' + (first.length ? first[0].pages : 0) + ' trang, cần 2 trang đã nhập xong');
+
+  // 2. thêm hai ảnh vào tài liệu có sẵn, đóng ở ảnh thứ hai
+  await s.makeDocument([files[0]]);
+  const id = (await audit(page)).map((d) => d.id).find((i) => !first.some((d) => d.id === i));
+  const now = (all) => all.find((d) => d.id === id) || { pages: 0, lost: 0, extra: 0 };
+  await hangAt(files[2]);
+  await s.tap('Thêm');
+  await s.waitDialog('Thêm trang');
+  await s.pick(() => s.menuItem('Chọn ảnh từ máy'), [files[1], files[2]]);
+  let d = now(await reopen());
+  ok(d.pages === 2, 'Thêm trang, đóng ở ảnh thứ hai: còn ' + d.pages + ' trang, cần 2');
+  ok(d.extra === 0, 'Thêm trang, đóng giữa chừng: ' + d.extra + ' file thừa nằm lại trong kho');
+
+  // 3. hết chỗ lưu đúng lúc ghi danh sách trang, rồi ứng dụng bị đóng
+  for (const what of ['thay ảnh', 'xoá trang']) {
+    const err = await page.evaluate(async ([docId, op]) => {
+      const S = await import(new URL('js/store.js', document.baseURI).href);
+      const doc = await S.openDoc(docId);
+      const c = document.createElement('canvas');
+      c.width = c.height = 64;
+      const blob = await new Promise((r) => c.toBlob(r, 'image/jpeg'));
+      const store = window.IDBObjectStore.prototype;
+      const real = store.put;
+      store.put = function (...a) {
+        if (this.name === 'docs') throw new DOMException('đầy', 'QuotaExceededError');
+        return real.apply(this, a);
+      };
+      try {
+        if (op === 'thay ảnh') await S.replaceSource(doc, doc.pages[0], blob, [64, 64], null, true, -1);
+        else await S.removePage(doc, doc.pages[0]);
+        await S.save(doc);
+        return '';
+      } catch (e) {
+        return e.name;
+      } finally {
+        store.put = real;
+      }
+    }, [id, what]);
+    ok(err === 'QuotaExceededError', 'Hết chỗ lưu khi ' + what + ': báo "' + err + '"');
+    await page.evaluate(() => {
+      window.__hung = true;
+    });
+    const n = d.pages;
+    d = now(await reopen());
+    ok(d.pages === n && d.lost === 0, 'Hết chỗ lưu khi ' + what + ' rồi mở lại: ' + d.pages + '/' + n + ' trang, ' + d.lost + ' trang mất ảnh gốc');
+    ok(d.extra === 0, 'Hết chỗ lưu khi ' + what + ': ' + d.extra + ' file thừa nằm lại trong kho');
+  }
+  ok.done();
+});
 
 step('Trình duyệt đóng kết nối kho dữ liệu giữa chừng: ứng dụng tự mở lại và dùng tiếp được', async (t) => {
   const s = await t.open();

@@ -29,6 +29,8 @@ export async function addImages(doc, files, at) {
         const p = await Store.addPage(doc, src.blob, [src.w, src.h], d.quad, true, -1, pos);
         out.pages.push(p);
         out.found.push(d.found);
+        // lưu sau TỪNG ảnh: ứng dụng bị đóng / trình duyệt thu hồi trang giữa lượt nhập nhiều ảnh thì ảnh đã xong vẫn còn
+        await Store.save(doc);
       } catch (e) {
         // hết dung lượng lưu trữ: dừng, giữ các trang đã thêm
         out.error = e;
@@ -37,7 +39,6 @@ export async function addImages(doc, files, at) {
         release(src.canvas);
       }
     }
-    if (out.pages.length) await Store.save(doc);
   } finally {
     wait.close();
   }
