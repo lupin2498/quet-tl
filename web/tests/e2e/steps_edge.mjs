@@ -1843,6 +1843,7 @@ step('Bấm ngẫu nhiên khắp ứng dụng (hạt giống cố định): khô
     return {
       title: (layer.querySelector('h1, h2, .title, .modal-title') || layer).textContent.trim().slice(0, 30),
       home: !layers.length && top === window.__qtl.home,
+      modal: layers.length > 0,
       out,
       stage: b && b.width > 50 ? [b.left, b.top, b.width, b.height] : null,
       input: !!input && input.getBoundingClientRect().width > 4,
@@ -1887,9 +1888,11 @@ step('Bấm ngẫu nhiên khắp ứng dụng (hạt giống cố định): khô
   let v = await look();
   while (!v.home && Date.now() < end) {
     const close = v.out.find((b) => b.name === 'Bỏ') || v.out.find((b) => /^(Hủy|Huỷ|Đóng|Quay lại|Xong|OK)/.test(b.name));
+    // Esc chỉ đóng hộp thoại; màn hình không có nút đóng (Cắt trang) thì rời đi bằng nút Quay lại của trình duyệt
     if (close) await page.mouse.click(close.x, close.y);
-    else await page.keyboard.press('Escape');
-    trail.push('đóng [' + v.title + '] ' + (close ? close.name : 'Esc'));
+    else if (v.modal) await page.keyboard.press('Escape');
+    else await page.evaluate(() => window.history.back());
+    trail.push('đóng [' + v.title + '] ' + (close ? close.name : v.modal ? 'Esc' : 'nút Quay lại'));
     await page.waitForTimeout(900); // dài hơn khoảng chặn chạm đúp
     v = await look();
   }
