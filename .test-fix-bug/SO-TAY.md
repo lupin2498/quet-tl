@@ -33,6 +33,13 @@
 - Ảnh PPM 2480 x 3508 nặng 26 MB: vài bộ ca thử cỡ 3508 + ảnh kết quả (EvalFlatten có tham số thư mục ra) làm ĐẦY ổ tạm
   (lượt 2: ~4 GB trong 40 phút) -> lượt đủ bộ đang chạy đỏ giả (EvalFlatten ném lỗi, fuzz 242 lỗi, Word 0 trang). Kiểm `df -h`
   trước lượt đủ bộ, không ghi ảnh kết quả ở cỡ lớn trừ khi cần xem, xoá ngay sau khi đo; log có "No space left on device".
+- Bản web, chạy từ `web/` (biến môi trường và công cụ: `web/README.md`): sửa `web/app` xong LUÔN dựng lại `SKIP_CORE=1
+  ./build.sh --no-zip` (không dựng khi bộ test đang chạy). Đủ bộ: `node tests/e2e/run.mjs --browser <b> --out <thư-mục>`
+  (67 bước, WebKit 66; 12–14 phút); vài bước: `--only '<biểu-thức>'`; bản dựng khác: `--dist <thư-mục>`. Nút Quay lại thật:
+  `node tests/realback/run.mjs --browser <b> --out <thư-mục> --strict` trong Xvfb. Lõi: `tests/coretests.sh <tạm>`. Bấm
+  ngẫu nhiên dài hơn: `MONKEY_SEED=<hạt> MONKEY_ACTIONS=<số>` cùng `--only 'Bấm ngẫu nhiên'`.
+- Web, chứng minh "đỏ trước": dựng bản của commit gốc ra thư mục riêng rồi chạy đúng bước mới với `--dist` trỏ tới đó; lời
+  báo của bước đỏ phải nêu đúng triệu chứng thật, không phải bước thử tự hỏng.
 ## Bẫy của dự án
 - [2026-11-14] make_release.sh chỉ xuất bộ cài khi sáu nhánh ci/* đạt ĐÚNG HEAD bằng lượt chạy đủ bước -> mọi commit (kể
   cả sổ tay) phải nằm trước lượt CI cuối; lượt only=... ghi " partial" và bị từ chối (commit 6b0ba93).
@@ -71,6 +78,26 @@
   tác vụ XONG (REPEAT_GUARD_MS = 500).
 - [2026-11-15] Bước máy ảo MỚI nên được chạy riêng trước lượt CI cuối: dispatch android.yml với `only` = bước mới + các bước
   nó cần trạng thái (vd. "Chụp đơn|Công cụ chỉnh sửa|Lưu tài liệu|Chia sẻ PDF|Lưu ảnh vào Thư viện") — ~7 phút thay vì 50.
+- [2027-01-01] Web: `page.mouse.up()` của Playwright luôn nhả ở điểm di chuyển cuối nên không lộ lỗi "nhấc tay ở chỗ khác";
+  đa chạm, bút, lòng bàn tay cũng phải bắn bằng PointerEvent giả (`web/tests/e2e/steps_edge.mjs`, 06aeb42).
+- [2027-01-01] Web: cú `.click()` ngay sau khi hộp thoại đóng bị bộ chặn chạm đúp (350 ms) nuốt, lần xuất file thứ hai trong
+  600 ms bị bỏ qua -> bước thử phải chờ qua các khoảng đó (d6440fe, 4eb7520).
+- [2027-01-01] Web, giả lập hỏng hóc: kho đóng giữa chừng = `db.close()`; hết chỗ / từ chối ghi = `IDBObjectStore.prototype.put`
+  ném lỗi; worker chết = `ErrorEvent` trên worker CÒN chạy (WebKit bỏ qua sự kiện gửi tới worker đã dừng); bộ nhận dạng
+  chữ chết = bọc `window.Worker`. Gán đè hàm của mô-đun ES từ `page.evaluate` không có tác dụng mà không báo lỗi: chờ một
+  cờ chứng tỏ chỗ gài đã chạy (a3340a7).
+- [2027-01-01] Web: `s.doc()` / `s.idle()` chỉ trả về vài trường tóm tắt; so một trường không có trong đó là so undefined
+  với undefined, lúc nào cũng "đạt" -> bước mới phải chạy trên bản CŨ và đọc đủ danh sách lỗi nó gom được: thiếu dòng
+  nào thì phép kiểm ấy chưa có tác dụng (`web/tests/e2e/lib.mjs: doc()`).
+- [2027-01-01] Web: tải lại trang lúc ảnh đang được đọc thì WebKit huỷ mọi lần đọc của trang CŨ và báo "Cannot load blob …
+  access control checks" / `NotReadableError` (kể cả khi mã đã bắt) -> bộ thử tự bỏ đúng hai lỗi ấy trong lúc
+  `page.reload()` đang chạy (`lib.mjs: cancelled`); mã tự chữa file ảnh hỏng (`Processor.remake`) phải đọc hỏng hai lần
+  cách nhau 400 ms mới được xoá file (1cbb276).
+- [2027-01-01] Web: bước "Bấm ngẫu nhiên" cùng hạt giống vẫn dừng ở màn hình khác nhau tuỳ tốc độ máy; màn hình cắt không có
+  nút đóng và Esc chỉ đóng hộp thoại -> vòng đóng về trang chủ phải dùng nút Quay lại (2435fdb). Thêm màn hình mới thì xem
+  vòng ấy có lối ra không.
+- [2027-01-01] Web: bước "Trợ năng" bỏ qua đúng cặp chữ trắng trên màu chủ đạo #00B596 (tương phản 2,6:1, chuẩn 4,5:1) vì
+  màu dùng chung ba nền tảng; đổi màu thì bỏ ngoại lệ này.
 ## Bản đồ phủ
 - Làm phẳng: EvalFlatten bộ wavy 1400 + ca hồi quy 1000 / 1400 / 2000 (CI), EvalKeep 500-3000, đối chiếu Java ↔ Swift 175
   ảnh, fuzz. Chạy tay lượt này (CHƯA vào CI, đỏ sẵn): cỡ 220 / 320 / 450 / 600 (không thêm ca đỏ so với bản trước), 3508
@@ -87,6 +114,11 @@
 - Chạm đúp (máy ảo t_double_tap): Quét, mở tài liệu, Sửa, Thêm, Xong, Chia sẻ; t_save_images: Lưu ảnh (đạt ở cả ba API
   từ lượt 43). Còn thiếu: chạm đúp MỤC trong hộp thoại (chạm thứ hai rơi xuống màn hình dưới), nút trong Editor /
   Erase / Markup, iOS.
+- Web (Playwright, ba trình duyệt; 40 bước `steps.mjs` + 27 bước `steps_edge.mjs`): nhấc tay / đa chạm / bút; đóng, tải lại,
+  đóng băng trang hoặc ẩn thẻ giữa lúc nhập / thay / xoá / chuyển Word; kho dữ liệu đóng / hỏng / hết chỗ / từ chối ghi; file
+  ảnh hỏng; worker ảnh / xuất file / nhận dạng chữ chết; 150 trang; rò bộ nhớ; ảnh dị thường; trợ năng; bấm ngẫu nhiên; nút
+  Quay lại thật (realback). Còn thiếu: iPhone thật (giới hạn bộ nhớ, bảng chia sẻ, bàn phím ảo, máy ảnh), cập nhật bản đã cài
+  lên màn hình chính, trang công khai.
 ## Việc còn treo
 - [ ] Làm phẳng ở 3508 (cỡ ảnh thật): vệt nếp gấp còn lại — wv_crumple 2,02% (đỏ từ bản 1.6: 2,30%), wv_flat_fold 5,10%,
       wv_foldtable 4,48% (bước làm sạch giữ mẩu vệt <= 1,6 cỡ chữ như lõi nhạt); HỒI QUY của 0f56fdc: wv_folds 1,21 ->
@@ -110,6 +142,13 @@
 - [ ] Word ở trang <= 1400: nhận đậm / nghiêng kém; chữ viết tay đọc ngay lượt đầu làm hỏng đo đậm của chữ in cùng trang;
       cụm mực trong ô bảng lượt 2 không đọc được bị bỏ; lượt 2 nhận cả cụm ngoài bảng (chữ rác tin cậy 0,3-0,5); gọt "1"
       viết tay sát đường kẻ ("10.000" -> "0.000" khi ảnh JPEG hơi khác); cỡ chữ khúc ngắn trong ô bị hút về cỡ chính.
+- [ ] Ba nền tảng: Xóa thông minh / Đánh dấu bấm Hủy hoặc Quay lại khi đã sửa nhiều thì bỏ hết, không hỏi (web: `onBack` của
+      `markup.js`, `erase.js` không có `onBack`) — chờ quyết định chung.
+- [ ] Web, nghi ngờ mức thấp, chưa sửa: worker chết mà không bắn sự kiện lỗi thì lời gọi treo (chưa tái hiện được); mọi
+      RangeError báo thành "thiếu bộ nhớ" (`ui.js`); Esc không huỷ hộp thoại chờ có nút Huỷ, không đóng khung ký tên; xoay
+      máy khi đang ký có thể cắt nét; màn hình đóng trong lúc bộ chọn ảnh của hệ thống còn mở thì ảnh vừa chọn bị bỏ không
+      báo (Thêm trang, Chụp lại).
+- [ ] Web và Android: ảnh rất dài (600 x 12000) thu còn rộng ~160 điểm, chữ không đọc được (giới hạn cạnh dài 3508).
 ## Ghi nhanh
 - Chuyển sang Word trên máy ảo: ~15 s / 2 trang ở API 34, ~19 s ở API 24; hoá đơn iOS Vision 2,9-4,2 s.
 - "Word trang lớn" (217 từ có dấu): ảnh đầy đủ / ảnh 2400 / file Word = 206 / 203 / 211 (API 24), 200 / 202 / 205 (API 34).
@@ -118,6 +157,8 @@
   nên suýt bỏ hai bản sửa); thay đổi cần chờ lượt đủ bộ đang chạy thì kiểm chứng song song trên bản sao `git archive HEAD`
   rồi áp vào repo khi lượt kia đã đọc xong file liên quan (so `cmp` từng file với bản sao).
 ## Nhật ký
+- 2027-01-01 | nhánh qa-web | sha 2435fdb | chế độ toàn diện, CHỈ `web/` | Chromium 67/67, Firefox 67/67, WebKit 66/66 | sửa 20 lỗi (8 nhóm: kho dữ liệu,
+  worker, cảm ứng, bộ nhớ, chạy nền, chạm đúp, tên file, kéo thả), thêm 27 bước thử | 4 lần đỏ: 3 do bài test (2 WebKit, 1 Firefox), 1 do lần sửa trước chưa trọn | khoảng 4 giờ
 - 2026-11-15 (lượt 2 bản 1.7) | nhánh claude/new-session-unacb0 | Làm phẳng sau 0f56fdc (rà mã, cỡ 220-3508, vạch mảnh, bộ
   nhớ), VietSpell, chạm đúp, kết hợp bộ lọc | tại chỗ đủ bộ fail=0: EvalSynth 6/6, Retouch 76/76, Làm phẳng 88/88 +
   110/110 x 3, EvalKeep 41/41, Word 284 + 159, fuzz 163 580 / 137 976, đối chiếu Java <-> Swift 175 ảnh + lõi Word trùng,
