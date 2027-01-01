@@ -1028,8 +1028,11 @@ step('Tải lại / đóng băng trang giữa lúc chuyển Word: tài liệu c�
       [...document.querySelectorAll('.modal-layer')].map((e) => e.textContent).join(' ')), null, { timeout: 60000 });
   };
   await start();
+  // tải lại huỷ các lần đọc ảnh đang dở; WebKit báo chúng thành lỗi của trang CŨ
+  const seen = s.errors.length;
   await page.reload();
   await page.waitForFunction(() => window.__qtl && window.__qtl.home, null, { timeout: 30000 });
+  s.errors = s.errors.filter((e, i) => i < seen || !/Cannot load blob|NotReadableError/.test(e));
   await page.waitForTimeout(600);
   ok(await page.locator('.modal-layer').count() === 0, 'tải lại trang mà vẫn còn hộp thoại');
   const after = JSON.stringify(await audit(page));
@@ -1514,6 +1517,137 @@ step('Kho từ chối ghi khi đổi tên / xoá tài liệu: báo rõ, tên cũ
   await remove(menuOf('Tùy chọn khác', 'Xoá tài liệu'));
   await page.waitForFunction(() => !document.querySelector('button.doc-row'), null, { timeout: 15000 })
     .catch(() => ok(false, 'kho dùng lại được mà vẫn không xoá được tài liệu'));
+  ok.done();
+});
+
+/** Tài liệu như đang nằm trong kho (không qua bản đang mở trong bộ nhớ). */
+function rawDocs(page) {
+  return page.evaluate(() => new Promise((res, rej) => {
+    const o = window.indexedDB.open('quettailieu');
+    o.onerror = () => rej(o.error);
+    o.onsuccess = () => {
+      const q = o.result.transaction('docs').objectStore('docs').getAll();
+      q.onerror = () => rej(q.error);
+      q.onsuccess = () => {
+        o.result.close();
+        res(q.result.map((d) => ({ header: d.header || null, pages: d.pages.map((p) => ({ id: p.id, src: p.src })) })));
+      };
+    };
+  }));
+}
+
+step('Kho từ chối ghi khi đặt tiêu đề trang / chụp lại / xoá trang: báo rõ, trang cũ còn nguyên, làm lại vẫn lưu được', async (t) => {
+  const s = await t.open();
+  const { page } = s;
+  const ok = gather();
+  s.allow(/giả lập/, /UnknownError/);
+  await s.makeDocument([t.img('edit_page.jpg'), t.extra('tilted.jpg')]);
+  await s.tap('Sửa');
+  await s.screen('Chỉnh sửa');
+  const first = await s.idle();
+  const ids = first.pages.map((p) => p.id);
+  // danh sách trang không ghi được, file ảnh vẫn ghi được
+  const broken = (on) => page.evaluate((v) => {
+    const P = window.IDBObjectStore.prototype;
+    if (!window.__put) window.__put = P.put;
+    P.put = !v ? window.__put : function (...a) {
+      if (this.name === 'docs') throw new window.DOMException('giả lập kho hỏng', 'UnknownError');
+      return window.__put.apply(this, a);
+    };
+  }, on);
+  const said = (text) => s.toast(text, 4000).then(() => true, () => false);
+
+  // 1: tiêu đề trang
+  const setHeader = async (text) => {
+    await s.tap('Tiêu đề trang');
+    const dlg = await s.waitDialog('Tiêu đề trang');
+    const input = dlg.getByLabel('Tiêu đề trang');
+    const was = await input.inputValue();
+    await input.fill(text);
+    await s.tap('Áp dụng', { scope: dlg });
+    await s.noDialog();
+    return was;
+  };
+  await broken(true);
+  await setHeader('BB thử');
+  ok(await said('Không lưu được tiêu đề trang'), 'tiêu đề trang không ghi được mà không báo');
+  await broken(false);
+  const was = await setHeader('BB thử');
+  ok(was === '', 'mở lại hộp thoại thấy tiêu đề chưa hề được lưu: "' + was + '"');
+  ok(await said('Đã áp dụng tiêu đề trang'), 'kho dùng lại được mà bấm "Áp dụng" không có tác dụng gì');
+  let kept = await rawDocs(page);
+  ok(kept[0].header && kept[0].header.text === 'BB thử', 'tiêu đề trang không vào kho: ' + JSON.stringify(kept[0].header));
+
+  // dò lại mép giấy mà lõi xử lý ảnh báo lỗi: phải nói ra, màn hình dùng tiếp được
+  await page.evaluate(async () => {
+    const { previewCore } = await import(new URL('js/core.js', document.baseURI).href);
+    window.__qtl.topScreen().debug.doc.pages[0].auto = false;
+    previewCore.call = function (fn, ...a) {
+      if (fn !== 'detect') return Object.getPrototypeOf(this).call.call(this, fn, ...a);
+      delete this.call;
+      return Promise.reject(new Error('giả lập lõi hỏng'));
+    };
+  });
+  await s.tap('Cắt');
+  const sc = await s.screen('Cắt trang');
+  const auto = sc.getByRole('radio', { name: 'Tự động cắt' });
+  await s.tap(auto);
+  ok(await said('Chưa nhận ra mép giấy'), 'dò mép giấy lỗi mà không báo');
+  await s.tap(auto);
+  await page.waitForTimeout(1500);
+  ok((await auto.getAttribute('aria-checked')) === 'true', 'bấm lại sau khi lõi chạy lại được: vẫn chưa dò được mép giấy');
+  await s.back();
+  await s.screen('Chỉnh sửa');
+
+  // 2: chụp lại — ảnh mới ghi được, danh sách trang thì không
+  await broken(true);
+  await s.pick(() => s.tap('Chụp lại'), [t.img('doc_5_blue.jpg')]);
+  ok(await said('Lỗi lưu ảnh'), 'chụp lại không lưu được mà không báo');
+  await broken(false);
+  let d = await s.doc();
+  ok(d.pages[0].src === first.pages[0].src, 'chụp lại báo lỗi mà trang đã đổi sang ảnh mới');
+
+  // 3: xoá trang — lần đầu không ghi được, bấm lại chỉ được mất đúng trang ấy
+  const remove = async () => {
+    await s.tap('Xoá trang');
+    const dlg = await s.waitDialog('Xoá trang này?');
+    await s.tap('Xoá', { scope: dlg });
+    await s.noDialog();
+  };
+  await broken(true);
+  await remove();
+  ok(await said('Không xoá được trang'), 'xoá trang không ghi được mà không báo');
+  d = await s.doc();
+  ok(d.pages.length === 2, 'xoá trang không thành mà bản đang mở còn ' + d.pages.length + ' trang');
+  await broken(false);
+  await remove();
+  for (let i = 0; i < 40; i++) {
+    kept = await rawDocs(page);
+    if (!kept.length || kept[0].pages.length < 2) break;
+    await page.waitForTimeout(200);
+  }
+  await page.waitForTimeout(1000); // xoá nhầm trang cuối cùng thì tài liệu mất sau đó một nhịp
+  kept = await rawDocs(page);
+  if (!ok(kept.length === 1 && kept[0].pages.length === 1, 'bấm xoá trang thêm một lần làm mất cả tài liệu hai trang')) ok.done();
+  ok(kept[0].pages[0].id === ids[1], 'trang còn lại không phải trang 2');
+
+  // 4: thêm một ảnh rồi bỏ ở màn hình cắt
+  await s.tap('Xong');
+  await s.screen('Tài liệu');
+  await s.idle();
+  await s.tap('Thêm');
+  await s.pick(() => s.menuItem('Chọn ảnh từ máy'), [t.img('doc_5_blue.jpg')]);
+  await s.screen('Cắt trang', 60000);
+  await broken(true);
+  await s.back();
+  ok(await said('Không bỏ được ảnh vừa thêm'), 'không bỏ được ảnh vừa thêm mà không báo');
+  await broken(false);
+  await s.screen('Tài liệu');
+  d = await s.idle();
+  kept = await rawDocs(page);
+  ok(d.pages.length === kept[0].pages.length, 'bản đang mở có ' + d.pages.length + ' trang, trong kho ' + kept[0].pages.length);
+  const [end] = await audit(page);
+  ok(!end.lost && !end.extra, 'trang mất ảnh gốc: ' + end.lost + ', file thừa: ' + end.extra);
   ok.done();
 });
 

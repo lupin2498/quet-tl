@@ -1,5 +1,5 @@
 // Tiêu đề trang: dòng chữ ở lề trên và / hoặc số trang ở lề dưới, áp cho mọi trang của tài liệu.
-import { h, modal, button, checkbox, toast } from './ui.js';
+import { h, modal, button, checkbox, toast, msg } from './ui.js';
 import * as Store from './store.js';
 import { headerEmpty } from './edits.js';
 
@@ -27,10 +27,13 @@ export function headerDialog(doc) {
         end(false);
         return;
       }
-      doc.header = hd;
-      doc.modified = Date.now();
-      // save() điền lại tiêu đề từng trang; trang nào đổi thì dựng lại
-      await Store.save(doc);
+      try {
+        await Store.setHeader(doc, hd); // trang nào đổi tiêu đề thì dựng lại
+      } catch (e) {
+        toast('Không lưu được tiêu đề trang: ' + msg(e));
+        end(false);
+        return;
+      }
       toast(hd ? 'Đã áp dụng tiêu đề trang cho ' + doc.pages.length + ' trang' : 'Đã gỡ tiêu đề trang');
       end(true);
     };

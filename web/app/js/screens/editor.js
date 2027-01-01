@@ -580,14 +580,20 @@ export function openEditor(doc, index, opts = {}) {
     if (!p) return;
     if (!(await confirm('Xoá trang này?', null, 'Xoá'))) return;
     if (doc.pages.indexOf(p) < 0 || destroyed) return; // đã xoá (bấm xoá hai lần)
-    await Store.removePage(doc, p);
+    const last = doc.pages.length === 1;
+    try {
+      if (last) await Store.deleteDoc(doc);
+      else await Store.removePage(doc, p);
+    } catch (e) {
+      toast('Không xoá được trang: ' + msg(e));
+      Processor.ensureAll(doc, idx); // việc dựng ảnh của trang này có thể đã bị bỏ giữa chừng
+      return;
+    }
     dirty = true;
-    if (!doc.pages.length) {
-      await Store.deleteDoc(doc);
+    if (last) {
       if (!destroyed) closeScreen(screen);
       return;
     }
-    await Store.save(doc);
     idx = Math.min(idx, doc.pages.length - 1);
     view.resetZoom();
     refresh();

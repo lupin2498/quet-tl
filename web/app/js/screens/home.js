@@ -225,9 +225,12 @@ export function openHome() {
       onDone: () => finishNew(doc),
       onCancel: async () => {
         // bỏ ảnh vừa chụp
-        await Store.removePage(doc, page);
-        if (!doc.pages.length) await Store.deleteDoc(doc);
-        else await Store.save(doc);
+        try {
+          if (doc.pages.length > 1) await Store.removePage(doc, page);
+          else await Store.deleteDoc(doc);
+        } catch (e) {
+          toast('Không bỏ được ảnh vừa chụp: ' + msg(e));
+        }
         reload();
       },
       onRetake: async (screen) => {

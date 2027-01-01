@@ -424,6 +424,21 @@ export async function rename(d, title) {
   }
 }
 
+/** Đặt (null: gỡ) tiêu đề trang. Ném lỗi khi không lưu được; tài liệu khi đó giữ tiêu đề cũ. */
+export async function setHeader(d, header) {
+  const { header: old, modified } = d;
+  d.header = header;
+  d.modified = Date.now();
+  try {
+    await save(d); // điền lại tiêu đề từng trang
+  } catch (e) {
+    d.header = old;
+    d.modified = modified;
+    syncHeader(d);
+    throw e;
+  }
+}
+
 /** Xoá tài liệu cùng mọi file. Ném lỗi khi không xoá được; tài liệu khi đó còn nguyên và vẫn lưu tiếp được. */
 export async function deleteDoc(d) {
   if (!d) return;
@@ -547,6 +562,8 @@ export async function replaceSource(d, p, blob, size, quad, auto, focal) {
   // ghi ảnh mới xong mới xoá ảnh cũ: nếu ghi lỗi (hết dung lượng) thì trang cũ vẫn còn nguyên
   const newSrc = newId('s') + '_src.jpg';
   await putFile(d, newSrc, blob);
+  const before = { ...p };
+  const { modified } = d;
   const old = [p.src, p.warp, p.out, thumbName(p.out)];
   p.src = newSrc;
   p.srcW = size[0];
@@ -563,16 +580,33 @@ export async function replaceSource(d, p, blob, size, quad, auto, focal) {
   d.modified = Date.now();
   // lưu danh sách trang TRƯỚC khi xoá file: đóng ứng dụng / lưu lỗi giữa hai bước chỉ thừa file (dọn lúc khởi động),
   // không để lại trang trỏ tới ảnh gốc đã mất
-  await save(d);
-  await deleteFiles(d, old);
+  try {
+    await save(d);
+  } catch (e) {
+    // kho vẫn giữ trang cũ: trả trang đang mở về như cũ, nếu không thì lần lưu sau ghi ảnh mới đè lên dù đã báo lỗi
+    Object.assign(p, before);
+    d.modified = modified;
+    await deleteFiles(d, [newSrc]).catch(() => {});
+    throw e;
+  }
+  await deleteFiles(d, old).catch(() => {}); // đã thay xong; file thừa được dọn lúc khởi động
 }
 
+/** Xoá một trang. Ném lỗi khi không lưu được; trang khi đó vẫn ở nguyên chỗ cũ trong tài liệu. */
 export async function removePage(d, p) {
   const i = d.pages.indexOf(p);
+  const { modified } = d;
   if (i >= 0) d.pages.splice(i, 1);
   d.modified = Date.now();
-  await save(d); // trước khi xoá file, như replaceSource
-  await deleteFiles(d, [p.src, p.warp, p.out, thumbName(p.out)]);
+  try {
+    await save(d); // trước khi xoá file, như replaceSource
+  } catch (e) {
+    if (i >= 0) d.pages.splice(Math.min(i, d.pages.length), 0, p);
+    d.modified = modified;
+    syncHeader(d);
+    throw e;
+  }
+  await deleteFiles(d, [p.src, p.warp, p.out, thumbName(p.out)]).catch(() => {});
 }
 
 // ---------------------------------------------------------------- bản nháp bỏ dở

@@ -206,8 +206,13 @@ export function openDocument(doc) {
       },
       async onCancel() {
         // bỏ ảnh vừa thêm
-        await Store.removePage(doc, page);
-        await Store.save(doc);
+        try {
+          await Store.removePage(doc, page);
+        } catch (e) {
+          // ảnh còn trong tài liệu: dựng và hiện nó ra để người dùng thấy, xoá lại được
+          toast('Không bỏ được ảnh vừa thêm: ' + msg(e));
+          Processor.ensureAll(doc);
+        }
         if (!destroyed) render();
       },
       async onRetake(cropScreen) {
