@@ -957,6 +957,8 @@ step('Chuyển sang Word (2 trang có bảng: nhận dạng chữ trên máy, b�
   const [docx] = await s.download(() => s.menuItem('Lưu file Word vào máy'), 1, dir, 300000);
   await s.toast('Đã lưu file Word');
   check(/^Scan .*\.docx$/.test(docx.name), 'Tên file Word: ' + docx.name);
+  // tên file tính tới phút: bước sau xuất vào cùng thư mục trong cùng phút sẽ ghi đè, file này không được kiểm lại ở ngoài
+  fs.renameSync(docx.path, path.join(dir, 'word_2trang.docx'));
   const st = await page.evaluate(() => window.__qtlWordStats);
   check(st.engine === true, 'Bộ nhận dạng chữ không mở được');
   check(st.pages === 2 && st.textPages === 2, 'Chỉ ' + st.textPages + '/' + st.pages + ' trang thành chữ');
