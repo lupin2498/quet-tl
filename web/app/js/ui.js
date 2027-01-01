@@ -925,7 +925,8 @@ export function dateText(ms) {
 export function fileName(title, ext) {
   let s = (title || 'Tai lieu').replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim();
   if (!s) s = 'Tai lieu';
-  if (s.length > 80) s = s.slice(0, 80).trim();
+  // cắt giữa một ký tự ngoài BMP (biểu tượng cảm xúc) thì bỏ nốt nửa còn lại: nửa đó thành "\uFFFD" trong tên file
+  if (s.length > 80) s = s.slice(0, 80).replace(/[\uD800-\uDBFF]$/, '').trim();
   return s + '.' + ext;
 }
 

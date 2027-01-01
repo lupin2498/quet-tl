@@ -1184,6 +1184,25 @@ step('Phóng trang bằng hai ngón rồi chạm thêm ngón thứ ba, nhấc m�
   ok.done();
 });
 
+step('Tên file tải về: tiêu đề rất dài, có biểu tượng cảm xúc, toàn ký tự cấm', async (t) => {
+  const s = await t.open();
+  const ok = gather();
+  const got = await s.page.evaluate(async () => {
+    const { fileName } = await import(new URL('js/ui.js', document.baseURI).href);
+    const of = (title) => new File([''], fileName(title, 'pdf')).name;
+    return {
+      emoji: of('a'.repeat(79) + String.fromCodePoint(0x1F4C4) + ' b'), even: of('a'.repeat(78) + String.fromCodePoint(0x1F4C4) + ' b'),
+      banned: of('///\\\\:*?"<>|'), long: of('Giấy chứng nhận '.repeat(20)), empty: of(''), line: of('Hợp\nđồng\tthuê'),
+    };
+  });
+  ok(got.emoji === 'a'.repeat(79) + '.pdf', 'biểu tượng bị cắt đôi: ' + JSON.stringify(got.emoji));
+  ok(got.even === 'a'.repeat(78) + String.fromCodePoint(0x1F4C4) + '.pdf', 'biểu tượng vừa đủ chỗ: ' + JSON.stringify(got.even));
+  ok(got.banned === 'Tai lieu.pdf' && got.empty === 'Tai lieu.pdf', 'tên trống: ' + got.banned + ' / ' + got.empty);
+  ok(new TextEncoder().encode(got.long).length <= 255 && got.long.endsWith('.pdf'), 'tên dài: ' + got.long);
+  ok(got.line === 'Hợp đồng thuê.pdf', 'xuống dòng trong tiêu đề: ' + JSON.stringify(got.line));
+  ok.done();
+});
+
 /** Nút / ô nhập đang hiện mà trình đọc màn hình không có tên để đọc; chữ quá nhạt so với nền. */
 function a11y(page) {
   return page.evaluate(() => {
