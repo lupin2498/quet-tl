@@ -25,7 +25,15 @@ const JPEG_QUALITY = 0.9;
 
 /** Lỗi do người dùng bấm Huỷ (lõi dàn trang bị dừng / bộ nhận dạng bị đóng giữa chừng): không phải lỗi của trang. */
 function halted(e) {
-  return e instanceof Cancelled || e instanceof Ocr.Closed;
+  return e instanceof Cancelled || e instanceof Ocr.Closed || e instanceof PagesLost;
+}
+
+/** Các trang đã dàn nằm trong bộ nhớ của worker xuất file: worker gặp lỗi và được dựng lại giữa chừng là mất hết các trang
+ * trước đó. Không được ghi tiếp một file thiếu trang rồi báo "Đã lưu". */
+class PagesLost extends Error {
+  constructor() {
+    super('lõi xử lý ảnh bị dừng giữa chừng — hãy thử lại');
+  }
 }
 
 /** Dữ liệu sửa chính tả đã nạp vào worker nào (worker bị dựng lại khi huỷ thì phải nạp lại). */
@@ -245,8 +253,10 @@ export async function build(blobs, title, mode, set, signal) {
   const st = { pages: 0, textPages: 0, words: 0, reread: 0, tables: 0, pictures: 0, deskewed: 0, engine: false, ms: 0 };
   const t0 = performance.now();
   let eng = null;
+  let holder = null; // worker đang giữ các trang đã dàn
   const check = () => {
     if (signal && signal.cancelled) throw new Cancelled();
+    if (holder && exportCore.worker !== holder) throw new PagesLost();
   };
   // Huỷ: dừng ngay cả bộ nhận dạng lẫn lõi dàn trang (một trang mất vài giây tới vài chục giây), kể cả khi bộ nhận dạng
   // còn đang mở (nạp lõi + mô hình mất vài giây trên máy yếu)
@@ -282,6 +292,7 @@ export async function build(blobs, title, mode, set, signal) {
     }
     check();
     await exportCore.call('wordBegin');
+    holder = exportCore.worker;
     for (let i = 0; i < blobs.length; i++) {
       check();
       set(label(i));

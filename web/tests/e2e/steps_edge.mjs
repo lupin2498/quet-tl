@@ -2,7 +2,7 @@
 // nguyên… — những tình huống người dùng thật gặp mà luồng chính ở steps.mjs không đi qua. Dùng chung danh sách bước.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { check, jpegSize } from './lib.mjs';
+import { check, jpegSize, readDocx } from './lib.mjs';
 import { step } from './steps.mjs';
 
 /**
@@ -1200,6 +1200,53 @@ step('Tên file tải về: tiêu đề rất dài, có biểu tượng cảm x�
   ok(got.banned === 'Tai lieu.pdf' && got.empty === 'Tai lieu.pdf', 'tên trống: ' + got.banned + ' / ' + got.empty);
   ok(new TextEncoder().encode(got.long).length <= 255 && got.long.endsWith('.pdf'), 'tên dài: ' + got.long);
   ok(got.line === 'Hợp đồng thuê.pdf', 'xuống dòng trong tiêu đề: ' + JSON.stringify(got.line));
+  ok.done();
+});
+
+step('Lõi xuất file chết giữa lúc chuyển Word nhiều trang: không lưu file thiếu trang mà báo đã xong', async (t) => {
+  const s = await t.open();
+  const { page } = s;
+  const ok = gather();
+  await s.makeDocument([t.img('page_flat.jpg'), t.img('doc_3_gray.jpg'), t.img('doc_1_wood.jpg')]);
+  s.allow(/giả lập/, /lõi xử lý ảnh/, /khởi động lại giữa chừng/, /^Error$/);
+  // trang đã phân tích nằm trong bộ nhớ của worker: worker chết ở trang 3 là mất trang 1 và 2
+  await page.evaluate(async () => {
+    window.__qtlLastExport = null;
+    const { exportCore } = await import(new URL('js/exporter.js', document.baseURI).href);
+    const real = exportCore.call.bind(exportCore);
+    let kept = 0, killed = false;
+    exportCore.call = (op, args, tr) => {
+      const r = real(op, args, tr);
+      if (op === 'wordKeep' || op === 'wordPicturePage') kept++;
+      if (kept === 2 && !killed && op === 'wordAnalyze') {
+        killed = true;
+        window.__killed = true;
+        exportCore.worker.dispatchEvent(new window.ErrorEvent('error', { message: 'giả lập hết bộ nhớ' }));
+      }
+      return r;
+    };
+  });
+  await s.tap('Word');
+  await s.menuItem('Lưu file Word vào máy');
+  await page.waitForFunction(() => window.__killed, null, { timeout: 150000 });
+  const said = await (await page.waitForFunction(() => {
+    const x = [...document.querySelectorAll('.toast')].map((e) => e.textContent).find((e) => /Word/.test(e));
+    return x || null;
+  }, null, { timeout: 120000, polling: 50 })).jsonValue();
+  t.note('thông báo: ' + said);
+  const ex = await s.lastExport();
+  const pages = ex ? readDocx(ex.files[0].bytes).pages : 0;
+  ok(!/^Đã/.test(said) || pages === 3, 'báo "' + said + '" nhưng file chỉ có ' + pages + '/3 trang');
+  ok(/^Đã/.test(said) || (/^Lỗi lưu file Word: .*thử lại/.test(said) && !ex), 'lời báo lỗi không nói phải làm gì: ' + said);
+  // lần sau chạy lại bình thường, đủ trang
+  await page.waitForFunction(() => !document.querySelector('.modal-layer'), null, { timeout: 20000 });
+  await page.waitForTimeout(2000); // bộ chặn chạm đúp bỏ lần xuất tới ngay sau lần trước
+  const [docx] = await s.download(async () => {
+    await s.tap('Word');
+    await s.menuItem('Lưu file Word vào máy');
+  }, 1, t.dir('word_chet'), 240000);
+  const again = readDocx(docx.bytes).pages;
+  ok(again === 3, 'chuyển lại sau khi lõi chết: ' + again + '/3 trang');
   ok.done();
 });
 
