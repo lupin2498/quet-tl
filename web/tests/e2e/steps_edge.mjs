@@ -725,3 +725,73 @@ step('Cắt lại không lưu được (hết chỗ): nét xoá không bị dờ
   ok(diff.got === diff.want, 'nét xoá dời sai sau lần lưu lỗi: ' + diff.got + ' thay vì ' + diff.want);
   ok.done();
 });
+
+step('Lõi xử lý ảnh chết giữa lúc Xóa thông minh: các nét đã xoá còn nguyên, xoá tiếp / hoàn tác / so sánh được', async (t) => {
+  const s = await t.open();
+  const page = s.page;
+  const ok = gather();
+  await s.importToEditor([t.img('edit_page.jpg')]);
+  await s.idle();
+  await s.tap('Xóa thông minh');
+  await s.screen('Xóa thông minh');
+  await s.editReady();
+  await s.tap('Hình chữ nhật');
+  const P = await s.mapper();
+  const rect = async (a, b) => {
+    const el = (await page.evaluateHandle(() => window.__qtl.topScreen().debug.view.el)).asElement();
+    await flick(el, [P(...a), P((a[0] + b[0]) / 2, (a[1] + b[1]) / 2), P(...b), P(...b)]);
+    await s.editReady();
+  };
+  const look = () => page.evaluate(() => {
+    const d = window.__qtl.topScreen().debug;
+    const [w, h] = d.size();
+    const ctx = d.view.el.querySelector('canvas').getContext('2d');
+    // điểm tối (chữ) còn lại trong từng vùng đã khoanh
+    const dark = (x0, y0, x1, y1) => {
+      const q = ctx.getImageData(Math.round(x0 * w), Math.round(y0 * h), Math.round((x1 - x0) * w), Math.round((y1 - y0) * h)).data;
+      let n = 0;
+      for (let i = 0; i < q.length; i += 4) if (q[i] + q[i + 1] + q[i + 2] < 330) n++;
+      return n;
+    };
+    return { ops: d.ops.length, a: dark(0.12, 0.2, 0.55, 0.3), b: dark(0.12, 0.35, 0.55, 0.45), sum: dark(0, 0, 1, 1) };
+  });
+  // như khi trình duyệt dừng worker vì hết bộ nhớ: mọi lời gọi đang chờ báo lỗi, lần gọi sau khởi động worker mới
+  const kill = () => page.evaluate(async () => {
+    const { previewCore } = await import(new URL('js/core.js', document.baseURI).href);
+    previewCore.worker.dispatchEvent(new window.ErrorEvent('error', { message: 'giả lập hết bộ nhớ' }));
+    return previewCore.worker === null;
+  });
+
+  const v0 = await look();
+  check(v0.a > 200 && v0.b > 200, 'hai vùng thử không có chữ: ' + JSON.stringify(v0));
+  await rect([0.1, 0.19], [0.57, 0.31]);
+  const v1 = await look();
+  check(v1.ops === 1 && v1.a < v0.a / 10, 'khung xoá thứ nhất không có tác dụng: ' + JSON.stringify([v0, v1]));
+
+  check(await kill(), 'không giả lập được worker chết');
+  await rect([0.1, 0.34], [0.57, 0.46]);
+  const v2 = await look();
+  ok(v2.ops === 2, 'thao tác sau khi lõi khởi động lại bị bỏ (' + v2.ops + ' thao tác)');
+  ok(v2.a < v0.a / 10, 'nét xoá trước khi lõi khởi động lại hiện lại trên ảnh (' + v2.a + ' điểm tối)');
+  ok(v2.b < v0.b / 10, 'nét xoá sau khi lõi khởi động lại không có tác dụng (' + v2.b + ' / ' + v0.b + ')');
+
+  await kill();
+  await s.tap('Hoàn tác');
+  await s.editReady();
+  const v3 = await look();
+  ok(v3.ops === 1 && v3.a < v0.a / 10 && v3.b > v0.b / 2, 'hoàn tác sau khi lõi khởi động lại không đúng: ' + JSON.stringify(v3));
+
+  await kill();
+  const pill = page.locator('.corner.br .pill').last();
+  const bx = await pill.boundingBox();
+  await page.mouse.move(bx.x + bx.width / 2, bx.y + bx.height / 2);
+  await page.mouse.down();
+  let seen = false;
+  for (let i = 0; i < 40 && !seen; i++) {
+    await page.waitForTimeout(100);
+    seen = (await look()).a > v0.a / 2;
+  }
+  await page.mouse.up();
+  ok(seen, 'So sánh không hiện được trang gốc sau khi lõi khởi động lại');
+  ok.done();
+});

@@ -206,20 +206,46 @@ export function openErase(doc, page, opts = {}) {
 
   // ------------------------------------------------------------ xử lý ảnh xem trước
 
+  let sessionWorker = null; // worker đang giữ phiên xoá
+
+  /** Mở phiên xoá trong lõi với các thao tác đang có -> {buf} ảnh xem trước. */
+  async function begin() {
+    const warp = await Processor.loadWarp(doc, page, PREVIEW_MAX, true);
+    if (!warp) throw new Error('không đọc được ảnh trang');
+    let px;
+    try {
+      px = pixels(warp);
+    } finally {
+      release(warp);
+    }
+    W = px.w;
+    H = px.h;
+    const r = await previewCore.call('eraseBegin', { buf: px.buf, w: W, h: H, filter: page.filter, erase: ops }, [px.buf]);
+    sessionWorker = previewCore.worker;
+    return r;
+  }
+
+  /**
+   * Gọi một phép của phiên xoá. Phiên nằm trong bộ nhớ của worker: worker chết (hết bộ nhớ, lỗi nặng) thì phiên mất theo và
+   * worker mới không biết gì — mở lại phiên với danh sách thao tác đang có (gồm cả thao tác vừa vẽ) rồi trả ảnh của nó.
+   */
+  async function inSession(op, args) {
+    if (previewCore.worker && previewCore.worker === sessionWorker) {
+      try {
+        return await previewCore.call(op, args);
+      } catch (e) {
+        if (previewCore.worker === sessionWorker) throw e; // worker còn sống: lỗi của chính phép này
+      }
+    }
+    if (destroyed) throw new Error('màn hình đã đóng');
+    const r = await begin();
+    return op === 'eraseOriginal' ? previewCore.call(op, args) : { buf: r.buf, changed: true };
+  }
+
   async function load() {
     setBusy(1);
     try {
-      const warp = await Processor.loadWarp(doc, page, PREVIEW_MAX, true);
-      if (!warp) throw new Error('không đọc được ảnh trang');
-      let px;
-      try {
-        px = pixels(warp);
-      } finally {
-        release(warp);
-      }
-      W = px.w;
-      H = px.h;
-      const r = await previewCore.call('eraseBegin', { buf: px.buf, w: W, h: H, filter: page.filter, erase: ops }, [px.buf]);
+      const r = await begin();
       if (destroyed) return;
       cv.width = W;
       cv.height = H;
@@ -249,7 +275,7 @@ export function openErase(doc, page, opts = {}) {
     setBusy(1);
     let r = null;
     try {
-      r = await previewCore.call('eraseAdd', { op });
+      r = await inSession('eraseAdd', { op });
     } catch (e) {
       if (!destroyed) toast('Không xóa được: ' + msg(e));
     }
@@ -275,7 +301,7 @@ export function openErase(doc, page, opts = {}) {
     if (!loaded) return;
     setBusy(1);
     try {
-      const r = await previewCore.call('eraseRebuild', { erase: ops.slice() });
+      const r = await inSession('eraseRebuild', { erase: ops.slice() });
       if (!destroyed) show(r.buf);
     } catch (e) {
       if (!destroyed) toast('Không xử lý được: ' + msg(e));
@@ -314,7 +340,7 @@ export function openErase(doc, page, opts = {}) {
     } catch (e) { /* con trỏ đã nhả */ }
     if (!original) {
       try {
-        const r = await previewCore.call('eraseOriginal', {});
+        const r = await inSession('eraseOriginal', {});
         original = new ImageData(new Uint8ClampedArray(r.buf), W, H);
       } catch (e) {
         original = null;
