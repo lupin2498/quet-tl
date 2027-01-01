@@ -39,7 +39,10 @@ retouch) rm -rf "$W/retouch-in"; python3 $T/make_retouch_images.py "$W/retouch-i
 flatten) rm -rf "$W/wavy-in"; python3 $T/make_wavy_images.py "$W/wavy-in" 1400 > /dev/null 2>&1
     run flatten $J EvalFlatten "$W/wavy-in"
     for L in 1000 1400 2000; do rm -rf "$W/cases-$L"; python3 $T/make_flatten_cases.py "$W/cases-$L" $L > /dev/null 2>&1
-        run flatten-cases-$L $J EvalFlatten "$W/cases-$L"; done ;;
+        run flatten-cases-$L $J EvalFlatten "$W/cases-$L"; done
+    # cỡ ảnh kết quả thật (A4 300 dpi), ~1,3 GB mỗi bộ: dựng, chạy rồi xoá
+    for G in wavy_images flatten_cases; do rm -rf "$W/big-$G"; python3 $T/make_$G.py "$W/big-$G" 3508 > /dev/null 2>&1
+        run flatten-$G-3508 $J EvalFlatten "$W/big-$G"; rm -rf "$W/big-$G"; done ;;
 keep) rm -rf "$W/flat-1500" "$W/flat-3000"; python3 $T/make_retouch_images.py "$W/flat-1500" 1500 > /dev/null 2>&1; python3 $T/make_retouch_images.py "$W/flat-3000" 3000 > /dev/null 2>&1
     run keep $J EvalKeep tests/images "$W/flat-1500" "$W/flat-3000" ;;
 word) rm -rf "$W"/word-in "$W"/word-out "$W"/word-rend "$W"/word-in-small "$W"/word-out-small

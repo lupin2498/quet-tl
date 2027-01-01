@@ -97,6 +97,17 @@ jobs:
             python3 tests/tools/make_flatten_cases.py "$RUNNER_TEMP/cases-$L" $L
             java -Dfile.encoding=UTF-8 -cp out/core-classes EvalFlatten "$RUNNER_TEMP/cases-$L" | tee -a out/core/flatten-cases.txt
           done
+          # cỡ ảnh kết quả thật của ứng dụng (A4 300 dpi = 3508 điểm ảnh): mọi trang; nặng nên chạy hai phần cùng lúc
+          big() {
+            python3 "tests/tools/$1" "$RUNNER_TEMP/$2" 3508 &&
+              java -Dfile.encoding=UTF-8 -cp out/core-classes EvalFlatten "$RUNNER_TEMP/$2" > "out/core/$2.txt"
+          }
+          big make_wavy_images.py flatten-wavy-3508 & a=$!
+          big make_flatten_cases.py flatten-cases-3508 & b=$!
+          r=0; wait $a || r=1; wait $b || r=1
+          cat out/core/flatten-wavy-3508.txt out/core/flatten-cases-3508.txt
+          rm -rf "$RUNNER_TEMP"/flatten-*-3508
+          exit $r
 
       - name: Kiểm thử Làm phẳng giữ nội dung ở ảnh độ phân giải thấp + không nắn méo trang phẳng (JVM)
         # ảnh chụp tài liệu phẳng tests/images ở cạnh dài 500-1754 điểm ảnh (dấu thanh, chấm, đường kẻ mảnh, chữ ký mảnh phải
