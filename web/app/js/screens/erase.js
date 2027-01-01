@@ -218,6 +218,8 @@ export function openErase(doc, page, opts = {}) {
     } finally {
       release(warp);
     }
+    // màn hình đã đóng trong lúc nạp ảnh: mở phiên lúc này là đè lên phiên của màn hình Xóa thông minh mở sau
+    if (destroyed) throw new Error('màn hình đã đóng');
     W = px.w;
     H = px.h;
     const r = await previewCore.call('eraseBegin', { buf: px.buf, w: W, h: H, filter: page.filter, erase: ops }, [px.buf]);

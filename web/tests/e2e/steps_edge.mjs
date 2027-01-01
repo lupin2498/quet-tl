@@ -1250,6 +1250,67 @@ step('Lõi xuất file chết giữa lúc chuyển Word nhiều trang: không l�
   ok.done();
 });
 
+step('Xóa thông minh đóng lại khi ảnh còn đang nạp, mở ngay trên trang khác: không lẫn ảnh của trang trước', async (t) => {
+  const s = await t.open();
+  const { page } = s;
+  const ok = gather();
+  await s.importToEditor([t.img('edit_page.jpg'), t.img('doc_3_gray.jpg')]);
+  await s.idle();
+  // máy chậm: ảnh của trang thứ nhất nạp xong sau khi người dùng đã bỏ đi
+  await page.evaluate(() => {
+    const real = window.createImageBitmap.bind(window);
+    let first = true;
+    window.createImageBitmap = async (...a) => {
+      const r = await real(...a);
+      if (first && window.__qtl.topScreen().el.getAttribute('aria-label') === 'Xóa thông minh') {
+        first = false;
+        await new Promise((go) => (window.__go = go));
+        setTimeout(() => (window.__late = true), 1500);
+      }
+      return r;
+    };
+  });
+  await s.tap('Xóa thông minh');
+  await s.screen('Xóa thông minh');
+  await page.waitForFunction(() => window.__go, null, { timeout: 20000 });
+  await s.tap('Hủy');
+  await s.screen('Chỉnh sửa');
+  await s.idle();
+  await s.tap('Trang sau');
+  await s.idle();
+  await s.tap('Xóa thông minh');
+  await s.screen('Xóa thông minh');
+  await s.editReady();
+  const look = () => page.evaluate(() => {
+    const c = window.__qtl.topScreen().debug.view.el.querySelector('canvas');
+    const k = document.createElement('canvas');
+    k.width = 24;
+    k.height = 32;
+    const x = k.getContext('2d', { willReadFrequently: true });
+    x.imageSmoothingQuality = 'high';
+    x.drawImage(c, 0, 0, 24, 32);
+    return { size: c.width + 'x' + c.height, px: [...x.getImageData(0, 0, 24, 32).data].filter((v, i) => i % 4 === 1) };
+  });
+  const v0 = await look();
+  await page.evaluate(() => window.__go());
+  await page.waitForFunction(() => window.__late, null, { timeout: 20000 });
+  await s.tap('Hình chữ nhật');
+  const P = await s.mapper();
+  const el = (await page.evaluateHandle(() => window.__qtl.topScreen().debug.view.el)).asElement();
+  await flick(el, [P(0.1, 0.04), P(0.3, 0.08), P(0.5, 0.12), P(0.5, 0.12)]);
+  await s.editReady();
+  const v1 = await look();
+  // ngoài khung vừa xoá (nửa dưới trang) ảnh phải y như cũ
+  let diff = 0;
+  for (let i = 24 * 8; i < v0.px.length; i++) diff += Math.abs(v0.px[i] - v1.px[i]);
+  diff /= v0.px.length - 24 * 8;
+  const said = await page.evaluate(() => [...document.querySelectorAll('.toast')].map((e) => e.textContent).join(' | '));
+  t.note('lệch ngoài khung ' + diff.toFixed(2) + (said ? ', thông báo: ' + said : ''));
+  ok(v0.size === v1.size && diff < 3, 'xoá xong màn hình hiện ảnh khác: ' + v0.size + ' -> ' + v1.size + ', lệch ' + diff.toFixed(1) + ' mức xám');
+  ok(!/Không/.test(said), 'xoá không được: ' + said);
+  ok.done();
+});
+
 /** Nút / ô nhập đang hiện mà trình đọc màn hình không có tên để đọc; chữ quá nhạt so với nền. */
 function a11y(page) {
   return page.evaluate(() => {
