@@ -188,7 +188,12 @@ export function openHome() {
 
   /** Tạo tài liệu mới từ các ảnh; một ảnh thì qua màn hình cắt, nhiều ảnh thì vào thẳng màn hình chỉnh sửa. */
   async function importFiles(files, batch) {
-    if (!files.length || importing) return;
+    if (!files.length) return;
+    if (importing) {
+      // ảnh tới từ "Mở bằng" / kéo thả giữa lượt nhập khác: nói rõ thay vì bỏ im lặng
+      toast('Đang nhập ảnh khác, hãy thử lại sau khi xong');
+      return;
+    }
     importing = true;
     let doc = null;
     try {

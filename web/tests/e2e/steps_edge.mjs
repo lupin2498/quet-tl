@@ -1,6 +1,7 @@
 // Các bước kiểm thử "chỗ hiểm": thao tác lệch nhịp, dữ liệu hỏng / thiếu, việc nền bị cắt ngang, trình duyệt thu hồi tài
 // nguyên… — những tình huống người dùng thật gặp mà luồng chính ở steps.mjs không đi qua. Dùng chung danh sách bước.
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { check, jpegSize } from './lib.mjs';
 import { step } from './steps.mjs';
 
@@ -558,5 +559,98 @@ step('Cắt dán: mỗi lúc chỉ giữ một ảnh trang trong bộ nhớ, l�
   const after = await docs();
   ok(after.map((d) => d.pages).sort().join() === '2,4', 'đóng giữa lúc ghép: mở lại thấy tài liệu dở, số trang ' + after.map((d) => d.pages).join());
   ok(after.every((d) => !d.lost && !d.extra), 'đóng giữa lúc ghép: còn file thừa / trang mất ảnh');
+  ok.done();
+});
+
+step('Ảnh có hướng chụp EXIF 2-8, kể cả các hướng lật gương: vào ứng dụng đúng chiều', async (t) => {
+  const s = await t.open();
+  const page = s.page;
+  // bốn góc bốn màu: đỏ, lục / lam, vàng
+  const raw = Buffer.from(await page.evaluate(async () => {
+    const c = document.createElement('canvas');
+    c.width = 800;
+    c.height = 600;
+    const g = c.getContext('2d');
+    [['#e00000', 0, 0], ['#00c000', 400, 0], ['#0000e0', 0, 300], ['#e0e000', 400, 300]].forEach(([f, x, y]) => {
+      g.fillStyle = f;
+      g.fillRect(x, y, 400, 300);
+    });
+    const b = await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.95));
+    return Array.from(new Uint8Array(await b.arrayBuffer()));
+  }));
+  const want = { 2: 'GRYB', 3: 'YBGR', 4: 'BYRG', 5: 'RBGY', 6: 'BRYG', 7: 'YGBR', 8: 'GYRB' };
+  const dir = t.dir('exif');
+  const files = Object.keys(want).map((o) => {
+    const exif = Buffer.from([0xff, 0xe1, 0, 0x22, 0x45, 0x78, 0x69, 0x66, 0, 0, 0x4d, 0x4d, 0, 0x2a, 0, 0, 0, 8, 0, 1,
+      1, 0x12, 0, 3, 0, 0, 0, 1, 0, Number(o), 0, 0, 0, 0, 0, 0]);
+    const f = join(dir, 'huong' + o + '.jpg');
+    writeFileSync(f, Buffer.concat([raw.subarray(0, 2), exif, raw.subarray(2)]));
+    return f;
+  });
+  await s.importToEditor(files);
+  await s.idle();
+  const got = await page.evaluate(async () => {
+    const S = await import(new URL('js/store.js', document.baseURI).href);
+    const d = window.__qtl.topScreen().debug.doc;
+    const out = [];
+    for (const p of d.pages) {
+      const b = await createImageBitmap(await S.getFile(d, p.src));
+      const c = document.createElement('canvas');
+      c.width = b.width;
+      c.height = b.height;
+      const g = c.getContext('2d');
+      g.drawImage(b, 0, 0);
+      const at = (x, y) => {
+        const [r, v, l] = g.getImageData(Math.round(b.width * x), Math.round(b.height * y), 1, 1).data;
+        return r > 128 ? (v > 128 ? 'Y' : 'R') : v > 128 ? 'G' : l > 128 ? 'B' : '?';
+      };
+      out.push(b.width + 'x' + b.height + ' ' + at(0.25, 0.25) + at(0.75, 0.25) + at(0.25, 0.75) + at(0.75, 0.75));
+      b.close();
+    }
+    return out;
+  });
+  const exp = Object.entries(want).map(([o, c]) => (o >= 5 ? '600x800 ' : '800x600 ') + c);
+  check(got.join('|') === exp.join('|'), 'Ảnh EXIF 2-8 sai chiều: ' + got.join(' | ') + ' — phải là ' + exp.join(' | '));
+});
+
+step('Thả file ra ngoài trang chủ không làm trình duyệt mở file thay ứng dụng; ảnh tới giữa lượt nhập khác thì báo', async (t) => {
+  const s = await t.open();
+  const page = s.page;
+  const ok = gather();
+  // [dragover, drop] có bị chặn hành vi mặc định không
+  const drop = (sel, kind) => page.evaluate(([q, k]) => {
+    const at = document.querySelector(q);
+    if (!at) return 'không có ' + q;
+    return ['dragover', 'drop'].map((type) => {
+      const dt = new DataTransfer();
+      if (k === 'file') dt.items.add(new File([new Uint8Array([1, 2, 3])], 'a.pdf', { type: 'application/pdf' }));
+      else dt.setData('text/plain', 'chữ');
+      const ev = new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer: dt });
+      at.dispatchEvent(ev);
+      return ev.defaultPrevented;
+    }).join();
+  }, [sel, kind]);
+  await s.makeDocument([t.img('edit_page.jpg')]);
+  ok((await drop('.page-card', 'file')) === 'true,true', 'thả file ở màn hình Tài liệu: trình duyệt mở file thay ứng dụng');
+  await s.tap('Đổi tên');
+  await s.waitDialog('Đổi tên tài liệu');
+  ok((await drop('.modal-layer', 'file')) === 'true,true', 'thả file lên hộp thoại: trình duyệt mở file thay ứng dụng');
+  ok((await drop('.modal-layer input', 'chữ')) === 'false,false', 'kéo chữ vào ô nhập bị chặn');
+  await s.tap('Hủy');
+  await s.tap('Quay lại');
+  await s.screen('Quét tài liệu');
+
+  // ảnh "Mở bằng" tới khi lượt nhập trước chưa xong
+  await page.evaluate(async (url) => {
+    const b = new Uint8Array(atob(url).split('').map((c) => c.charCodeAt(0)));
+    const f = (n) => new File([b], n, { type: 'image/jpeg' });
+    const home = window.__qtl.home;
+    home.importFiles([f('1.jpg'), f('2.jpg')], false);
+    home.importFiles([f('3.jpg')], false);
+  }, readFileSync(t.img('edit_page.jpg')).toString('base64'));
+  const said = await s.toast('Đang nhập ảnh khác', 5000).then(() => true, () => false);
+  ok(said, 'ảnh tới giữa lượt nhập khác bị bỏ mà không báo gì');
+  await s.screen('Chỉnh sửa', 60000);
+  ok((await s.idle()).pages.length === 2, 'lượt nhập đang chạy bị ảnh hưởng');
   ok.done();
 });

@@ -212,6 +212,21 @@ async function handleLaunch(home) {
   }
 }
 
+/**
+ * Thả file ra ngoài chỗ nhận ảnh (màn hình khác trang chủ, hộp thoại, hộp chờ): mặc định trình duyệt mở chính file đó
+ * thay cho ứng dụng, nét xoá / đánh dấu chưa lưu mất theo.
+ */
+function blockStrayDrops() {
+  for (const type of ['dragover', 'drop']) {
+    window.addEventListener(type, (ev) => {
+      const dt = ev.dataTransfer;
+      if (ev.defaultPrevented || !dt || !Array.from(dt.types || []).includes('Files')) return;
+      ev.preventDefault();
+      dt.dropEffect = 'none';
+    });
+  }
+}
+
 // ---------------------------------------------------------------- khởi động
 
 async function boot() {
@@ -219,6 +234,7 @@ async function boot() {
     fail('Trình duyệt này thiếu tính năng cần thiết để chạy ứng dụng. Hãy cập nhật trình duyệt (Chrome, Edge, Safari hoặc Firefox bản mới) rồi mở lại.');
     return;
   }
+  blockStrayDrops();
   await claimInstance();
   setRoot(document.getElementById('app'));
   initInstall();
