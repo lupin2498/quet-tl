@@ -71,6 +71,15 @@ export class PageView {
     this.apply();
   }
 
+  /** Bắt đầu chụm / dang từ hai ngón đang chạm (khoảng cách và điểm giữa hiện tại là mốc). */
+  startPinch() {
+    const [a, b] = Array.from(this.pointers.values());
+    this.gesture = {
+      type: 'pinch', d0: Math.max(1, Math.hypot(a[0] - b[0], a[1] - b[1])), z0: this.zoom,
+      ux: ((a[0] + b[0]) / 2 - this.tx) / this.scale, uy: ((a[1] + b[1]) / 2 - this.ty) / this.scale,
+    };
+  }
+
   apply() {
     const sw = this.el.clientWidth, sh = this.el.clientHeight;
     const s = this.scale;
@@ -164,11 +173,7 @@ export class PageView {
           const d = this.opts.draw;
           if (d && d.up) d.up(0, 0, true);
         }
-        const [a, b] = Array.from(this.pointers.values());
-        this.gesture = {
-          type: 'pinch', d0: Math.max(1, Math.hypot(a[0] - b[0], a[1] - b[1])), z0: this.zoom,
-          ux: ((a[0] + b[0]) / 2 - this.tx) / this.scale, uy: ((a[1] + b[1]) / 2 - this.ty) / this.scale,
-        };
+        this.startPinch();
         ev.preventDefault();
       }
     });
@@ -243,6 +248,9 @@ export class PageView {
           this.gesture = { type: 'pan', id, x0: q[0], y0: q[1], tx0: this.tx, ty0: this.ty };
         } else if (this.pointers.size === 0) {
           this.gesture = null;
+        } else {
+          // ba ngón mà nhấc một: hai ngón còn lại là cặp KHÁC, lấy lại mốc — không thì mức phóng nhảy theo cặp mới
+          this.startPinch();
         }
       } else if (ev.pointerId === g.id) {
         this.gesture = null;

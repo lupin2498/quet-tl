@@ -1163,6 +1163,27 @@ step('Chuyển sang thẻ khác giữa lúc nhập nhiều ảnh: việc nhập 
   ok.done();
 });
 
+step('Phóng trang bằng hai ngón rồi chạm thêm ngón thứ ba, nhấc một ngón: mức phóng không nhảy', async (t) => {
+  const s = await t.open();
+  const ok = gather();
+  await s.importToEditor([t.img('page_flat.jpg')]);
+  const stage = s.page.locator('section.screen:not([aria-hidden="true"])').last().locator('.stage');
+  const box = await stage.boundingBox();
+  const B = (u, v) => [box.x + u * box.width, box.y + v * box.height];
+  const zoom = () => s.page.evaluate(() => window.__qtl.topScreen().debug.view.zoom);
+  await fingers(stage, [
+    ['down', 91, B(0.4, 0.5)], ['down', 92, B(0.6, 0.5)], ['move', 92, B(0.7, 0.5)], ['move', 92, B(0.8, 0.5)],
+  ]);
+  const z1 = await zoom();
+  ok(z1 > 1.8 && z1 < 2.2, 'dang gấp đôi: mức phóng ' + z1);
+  await fingers(stage, [['down', 93, B(0.75, 0.55)], ['up', 91, B(0.4, 0.5)], ['move', 93, B(0.75, 0.555)], ['move', 92, B(0.805, 0.5)]]);
+  const z2 = await zoom();
+  ok(Math.abs(z2 / z1 - 1) < 0.15, 'nhấc một trong ba ngón: mức phóng nhảy từ ' + z1.toFixed(2) + ' thành ' + z2.toFixed(2));
+  await fingers(stage, [['up', 92, B(0.805, 0.5)], ['up', 93, B(0.75, 0.555)]]);
+  ok(Math.abs((await zoom()) / z2 - 1) < 0.01, 'nhấc hết ngón: mức phóng đổi');
+  ok.done();
+});
+
 /** Nút / ô nhập đang hiện mà trình đọc màn hình không có tên để đọc; chữ quá nhạt so với nền. */
 function a11y(page) {
   return page.evaluate(() => {
