@@ -60,6 +60,8 @@ export function openMarkup(doc, page, startTool, opts = {}) {
   let W = 1, H = 1;
   let mode = M_NONE;
   let moved = false, wasSelected = false;
+  /** Các mục ngay trước lần kéo đang làm (chuỗi JSON): bước hoàn tác của nó nếu nó được tính. */
+  let before = '';
   let down = null;
   let pts = [];
   let dirtyFrame = false;
@@ -199,6 +201,7 @@ export function openMarkup(doc, page, startTool, opts = {}) {
     marks = list;
     selected = -1;
     mode = M_NONE;
+    moved = false;
     await render.prepare(marks);
     refreshOptions();
     invalidate();
@@ -289,7 +292,7 @@ export function openMarkup(doc, page, startTool, opts = {}) {
         return;
       }
       moved = true;
-      pushUndo();
+      before = json();
     }
     if (mode === M_MOVE) {
       sel.x = clampF(down.startX + (ix - down.ix) / W, -0.2, 1.2);
@@ -328,7 +331,19 @@ export function openMarkup(doc, page, startTool, opts = {}) {
       return;
     }
     if (moved) {
-      updateUndo();
+      moved = false;
+      // kéo dở mà ngón thứ hai chạm xuống (định phóng to) hay hệ thống cắt ngang: mục trở về chỗ cũ, cỡ cũ — lần kéo đó
+      // không phải một thay đổi nên cũng không thành một bước hoàn tác
+      const sel = selectedMark();
+      if (!cancelled) {
+        pushUndo(before);
+      } else if (sel && m === M_MOVE) {
+        sel.x = down.startX;
+        sel.y = down.startY;
+      } else if (sel && m === M_SCALE) {
+        sel.size = down.startSize;
+      }
+      invalidate();
     } else if (m === M_MOVE && wasSelected && !cancelled) {
       const sel = selectedMark();
       if (sel && sel.type === Mark.TEXT) editText(sel);
@@ -449,7 +464,7 @@ export function openMarkup(doc, page, startTool, opts = {}) {
       sel.color = COLORS[idx];
       invalidate();
       updateUndo();
-    } else if (tool === WM && watermark()) {
+    } else if (tool === WM && watermark() && watermark().color !== wmColor(COLORS[idx])) {
       pushUndo();
       watermark().color = wmColor(COLORS[idx]);
       invalidate();
@@ -464,8 +479,8 @@ export function openMarkup(doc, page, startTool, opts = {}) {
     return Edits.marksToJson(marks);
   }
 
-  function pushUndo() {
-    undoStack.push(json());
+  function pushUndo(state = json()) {
+    undoStack.push(state);
     if (undoStack.length > MAX_UNDO) undoStack.shift();
     redoStack.length = 0;
     updateUndo();

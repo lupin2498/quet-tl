@@ -116,3 +116,129 @@ step('Nhấc tay ở chỗ khác điểm di chuyển cuối (bút xoá, khung ch
   near([ms[1].x, ms[1].y], [m0.x + 0.2, m0.y + 0.15], 0.01, 'Kéo chữ ký trên trang');
   check(!bad.length, bad.join('; '));
 });
+
+/**
+ * Nhiều con trỏ giả xen kẽ nhau: mỗi phần tử là [loại, mã con trỏ, điểm, kiểu con trỏ ('touch' nếu bỏ trống), các điểm gộp].
+ * Dùng cho lòng bàn tay tì lên khung ký, ngón thứ hai chạm giữa lúc kéo, bút cảm ứng, sự kiện di chuyển bị gộp.
+ */
+async function fingers(loc, seq) {
+  await loc.evaluate((el, list) => {
+    for (const [type, id, p, kind, merged] of list) {
+      const init = {
+        bubbles: true, cancelable: true, composed: true, pointerId: id, pointerType: kind || 'touch', isPrimary: id === 91,
+        clientX: p[0], clientY: p[1], button: type === 'move' ? -1 : 0, buttons: type === 'up' || type === 'cancel' ? 0 : 1,
+      };
+      if (merged) {
+        init.coalescedEvents = merged.map((q) => new PointerEvent('pointermove', { ...init, clientX: q[0], clientY: q[1] }));
+      }
+      el.dispatchEvent(new PointerEvent('pointer' + type, init));
+    }
+  }, seq);
+}
+
+/** Khung bao phần mực [trái, trên, phải, dưới] trong một vùng của khung ký (theo tỉ lệ); null khi vùng đó trắng. */
+async function padInk(s, pad, u0, v0, u1, v1) {
+  await s.painted();
+  return pad.evaluate((cv, r) => {
+    const c = cv.tagName === 'CANVAS' ? cv : cv.querySelector('canvas');
+    const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+    let x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1;
+    for (let y = Math.floor(r[1] * c.height); y < r[3] * c.height; y++) {
+      for (let x = Math.floor(r[0] * c.width); x < r[2] * c.width; x++) {
+        const i = 4 * (y * c.width + x);
+        if (d[i + 3] > 128 && d[i] + d[i + 1] + d[i + 2] < 420) {
+          x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y);
+        }
+      }
+    }
+    return x1 < 0 ? null : [x0 / c.width, y0 / c.height, x1 / c.width, y1 / c.height];
+  }, [u0, v0, u1, v1]);
+}
+
+step('Ngón thứ hai chạm giữa lúc kéo mục: mục trở về chỗ cũ, không thừa bước hoàn tác; khung ký không lẫn hai ngón, không bỏ điểm gộp', async (t) => {
+  const s = await t.open();
+  const page = s.page;
+  const bad = [];
+  const ok = (cond, msg) => {
+    if (!cond) bad.push(msg);
+    return cond;
+  };
+  await s.importToEditor([t.img('edit_page.jpg')]);
+  await s.tap('Brush');
+  await s.screen('Đánh dấu');
+  await s.editReady();
+  const P = await s.mapper();
+  const marks = () => page.evaluate(() => window.__qtl.topScreen().debug.marks().map((m) => ({ t: m.type, x: m.x, y: m.y, size: m.size })));
+  const stage = page.locator('section.screen:not([aria-hidden="true"])').last().locator('.stage');
+
+  // khung ký: lòng bàn tay chạm xuống giữa nét rồi rời ra; nét bị hệ thống cắt ngang (pointercancel) ở chỗ khác
+  await s.tap('Ký tên');
+  const pad = page.locator('.pad-layer').getByLabel('Khung ký tên');
+  const box = await pad.boundingBox();
+  const B = (u, v) => [box.x + u * box.width, box.y + v * box.height];
+  await fingers(pad, [
+    ['down', 91, B(0.1, 0.3)], ['move', 91, B(0.3, 0.3)], ['down', 92, B(0.8, 0.55)], ['move', 92, B(0.85, 0.58)],
+    ['move', 91, B(0.5, 0.3)], ['up', 92, B(0.85, 0.58)], ['cancel', 91, B(0.95, 0.6)],
+  ]);
+  let ink = await padInk(s, pad, 0, 0, 1, 0.7);
+  ok(ink && ink[2] < 0.55 && ink[3] < 0.4, 'Khung ký lẫn điểm của ngón khác / của lần huỷ: mực ở ' + JSON.stringify(ink));
+  ok(ink && ink[2] > 0.47, 'Lòng bàn tay chạm vào thì nét đang ký bị cắt: mực ở ' + JSON.stringify(ink));
+  // các điểm trình duyệt gộp vào một sự kiện (bút 240 Hz, màn hình 60 Hz): nét đi qua đủ các điểm
+  const merges = await page.evaluate(() => {
+    const e = new PointerEvent('pointermove', { coalescedEvents: [new PointerEvent('pointermove'), new PointerEvent('pointermove')] });
+    return !!e.getCoalescedEvents && e.getCoalescedEvents().length === 2;
+  });
+  if (merges) {
+    await fingers(pad, [
+      ['down', 91, B(0.6, 0.15)], ['move', 91, B(0.9, 0.15), 'touch', [B(0.7, 0.4), B(0.8, 0.62), B(0.9, 0.15)]], ['up', 91, B(0.9, 0.15)],
+    ]);
+    ink = await padInk(s, pad, 0.58, 0, 1, 0.7);
+    // (nét được làm trơn qua trung điểm nên không chạm đúng đỉnh 0,62; bỏ các điểm gộp thì cả nét nằm ở 0,15)
+    ok(ink && ink[3] > 0.45, 'Khung ký bỏ các điểm gộp giữa hai khung hình: mực ở ' + JSON.stringify(ink));
+  } else {
+    t.note('trình duyệt không tạo được sự kiện gộp: không thử phần điểm gộp');
+  }
+  await s.tap(page.locator('.pad-layer').getByRole('button', { name: 'Lưu chữ ký' }));
+  await page.locator('.pad-layer').waitFor({ state: 'hidden', timeout: 10000 });
+  await page.waitForFunction(() => window.__qtl.topScreen().debug.marks().length === 1, null, { timeout: 10000 });
+
+  // kéo chữ ký rồi đặt thêm ngón thứ hai (định phóng to): lần kéo dở không được tính
+  const m0 = (await marks())[0];
+  const C = (du, dv) => P(m0.x + du, m0.y + dv);
+  await fingers(stage, [
+    ['down', 91, C(0, 0)], ['move', 91, C(0.05, 0.04)], ['move', 91, C(0.12, 0.1)], ['down', 92, C(0.3, 0.3)],
+    ['up', 92, C(0.3, 0.3)], ['up', 91, C(0.12, 0.1)],
+  ]);
+  let m = (await marks())[0];
+  ok(Math.hypot(m.x - m0.x, m.y - m0.y) < 0.002,
+    'Kéo dở rồi đặt ngón thứ hai: chữ ký nằm lại ở ' + m.x.toFixed(3) + ', ' + m.y.toFixed(3) + ' thay vì ' + m0.x.toFixed(3) + ', ' + m0.y.toFixed(3));
+  // co giãn dở rồi đặt ngón thứ hai
+  await s.painted();
+  const hd = await page.evaluate(() => {
+    const r = document.querySelectorAll('section.screen:not([aria-hidden="true"]) svg.overlay.sel g')[1].getBoundingClientRect();
+    return [r.x + r.width / 2, r.y + r.height / 2];
+  });
+  await fingers(stage, [
+    ['down', 91, hd], ['move', 91, [hd[0] + 15, hd[1] + 10]], ['move', 91, [hd[0] + 40, hd[1] + 30]], ['down', 92, C(-0.1, 0.3)],
+    ['up', 92, C(-0.1, 0.3)], ['up', 91, [hd[0] + 40, hd[1] + 30]],
+  ]);
+  m = (await marks())[0];
+  ok(Math.abs(m.size - m0.size) < 0.002, 'Co giãn dở rồi đặt ngón thứ hai: cỡ chữ ký còn ' + m.size.toFixed(3) + ' thay vì ' + m0.size.toFixed(3));
+  await s.tap('Hoàn tác');
+  ok((await marks()).length === 0, 'Hoàn tác một lần không gỡ chữ ký: hai lần kéo dở để lại bước hoàn tác thừa');
+  while (!(await page.locator('section.screen:not([aria-hidden="true"])').last().getByRole('button', { name: 'Hoàn tác' }).isDisabled())) await s.tap('Hoàn tác');
+
+  // đổi màu hình mờ sang đúng màu đang có: không phải một thay đổi
+  await s.tap('Thêm hình mờ');
+  const dlg = await s.waitDialog('Nội dung hình mờ');
+  await dlg.locator('textarea, input').first().fill('MẬT');
+  await s.tap('OK', { scope: dlg });
+  await s.noDialog();
+  await s.tap('Màu đỏ');
+  await s.tap('Màu đỏ');
+  await s.tap('Màu đỏ');
+  await s.tap('Hoàn tác');
+  await s.tap('Hoàn tác');
+  ok((await marks()).length === 0, 'Bấm lại đúng màu đang có của hình mờ vẫn tạo bước hoàn tác');
+  check(!bad.length, bad.join('; '));
+});
