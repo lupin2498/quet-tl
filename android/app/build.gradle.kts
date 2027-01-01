@@ -2,6 +2,8 @@ plugins {
     id("com.android.application")
 }
 
+val robolectricSdk: Configuration by configurations.creating { isTransitive = false }
+
 android {
     namespace = "vn.quettailieu.scanner"
     compileSdk = 34
@@ -82,4 +84,20 @@ dependencies {
     // chỉ dùng khi kiểm thử, không nằm trong ứng dụng
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.robolectric:robolectric:4.14.1")
+    robolectricSdk("org.robolectric:android-all-instrumented:14-robolectric-10818077-i7")   // API 34
+}
+
+// Hệ điều hành Android mà Robolectric dựng trên JVM (~150 MB): để Gradle tải (có thử lại, có bộ nhớ đệm) rồi chỉ chỗ cho
+// Robolectric. Để nó tự tải trong lúc chạy thì máy CI có lúc không tải được và cả bộ thử hỏng.
+val robolectricDir = layout.buildDirectory.dir("robolectric")
+val fetchRobolectricSdk = tasks.register<Sync>("fetchRobolectricSdk") {
+    from(robolectricSdk)
+    // Robolectric hỏi cả bản mới nhất nó biết (API 35) chỉ để đọc tài nguyên hệ thống: dùng luôn bản API 34
+    from(robolectricSdk) { rename { "android-all-instrumented-15-robolectric-12650502-i7.jar" } }
+    into(robolectricDir)
+}
+tasks.withType<Test>().configureEach {
+    dependsOn(fetchRobolectricSdk)
+    systemProperty("robolectric.offline", "true")
+    systemProperty("robolectric.dependency.dir", robolectricDir.get().asFile.path)
 }
