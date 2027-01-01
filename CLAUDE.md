@@ -165,15 +165,28 @@ Giao diện tiếng Việt.
     `tapReady` — như `BaseActivity` / `Ui.show`), hộp thoại giữ tiêu điểm bàn phím + Esc (danh sách trang chủ dựng lại
     từ đầu mỗi lần nạp lại: `renderList` trả tiêu điểm về đúng dòng đang đứng — mất tiêu điểm thì Enter không mở gì, máy
     CI chậm từng lỗi bước "dùng bằng bàn phím" vì thế), dải thông báo `banner` chiếm
-    chỗ riêng ở trên cùng (đặt nổi ở đáy thì che thanh nút); `store.js`: tài liệu + file ảnh trong IndexedDB, một `Doc`
+    chỗ riêng ở trên cùng (đặt nổi ở đáy thì che thanh nút); `nextFrame()` có hạn 250 ms (thẻ bị che thì trình duyệt
+    không gọi `requestAnimationFrame`: chờ nó là đứng mãi); `store.js`: tài liệu + file ảnh trong IndexedDB, một `Doc`
     dùng chung cho mọi màn hình, bản nháp (`draft`) tới khi bấm ✓ và được khôi phục khi mở lại — như `DocStore`; dữ liệu
     ảnh lưu dạng `{type, data: ArrayBuffer}`, KHÔNG lưu Blob (Safari duyệt riêng tư — và mọi phiên WebKit của Playwright —
-    từ chối Blob / File trong IndexedDB: không nhập được ảnh nào), bên gọi vẫn đưa vào / nhận về Blob;
-    `processor.js`: dựng ảnh kết quả không phá huỷ theo đúng thứ tự của `Processor.render`; `core.js` + `worker.js`: ba
-    Web Worker chạy lõi (xem trước / dựng ảnh / xuất file); `exporter.js` (PDF, JPG; lưu bằng tải về, iPhone qua bảng
+    từ chối Blob / File trong IndexedDB: không nhập được ảnh nào), bên gọi vẫn đưa vào / nhận về Blob; mọi lần đọc / ghi
+    kho đi qua `work()` (trình duyệt đóng kết nối — iOS khi ứng dụng nằm nền lâu — thì mở lại và làm lại một lần); thay
+    ảnh / xoá trang lưu danh sách trang TRƯỚC rồi mới xoá file, nhập nhiều ảnh thì lưu sau từng ảnh, file không trang
+    nào dùng được dọn lúc khởi động (`sweep` trong `recoverDrafts`, chỉ tài liệu không thẻ nào đang mở); kho từ chối ghi
+    thì `Doc` dùng chung phải trở về như trước lần ghi (`rename`, `deleteDoc`, nút ✓ của màn hình cắt) và màn hình báo
+    lý do — quên gỡ dấu `deleted` thì mọi lần lưu về sau bị bỏ qua mà không báo;
+    `processor.js`: dựng ảnh kết quả không phá huỷ theo đúng thứ tự của `Processor.render`; file ảnh kết quả / ảnh nắn
+    phẳng hỏng hoặc mất trong kho thì dựng lại từ ảnh gốc (`remake`: mỗi ảnh một lần, `loadWarp`; bên gọi bỏ URL cũ bằng
+    `Urls.drop`); `core.js` + `worker.js`: ba
+    Web Worker chạy lõi (xem trước / dựng ảnh / xuất file); worker gặp lỗi nặng thì bị bỏ, lần gọi sau dựng worker MỚI
+    và TRỐNG — thứ gì nằm trong bộ nhớ worker phải mở lại được (phiên Xóa thông minh: `begin` / `inSession` của
+    `erase.js`) hoặc dừng và báo lỗi (các trang Word đã dàn: `holder` / `PagesLost` của `wordexport.js`); `exporter.js`
+    (PDF, JPG; lưu bằng tải về, iPhone qua bảng
     chia sẻ; `REPEAT_GUARD_MS` như bản Android); `wordexport.js` + `ocr.js` + `ocrwords.js`: chuyển sang Word bằng
     Tesseract.js (mô hình tiếng Việt đóng kèm; lớp nối quy từ / khung / độ tin cậy về thang của lõi; trang lớn nhận dạng
-    trên ảnh đầy đủ, lượt nhận dạng lại như bản Android; không chạy được bộ nhận dạng thì trang vào Word dạng ảnh);
+    trên ảnh đầy đủ, lượt nhận dạng lại như bản Android; không chạy được bộ nhận dạng thì trang vào Word dạng ảnh, bộ
+    nhận dạng được mở lại cho trang sau — Tesseract.js không báo gì khi worker của nó chết nên `ocr.js` đua mỗi việc với
+    sự kiện `error` của worker);
     `deskew.js` — RIÊNG bản web: ước lượng góc nghiêng bằng hình chiếu, trang nghiêng từ 3 độ được xoay thẳng trước khi
     nhận dạng (Tesseract không đọc được trang nghiêng quá ~8 độ; lõi vẫn tự khử nghiêng 0,1-8 độ như cũ); `sw.js`: lưu
     sẵn theo danh sách file + mã băm do bước dựng ghi, ĐỐI CHIẾU nội dung tải về với mã băm (`fetchChecked`: GitHub Pages
@@ -182,7 +195,15 @@ Giao diện tiếng Việt.
     "Tải lại", nhận ảnh chia sẻ (`share-target`); `about.js` + `licensetext.js`: Giới thiệu, cài lên máy, giấy phép.
     `js/icons.js` sinh bằng `web/tools/gen_icons.py` từ `android/app/src/main/res/drawable` (không sửa tay).
     Hết chỗ lưu (`QuotaExceededError`): mọi chỗ ghi báo "hết dung lượng lưu trữ — hãy xoá bớt tài liệu cũ rồi thử lại"
-    (`ui.isQuota` / `storageFull`), bấm ✓ không lưu được thì ở lại màn hình chỉnh sửa, tài liệu cũ không hỏng.
+    (`ui.isQuota` / `storageFull`), bấm ✓ không lưu được thì ở lại màn hình chỉnh sửa, tài liệu cũ không hỏng; hàm của
+    `store.js` đổi tài liệu trong bộ nhớ rồi mới ghi (`rename`, `setHeader`, `removePage`, `replaceSource`, `deleteDoc`)
+    trả lại trạng thái cũ và ném lỗi khi ghi hỏng, nơi gọi phải báo. Bộ nhớ:
+    không giữ ảnh của cả tài liệu cùng lúc — màn hình tài liệu chỉ nạp ảnh các trang quanh chỗ đang xem (`watcher` /
+    `letGo` của `document.js`; `loading="lazy"` không đỡ được gì vì dữ liệu ảnh đã đọc ra khỏi kho), cắt dán giải mã
+    từng trang (`collage.js`). Con trỏ: chỗ NHẤC tay cũng là một điểm của nét / khung / tay cầm (`pageview.js`,
+    `markup.js`, `crop.js`); lần kéo bị ngón thứ hai hay hệ thống cắt ngang thì mục trở về chỗ cũ và không thành bước
+    hoàn tác. `blockStrayDrops` (`main.js`): thả file ra ngoài chỗ nhận ảnh không được để trình duyệt mở file thay ứng
+    dụng.
   - `web/tools/build_dist.py` (gọi qua `web/build.sh`) gom `web/dist/` và `web/build/QuetTaiLieu-<bản>-pwa.zip` (thư mục
     `app/` = `dist/`, kèm `HUONG-DAN.txt`, `GIAY-PHEP.txt`); cùng mã nguồn cho cùng kết quả từng byte, mã bản dựng = băm
     nội dung. Phiên bản của bản web: `web/app/js/version.js` (+ `web/package.json`) — đổi cùng `versionName` của Android.
@@ -192,7 +213,10 @@ Giao diện tiếng Việt.
     khớp nguyên văn đã ghi hoặc file dựng sẵn của Tesseract.js gói thêm / bớt gói (`NPM_LICENSES`, `BUNDLED`).
   - `web/tests/` — `coretests.sh` (lõi JavaScript ↔ JVM, nắn nghiêng, file giấy phép, chuyển sang Word bằng Tesseract
     thật trong Node), `core/` (`RefCore.java`, `dump.mjs`, `compare.py`, `deskew_test.mjs`, `licensetext_test.mjs`,
-    `ocr_pages.mjs`), `e2e/` (Playwright: `run.mjs`, `steps.mjs` — 40 bước tương ứng `tests/android/run_tests.py`,
+    `ocr_pages.mjs`), `e2e/` (Playwright: `run.mjs`, `steps.mjs` — các bước tương ứng `tests/android/run_tests.py`,
+    `steps_edge.mjs` — tình huống ngoài luồng chính: worker chết, kho từ chối ghi / mất file, đóng ứng dụng giữa chừng,
+    thẻ bị che, nhấc tay lệch điểm di chuyển cuối, tài liệu 150 trang, trợ năng, bấm ngẫu nhiên với `MONKEY_SEED` /
+    `MONKEY_ACTIONS`; tổng cộng 67 bước, WebKit 66,
     `lib.mjs`, `make_inputs.py`; `summary.md` ghi lại sau TỪNG bước, bước chạy quá `STEP_TIMEOUT_S` giây bị coi là treo;
     khác biệt giữa các trình duyệt thử đã gặp: Firefox của Playwright BỎ sự kiện bấm / nhả chuột ngoài khung nhìn và
     không chặn (`route`) được yêu cầu của worker — bước thử dùng máy chủ riêng với `deny`; máy CI dùng phông DejaVu Sans

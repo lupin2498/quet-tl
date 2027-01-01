@@ -84,10 +84,14 @@ nghiêng, file giấy phép, chuyển sang Word bằng Tesseract thật trên c�
 node web/tests/e2e/run.mjs --browser chromium --out <thư-mục-kết-quả>
 ```
 
-Kiểm thử giao diện trên trình duyệt thật (40 bước: từ nhập ảnh, cắt, lọc, xoá, đánh dấu tới xuất PDF / JPG / Word, ngoại
+Kiểm thử giao diện trên trình duyệt thật (67 bước, WebKit 66: từ nhập ảnh, cắt, lọc, xoá, đánh dấu tới xuất PDF / JPG / Word, ngoại
 tuyến, cập nhật phiên bản, khôi phục bản đang quét dở, hết chỗ lưu, hai thẻ cùng lúc, xoay màn hình, bàn phím…). Cần
 Playwright cài riêng (`npm i --no-save playwright && npx playwright install chromium`); `--only <biểu-thức>` chạy vài
-bước. File PDF / Word xuất ra kiểm tiếp bằng `tests/tools/check_pdfs.py`, `check_docx_zip.py`. `summary.md` được ghi
+bước. `steps.mjs` là luồng chính, `steps_edge.mjs` là các tình huống ngoài luồng chính (worker chết giữa
+chừng, kho từ chối ghi, file trong kho hỏng, đóng ứng dụng giữa lúc nhập ảnh, thẻ bị che, tài liệu 150 trang,
+trợ năng…); bước cuối bấm ngẫu nhiên khắp ứng dụng theo hạt giống cố định, chạy dài hơn bằng
+`MONKEY_SEED=<số> MONKEY_ACTIONS=<số>`.
+File PDF / Word xuất ra kiểm tiếp bằng `tests/tools/check_pdfs.py`, `check_docx_zip.py`. `summary.md` được ghi
 lại sau từng bước (lượt chạy bị dừng giữa chừng vẫn để lại kết quả, dòng đầu ghi "LƯỢT CHẠY CHƯA XONG"); bước chạy quá
 `STEP_TIMEOUT_S` giây (mặc định 360) bị coi là treo và tính là lỗi. Phông chữ của máy chạy thử đổi bề rộng chữ (máy CI
 dùng DejaVu Sans, rộng hơn Roboto / Inter ~12 %): bố cục không được dựa vào bề rộng chữ. Riêng WebKit của Playwright:
