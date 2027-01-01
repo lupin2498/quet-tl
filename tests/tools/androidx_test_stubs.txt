@@ -1,0 +1,134 @@
+// Lớp giả tối giản của androidx.test (chỉ có trên kho Maven của Google) để Robolectric chạy được khi không tải được thư viện thật.
+// Dùng bởi tests/tools/android_unit.sh: mỗi đoạn sau dòng "//// <đường dẫn>" là một file nguồn. CI (Gradle) dùng thư viện thật.
+//// androidx/test/espresso/IdlingRegistry.java
+package androidx.test.espresso;
+
+public final class IdlingRegistry { private static final IdlingRegistry I=new IdlingRegistry(); public static IdlingRegistry getInstance(){return I;} public java.util.Collection<IdlingResource> getResources(){return java.util.Collections.emptyList();} public java.util.Collection<android.os.Looper> getLoopers(){return java.util.Collections.emptyList();} }
+//// androidx/test/espresso/IdlingResource.java
+package androidx.test.espresso;
+
+public interface IdlingResource { String getName(); boolean isIdleNow(); void registerIdleTransitionCallback(ResourceCallback c); interface ResourceCallback { void onTransitionToIdle(); } }
+//// androidx/test/internal/platform/ThreadChecker.java
+package androidx.test.internal.platform;
+
+public interface ThreadChecker { void checkMainThread(); void checkNotMainThread(); }
+//// androidx/test/internal/platform/app/ActivityInvoker.java
+package androidx.test.internal.platform.app;
+
+public interface ActivityInvoker {
+  void startActivity(android.content.Intent i, android.os.Bundle b); void startActivity(android.content.Intent i);
+  void startActivityForResult(android.content.Intent i, android.os.Bundle b); void startActivityForResult(android.content.Intent i);
+  android.app.Instrumentation.ActivityResult getActivityResult();
+  void resumeActivity(android.app.Activity a); void pauseActivity(android.app.Activity a); void stopActivity(android.app.Activity a);
+  void recreateActivity(android.app.Activity a); void finishActivity(android.app.Activity a);
+  android.content.Intent getIntentForActivity(Class<? extends android.app.Activity> c);
+}
+//// androidx/test/internal/platform/content/PermissionGranter.java
+package androidx.test.internal.platform.content;
+
+public interface PermissionGranter { void addPermissions(String... p); void requestPermissions(); }
+//// androidx/test/internal/platform/os/ControlledLooper.java
+package androidx.test.internal.platform.os;
+
+public interface ControlledLooper { void drainMainThreadUntilIdle(); void simulateWindowFocus(android.view.View v); }
+//// androidx/test/internal/platform/util/TestOutputEmitter.java
+package androidx.test.internal.platform.util;
+
+public final class TestOutputEmitter { public static void dumpThreadStates(String s){} public static void takeScreenshot(String s){} }
+//// androidx/test/internal/runner/intent/IntentMonitorImpl.java
+package androidx.test.internal.runner.intent;
+import androidx.test.runner.intent.*; import java.util.*;
+public final class IntentMonitorImpl implements IntentMonitor {
+  private final List<IntentCallback> cbs = new ArrayList<>();
+  public IntentMonitorImpl() {}
+  public void addIntentCallback(IntentCallback c) { cbs.add(c); }
+  public void removeIntentCallback(IntentCallback c) { cbs.remove(c); }
+  public void signalIntent(android.content.Intent i) { for (IntentCallback c : cbs) c.onIntentSent(new android.content.Intent(i)); }
+}
+//// androidx/test/internal/runner/lifecycle/ActivityLifecycleMonitorImpl.java
+package androidx.test.internal.runner.lifecycle;
+import androidx.test.runner.lifecycle.*; import java.util.*;
+public final class ActivityLifecycleMonitorImpl implements ActivityLifecycleMonitor {
+  private final List<ActivityLifecycleCallback> cbs = new ArrayList<>();
+  private final Map<android.app.Activity, Stage> st = new IdentityHashMap<>();
+  public ActivityLifecycleMonitorImpl() {}
+  public void addLifecycleCallback(ActivityLifecycleCallback c) { cbs.add(c); }
+  public void removeLifecycleCallback(ActivityLifecycleCallback c) { cbs.remove(c); }
+  public Stage getLifecycleStageOf(android.app.Activity a) { return st.get(a); }
+  public Collection<android.app.Activity> getActivitiesInStage(Stage s) { List<android.app.Activity> r = new ArrayList<>(); for (Map.Entry<android.app.Activity, Stage> e : st.entrySet()) if (e.getValue() == s) r.add(e.getKey()); return r; }
+  public void signalLifecycleChange(Stage s, android.app.Activity a) { st.put(a, s); for (ActivityLifecycleCallback c : new ArrayList<>(cbs)) c.onActivityLifecycleChanged(a, s); }
+}
+//// androidx/test/internal/runner/lifecycle/ApplicationLifecycleMonitorImpl.java
+package androidx.test.internal.runner.lifecycle;
+import androidx.test.runner.lifecycle.*; import java.util.*;
+public class ApplicationLifecycleMonitorImpl implements ApplicationLifecycleMonitor {
+  private final List<ApplicationLifecycleCallback> cbs = new ArrayList<>();
+  public ApplicationLifecycleMonitorImpl() {}
+  public void addLifecycleCallback(ApplicationLifecycleCallback c) { cbs.add(c); }
+  public void removeLifecycleCallback(ApplicationLifecycleCallback c) { cbs.remove(c); }
+  public void signalLifecycleChange(android.app.Application a, ApplicationStage s) { for (ApplicationLifecycleCallback c : cbs) c.onApplicationLifecycleChanged(a, s); }
+}
+//// androidx/test/platform/app/InstrumentationRegistry.java
+package androidx.test.platform.app;
+
+public final class InstrumentationRegistry { private static android.app.Instrumentation i; private static android.os.Bundle b; public static android.app.Instrumentation getInstrumentation(){ if(i==null) throw new IllegalStateException("No instrumentation registered"); return i; } public static android.os.Bundle getArguments(){ return b; } public static void registerInstance(android.app.Instrumentation x, android.os.Bundle y){ i=x; b=y; } }
+//// androidx/test/platform/ui/InjectEventSecurityException.java
+package androidx.test.platform.ui;
+
+public final class InjectEventSecurityException extends Exception { public InjectEventSecurityException(String m){super(m);} public InjectEventSecurityException(Throwable t){super(t);} public InjectEventSecurityException(String m, Throwable t){super(m,t);} }
+//// androidx/test/platform/ui/UiController.java
+package androidx.test.platform.ui;
+
+public interface UiController { boolean injectMotionEvent(android.view.MotionEvent e) throws InjectEventSecurityException; boolean injectKeyEvent(android.view.KeyEvent e) throws InjectEventSecurityException; boolean injectString(String s) throws InjectEventSecurityException; void loopMainThreadUntilIdle(); void loopMainThreadForAtLeast(long ms); }
+//// androidx/test/runner/intent/IntentCallback.java
+package androidx.test.runner.intent;
+
+public interface IntentCallback { void onIntentSent(android.content.Intent i); }
+//// androidx/test/runner/intent/IntentMonitor.java
+package androidx.test.runner.intent;
+
+public interface IntentMonitor { void addIntentCallback(IntentCallback c); void removeIntentCallback(IntentCallback c); }
+//// androidx/test/runner/intent/IntentMonitorRegistry.java
+package androidx.test.runner.intent;
+
+public final class IntentMonitorRegistry { private static IntentMonitor i; public static IntentMonitor getInstance(){ return i; } public static void registerInstance(IntentMonitor m){ i=m; } }
+//// androidx/test/runner/intent/IntentStubber.java
+package androidx.test.runner.intent;
+
+public interface IntentStubber { android.app.Instrumentation.ActivityResult getActivityResultForIntent(android.content.Intent i); }
+//// androidx/test/runner/intent/IntentStubberRegistry.java
+package androidx.test.runner.intent;
+
+public final class IntentStubberRegistry { private static IntentStubber i; public static boolean isLoaded(){ return i!=null; } public static IntentStubber getInstance(){ return i; } public static void load(IntentStubber s){ i=s; } public static void reset(){ i=null; } }
+//// androidx/test/runner/lifecycle/ActivityLifecycleCallback.java
+package androidx.test.runner.lifecycle;
+
+public interface ActivityLifecycleCallback { void onActivityLifecycleChanged(android.app.Activity a, Stage s); }
+//// androidx/test/runner/lifecycle/ActivityLifecycleMonitor.java
+package androidx.test.runner.lifecycle;
+
+public interface ActivityLifecycleMonitor { void addLifecycleCallback(ActivityLifecycleCallback c); void removeLifecycleCallback(ActivityLifecycleCallback c); Stage getLifecycleStageOf(android.app.Activity a); java.util.Collection<android.app.Activity> getActivitiesInStage(Stage s); }
+//// androidx/test/runner/lifecycle/ActivityLifecycleMonitorRegistry.java
+package androidx.test.runner.lifecycle;
+
+public final class ActivityLifecycleMonitorRegistry { private static ActivityLifecycleMonitor i; public static ActivityLifecycleMonitor getInstance(){ if(i==null) throw new IllegalStateException("no monitor"); return i; } public static void registerInstance(ActivityLifecycleMonitor m){ i=m; } }
+//// androidx/test/runner/lifecycle/ApplicationLifecycleCallback.java
+package androidx.test.runner.lifecycle;
+
+public interface ApplicationLifecycleCallback { void onApplicationLifecycleChanged(android.app.Application a, ApplicationStage s); }
+//// androidx/test/runner/lifecycle/ApplicationLifecycleMonitor.java
+package androidx.test.runner.lifecycle;
+
+public interface ApplicationLifecycleMonitor { void addLifecycleCallback(ApplicationLifecycleCallback c); void removeLifecycleCallback(ApplicationLifecycleCallback c); }
+//// androidx/test/runner/lifecycle/ApplicationLifecycleMonitorRegistry.java
+package androidx.test.runner.lifecycle;
+
+public final class ApplicationLifecycleMonitorRegistry { private static ApplicationLifecycleMonitor i; public static ApplicationLifecycleMonitor getInstance(){ return i; } public static void registerInstance(ApplicationLifecycleMonitor m){ i=m; } }
+//// androidx/test/runner/lifecycle/ApplicationStage.java
+package androidx.test.runner.lifecycle;
+
+public enum ApplicationStage { PRE_ON_CREATE, CREATED }
+//// androidx/test/runner/lifecycle/Stage.java
+package androidx.test.runner.lifecycle;
+
+public enum Stage { PRE_ON_CREATE, CREATED, STARTED, RESUMED, PAUSED, STOPPED, RESTARTED, DESTROYED }
