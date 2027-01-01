@@ -2,6 +2,7 @@
 // nguyên… — những tình huống người dùng thật gặp mà luồng chính ở steps.mjs không đi qua. Dùng chung danh sách bước.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { deflateSync } from 'node:zlib';
 import { check, jpegSize, readDocx } from './lib.mjs';
 import { step } from './steps.mjs';
 
@@ -1308,6 +1309,88 @@ step('Xóa thông minh đóng lại khi ảnh còn đang nạp, mở ngay trên 
   t.note('lệch ngoài khung ' + diff.toFixed(2) + (said ? ', thông báo: ' + said : ''));
   ok(v0.size === v1.size && diff < 3, 'xoá xong màn hình hiện ảnh khác: ' + v0.size + ' -> ' + v1.size + ', lệch ' + diff.toFixed(1) + ' mức xám');
   ok(!/Không/.test(said), 'xoá không được: ' + said);
+  ok.done();
+});
+
+/** PNG xám tổng hợp (depth 1 / 8 / 16 bit): giấy trắng, các "dòng chữ" đen dài ngắn khác nhau. */
+function pagePng(w, h, depth, rgb) {
+  const ch = rgb ? 3 : 1;
+  const bpr = Math.ceil((w * depth * ch) / 8);
+  const unit = Math.max(8, Math.round(Math.min(w, h) / 40));
+  const row = (y) => {
+    const b = Buffer.alloc(bpr + 1, 0xff);
+    b[0] = 0;
+    const line = Math.floor(y / unit);
+    if (y > 3 * unit && y < h - 3 * unit && line % 3 === 0) {
+      const from = Math.round(bpr * 0.1), to = Math.round(bpr * (0.55 + 0.1 * (line % 4)));
+      b.fill(0x10, from + 1, to + 1);
+    }
+    return b;
+  };
+  const crc = (buf) => {
+    let c = -1;
+    for (const v of buf) {
+      c ^= v;
+      for (let k = 0; k < 8; k++) c = (c >>> 1) ^ (c & 1 ? 0xedb88320 : 0);
+    }
+    return (c ^ -1) >>> 0;
+  };
+  const chunk = (type, data) => {
+    const body = Buffer.concat([Buffer.from(type, 'latin1'), data]);
+    const len = Buffer.alloc(4), sum = Buffer.alloc(4);
+    len.writeUInt32BE(data.length);
+    sum.writeUInt32BE(crc(body));
+    return Buffer.concat([len, body, sum]);
+  };
+  const head = Buffer.alloc(13);
+  head.writeUInt32BE(w, 0);
+  head.writeUInt32BE(h, 4);
+  head[8] = depth;
+  head[9] = rgb ? 2 : 0;
+  const rows = [];
+  for (let y = 0; y < h; y++) rows.push(row(y));
+  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', head),
+    chunk('IDAT', deflateSync(Buffer.concat(rows), { level: 6 })), chunk('IEND', Buffer.alloc(0))]);
+}
+
+step('Ảnh rất dài, rất rộng, 16 bit, 48 triệu điểm, HEIC: nhập và dựng được hoặc báo rõ, không treo', async (t) => {
+  const s = await t.open();
+  const { page } = s;
+  const ok = gather();
+  const dir = t.dir('anh_la');
+  const put = (name, buf) => {
+    writeFileSync(join(dir, name), buf);
+    return join(dir, name);
+  };
+  const cases = [
+    ['ảnh dài 600 x 12000', put('dai.png', pagePng(600, 12000, 8))],
+    ['ảnh rộng 12000 x 600', put('rong.png', pagePng(12000, 600, 8))],
+    ['xám 16 bit', put('xam16.png', pagePng(1200, 1600, 16))],
+    ['màu 16 bit', put('mau16.png', pagePng(1200, 1600, 16, true))],
+    ['48 triệu điểm', put('48mp.png', pagePng(6000, 8000, 1))],
+  ];
+  const heic = put('anh.heic', Buffer.concat([Buffer.from([0, 0, 0, 24]), Buffer.from('ftypheic'), Buffer.alloc(4),
+    Buffer.from('mif1heic'), Buffer.alloc(4000, 7)]));
+  s.allow(/Image corrupt or truncated/);
+  for (const [name, file] of cases) {
+    const t0 = Date.now();
+    await s.importToEditor([file]);
+    await s.idle();
+    const ms = Date.now() - t0;
+    const st = await s.pageStats(0);
+    const [lo, hi] = [Math.min(...st.cells), Math.max(...st.cells)];
+    t.note(name + ': ' + ms + ' ms, kết quả ' + st.w + 'x' + st.h + ', độ sáng ' + lo.toFixed(0) + '-' + hi.toFixed(0));
+    ok(hi > 200 && lo < hi - 20, name + ': ảnh kết quả trắng trơn / đen (độ sáng ' + lo.toFixed(0) + '-' + hi.toFixed(0) + ')');
+    await s.finishToDocument();
+    await s.home();
+  }
+  await s.pick(() => s.tap('Nhập ảnh'), [heic]);
+  const said = await (await page.waitForFunction(() => {
+    const x = [...document.querySelectorAll('.toast, .dialog')].map((e) => e.textContent).find((e) => /đọc/.test(e));
+    return x || null;
+  }, null, { timeout: 20000, polling: 50 })).jsonValue();
+  t.note('HEIC: ' + said);
+  ok(/[Kk]hông đọc được/.test(said), 'HEIC: ' + said);
   ok.done();
 });
 
