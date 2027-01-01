@@ -1429,7 +1429,13 @@ def t_save_pdf_overwrite():
     validate_pdf(data, pages)
     log("Lưu PDF: %s, %d byte, %d trang" % (path, len(data), pages))
     # file có sẵn dài hơn hẳn bản sắp ghi
-    sh("head -c 3000000 /dev/zero | tr '\\0' 'Z' >> '%s'" % path)
+    # (Android 7 không có "head -c" / "tr": đẩy phần đuôi lên bằng adb rồi nối vào)
+    tail = os.path.join(OUT, "tail.bin")
+    with open(tail, "wb") as f:
+        f.write(b"Z" * 3000000)
+    adb("push", tail, "/data/local/tmp/qt_tail.bin")
+    os.remove(tail)
+    sh("cat /data/local/tmp/qt_tail.bin >> '%s'; rm /data/local/tmp/qt_tail.bin" % path)
     grown = len(subprocess.run(["adb", "exec-out", "cat '%s'" % path], capture_output=True, timeout=60).stdout)
     if grown < len(data) + 2900000:
         raise AssertionError("Không kéo dài được file thử (%d byte)" % grown)
