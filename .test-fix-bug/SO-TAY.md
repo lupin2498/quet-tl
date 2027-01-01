@@ -96,6 +96,8 @@
 - [2027-01-01] Web: bước "Bấm ngẫu nhiên" cùng hạt giống vẫn dừng ở màn hình khác nhau tuỳ tốc độ máy; màn hình cắt không có
   nút đóng và Esc chỉ đóng hộp thoại -> vòng đóng về trang chủ phải dùng nút Quay lại (2435fdb). Thêm màn hình mới thì xem
   vòng ấy có lối ra không.
+- [2027-01-01] Web: `tests/realback/run.mjs` bấm nút thật bằng `xdotool`, chạy hai trình duyệt trên cùng một màn hình X thì
+  cửa sổ đè nhau và cả hai đỏ giả -> mỗi trình duyệt một Xvfb riêng (`xvfb-run -a`), lúc đó chạy song song được.
 - [2027-01-01] Web: bước "Trợ năng" bỏ qua đúng cặp chữ trắng trên màu chủ đạo #00B596 (tương phản 2,6:1, chuẩn 4,5:1) vì
   màu dùng chung ba nền tảng; đổi màu thì bỏ ngoại lệ này.
 ## Bản đồ phủ
