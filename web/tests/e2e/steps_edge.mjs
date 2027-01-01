@@ -1251,6 +1251,61 @@ step('Lõi xuất file chết giữa lúc chuyển Word nhiều trang: không l�
   ok.done();
 });
 
+/** Chuyển hai trang có chữ sang Word, bộ nhận dạng hỏng ở trang đầu theo cách `how`: chỉ trang đó được phép thành ảnh. */
+async function ocrFails(t, how) {
+  const s = await t.open();
+  const { page } = s;
+  const ok = gather();
+  await s.makeDocument([t.img('page_flat.jpg'), t.img('page_flat.jpg')]);
+  s.allow(/giả lập/, /nhận dạng/, /^Error$/);
+  await page.evaluate((kind) => {
+    window.__qtlLastExport = null;
+    const Real = window.Worker;
+    window.Worker = class extends Real {
+      postMessage(m, tr) {
+        const first = m && m.action === 'recognize' && !window.__ocrFailed;
+        if (first) window.__ocrFailed = true;
+        if (!first || kind === 'chết') super.postMessage(m, tr);
+        if (!first) return;
+        setTimeout(() => {
+          if (kind === 'chết') {
+            // worker dừng hẳn: chỉ có sự kiện "error", không có câu trả lời nào cho việc đang chạy (WebKit bỏ qua sự kiện
+            // gửi vào worker đã terminate() nên phải phát trước khi dừng)
+            this.dispatchEvent(new window.ErrorEvent('error', { message: 'giả lập hết bộ nhớ' }));
+            this.terminate();
+          } else {
+            const { workerId, jobId, action } = m;
+            const data = { workerId, jobId, action, status: 'reject', data: 'RuntimeError: memory access out of bounds (giả lập)' };
+            this.dispatchEvent(new window.MessageEvent('message', { data }));
+          }
+        }, 300);
+      }
+    };
+  }, how);
+  await s.tap('Word');
+  await s.menuItem('Lưu file Word vào máy');
+  await page.waitForFunction(() => window.__ocrFailed, null, { timeout: 60000 });
+  const said = await page.waitForFunction(() => {
+    const x = [...document.querySelectorAll('.toast')].map((e) => e.textContent).find((e) => /Word/.test(e));
+    return x || null;
+  }, null, { timeout: 90000, polling: 50 }).then((h) => h.jsonValue()).catch(() => null);
+  const waiting = await page.evaluate(() => [...document.querySelectorAll('.dialog')].map((e) => e.textContent).join(' | '));
+  ok(said, 'sau 90 giây vẫn chờ: "' + waiting + '"');
+  if (said) {
+    t.note('thông báo: ' + said);
+    const ex = await s.lastExport();
+    const doc = ex && readDocx(ex.files[0].bytes);
+    ok(doc && doc.pages === 2, 'file Word: ' + (doc ? doc.pages : 0) + '/2 trang');
+    ok(doc && doc.lines.length > 5, 'trang sau không có chữ: ' + (doc ? doc.lines.length : 0) + ' dòng');
+    ok(/ 1 trang không nhận dạng được chữ/.test(said), 'phải chỉ một trang thành ảnh: ' + said);
+  }
+  ok.done();
+}
+
+step('Bộ nhận dạng chữ chết giữa lúc chuyển Word: không chờ mãi, trang sau vẫn có chữ', (t) => ocrFails(t, 'chết'));
+
+step('Bộ nhận dạng chữ báo lỗi ở một trang: không làm trang sau mất chữ', (t) => ocrFails(t, 'từ chối'));
+
 step('Xóa thông minh đóng lại khi ảnh còn đang nạp, mở ngay trên trang khác: không lẫn ảnh của trang trước', async (t) => {
   const s = await t.open();
   const { page } = s;

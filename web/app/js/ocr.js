@@ -41,50 +41,36 @@ export function supported() {
 }
 
 /**
- * Mở bộ nhận dạng. Trả về {recognize(rgba, w, h, kx, ky), close()}; ném lỗi nếu không nạp được (thiếu file, thiếu bộ nhớ…)
+ * Mở bộ nhận dạng. Trả về {recognize(rgba, w, h, kx, ky), close()}; ném lỗi nếu không nạp được (thiếu file, hết bộ nhớ...)
  * — nơi gọi đưa các trang vào Word dưới dạng ảnh.
+ *
+ * Worker của Tesseract hỏng ở một trang (hết bộ nhớ, trình duyệt thu hồi) thì chỉ trang đó không có chữ: lần gọi sau mở
+ * worker mới.
  */
 export async function create() {
   if (!supported()) throw new Error('trình duyệt không hỗ trợ WebAssembly');
-  const T = await library();
-  let failed = null;
-  const worker = await T.createWorker('vie', T.OEM.LSTM_ONLY, {
-    workerPath: BASE + 'worker.min.js',
-    corePath: BASE + coreFile(),
-    langPath: BASE,
-    workerBlobURL: false,
-    gzip: true,
-    cacheMethod: 'none',
-    errorHandler: (e) => {
-      failed = e;
-    },
-  });
   let closed = false;
-  let psm = null;
-  // Tesseract.js không kết thúc lời hứa của việc đang chạy khi worker bị dừng (terminate): mọi lời gọi đang chờ được
-  // đua với "đã đóng" để nơi gọi không treo mãi
+  // Tesseract.js không kết thúc lời hứa của việc đang chạy khi worker bị dừng (terminate) hay tự chết: mọi lời gọi đang
+  // chờ phải đua với "đã đóng" (và "worker chết", xem open) để nơi gọi không treo mãi
   let stop = null;
   const stopped = new Promise((resolve, reject) => {
     stop = () => reject(new Closed());
   });
   stopped.catch(() => {});
-  const live = (p) => Promise.race([p, stopped]);
-  const setMode = async (want) => {
-    if (psm === want) return;
-    await live(worker.setParameters({ tessedit_pageseg_mode: want }));
-    psm = want;
-  };
-  const run = async (image, mode, kx, ky) => {
-    await setMode(mode);
-    const { data } = await live(worker.recognize(image, {}, { blocks: true }));
-    if (failed) {
-      const e = failed;
-      failed = null;
-      throw new Error(String((e && e.message) || e));
+  let engine = await open(stopped);
+  const ready = async () => {
+    if (closed) throw new Closed();
+    if (!engine.broken()) return engine;
+    await engine.end();
+    const opening = open(stopped);
+    try {
+      engine = await Promise.race([opening, stopped]);
+    } catch (e) {
+      opening.then((x) => x.end(), () => {}); // mở xong sau khi đã huỷ: đóng lại ngay
+      throw e;
     }
-    return wordsFromTesseract(data, kx, ky);
+    return engine;
   };
-  await setMode(T.PSM.AUTO);
   return {
     /**
      * Nhận dạng ảnh RGBA (ArrayBuffer / Uint8Array, w x h). kx, ky: hệ số quy khung các từ về ảnh phân tích.
@@ -97,22 +83,78 @@ export async function create() {
      * các trang có đáp án (web/tests/core/ocr_pages.mjs): gộp hai chế độ đúng hơn từng chế độ riêng.
      */
     async recognize(rgba, w, h, kx = 1, ky = 1, sparse = false) {
-      if (closed) throw new Closed();
+      const { run, PSM } = await ready();
       const image = ppm(rgba, w, h);
-      if (!sparse) return run(image, T.PSM.AUTO, kx, ky);
-      const a = await run(image, T.PSM.SPARSE_TEXT, kx, ky);
+      if (!sparse) return run(image, PSM.AUTO, kx, ky);
+      const a = await run(image, PSM.SPARSE_TEXT, kx, ky);
       if (closed) return a;
-      return mergeWords(a, await run(image, T.PSM.SINGLE_BLOCK, kx, ky));
+      return mergeWords(a, await run(image, PSM.SINGLE_BLOCK, kx, ky));
     },
     async close() {
       if (closed) return;
       closed = true;
       stop();
-      try {
-        await worker.terminate();
-      } catch (e) { /* worker đã dừng */ }
+      await engine.end();
     },
   };
+}
+
+/** Một worker Tesseract đã nạp mô hình: {PSM, run(image, mode, kx, ky), broken(), end()}. */
+async function open(stopped) {
+  const T = await library();
+  let broken = false;
+  let die = null;
+  const died = new Promise((resolve, reject) => {
+    die = reject;
+  });
+  died.catch(() => {});
+  const worker = await T.createWorker('vie', T.OEM.LSTM_ONLY, {
+    workerPath: BASE + 'worker.min.js',
+    corePath: BASE + coreFile(),
+    langPath: BASE,
+    workerBlobURL: false,
+    gzip: true,
+    cacheMethod: 'none',
+    // không có hàm này thì Tesseract.js ném lỗi ngay trong onmessage; việc bị từ chối vẫn tới `live` qua lời hứa của nó
+    errorHandler: () => {},
+  });
+  // sau khi nạp xong, Tesseract.js không còn báo lỗi không ai bắt của worker cho ai
+  worker.worker.addEventListener('error', (ev) => {
+    broken = true;
+    die(new Error('bộ nhận dạng chữ bị dừng giữa chừng: ' + ((ev && ev.message) || 'không rõ lý do')));
+  });
+  let psm = null;
+  const live = async (p) => {
+    try {
+      return await Promise.race([p, stopped, died]);
+    } catch (e) {
+      if (e instanceof Closed) throw e;
+      broken = true; // lõi WebAssembly dừng vì lỗi thì không tin được nữa
+      throw e instanceof Error ? e : new Error(String((e && e.message) || e));
+    }
+  };
+  const setMode = async (want) => {
+    if (psm === want) return;
+    await live(worker.setParameters({ tessedit_pageseg_mode: want }));
+    psm = want;
+  };
+  const end = async () => {
+    try {
+      await worker.terminate();
+    } catch (e) { /* worker đã dừng */ }
+  };
+  const run = async (image, mode, kx, ky) => {
+    await setMode(mode);
+    const { data } = await live(worker.recognize(image, {}, { blocks: true }));
+    return wordsFromTesseract(data, kx, ky);
+  };
+  try {
+    await setMode(T.PSM.AUTO);
+  } catch (e) {
+    await end();
+    throw e;
+  }
+  return { PSM: T.PSM, run, broken: () => broken, end };
 }
 
 /**
