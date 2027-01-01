@@ -3,6 +3,7 @@ package vn.quettailieu.scanner;
 import android.content.Context;
 
 import org.json.JSONArray;
+import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.io.ByteArrayOutputStream;
@@ -64,6 +65,15 @@ final class DocStore {
             p.erase = erase; p.marks = marks; p.hdr = hdr;
             p.finger = finger; p.fingerKey = fingerKey; p.fingerOff = fingerOff;
             return p;
+        }
+
+        /** Trả mọi trường về như bản sao `o`. */
+        void restore(Page o) {
+            src = o.src; srcW = o.srcW; srcH = o.srcH;
+            quad = o.quad; auto = o.auto; focal = o.focal; rot = o.rot; filter = o.filter;
+            warp = o.warp; out = o.out; ver = o.ver;
+            erase = o.erase; marks = o.marks; hdr = o.hdr;
+            finger = o.finger; fingerKey = o.fingerKey; fingerOff = o.fingerOff;
         }
 
         /** Nhận kết quả từ bản sao đã chạy qua Processor.render (ảnh nắn phẳng, ảnh kết quả, kết quả dò ngón tay). */
@@ -232,11 +242,27 @@ final class DocStore {
         }
     }
 
-    static void save(Doc d) {
+    /**
+     * Ghi doc.json; false nếu không ghi được (hết dung lượng) — bản trước trên đĩa còn nguyên. Chỉ dùng cho những lần lưu mà
+     * mất cũng không sao (kết quả xử lý lại được); thay đổi của người dùng thì ghi bằng BaseActivity.saveDoc để họ biết.
+     */
+    static boolean save(Doc d) {
+        try {
+            write(d);
+            return true;
+        } catch (IOException e) {
+            return false;
+        }
+    }
+
+    /** Ghi doc.json (file tạm rồi đổi tên); ném lỗi nếu không ghi được, bản trước trên đĩa còn nguyên. */
+    static void write(Doc d) throws IOException {
         synchronized (LOCK) {
             // tài liệu đã xoá (hoặc thư mục không còn) thì không ghi lại, tránh "hồi sinh" tài liệu rỗng
             if (d == null || d.deleted || d.dir == null || !d.dir.exists()) return;
             syncHeader(d);
+            File tmp = new File(d.dir, "doc.json.tmp");
+            boolean ok = false;
             try {
                 JSONObject o = new JSONObject();
                 o.put("title", d.title);
@@ -277,19 +303,30 @@ final class DocStore {
                     arr.put(po);
                 }
                 o.put("pages", arr);
-                File tmp = new File(d.dir, "doc.json.tmp");
                 FileOutputStream fo = new FileOutputStream(tmp);
-                fo.write(o.toString().getBytes("UTF-8"));
-                fo.getFD().sync();
-                fo.close();
-                File f = new File(d.dir, "doc.json");
-                if (!tmp.renameTo(f)) {
-                    f.delete();
-                    tmp.renameTo(f);
+                try {
+                    fo.write(o.toString().getBytes("UTF-8"));
+                    fo.getFD().sync();
+                } finally {
+                    fo.close();
                 }
-            } catch (Exception ignored) {
+                rename(tmp, new File(d.dir, "doc.json"));
+                ok = true;
+            } catch (JSONException e) {
+                throw new IOException(e.getMessage(), e);
+            } finally {
+                // file tạm ghi dở không được ở lại: load() dùng nó khi không thấy doc.json
+                if (!ok) tmp.delete();
             }
         }
+    }
+
+    /** Đổi tên file trong cùng ổ, ghi đè file đích. */
+    static void rename(File from, File to) throws IOException {
+        if (from.renameTo(to)) return;
+        // hệ thống file không ghi đè được khi đổi tên
+        to.delete();
+        if (!from.renameTo(to)) throw new IOException("Không ghi được file " + to.getName());
     }
 
     /**
@@ -414,10 +451,11 @@ final class DocStore {
 
     /** Thay ảnh gốc của trang (chụp lại). */
     static void replaceSource(Doc d, Page p, File srcFile, int[] orientedSize, float[] quad, boolean auto, double focal) throws IOException {
-        // chép ảnh mới xong mới xoá ảnh cũ: nếu chép lỗi (hết dung lượng) thì trang cũ vẫn còn nguyên
+        // chép ảnh mới + ghi được doc.json rồi mới xoá ảnh cũ: lỗi ở bước nào (hết dung lượng) thì trang cũ vẫn còn nguyên
         String newSrc = newId("s") + "_src.jpg";
-        moveFile(srcFile, new File(d.dir, newSrc));
-        deletePageFiles(d, p);
+        File dst = new File(d.dir, newSrc);
+        moveFile(srcFile, dst);
+        Page old = p.copy();
         p.src = newSrc;
         p.srcW = orientedSize[0];
         p.srcH = orientedSize[1];
@@ -431,12 +469,47 @@ final class DocStore {
         // nét xoá / đánh dấu thuộc về ảnh cũ
         p.clearEdits();
         d.modified = System.currentTimeMillis();
+        try {
+            write(d);
+        } catch (IOException e) {
+            p.restore(old);
+            dst.delete();
+            throw e;
+        }
+        deletePageFiles(d, old);
     }
 
-    static void removePage(Doc d, Page p) {
-        deletePageFiles(d, p);
-        d.pages.remove(p);
+    static void removePage(Doc d, Page p) throws IOException {
+        removePages(d, java.util.Collections.singletonList(p));
+    }
+
+    /**
+     * Bỏ các trang khỏi tài liệu và lưu; ảnh của trang chỉ bị xoá khi đã ghi được doc.json (nếu không, tài liệu trên đĩa còn
+     * trỏ tới ảnh đã mất). Không ghi được thì các trang được trả lại chỗ cũ và ném lỗi.
+     */
+    static void removePages(Doc d, List<Page> ps) throws IOException {
+        List<Page> all = new ArrayList<>(d.pages);
+        if (!d.pages.removeAll(ps)) return;
+        long before = d.modified;
         d.modified = System.currentTimeMillis();
+        try {
+            try {
+                write(d);
+            } catch (IOException e) {
+                // hết dung lượng mà người dùng đang xoá để lấy chỗ: bỏ trước các ảnh dựng lại được rồi thử lại
+                for (Page p : ps) {
+                    if (p.warp != null) d.file(p.warp).delete();
+                    if (p.out != null) d.file(p.out).delete();
+                }
+                write(d);
+            }
+        } catch (IOException e) {
+            d.pages.clear();
+            d.pages.addAll(all);
+            d.modified = before;
+            throw e;
+        }
+        for (Page p : ps) deletePageFiles(d, p);
     }
 
     private static void deletePageFiles(Doc d, Page p) {
@@ -451,15 +524,24 @@ final class DocStore {
         from.delete();
     }
 
+    /** Chép vào file `to` qua file tạm `to`.part: lỗi giữa chừng không để lại file cụt, file `to` cũ (nếu có) còn nguyên. */
     static void copy(InputStream in, File to) throws IOException {
-        FileOutputStream fo = new FileOutputStream(to);
+        File part = new File(to.getPath() + ".part");
+        boolean ok = false;
         try {
-            byte[] buf = new byte[64 * 1024];
-            int n;
-            while ((n = in.read(buf)) > 0) fo.write(buf, 0, n);
+            FileOutputStream fo = new FileOutputStream(part);
+            try {
+                byte[] buf = new byte[64 * 1024];
+                int n;
+                while ((n = in.read(buf)) > 0) fo.write(buf, 0, n);
+            } finally {
+                fo.close();
+            }
+            rename(part, to);
+            ok = true;
         } finally {
             try { in.close(); } catch (IOException ignored) { }
-            fo.close();
+            if (!ok) part.delete();
         }
     }
 

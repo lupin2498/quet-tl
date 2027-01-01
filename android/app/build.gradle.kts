@@ -52,6 +52,15 @@ android {
         encoding = "UTF-8"
     }
 
+    // Bộ thử đơn vị (src/test) chạy giao diện thật của ứng dụng trên JVM bằng Robolectric
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+        unitTests.all {
+            it.maxHeapSize = "2g"
+            it.maxParallelForks = 2
+        }
+    }
+
     lint {
         abortOnError = false
         checkReleaseBuilds = false
@@ -69,4 +78,8 @@ dependencies {
     // Nhận dạng chữ ngay trên máy cho tính năng chuyển sang Word: mô hình chữ La-tinh (đọc được tiếng Việt) đóng kèm
     // trong ứng dụng, không tải thêm, không cần mạng
     implementation("com.google.mlkit:text-recognition:16.0.1")
+
+    // chỉ dùng khi kiểm thử, không nằm trong ứng dụng
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.robolectric:robolectric:4.14.1")
 }

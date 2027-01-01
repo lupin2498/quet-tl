@@ -94,18 +94,17 @@ public class DocumentActivity extends BaseActivity {
         }
         titleView.setText(doc.title);
         adapter.notifyDataSetChanged();
+        // trang từng xử lý lỗi (hết dung lượng, thiếu bộ nhớ): mỗi lần quay lại màn hình thử lại một lần
+        failed.clear();
         for (DocStore.Page p : doc.pages) {
             if (needsRender(p)) renderMissing(p);
         }
-        // màn hình vừa được dựng lại (đổi cỡ chữ, "Không giữ hoạt động", bị thu hồi khi ở nền) giữa lúc đang chuyển sang
-        // Word: hiện lại hộp thoại chờ / nhận kết quả (bảng chia sẻ, thông báo đã lưu) của lần chuyển đó
-        WordExport.attach(this, doc.id);
     }
 
+    /** Việc xuất file (PDF, ảnh, Word) đang chạy khi màn hình bị dựng lại: màn hình mới của cùng tài liệu nhận tiếp. */
     @Override
-    protected void onDestroy() {
-        WordExport.detach(this);
-        super.onDestroy();
+    String taskKey() {
+        return doc == null ? null : doc.id;
     }
 
     private boolean needsRender(DocStore.Page p) {
@@ -327,7 +326,7 @@ public class DocumentActivity extends BaseActivity {
                 if (v.equals(doc.title)) return;
                 doc.title = v;
                 doc.modified = System.currentTimeMillis();
-                DocStore.save(doc);
+                saveDoc(doc);
                 titleView.setText(v);
             }
         });
@@ -401,13 +400,13 @@ public class DocumentActivity extends BaseActivity {
         Processor.EXEC.execute(new Runnable() {
             @Override
             public void run() {
-                boolean ok = true;
+                Throwable err = null;
                 try {
                     Processor.render(dir, snap);
                 } catch (Throwable t) {
-                    ok = false;
+                    err = t;
                 }
-                final boolean fok = ok;
+                final Throwable e = err;
                 Ui.MAIN.post(new Runnable() {
                     @Override
                     public void run() {
@@ -415,8 +414,9 @@ public class DocumentActivity extends BaseActivity {
                         if (!Ui.alive(DocumentActivity.this)) return;
                         DocStore.Page cur = doc.page(pid);
                         if (cur == null) return;
-                        if (!fok) {
+                        if (e != null) {
                             failed.add(fkey);
+                            if (Ui.noSpace(e)) Ui.toast(DocumentActivity.this, "Không xử lý được trang: " + Ui.msg(e));
                             return;
                         }
                         // trang có thể đã được sửa ở màn hình khác trong lúc xử lý: chỉ nhận kết quả nếu còn đúng tham số
@@ -440,7 +440,12 @@ public class DocumentActivity extends BaseActivity {
         Processor.IO.execute(new Runnable() {
             @Override
             public void run() {
-                final Bitmap b = new File(path).exists() ? ImageUtil.decodeSampled(path, max) : null;
+                final File f = new File(path);
+                final Bitmap b = f.exists() ? ImageUtil.decodeSampled(path, max) : null;
+                // ảnh kết quả hỏng (không đọc được cả phần đầu): bỏ đi để xử lý lại, nếu không trang trắng mãi và mỗi lần vẽ
+                // lại nạp một lần
+                final boolean broken = b == null && ImageUtil.bounds(path)[0] <= 0;
+                if (broken) f.delete();
                 Ui.MAIN.post(new Runnable() {
                     @Override
                     public void run() {
@@ -449,6 +454,8 @@ public class DocumentActivity extends BaseActivity {
                         if (b != null) {
                             cache.put(key, b);
                             adapter.notifyDataSetChanged();
+                        } else if (broken) {
+                            for (DocStore.Page p : doc.pages) if (key.equals(p.out)) renderMissing(p);
                         }
                     }
                 });

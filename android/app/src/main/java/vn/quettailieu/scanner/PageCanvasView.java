@@ -23,6 +23,8 @@ abstract class PageCanvasView extends View {
     private float zoom = 1f, panX, panY;
     private boolean tracking, zooming;
     private float lastDist, lastMidX, lastMidY;
+    /** Vị trí gần nhất của ngón đang vẽ / kéo đã báo cho lớp con (điểm màn hình). */
+    private float lastX, lastY;
     private final float[] tmp = new float[2];
 
     PageCanvasView(Context c) {
@@ -117,6 +119,16 @@ abstract class PageCanvasView extends View {
     /** cancelled: thao tác bị huỷ (đặt thêm ngón thứ hai để phóng to, hoặc hệ thống huỷ). */
     protected abstract void onUp(float ix, float iy, boolean cancelled);
 
+    /** Vị trí mới (điểm màn hình) của ngón đang vẽ / kéo. */
+    private void moveTo(float sx, float sy) {
+        lastX = sx;
+        lastY = sy;
+        tmp[0] = sx;
+        tmp[1] = sy;
+        inv.mapPoints(tmp);
+        onMove(tmp[0], tmp[1], sx, sy);
+    }
+
     /** Điểm ảnh -> điểm màn hình. */
     protected void toScreen(float ix, float iy, float[] out) {
         out[0] = ix;
@@ -135,6 +147,8 @@ abstract class PageCanvasView extends View {
             case MotionEvent.ACTION_DOWN:
                 tracking = true;
                 zooming = false;
+                lastX = e.getX();
+                lastY = e.getY();
                 onDown(tmp[0], tmp[1], e.getX(), e.getY());
                 break;
             case MotionEvent.ACTION_POINTER_DOWN:
@@ -170,7 +184,10 @@ abstract class PageCanvasView extends View {
                     updateMatrix();
                     invalidate();
                 } else if (tracking) {
-                    onMove(tmp[0], tmp[1], e.getX(), e.getY());
+                    // màn hình cảm ứng lấy mẫu nhanh hơn khung hình: các điểm ở giữa được gộp vào cùng một sự kiện, bỏ qua
+                    // thì nét vẽ nhanh thành đường gấp khúc
+                    for (int h = 0; h < e.getHistorySize(); h++) moveTo(e.getHistoricalX(h), e.getHistoricalY(h));
+                    moveTo(e.getX(), e.getY());
                 }
                 break;
             case MotionEvent.ACTION_POINTER_UP:
@@ -186,8 +203,15 @@ abstract class PageCanvasView extends View {
                 }
                 break;
             case MotionEvent.ACTION_UP:
+                // điểm nhấc tay có thể xa hơn lần di chuyển cuối (kéo nhanh, máy chậm, thao tác do ứng dụng trợ năng / điều
+                // khiển từ xa gửi vào): bỏ qua thì hình chữ nhật / nét vẽ / mục đang kéo dừng sớm hơn chỗ nhấc tay
+                if (tracking && (e.getX() != lastX || e.getY() != lastY)) moveTo(e.getX(), e.getY());
+                if (tracking) onUp(tmp[0], tmp[1], false);
+                tracking = false;
+                zooming = false;
+                break;
             case MotionEvent.ACTION_CANCEL:
-                if (tracking) onUp(tmp[0], tmp[1], a == MotionEvent.ACTION_CANCEL);
+                if (tracking) onUp(tmp[0], tmp[1], true);
                 tracking = false;
                 zooming = false;
                 break;

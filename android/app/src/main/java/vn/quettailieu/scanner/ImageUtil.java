@@ -23,26 +23,35 @@ import vn.quettailieu.scanner.core.Geom;
 final class ImageUtil {
     private ImageUtil() {}
 
-    static int exifDegrees(String path) {
+    private static int exifOrientation(String path) {
         try {
-            ExifInterface ex = new ExifInterface(path);
-            int o = ex.getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL);
-            switch (o) {
-                case ExifInterface.ORIENTATION_ROTATE_90:
-                case ExifInterface.ORIENTATION_TRANSPOSE:
-                    return 90;
-                case ExifInterface.ORIENTATION_ROTATE_180:
-                case ExifInterface.ORIENTATION_FLIP_VERTICAL:
-                    return 180;
-                case ExifInterface.ORIENTATION_ROTATE_270:
-                case ExifInterface.ORIENTATION_TRANSVERSE:
-                    return 270;
-                default:
-                    return 0;
-            }
+            return new ExifInterface(path).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL);
         } catch (Throwable e) {
-            return 0;
+            return ExifInterface.ORIENTATION_NORMAL;
         }
+    }
+
+    /** Góc xoay theo EXIF (bước 1); ảnh đối xứng gương (mirrored) còn phải lật ngang sau khi xoay. */
+    private static int exifDegrees(int o) {
+        switch (o) {
+            case ExifInterface.ORIENTATION_ROTATE_90:
+            case ExifInterface.ORIENTATION_TRANSPOSE:
+                return 90;
+            case ExifInterface.ORIENTATION_ROTATE_180:
+            case ExifInterface.ORIENTATION_FLIP_VERTICAL:
+                return 180;
+            case ExifInterface.ORIENTATION_ROTATE_270:
+            case ExifInterface.ORIENTATION_TRANSVERSE:
+                return 270;
+            default:
+                return 0;
+        }
+    }
+
+    /** Ảnh lưu đối xứng gương (máy ảnh trước, ứng dụng chụp ảnh tự sướng): không lật lại thì chữ bị ngược. */
+    private static boolean exifMirrored(int o) {
+        return o == ExifInterface.ORIENTATION_FLIP_HORIZONTAL || o == ExifInterface.ORIENTATION_FLIP_VERTICAL
+                || o == ExifInterface.ORIENTATION_TRANSPOSE || o == ExifInterface.ORIENTATION_TRANSVERSE;
     }
 
     static int[] bounds(String path) {
@@ -55,7 +64,7 @@ final class ImageUtil {
     /** Kích thước ảnh sau khi xoay theo EXIF. */
     static int[] orientedSize(String path) {
         int[] b = bounds(path);
-        int deg = exifDegrees(path);
+        int deg = exifDegrees(exifOrientation(path));
         if (deg == 90 || deg == 270) return new int[]{b[1], b[0]};
         return b;
     }
@@ -64,7 +73,8 @@ final class ImageUtil {
     static Bitmap decodeOriented(String path, int maxDim) {
         int[] b = bounds(path);
         if (b[0] <= 0 || b[1] <= 0) return null;
-        int deg = exifDegrees(path);
+        int orient = exifOrientation(path), deg = exifDegrees(orient);
+        boolean mirrored = exifMirrored(orient);
         int longSide = Math.max(b[0], b[1]);
         int sample = 1;
         while (longSide / (sample * 2) >= maxDim) sample *= 2;
@@ -89,17 +99,18 @@ final class ImageUtil {
         if (bm == null) return null;
         int L = Math.max(bm.getWidth(), bm.getHeight());
         float s = L > maxDim ? (float) maxDim / L : 1f;
-        if (s < 0.999f || deg != 0) {
+        if (s < 0.999f || deg != 0 || mirrored) {
             Matrix m = new Matrix();
             if (s < 0.999f) m.postScale(s, s);
             if (deg != 0) m.postRotate(deg);
+            if (mirrored) m.postScale(-1, 1);
             try {
                 Bitmap r = Bitmap.createBitmap(bm, 0, 0, bm.getWidth(), bm.getHeight(), m, true);
                 if (r != bm) bm.recycle();
                 bm = r;
             } catch (OutOfMemoryError e) {
                 // giữ ảnh chưa thu nhỏ/xoay nếu thiếu bộ nhớ (hiếm)
-                if (deg != 0) return null;
+                if (deg != 0 || mirrored) return null;
             }
         }
         return bm;
@@ -158,17 +169,43 @@ final class ImageUtil {
         return Bitmap.createBitmap(b, 0, 0, b.getWidth(), b.getHeight(), m, true);
     }
 
+    /** Luồng ghi nhớ lỗi: Bitmap.compress nuốt lỗi ghi (hết dung lượng) và chỉ trả về false. */
+    private static final class JpegOut extends FileOutputStream {
+        IOException error;
+
+        JpegOut(File f) throws IOException {
+            super(f);
+        }
+
+        @Override
+        public void write(byte[] b, int off, int len) throws IOException {
+            try {
+                super.write(b, off, len);
+            } catch (IOException e) {
+                error = e;
+                throw e;
+            }
+        }
+    }
+
+    /** Ghi ảnh JPEG qua file tạm: lỗi giữa chừng không để lại file cụt, file f cũ (nếu có) còn nguyên. */
     static void saveJpeg(Bitmap b, File f, int quality) throws IOException {
         File tmp = new File(f.getPath() + ".tmp");
-        OutputStream os = new BufferedOutputStream(new FileOutputStream(tmp), 256 * 1024);
+        boolean ok = false;
         try {
-            if (!b.compress(Bitmap.CompressFormat.JPEG, quality, os)) throw new IOException("Không ghi được ảnh");
+            JpegOut out = new JpegOut(tmp);
+            OutputStream os = new BufferedOutputStream(out, 256 * 1024);
+            try {
+                boolean done = b.compress(Bitmap.CompressFormat.JPEG, quality, os);
+                if (done) os.flush();
+                if (!done || out.error != null) throw out.error != null ? out.error : new IOException("Không ghi được ảnh");
+            } finally {
+                out.close();
+            }
+            DocStore.rename(tmp, f);
+            ok = true;
         } finally {
-            os.close();
-        }
-        if (!tmp.renameTo(f)) {
-            f.delete();
-            if (!tmp.renameTo(f)) throw new IOException("Không đổi tên được file ảnh");
+            if (!ok) tmp.delete();
         }
     }
 
@@ -286,5 +323,8 @@ final class ImageUtil {
         File share = new File(c.getCacheDir(), "share");
         File[] ss = share.listFiles();
         if (ss != null) for (File f : ss) if (now - f.lastModified() > 3600L * 1000) f.delete();
+        // file tạm của lần "Lưu vào máy" bị ngắt giữa chừng (Exporter.saveTemp)
+        File[] ts = c.getCacheDir().listFiles();
+        if (ts != null) for (File f : ts) if (f.getName().startsWith(Exporter.SAVE_PREFIX) || f.getName().startsWith("word_save_")) f.delete();
     }
 }

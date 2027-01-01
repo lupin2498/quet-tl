@@ -1,5 +1,6 @@
 package vn.quettailieu.scanner;
 
+import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.ClipData;
 import android.content.ClipboardManager;
@@ -425,7 +426,7 @@ public class MainActivity extends BaseActivity {
             try {
                 d = DocStore.create(this, true);
                 DocStore.addPage(d, new File(path), size, quad, data.getBooleanExtra(CropActivity.EXTRA_AUTO, true), -1);
-                DocStore.save(d);
+                DocStore.write(d);
                 openEditorForNew(d);
             } catch (Exception e) {
                 if (d != null) DocStore.delete(d);
@@ -434,47 +435,35 @@ public class MainActivity extends BaseActivity {
         }
     }
 
-    private void importUris(final List<Uri> uris) {
+    private void importUris(List<Uri> uris) {
         if (uris.isEmpty()) return;
-        busyView.setVisibility(View.VISIBLE);
-        final Context app = getApplicationContext();
-        Processor.IO.execute(new Runnable() {
+        final Importer im = new Importer(getApplicationContext(), uris, uris.size() > 1);
+        im.start(this, new BgTask.Finish() {
             @Override
-            public void run() {
-                final List<File> files = new ArrayList<>();
-                final List<Processor.Detection> dets = new ArrayList<>();
-                int failed = 0;
-                for (Uri u : uris) {
-                    try {
-                        File f = ImageUtil.importUri(app, u);
-                        files.add(f);
-                        if (uris.size() > 1) dets.add(Processor.detect(f.getPath()));
-                    } catch (Throwable t) {
-                        failed++;
-                    }
-                }
-                final int nFailed = failed;
-                Ui.MAIN.post(new Runnable() {
+            public void run(Activity a, Throwable error, boolean cancelled) {
+                final MainActivity m = (MainActivity) a;
+                if (im.failed > 0) Ui.toast(m, im.failedText());
+                if (im.files.isEmpty()) return;
+                // nhập xong lúc người dùng đã rời ứng dụng -> đợi họ quay lại rồi mới mở màn hình tiếp theo
+                m.runWhenResumed(new Runnable() {
                     @Override
                     public void run() {
-                        if (!Ui.alive(MainActivity.this)) {
-                            for (File f : files) f.delete();
-                            return;
-                        }
-                        busyView.setVisibility(View.GONE);
-                        if (nFailed > 0) Ui.toast(MainActivity.this, nFailed + " ảnh không đọc được");
-                        if (files.isEmpty()) return;
-                        // nhập xong lúc người dùng đã rời ứng dụng -> đợi họ quay lại rồi mới mở màn hình tiếp theo
-                        runWhenResumed(new Runnable() {
-                            @Override
-                            public void run() {
-                                onImported(files, dets);
-                            }
-                        });
+                        m.onImported(im.files, im.dets);
                     }
                 });
             }
         });
+    }
+
+    /** Việc nền (nhập ảnh, tạo file để chia sẻ) đang chạy khi màn hình bị dựng lại: màn hình mới nhận tiếp. */
+    @Override
+    String taskKey() {
+        return "home";
+    }
+
+    @Override
+    void onTaskBusy(boolean on) {
+        busyView.setVisibility(on ? View.VISIBLE : View.GONE);
     }
 
     private void onImported(List<File> files, List<Processor.Detection> dets) {
@@ -494,7 +483,7 @@ public class MainActivity extends BaseActivity {
                 Processor.Detection det = dets.get(i);
                 DocStore.addPage(d, files.get(i), det.size, det.quad, true, -1);
             }
-            DocStore.save(d);
+            DocStore.write(d);
             openEditorForNew(d);
         } catch (Exception e) {
             if (d != null) DocStore.delete(d);
@@ -527,7 +516,7 @@ public class MainActivity extends BaseActivity {
                                 if (cur != null) {
                                     cur.title = v;
                                     cur.modified = System.currentTimeMillis();
-                                    DocStore.save(cur);
+                                    saveDoc(cur);
                                 }
                                 reload();
                             }

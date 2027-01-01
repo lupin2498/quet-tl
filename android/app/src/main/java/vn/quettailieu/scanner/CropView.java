@@ -7,10 +7,13 @@ import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.Path;
+import android.graphics.Rect;
 import android.graphics.RectF;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.animation.DecelerateInterpolator;
+
+import java.util.ArrayList;
 
 import vn.quettailieu.scanner.core.Geom;
 
@@ -41,6 +44,8 @@ public class CropView extends View {
     private final RectF tmp = new RectF();
     private int dragCorner = -1, dragEdge = -1;
     private float downX, downY, grabDx, grabDy;
+    /** Vị trí gần nhất của ngón đang kéo. */
+    private float lastX, lastY;
     private float[] quadStart;
     private Listener listener;
     private ValueAnimator anim;
@@ -80,7 +85,25 @@ public class CropView extends View {
         imgH = Math.max(1, fullH);
         if (quad == null) quad = Geom.fullQuad(imgW, imgH);
         computeTransform();
+        excludeHandles();
         invalidate();
+    }
+
+    /**
+     * Tay cầm nằm sát mép màn hình (ảnh chỉ cách mép 22 dp): kéo nó vào trong trùng với cử chỉ vuốt "Quay lại" của Android
+     * 10+ — màn hình đóng, mất ảnh vừa chụp. Giữ các chỗ đó cho tay cầm.
+     */
+    private void excludeHandles() {
+        int w = getWidth();
+        if (quad == null || w == 0) return;
+        ArrayList<Rect> out = new ArrayList<>();
+        int r = Ui.dp(32), zone = Ui.dp(56);
+        for (int i = 0; i < 8; i++) {
+            int a = i / 2, b = (a + i % 2) % 4;
+            int x = Math.round((vx(quad[2 * a]) + vx(quad[2 * b])) / 2), y = Math.round((vy(quad[2 * a + 1]) + vy(quad[2 * b + 1])) / 2);
+            if (x < zone || x > w - zone) out.add(new Rect(Math.max(0, x - r), Math.max(0, y - r), Math.min(w, x + r), y + r));
+        }
+        Ui.excludeEdgeGestures(this, out);
     }
 
     /** Kết thúc ngay hoạt ảnh chuyển khung (nhảy tới vị trí đích) để không ai đọc phải khung trung gian. */
@@ -111,6 +134,7 @@ public class CropView extends View {
         finishAnimation();
         if (!animate || quad == null) {
             quad = target;
+            excludeHandles();
             invalidate();
             if (listener != null) listener.onQuadChanged(false);
             return;
@@ -126,6 +150,7 @@ public class CropView extends View {
                 float[] q2 = new float[8];
                 for (int i = 0; i < 8; i++) q2[i] = from[i] + (target[i] - from[i]) * t;
                 quad = q2;
+                if (t >= 1f) excludeHandles();
                 invalidate();
             }
         });
@@ -137,6 +162,7 @@ public class CropView extends View {
     protected void onSizeChanged(int w, int h, int ow, int oh) {
         super.onSizeChanged(w, h, ow, oh);
         computeTransform();
+        excludeHandles();
     }
 
     private void computeTransform() {
@@ -245,7 +271,11 @@ public class CropView extends View {
         if (action == MotionEvent.ACTION_POINTER_DOWN) return true; // ngón thứ hai: bỏ qua
         if (action == MotionEvent.ACTION_POINTER_UP) {
             // ngón đang kéo nhấc lên trong khi ngón khác còn chạm -> kết thúc kéo (không để góc nhảy theo ngón còn lại)
-            if (e.getPointerId(e.getActionIndex()) == activePointer) endDrag();
+            int up = e.getActionIndex();
+            if (e.getPointerId(up) == activePointer) {
+                dragTo(e.getX(up), e.getY(up));
+                endDrag();
+            }
             return true;
         }
         int pi = 0;
@@ -275,8 +305,8 @@ public class CropView extends View {
                     }
                 }
                 if (dragCorner < 0 && dragEdge < 0) return false;
-                downX = x;
-                downY = y;
+                downX = lastX = x;
+                downY = lastY = y;
                 quadStart = quad.clone();
                 if (dragCorner >= 0) {
                     grabDx = vx(quad[2 * dragCorner]) - x;
@@ -287,18 +317,15 @@ public class CropView extends View {
                 return true;
             }
             case MotionEvent.ACTION_MOVE: {
-                if (dragCorner >= 0) {
-                    float ix = (x + grabDx - offX) / scale, iy = (y + grabDy - offY) / scale;
-                    quad[2 * dragCorner] = clampF(ix, 0, imgW);
-                    quad[2 * dragCorner + 1] = clampF(iy, 0, imgH);
-                } else if (dragEdge >= 0) {
-                    moveEdge(dragEdge, (x - downX) / scale, (y - downY) / scale);
-                }
-                invalidate();
-                if (listener != null) listener.onQuadChanged(true);
+                dragTo(x, y);
                 return true;
             }
-            case MotionEvent.ACTION_UP:
+            case MotionEvent.ACTION_UP: {
+                // điểm nhấc tay có thể xa hơn lần di chuyển cuối (kéo nhanh): góc phải tới đúng chỗ nhấc tay
+                if (activePointer >= 0) dragTo(x, y);
+                endDrag();
+                return true;
+            }
             case MotionEvent.ACTION_CANCEL: {
                 endDrag();
                 return true;
@@ -307,10 +334,29 @@ public class CropView extends View {
         return true;
     }
 
+    /** Đưa góc / cạnh đang kéo theo ngón tay tới (x, y); đứng yên tại chỗ thì không tính là người dùng đã đổi vùng cắt. */
+    private void dragTo(float x, float y) {
+        if (x == lastX && y == lastY) return;
+        lastX = x;
+        lastY = y;
+        if (dragCorner >= 0) {
+            float ix = (x + grabDx - offX) / scale, iy = (y + grabDy - offY) / scale;
+            quad[2 * dragCorner] = clampF(ix, 0, imgW);
+            quad[2 * dragCorner + 1] = clampF(iy, 0, imgH);
+        } else if (dragEdge >= 0) {
+            moveEdge(dragEdge, (x - downX) / scale, (y - downY) / scale);
+        } else {
+            return;
+        }
+        invalidate();
+        if (listener != null) listener.onQuadChanged(true);
+    }
+
     private void endDrag() {
         dragCorner = -1;
         dragEdge = -1;
         activePointer = -1;
+        excludeHandles();
         invalidate();
     }
 

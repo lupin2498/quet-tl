@@ -41,6 +41,8 @@ public class App extends Application {
                 try {
                     DocStore.cleanDrafts(App.this, 24L * 3600 * 1000);
                     ImageUtil.cleanCache(App.this);
+                    Handoff.clean(App.this, 7L * 24 * 3600 * 1000);
+                    SaveTarget.cleanPending(App.this);
                 } catch (Throwable ignored) {
                 }
             }

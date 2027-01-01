@@ -84,6 +84,7 @@ public class CropActivity extends BaseActivity {
 
         FrameLayout area = new FrameLayout(this);
         crop = new CropView(this);
+        crop.setContentDescription("Khung cắt: kéo góc hoặc cạnh để chỉnh");
         area.addView(crop, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         spinner = new ProgressBar(this);
         spinner.setIndeterminateTintList(ColorStateList.valueOf(Ui.ACCENT));

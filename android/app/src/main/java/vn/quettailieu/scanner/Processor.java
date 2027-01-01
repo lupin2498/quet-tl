@@ -305,6 +305,8 @@ final class Processor {
         }
     }
 
+    private static final java.util.regex.Pattern SIGN_FILE = java.util.regex.Pattern.compile("sg_[A-Za-z0-9_]+\\.png");
+
     /** Danh sách file đang được tham chiếu (gọi trên luồng chính). */
     static java.util.HashSet<String> referenced(DocStore.Doc d) {
         java.util.HashSet<String> keep = new java.util.HashSet<>();
@@ -313,6 +315,10 @@ final class Processor {
             if (p.src != null) keep.add(p.src);
             if (p.warp != null) keep.add(p.warp);
             if (p.out != null) keep.add(p.out);
+            if (p.marks != null) {
+                java.util.regex.Matcher m = SIGN_FILE.matcher(p.marks);
+                while (m.find()) keep.add(m.group());
+            }
         }
         return keep;
     }
@@ -325,9 +331,15 @@ final class Processor {
                 File[] fs = dir.listFiles();
                 if (fs == null) return;
                 // chạy trên cùng hàng đợi với việc xử lý ảnh nên lúc này không có file .tmp nào đang được ghi
+                long old = System.currentTimeMillis() - 24L * 3600 * 1000;
                 for (File f : fs) {
                     String n = f.getName();
-                    if (!keep.contains(n) && (n.startsWith("w_") || n.startsWith("o_"))) f.delete();
+                    if (keep.contains(n)) continue;
+                    // ảnh gốc / chữ ký / file tạm mồ côi (ứng dụng bị tắt giữa lúc chụp lại, ghép trang...): chỉ dọn khi đã
+                    // cũ, phòng khi màn hình khác vừa ghi xong mà chưa kịp lưu tài liệu
+                    boolean stale = n.endsWith("_src.jpg") || n.startsWith("sg_") || n.startsWith("collage_")
+                            || n.endsWith(".tmp") || n.endsWith(".part");
+                    if (n.startsWith("w_") || n.startsWith("o_") || (stale && f.lastModified() < old)) f.delete();
                 }
             }
         });

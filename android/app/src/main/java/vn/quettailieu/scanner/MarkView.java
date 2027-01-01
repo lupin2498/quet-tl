@@ -190,7 +190,7 @@ final class MarkView extends PageCanvasView {
                 mode = M_SCALE;
                 toScreen(sel.x * imageW(), sel.y * imageH(), pt);
                 startDist = Math.max(Ui.dp(8), (float) Math.hypot(sx - pt[0], sy - pt[1]));
-                startSize = sel.size;
+                keepStart(sel);
                 return;
             }
             toScreen(corners[0], corners[1], pt);
@@ -212,11 +212,17 @@ final class MarkView extends PageCanvasView {
             select(found);
             Edits.Mark m = marks.get(found);
             mode = M_MOVE;
-            startX = m.x;
-            startY = m.y;
+            keepStart(m);
         } else {
             select(-1);
         }
+    }
+
+    /** Ghi lại vị trí / cỡ của mục trước khi kéo (để trả về khi thao tác bị huỷ và để lưu bước hoàn tác). */
+    private void keepStart(Edits.Mark m) {
+        startX = m.x;
+        startY = m.y;
+        startSize = m.size;
     }
 
     @Override
@@ -228,15 +234,15 @@ final class MarkView extends PageCanvasView {
             return;
         }
         Edits.Mark sel = selectedMark();
-        if (sel == null) return;
+        if (sel == null || mode == M_NONE) return;
         if (!moved) {
             if (Math.hypot(sx - downSx, sy - downSy) < Ui.dp(6)) return;
             if (mode == M_DELETE) {
+                // trượt khỏi nút xoá: bỏ thao tác
                 mode = M_NONE;
                 return;
             }
             moved = true;
-            if (listener != null) listener.onBeforeChange();
         }
         if (mode == M_MOVE) {
             sel.x = clampF(startX + (ix - downIx) / imageW(), -0.2f, 1.2f);
@@ -292,6 +298,21 @@ final class MarkView extends PageCanvasView {
             return;
         }
         if (moved) {
+            moved = false;
+            Edits.Mark sel = selectedMark();
+            if (sel == null) return;
+            // về trạng thái trước khi kéo: bị huỷ (đặt thêm ngón thứ hai để phóng to) thì dừng ở đó — mục không xê dịch,
+            // không có bước hoàn tác thừa; không thì lưu bước hoàn tác rồi mới đặt mục vào chỗ mới
+            float x = sel.x, y = sel.y, size = sel.size;
+            sel.x = startX;
+            sel.y = startY;
+            sel.size = startSize;
+            invalidate();
+            if (cancelled) return;
+            if (listener != null) listener.onBeforeChange();
+            sel.x = x;
+            sel.y = y;
+            sel.size = size;
             if (listener != null) listener.onChanged();
         } else if (m == M_MOVE && wasSelected && !cancelled && listener != null) {
             listener.onTapSelected(selected);

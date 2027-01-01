@@ -1,6 +1,7 @@
 package vn.quettailieu.scanner;
 
 import android.Manifest;
+import android.app.Activity;
 import android.content.ClipData;
 import android.content.Context;
 import android.content.Intent;
@@ -99,6 +100,7 @@ public class CameraActivity extends BaseActivity {
     private String cameraId;
     private Size previewSize, jpegSize;
     private int sensorOrientation = 90;
+    private volatile boolean frontFacing;
     private boolean flashSupported, afContinuous, afAuto;
     private double focalPx = -1;
     private volatile int state = STATE_IDLE;
@@ -669,6 +671,8 @@ public class CameraActivity extends BaseActivity {
             ch = mgr.getCameraCharacteristics(chosen);
         }
         if (chosen == null) return false;
+        Integer facing = ch.get(CameraCharacteristics.LENS_FACING);
+        frontFacing = facing != null && facing == CameraCharacteristics.LENS_FACING_FRONT;
         StreamConfigurationMap map = ch.get(CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP);
         if (map == null) return false;
         Size[] jpegs = map.getOutputSizes(ImageFormat.JPEG);
@@ -917,7 +921,8 @@ public class CameraActivity extends BaseActivity {
             CaptureRequest.Builder b = device.createCaptureRequest(CameraDevice.TEMPLATE_STILL_CAPTURE);
             b.addTarget(reader.getSurface());
             applyCommon(b);
-            b.set(CaptureRequest.JPEG_ORIENTATION, (sensorOrientation + deviceOrientation + 360) % 360);
+            // máy chỉ có máy ảnh trước (vài máy tính bảng): cảm biến quay ngược chiều nên góc của máy phải trừ đi
+            b.set(CaptureRequest.JPEG_ORIENTATION, (sensorOrientation + (frontFacing ? -deviceOrientation : deviceOrientation) + 360) % 360);
             b.set(CaptureRequest.JPEG_QUALITY, (byte) 94);
             captureSession.capture(b.build(), new CameraCaptureSession.CaptureCallback() {
                 @Override
@@ -954,6 +959,7 @@ public class CameraActivity extends BaseActivity {
         @Override
         public void onImageAvailable(ImageReader r) {
             Image img = null;
+            File part = null;
             try {
                 img = r.acquireNextImage();
                 if (img == null) return;
@@ -961,6 +967,7 @@ public class CameraActivity extends BaseActivity {
                 byte[] bytes = new byte[buf.remaining()];
                 buf.get(bytes);
                 final File f = ImageUtil.newCaptureFile(CameraActivity.this);
+                part = f;
                 FileOutputStream fo = new FileOutputStream(f);
                 try {
                     fo.write(bytes);
@@ -975,7 +982,8 @@ public class CameraActivity extends BaseActivity {
                     }
                 });
             } catch (Throwable t) {
-                onCaptureError();
+                if (part != null) part.delete();
+                onCaptureError(Ui.noSpace(t) ? "Chụp không thành công: " + Ui.msg(t) : null);
             } finally {
                 if (img != null) img.close();
             }
@@ -1070,6 +1078,10 @@ public class CameraActivity extends BaseActivity {
     };
 
     private void onCaptureError() {
+        onCaptureError(null);
+    }
+
+    private void onCaptureError(final String msg) {
         runOnUiThread(new Runnable() {
             @Override
             public void run() {
@@ -1077,17 +1089,25 @@ public class CameraActivity extends BaseActivity {
                 Ui.MAIN.removeCallbacks(watchdog);
                 busy = false;
                 spinner.setVisibility(View.GONE);
-                Ui.toast(CameraActivity.this, "Chụp không thành công, hãy thử lại");
+                Ui.toast(CameraActivity.this, msg != null ? msg : "Chụp không thành công, hãy thử lại");
             }
         });
     }
 
-    private void onCaptured(File f, double focal) {
+    private void onCaptured(final File f, final double focal) {
         Ui.MAIN.removeCallbacks(watchdog);
-        if (!Ui.alive(this) || !resumed) {
+        if (!Ui.alive(this)) {
             f.delete();
-            busy = false;
-            if (spinner != null) spinner.setVisibility(View.GONE);
+            return;
+        }
+        if (!isResumedNow()) {
+            // vừa chụp thì có cuộc gọi / hộp thoại hệ thống xen vào: giữ ảnh, mở màn hình cắt khi người dùng quay lại
+            runWhenResumed(new Runnable() {
+                @Override
+                public void run() {
+                    onCaptured(f, focal);
+                }
+            });
             return;
         }
         pendingPath = f.getPath();
@@ -1174,13 +1194,19 @@ public class CameraActivity extends BaseActivity {
                     return false;
                 }
                 DocStore.replaceSource(doc, p, file, size, quad, auto, focal);
-                DocStore.save(doc);
                 setResult(RESULT_OK);
                 finish();
                 return false;
             }
             DocStore.Page p = DocStore.addPage(doc, file, size, quad, auto, focal);
-            DocStore.save(doc);
+            try {
+                DocStore.write(doc);
+            } catch (IOException e) {
+                // không ghi được tài liệu (hết dung lượng): bỏ trang vừa thêm, nếu không nó mất lặng lẽ khi đóng ứng dụng
+                doc.pages.remove(p);
+                doc.file(p.src).delete();
+                throw e;
+            }
             sessionPages.add(p.id);
             if (fromCamera) {
                 if (batch) refreshBottom();
@@ -1208,12 +1234,15 @@ public class CameraActivity extends BaseActivity {
 
     private void undoLast() {
         if (doc == null || sessionPages.isEmpty() || busy) return;
-        String id = sessionPages.remove(sessionPages.size() - 1);
+        String id = sessionPages.get(sessionPages.size() - 1);
         DocStore.Page p = doc.page(id);
-        if (p != null) {
-            DocStore.removePage(doc, p);
-            DocStore.save(doc);
+        try {
+            if (p != null) DocStore.removePage(doc, p);
+        } catch (IOException e) {
+            Ui.toast(this, "Không bỏ được trang: " + Ui.msg(e));
+            return;
         }
+        sessionPages.remove(id);
         refreshBottom();
     }
 
@@ -1230,58 +1259,42 @@ public class CameraActivity extends BaseActivity {
         }
     }
 
-    private void importUris(final List<Uri> uris) {
+    private void importUris(List<Uri> uris) {
         if (uris.isEmpty()) return;
-        busy = true;
-        spinner.setVisibility(View.VISIBLE);
-        final Context app = getApplicationContext();
-        Processor.IO.execute(new Runnable() {
+        final Importer im = new Importer(getApplicationContext(), uris, true);
+        im.start(this, new BgTask.Finish() {
+            @Override
+            public void run(Activity a, Throwable error, boolean cancelled) {
+                if (im.failed > 0) Ui.toast(a, im.failedText());
+                ((CameraActivity) a).onImported(im.files, im.dets);
+            }
+        });
+    }
+
+    /** Việc nhập ảnh đang chạy khi màn hình bị dựng lại: màn hình mới nhận tiếp. */
+    @Override
+    String taskKey() {
+        return "camera:" + (doc == null ? "new" : doc.id);
+    }
+
+    @Override
+    void onTaskBusy(boolean on) {
+        busy = on;
+        spinner.setVisibility(on ? View.VISIBLE : View.GONE);
+    }
+
+    private void onImported(List<File> files, List<Processor.Detection> dets) {
+        int n = 0;
+        while (n < files.size() && acceptPage(files.get(n), dets.get(n).size, dets.get(n).quad, true, -1, false)) n++;
+        for (int k = n + 1; k < files.size(); k++) files.get(k).delete();
+        // ảnh thứ n lỗi (hết dung lượng, đã báo): các trang nhận được trước nó vẫn mở ra như thường
+        if (n == 0) return;
+        if (batch) refreshBottom();
+        // nhập xong lúc người dùng đã rời ứng dụng -> đợi họ quay lại rồi mới mở trình chỉnh sửa
+        runWhenResumed(new Runnable() {
             @Override
             public void run() {
-                final List<File> files = new ArrayList<>();
-                final List<Processor.Detection> dets = new ArrayList<>();
-                int failed = 0;
-                for (Uri u : uris) {
-                    try {
-                        File f = ImageUtil.importUri(app, u);
-                        files.add(f);
-                        dets.add(Processor.detect(f.getPath()));
-                    } catch (Throwable t) {
-                        failed++;
-                    }
-                }
-                final int nFailed = failed;
-                Ui.MAIN.post(new Runnable() {
-                    @Override
-                    public void run() {
-                        if (!Ui.alive(CameraActivity.this)) {
-                            for (File f : files) f.delete();
-                            return;
-                        }
-                        busy = false;
-                        spinner.setVisibility(View.GONE);
-                        if (nFailed > 0) Ui.toast(CameraActivity.this, nFailed + " ảnh không đọc được");
-                        boolean added = false;
-                        for (int i = 0; i < files.size(); i++) {
-                            Processor.Detection d = dets.get(i);
-                            if (!acceptPage(files.get(i), d.size, d.quad, true, -1, false)) {
-                                for (int k = i + 1; k < files.size(); k++) files.get(k).delete();
-                                return;
-                            }
-                            added = true;
-                        }
-                        if (added) {
-                            if (batch) refreshBottom();
-                            // nhập xong lúc người dùng đã rời ứng dụng -> đợi họ quay lại rồi mới mở trình chỉnh sửa
-                            runWhenResumed(new Runnable() {
-                                @Override
-                                public void run() {
-                                    openEditor();
-                                }
-                            });
-                        }
-                    }
-                });
+                openEditor();
             }
         });
     }
@@ -1300,11 +1313,16 @@ public class CameraActivity extends BaseActivity {
                     if (newDoc) {
                         DocStore.delete(doc);
                     } else {
+                        ArrayList<DocStore.Page> drop = new ArrayList<>();
                         for (String id : sessionPages) {
                             DocStore.Page p = doc.page(id);
-                            if (p != null) DocStore.removePage(doc, p);
+                            if (p != null) drop.add(p);
                         }
-                        DocStore.save(doc);
+                        try {
+                            DocStore.removePages(doc, drop);
+                        } catch (IOException e) {
+                            Ui.toast(CameraActivity.this, "Không bỏ được trang: " + Ui.msg(e));
+                        }
                     }
                 }
                 sessionPages.clear();
