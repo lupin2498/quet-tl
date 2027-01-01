@@ -252,6 +252,37 @@ export function busy(doc) {
   return (running && running.doc === doc) || queue.some((j) => j.doc === doc);
 }
 
+/** Ảnh đã dựng lại vì file hỏng: mỗi ảnh một lần, để lỗi không nằm ở file thì không lặp mãi. */
+const remade = new Set();
+
+/**
+ * Ảnh kết quả của trang không giải mã được dù đúng tham số (ghi dở, kho hỏng): bỏ file, dựng lại từ ảnh gốc.
+ * Trả về false khi file vẫn đọc được (lỗi chỉ là nhất thời) hoặc đã dựng lại một lần mà vẫn hỏng.
+ */
+export async function remake(doc, p, first) {
+  const name = p.out;
+  if (!name) return false;
+  const k = jobKey(doc, p) + '/' + name;
+  if (remade.has(k)) return false;
+  const b = await Store.getFile(doc, name);
+  if (b && (await readable(b))) return false;
+  if (remade.has(k) || p.out !== name) return false;
+  remade.add(k);
+  await Store.deleteFiles(doc, [name, Store.thumbName(name)]);
+  if (p.out === name) p.out = null;
+  ensure(doc, p, first);
+  return true;
+}
+
+async function readable(blob) {
+  try {
+    release(await loadCanvas(blob, 64, false));
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
 /** Yêu cầu dựng ảnh kết quả cho trang nếu chưa đúng với tham số hiện tại. first: đưa lên đầu hàng đợi. */
 export function ensure(doc, p, first) {
   if (doc.deleted || !p || doc.pages.indexOf(p) < 0) return;
@@ -405,12 +436,28 @@ export async function quickWarp(doc, p, maxDim, readback) {
 /** Ảnh đã nắn phẳng (chưa lọc, chưa xoay) của trang, cạnh dài không quá maxDim: canvas hoặc null. */
 export async function loadWarp(doc, p, maxDim, readback) {
   if (!p || !p.warp) return null;
-  const b = await Store.getFile(doc, p.warp);
-  if (!b) return null;
-  try {
-    return await loadCanvas(b, maxDim, readback);
-  } catch (e) {
-    return null;
+  const name = p.warp;
+  for (let again = false; ; again = true) {
+    const b = await Store.getFile(doc, name);
+    if (b) {
+      try {
+        return await loadCanvas(b, maxDim, readback);
+      } catch (e) {
+        // hỏng: nắn lại bên dưới
+      }
+    }
+    if (again || name !== warpName(p)) return null;
+    // ảnh nắn phẳng mất / hỏng trong kho: nắn lại từ ảnh gốc
+    try {
+      const c = await makeWarp(doc, p, null);
+      try {
+        await Store.putFile(doc, name, await toJpeg(c, 0.92));
+      } finally {
+        release(c);
+      }
+    } catch (e) {
+      return null;
+    }
   }
 }
 

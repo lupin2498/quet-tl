@@ -395,3 +395,66 @@ step('Một tài liệu hỏng trong kho không làm mất cả danh sách', asy
   const all = await audit(page);
   check(all.some((d) => d.pages === 1 && !d.lost), 'Danh sách không còn tài liệu lành: ' + JSON.stringify(all));
 });
+
+step('Ảnh kết quả / ảnh nắn phẳng hỏng trong kho: dựng lại từ ảnh gốc, không để trang trắng, không xuất file hỏng', async (t) => {
+  const s = await t.open();
+  const page = s.page;
+  const ok = gather();
+  await s.makeDocument([t.img('edit_page.jpg')]);
+  // what: 'out' | 'warp'; bytes = null thì xoá hẳn file
+  const spoil = (what, bytes) => page.evaluate(async ([w, v]) => {
+    const S = await import(new URL('js/store.js', document.baseURI).href);
+    const d = (await S.list())[0];
+    const tx = (await S.db()).transaction('files', 'readwrite');
+    const key = d.id + '/' + d.pages[0][w];
+    if (v) tx.objectStore('files').put({ type: 'image/jpeg', data: new Uint8Array(v).buffer }, key);
+    else tx.objectStore('files').delete(key);
+    await new Promise((r, j) => {
+      tx.oncomplete = r;
+      tx.onerror = tx.onabort = () => j(tx.error);
+    });
+  }, [what, bytes]);
+  const shown = (sel, label) => page.waitForFunction((q) => {
+    const im = [...document.querySelectorAll(q)].find((e) => e.offsetParent);
+    return !!im && im.complete && im.naturalWidth > 50;
+  }, sel, { timeout: 20000 }).then(() => true, () => false).then((r) => ok(r, label));
+  const junk = [0xff, 0xd8, 0xff, 1, 2, 3];
+
+  // trình chỉnh sửa
+  await spoil('out', junk);
+  await s.tap('Sửa');
+  await s.screen('Chỉnh sửa');
+  await shown('.stage img', 'trình chỉnh sửa: trang trắng khi ảnh kết quả hỏng');
+  await s.idle();
+
+  // Xóa thông minh: ảnh nắn phẳng hỏng, rồi mất hẳn
+  for (const [bytes, label] of [[junk, 'hỏng'], [null, 'mất']]) {
+    await spoil('warp', bytes);
+    await s.tap('Xóa thông minh');
+    const opened = await s.editReady(20000).then(() => true, () => false);
+    ok(opened, 'Xóa thông minh không mở được trang khi ảnh nắn phẳng ' + label);
+    if (!opened) break;
+    await s.tap('Hủy');
+    await s.screen('Chỉnh sửa');
+    await s.idle();
+  }
+
+  // màn hình tài liệu, sau khi mở lại ứng dụng
+  await s.finishToDocument();
+  await spoil('out', junk);
+  await page.reload();
+  await s.screen('Quét tài liệu');
+  await s.tap(page.locator('.doc-list .doc-row').first());
+  await shown('.page-card img', 'màn hình tài liệu: trang trắng khi ảnh kết quả hỏng');
+  await s.idle();
+
+  // xuất file: không đưa file hỏng ra ngoài, lần sau lưu được
+  await page.reload();
+  await s.screen('Quét tài liệu');
+  await s.tap(page.locator('.doc-list .doc-row').first());
+  await s.idle();
+  await spoil('out', [1, 2, 3]);
+  const [pdf] = await s.download(() => s.tap('Lưu PDF'), 1, t.dir('hong'), 20000).catch(() => []);
+  ok(!!pdf && pdf.bytes.length > 20000, 'không lưu được PDF có ảnh trang khi ảnh kết quả hỏng');
+  ok.done();
+});

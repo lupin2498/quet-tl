@@ -66,12 +66,25 @@ export async function runWithProgress(label, fn, opts = {}) {
 
 // ---------------------------------------------------------------- ảnh các trang
 
+/** File ảnh kết quả đúng với tham số hiện tại của trang; null khi chưa có, mất hoặc hỏng trong kho. */
+async function pageBlob(doc, p) {
+  const b = Processor.isCurrent(p) ? await Store.getFile(doc, p.out) : null;
+  if (!b) return null;
+  const v = new Uint8Array(await b.slice(0, 3).arrayBuffer());
+  return v[0] === 0xff && v[1] === 0xd8 && v[2] === 0xff ? b : null;
+}
+
 /** Ảnh kết quả (JPEG) của mọi trang, theo thứ tự. Lỗi nếu còn trang chưa xử lý xong. */
 export async function pageBlobs(doc) {
   const out = [];
   for (let i = 0; i < doc.pages.length; i++) {
     const p = doc.pages[i];
-    const b = Processor.isCurrent(p) ? await Store.getFile(doc, p.out) : null;
+    let b = await pageBlob(doc, p);
+    if (!b && Processor.isCurrent(p) && (await Processor.remake(doc, p, true))) {
+      // dựng lại từ ảnh gốc rồi xuất tiếp, không đưa file hỏng ra ngoài
+      await Processor.whenIdle(doc);
+      b = await pageBlob(doc, p);
+    }
     if (!b) throw new Error('Trang ' + (i + 1) + ' chưa xử lý xong');
     out.push(b);
   }

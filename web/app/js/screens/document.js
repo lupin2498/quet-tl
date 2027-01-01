@@ -101,6 +101,16 @@ export function openDocument(doc) {
         }
         return;
       }
+      c.img.onerror = () => {
+        if (destroyed || c.shown !== key || p.out !== name) return;
+        // file không giải mã được: dựng lại thay vì để trang trắng
+        Processor.remake(doc, p).then((ok) => {
+          if (!ok || destroyed) return;
+          urls.drop(key);
+          c.shown = null;
+          render();
+        }).catch(() => {});
+      };
       c.img.src = urls.get(key, b);
       c.img.hidden = false;
     }).catch(() => {});

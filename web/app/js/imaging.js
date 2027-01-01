@@ -177,6 +177,13 @@ export class Urls {
     return this.map.get(key) || null;
   }
 
+  /** Bỏ một URL (nội dung của file cùng tên vừa được dựng lại). */
+  drop(key) {
+    const u = this.map.get(key);
+    if (u) URL.revokeObjectURL(u);
+    this.map.delete(key);
+  }
+
   /** Thu hồi mọi URL có khoá không nằm trong tập keep. */
   retain(keep) {
     for (const [k, u] of this.map) {

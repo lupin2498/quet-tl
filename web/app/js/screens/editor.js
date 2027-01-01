@@ -218,7 +218,15 @@ export function openEditor(doc, index, opts = {}) {
           show();
           return;
         }
-        await setImage(urls.get('o/' + p.out, b), 0, token);
+        if (!(await setImage(urls.get('o/' + p.out, b), 0, token))) {
+          const key = 'o/' + p.out;
+          // file không giải mã được: dựng lại thay vì để trang trắng
+          if (token === showSeq && !destroyed && (await Processor.remake(doc, p, true))) {
+            urls.drop(key);
+            show();
+          }
+          return;
+        }
         urls.retain(new Set(['o/' + p.out]));
         return;
       }
