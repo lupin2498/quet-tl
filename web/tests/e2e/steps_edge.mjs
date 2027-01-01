@@ -458,3 +458,105 @@ step('Ảnh kết quả / ảnh nắn phẳng hỏng trong kho: dựng lại t�
   ok(!!pdf && pdf.bytes.length > 20000, 'không lưu được PDF có ảnh trang khi ảnh kết quả hỏng');
   ok.done();
 });
+
+step('Cắt dán: mỗi lúc chỉ giữ một ảnh trang trong bộ nhớ, lỗi / đóng giữa chừng không để lại tài liệu dở', async (t) => {
+  const s = await t.open();
+  const page = s.page;
+  const ok = gather();
+  await s.makeDocument([t.img('edit_page.jpg'), t.extra('tilted.jpg'), t.img('wavy_page.jpg'), t.extra('gray.jpg')]);
+  await s.tap('Sửa');
+  await s.screen('Chỉnh sửa');
+  await s.idle();
+  const docs = () => audit(page);
+  // kể cả bản nháp và file không thuộc tài liệu nào
+  const stored = () => page.evaluate(async () => {
+    const db = await (await import(new URL('js/store.js', document.baseURI).href)).db();
+    const keys = (name) => new Promise((res, rej) => {
+      const r = db.transaction(name).objectStore(name).getAllKeys();
+      r.onsuccess = () => res(r.result);
+      r.onerror = () => rej(r.error);
+    });
+    return JSON.stringify([await keys('docs'), await keys('files')]);
+  });
+  const paste = async () => {
+    await s.tap('Cắt dán');
+    await s.waitDialog('Cắt dán: ghép 4 trang lên tờ A4');
+    await s.menuItem('2 trang mỗi tờ');
+  };
+
+  // 1. ảnh đã giải mã chưa đóng, tính từ lúc bắt đầu ghép
+  await page.evaluate(() => {
+    const real = window.createImageBitmap.bind(window), close = ImageBitmap.prototype.close;
+    const live = new Set();
+    const m = { peak: 0, made: 0 };
+    window.__bm = m;
+    window.createImageBitmap = async (...a) => {
+      const b = await real(...a);
+      live.add(b);
+      m.made++;
+      m.peak = Math.max(m.peak, live.size);
+      return b;
+    };
+    ImageBitmap.prototype.close = function () {
+      live.delete(this);
+      return close.call(this);
+    };
+  });
+  await paste();
+  await s.toast('Đã tạo tài liệu ghép', 60000);
+  const m = await page.evaluate(() => window.__bm);
+  check(m.made >= 4, 'Phép đo không thấy trang nào được giải mã');
+  ok(m.peak <= 2, 'giữ ' + m.peak + ' ảnh trang cùng lúc khi ghép 4 trang');
+  await s.screen('Tài liệu', 60000);
+  await s.idle();
+  await s.tap('Quay lại');
+  await s.screen('Chỉnh sửa');
+  ok((await docs()).length === 2, 'ghép xong phải có đúng hai tài liệu');
+
+  // 2. trang thứ ba không dựng lại được (mất cả ảnh gốc): báo lỗi, không có tài liệu ghép thiếu trang
+  // Firefox in đối tượng lỗi ra console chỉ còn chữ "Error"
+  s.allow(/Không đọc được ảnh/, /Image corrupt or truncated/, /^Error$/);
+  const before = await stored();
+  const kept = await page.evaluate(async () => {
+    const S = await import(new URL('js/store.js', document.baseURI).href);
+    const d = window.__qtl.topScreen().debug.doc, p = d.pages[2];
+    const keep = [p.out, await S.getFile(d, p.out)];
+    const bad = new Blob([new Uint8Array([0xff, 0xd8, 0xff, 1, 2, 3, 4])], { type: 'image/jpeg' });
+    await S.putFile(d, p.out, bad);
+    window.__keep = keep;
+    return keep[0];
+  });
+  check(!!kept, 'Trang thứ ba chưa có ảnh kết quả');
+  await paste();
+  const err = await s.page.waitForFunction(() => {
+    const e = document.querySelector('.toast');
+    return e && e.textContent && !/Đã tạo/.test(e.textContent) ? e.textContent : false;
+  }, null, { timeout: 60000 }).then((x) => x.jsonValue(), () => '');
+  ok(/Lỗi|không/i.test(err), 'ghép khi một trang hỏng mà không báo lỗi: "' + err + '"');
+  ok((await stored()) === before, 'ghép lỗi để lại tài liệu / file dở');
+  await page.evaluate(async () => {
+    const S = await import(new URL('js/store.js', document.baseURI).href);
+    await S.putFile(window.__qtl.topScreen().debug.doc, window.__keep[0], window.__keep[1]);
+  });
+
+  // 3. đóng ứng dụng khi đang ghi tờ thứ hai
+  await page.evaluate(() => {
+    const real = HTMLCanvasElement.prototype.toBlob;
+    let n = 0;
+    window.__hung = false;
+    HTMLCanvasElement.prototype.toBlob = function (...a) {
+      if (Math.max(this.width, this.height) !== 3508 || ++n < 2) return real.apply(this, a);
+      window.__hung = true;
+      return undefined;
+    };
+  });
+  await paste();
+  await page.waitForFunction(() => window.__hung, null, { timeout: 60000 });
+  await page.evaluate(async () => { await (await import(new URL('js/core.js', document.baseURI).href)).previewCore.start(); });
+  await page.reload();
+  await s.screen('Quét tài liệu');
+  const after = await docs();
+  ok(after.map((d) => d.pages).sort().join() === '2,4', 'đóng giữa lúc ghép: mở lại thấy tài liệu dở, số trang ' + after.map((d) => d.pages).join());
+  ok(after.every((d) => !d.lost && !d.extra), 'đóng giữa lúc ghép: còn file thừa / trang mất ảnh');
+  ok.done();
+});

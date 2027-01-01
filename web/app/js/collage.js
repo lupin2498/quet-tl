@@ -35,15 +35,16 @@ export function cell(cols, rows, k, W, H) {
 export async function make(blobs, title, layout) {
   if (!blobs || !blobs.length) throw new Error('Tài liệu chưa có trang nào');
   const per = perSheet(layout);
-  const imgs = [];
   let d = null;
   let sheet = null;
   try {
     let portrait = 0;
+    // Mỗi trang giải mã chiếm tới ~35 MB: chỉ giữ MỘT ảnh một lúc (giữ cả tài liệu vài chục trang thì
+    // Safari trên iPhone tải lại trang giữa chừng). Lượt này chỉ lấy cỡ để chọn tờ dọc / ngang.
     for (const b of blobs) {
       const img = await decode(b);
-      imgs.push(img);
       const [w, h] = sizeOf(img);
+      closeImage(img);
       if (h >= w) portrait++;
     }
     const landscape = landscapeSheet(layout, portrait, blobs.length);
@@ -58,13 +59,18 @@ export async function make(blobs, title, layout) {
       ctx.fillRect(0, 0, SW, SH);
       for (let k = 0; k < per; k++) {
         const idx = s * per + k;
-        if (idx >= imgs.length) break;
+        if (idx >= blobs.length) break;
         const r = cell(cols, rows, k, SW, SH);
         const cw = r[2] - r[0], ch = r[3] - r[1];
-        const [bw, bh] = sizeOf(imgs[idx]);
-        const k2 = Math.min(cw / bw, ch / bh);
-        const w = bw * k2, hh = bh * k2;
-        ctx.drawImage(imgs[idx], r[0] + (cw - w) / 2, r[1] + (ch - hh) / 2, w, hh);
+        const img = await decode(blobs[idx]);
+        try {
+          const [bw, bh] = sizeOf(img);
+          const k2 = Math.min(cw / bw, ch / bh);
+          const w = bw * k2, hh = bh * k2;
+          ctx.drawImage(img, r[0] + (cw - w) / 2, r[1] + (ch - hh) / 2, w, hh);
+        } finally {
+          closeImage(img);
+        }
       }
       const blob = await toJpeg(sheet, 0.92);
       const p = await Store.addPage(d, blob, [SW, SH], [0, 0, SW, 0, SW, SH, 0, SH], false, -1);
@@ -79,7 +85,6 @@ export async function make(blobs, title, layout) {
     if (d) await Store.deleteDoc(d).catch(() => {});
     throw e;
   } finally {
-    for (const img of imgs) closeImage(img);
     release(sheet);
   }
 }
