@@ -244,6 +244,8 @@ final class CropViewController: UIViewController {
     func testDragCorner(_ i: Int, by d: CGPoint) { crop.testDrag(corner: i, by: d) }
     func testEndDrag() { crop.testEndDrag() }
     func testCancel() { cancelTapped() }
+    /// Đã có kết quả tìm mép.
+    var testDetected: Bool { detected != nil }
 
     @objc private func cancelTapped() {
         if finished { return }
@@ -557,6 +559,9 @@ final class CropOverlayView: UIView {
     }
 
     func testEndDrag() { endDrag() }
+
+    /// Vị trí tay cầm của góc i trên màn hình.
+    func testHandle(_ i: Int) -> CGPoint { return v(quad[i]) }
 
     private func endDrag() {
         dragCorner = -1

@@ -206,6 +206,7 @@ extension UIViewController {
         let a = UIAlertController(title: title, message: message, preferredStyle: .alert)
         a.addAction(UIAlertAction(title: cancel, style: .cancel))
         a.addAction(UIAlertAction(title: ok, style: destructive ? .destructive : .default) { _ in action() })
+        if SelfTest.enabled { lastConfirm = action }
         present(a, animated: true)
     }
 
@@ -223,8 +224,9 @@ extension UIViewController {
     }
 }
 
-/// Thông báo gần nhất (cho tự kiểm thử).
+/// Thông báo gần nhất và việc của nút đồng ý ở hộp thoại xác nhận gần nhất (cho tự kiểm thử).
 private(set) var lastToast = ""
+private(set) var lastConfirm: (() -> Void)?
 
 final class PaddingLabel: UILabel {
     var insets = UIEdgeInsets(top: 10, left: 16, bottom: 10, right: 16)

@@ -539,6 +539,8 @@ final class DocumentViewController: UIViewController, UICollectionViewDataSource
         }
     }
 
+    func testSaveImages() { saveImages() }
+
     private func addToPhotos(_ urls: [URL]) {
         savingPhotos = true
         PHPhotoLibrary.requestAuthorization(for: .addOnly) { [weak self] status in
