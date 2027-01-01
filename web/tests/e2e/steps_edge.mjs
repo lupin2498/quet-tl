@@ -1014,6 +1014,195 @@ step('Tài liệu ' + BIG_PAGES + ' trang: mở, cuộn, sửa trang cuối, lư
   ok.done();
 });
 
+step('Tải lại / đóng băng trang giữa lúc chuyển Word: tài liệu còn nguyên, không kẹt hộp thoại, làm lại được', async (t) => {
+  const s = await t.open();
+  const { page } = s;
+  const ok = gather();
+  await s.makeDocument([t.img('page_flat.jpg'), t.img('doc_4_beige.jpg')]);
+  const before = JSON.stringify(await audit(page));
+  const start = async () => {
+    await s.tap('Word');
+    await s.menuItem('Lưu file Word vào máy');
+    await page.waitForFunction(() => /Đang (chuyển sang Word|đọc chữ)|[Tt]rang 1/.test(
+      [...document.querySelectorAll('.modal-layer')].map((e) => e.textContent).join(' ')), null, { timeout: 60000 });
+  };
+  await start();
+  await page.reload();
+  await page.waitForFunction(() => window.__qtl && window.__qtl.home, null, { timeout: 30000 });
+  await page.waitForTimeout(600);
+  ok(await page.locator('.modal-layer').count() === 0, 'tải lại trang mà vẫn còn hộp thoại');
+  const after = JSON.stringify(await audit(page));
+  ok(after === before, 'tải lại giữa lúc chuyển Word làm tài liệu đổi: ' + before + ' -> ' + after);
+  await s.tap(page.locator('.doc-list .doc-row').first());
+  await page.locator('.page-card').nth(1).waitFor({ timeout: 15000 });
+  const [pdf] = await s.download(() => s.tap('Lưu PDF'), 1, t.dir('reload'), 60000);
+  ok(readFileSync(pdf.path).length > 50000, 'tải lại rồi lưu PDF: file hỏng');
+  if (t.browser === 'chromium') {
+    // điện thoại khoá màn hình / chuyển ứng dụng: trình duyệt đóng băng trang rồi cho chạy tiếp
+    const cdp = await s.ctx.newCDPSession(page);
+    const t0 = Date.now();
+    const [docx] = await s.download(async () => {
+      await start();
+      await cdp.send('Page.setWebLifecycleState', { state: 'frozen' });
+      await new Promise((r) => setTimeout(r, 4000));
+      await cdp.send('Page.setWebLifecycleState', { state: 'active' });
+    }, 1, t.dir('reload'), 120000);
+    console.log('      đóng băng 4 s: file Word ra sau ' + (Date.now() - t0) + ' ms');
+    ok(readFileSync(docx.path).length > 5000, 'đóng băng rồi chạy tiếp: file Word hỏng');
+    await page.waitForTimeout(500);
+    ok(await page.locator('.modal-layer').count() === 0, 'đóng băng rồi chạy tiếp: hộp thoại chờ bị kẹt');
+  }
+  ok.done();
+});
+
+step('Mở đóng lặp lại các màn hình: không giữ dần ảnh, địa chỉ ảnh, worker', async (t) => {
+  const s = await t.open();
+  const { page } = s;
+  const ok = gather();
+  await s.makeDocument([t.img('page_flat.jpg'), t.img('doc_4_beige.jpg')]);
+  await s.home();
+  await page.evaluate(() => {
+    const live = { urls: new Set(), bitmaps: 0, workers: 0, made: 0 };
+    window.__leak = live;
+    const mk = URL.createObjectURL.bind(URL);
+    const rv = URL.revokeObjectURL.bind(URL);
+    URL.createObjectURL = (b) => { const u = mk(b); live.urls.add(u); live.made += 1; return u; };
+    URL.revokeObjectURL = (u) => { live.urls.delete(u); rv(u); };
+    const cib = window.createImageBitmap.bind(window);
+    window.createImageBitmap = async (...a) => { const b = await cib(...a); live.bitmaps += 1; live.made += 1; return b; };
+    const close = window.ImageBitmap.prototype.close;
+    window.ImageBitmap.prototype.close = function () { if (this.width) live.bitmaps -= 1; return close.call(this); };
+    const W0 = window.Worker;
+    window.Worker = class extends W0 {
+      constructor(...a) { super(...a); live.workers += 1; }
+
+      terminate() { live.workers -= 1; super.terminate(); }
+    };
+  });
+  const count = () => page.evaluate(() => ({ urls: window.__leak.urls.size, bitmaps: window.__leak.bitmaps, workers: window.__leak.workers,
+    nodes: document.getElementsByTagName('*').length, layers: document.querySelectorAll('.screen').length }));
+  const round = async () => {
+    await s.tap(page.locator('.doc-list .doc-row').first());
+    await page.locator('.page-card img').first().waitFor();
+    await s.tap('Sửa');
+    await s.screen('Chỉnh sửa', 15000);
+    await s.idle();
+    for (const [name, title] of [['Xóa thông minh', 'Xóa thông minh'], ['Brush', 'Đánh dấu']]) {
+      await s.tap(name);
+      await s.screen(title, 15000);
+      await s.editReady();
+      await s.tap('Hủy');
+      await s.screen('Chỉnh sửa', 15000);
+    }
+    await s.tap('Cắt');
+    await s.screen('Cắt trang', 15000);
+    await page.locator('.crop-stage').waitFor();
+    await page.waitForTimeout(300);
+    await s.tap('Hủy');
+    await s.screen('Chỉnh sửa', 15000);
+    await s.home();
+    await page.waitForTimeout(300);
+  };
+  await round();
+  await round();
+  const a = await count();
+  for (let i = 0; i < 6; i++) await round();
+  const b = await count();
+  console.log('      sau 2 lượt ' + JSON.stringify(a) + ', sau 8 lượt ' + JSON.stringify(b));
+  const made = await page.evaluate(() => window.__leak.made);
+  t.note('đã tạo ' + made + ' ảnh / địa chỉ ảnh');
+  ok(made >= 16, 'bộ đếm chỉ bắt được ' + made + ' ảnh: phép thử không có giá trị');
+  for (const k of ['urls', 'bitmaps', 'workers', 'layers']) ok(b[k] <= a[k], 'mở đóng 6 lượt giữ thêm ' + k + ': ' + a[k] + ' -> ' + b[k]);
+  ok(b.nodes <= a.nodes + 20, 'mở đóng 6 lượt thêm phần tử: ' + a.nodes + ' -> ' + b.nodes);
+  ok.done();
+});
+
+/** Nút / ô nhập đang hiện mà trình đọc màn hình không có tên để đọc; chữ quá nhạt so với nền. */
+function a11y(page) {
+  return page.evaluate(() => {
+    const top = [...document.querySelectorAll('.modal-layer, .pad-layer, section.screen:not([aria-hidden="true"])')].pop();
+    const shown = (e) => e.getClientRects().length > 0 && window.getComputedStyle(e).visibility !== 'hidden';
+    const out = [];
+    for (const e of top.querySelectorAll('button, a[href], input, textarea, select, [role="button"], [tabindex="0"]')) {
+      if (!shown(e)) continue;
+      const ids = (e.getAttribute('aria-labelledby') || '').split(/\s+/).filter(Boolean);
+      const name = e.getAttribute('aria-label') || ids.map((i) => (document.getElementById(i) || {}).textContent || '').join(' ')
+        || e.innerText || e.title || (e.labels && e.labels[0] && e.labels[0].innerText) || (e.querySelector('img[alt]') || {}).alt || '';
+      if (!name.trim()) out.push('không có tên: ' + e.outerHTML.slice(0, 90));
+    }
+    const rgb = (c) => (c.match(/[\d.]+/g) || []).map(Number);
+    const lum = (c) => [0.2126, 0.7152, 0.0722].reduce((a, k, i) => {
+      const v = c[i] / 255;
+      return a + k * (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+    }, 0);
+    const walk = document.createTreeWalker(top, window.NodeFilter.SHOW_TEXT);
+    while (walk.nextNode()) {
+      const el = walk.currentNode.parentElement;
+      if (!walk.currentNode.textContent.trim() || !shown(el) || el.closest('[disabled], .disabled, [aria-disabled="true"]')) continue;
+      let bg = null;
+      for (let e = el; e && !bg; e = e.parentElement) {
+        const st = window.getComputedStyle(e);
+        if (st.backgroundImage !== 'none' || Number(st.opacity) < 1) break;
+        const c = rgb(st.backgroundColor);
+        if (c.length === 3 || c[3] === 1) bg = c;
+      }
+      // chữ trắng trên nút màu chủ đạo (#00B596) chỉ đạt 2,6:1 — màu chung của ba bản Android, iOS, web, không đổi riêng ở đây
+      if (!bg || bg.slice(0, 3).join() === '0,181,150') continue;
+      const st = window.getComputedStyle(el);
+      const [a, b] = [lum(rgb(st.color)), lum(bg)].sort((x, y) => y - x);
+      const ratio = (a + 0.05) / (b + 0.05);
+      if (ratio < (parseFloat(st.fontSize) >= 18.66 ? 3 : 4.5)) {
+        out.push('chữ nhạt ' + ratio.toFixed(2) + ': "' + walk.currentNode.textContent.trim().slice(0, 30) + '" ' + st.color + ' trên ' + bg.slice(0, 3).join(','));
+      }
+    }
+    return [...new Set(out)];
+  });
+}
+
+step('Trợ năng: mọi nút có tên để đọc, chữ đủ tương phản ở các màn hình và hộp thoại', async (t) => {
+  const s = await t.open();
+  const { page } = s;
+  const ok = gather();
+  const look = async (where) => {
+    for (const m of await a11y(page)) ok(false, where + ' — ' + m);
+  };
+  await look('trang chủ trống');
+  await s.importToEditor([t.img('page_flat.jpg'), t.img('doc_4_beige.jpg')]);
+  await look('chỉnh sửa');
+  await s.tap('Xóa thông minh');
+  await s.screen('Xóa thông minh');
+  await s.editReady();
+  await look('xóa thông minh');
+  await s.tap('Hủy');
+  await s.tap('Brush');
+  await s.screen('Đánh dấu');
+  await s.editReady();
+  await look('đánh dấu');
+  await s.tap('Hủy');
+  await s.screen('Chỉnh sửa');
+  await s.tap('Cắt');
+  await s.screen('Cắt trang');
+  await page.waitForTimeout(400);
+  await look('cắt trang');
+  await s.tap('Hủy');
+  await s.screen('Chỉnh sửa');
+  await s.finishToDocument();
+  await page.locator('.page-card img').first().waitFor();
+  await look('tài liệu');
+  for (const b of ['Thêm', 'Chia sẻ', 'Word']) {
+    await s.tap(b);
+    await page.locator('.modal-layer').waitFor();
+    await look('hộp thoại ' + b);
+    await page.waitForTimeout(500);
+    await page.keyboard.press('Escape');
+    await page.locator('.modal-layer').waitFor({ state: 'detached' });
+  }
+  await s.home();
+  await page.locator('.doc-list .doc-row').first().waitFor();
+  await look('trang chủ');
+  ok.done();
+});
+
 /** Bộ sinh số giả ngẫu nhiên có hạt giống (mulberry32): cùng hạt giống cho cùng dãy thao tác. */
 function rng(seed) {
   let a = seed >>> 0;
