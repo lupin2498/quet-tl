@@ -22,6 +22,14 @@ final class DocumentViewController: UIViewController, UICollectionViewDataSource
     private var savingWord = false
     /// Cờ huỷ của lần chuyển sang Word đang chạy.
     private var wordCancel: WordExport.CancelFlag?
+    /// Ảnh kết quả hỏng đã được xử lý lại một lần (không thử mãi khi vẫn lỗi).
+    private var rebuilt = Set<String>()
+    /// Đang ghi ảnh vào Thư viện.
+    private var savingPhotos = false
+    /// Trước thời điểm này mọi lần gọi xuất mới bị bỏ: việc ngắn (lưu một ảnh) xong TRƯỚC khi cú chạm thứ hai của chạm đúp tới
+    /// nên cờ "đang chạy" không đủ.
+    private var quietUntil: CFTimeInterval = 0
+    static let repeatGuard: CFTimeInterval = 0.5
 
     init(doc: Doc) {
         self.doc = doc
@@ -253,7 +261,18 @@ final class DocumentViewController: UIViewController, UICollectionViewDataSource
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
             let img = ImageOps.thumbnail(url, maxPixel: 520)
             DispatchQueue.main.async {
-                guard let self = self, let img = img else { return }
+                guard let self = self else { return }
+                guard let img = img else {
+                    // ảnh kết quả không đọc được (file hỏng): bỏ đi để xử lý lại một lần, nếu không ô trang quay vòng chờ mãi
+                    if self.doc.pages.contains(where: { $0.out == o }), self.rebuilt.insert(o).inserted {
+                        try? FileManager.default.removeItem(at: url)
+                        self.ensureRendered()
+                    } else if cell.pageId == p.id {
+                        cell.spinner.stopAnimating()
+                        cell.failedMark.isHidden = false
+                    }
+                    return
+                }
                 self.cache.setObject(img, forKey: key)
                 if cell.pageId == p.id {
                     cell.imageView.image = img
@@ -318,7 +337,7 @@ final class DocumentViewController: UIViewController, UICollectionViewDataSource
         guard t != doc.title, !doc.deleted else { return }
         doc.title = t
         doc.modified = Date()
-        DocStore.shared.save(doc)
+        saveDoc(doc)
         reload()
     }
 
@@ -374,15 +393,16 @@ final class DocumentViewController: UIViewController, UICollectionViewDataSource
     /// Tạo file xuất ở luồng nền (tài liệu nhiều trang mất vài giây) rồi gọi `then` ở luồng chính.
     /// Word: nhận dạng chữ từng trang nên lâu hơn — màn hình chờ hiện số trang và có nút Huỷ.
     private func export(_ kind: ExportKind, then: @escaping ([URL]) -> Void) {
-        guard !exporting, !closed else { return }
+        guard !exporting, !closed, !savingPhotos, CACurrentMediaTime() >= quietUntil else { return }
         let job: ImageOps.ExportJob
         do {
             job = try ImageOps.exportJob(doc: doc)
         } catch {
-            toast("Lỗi: \(error.localizedDescription)")
+            toast("Lỗi: \(Problem.text(error))")
             return
         }
         exporting = true
+        let extra = BackgroundTime("xuất tài liệu")
         let host: UIView = navigationController?.view ?? view
         let cancel = WordExport.CancelFlag()
         wordCancel = kind == .word ? cancel : nil
@@ -411,9 +431,11 @@ final class DocumentViewController: UIViewController, UICollectionViewDataSource
             }
             let noteText = note
             DispatchQueue.main.async {
+                extra.end()
                 guard let self = self else { return }
                 self.busy.hide()
                 self.exporting = false
+                self.quietUntil = CACurrentMediaTime() + DocumentViewController.repeatGuard
                 self.wordCancel = nil
                 switch result {
                 case .success(let urls):
@@ -423,7 +445,7 @@ final class DocumentViewController: UIViewController, UICollectionViewDataSource
                     then(urls)
                 case .failure(let error):
                     if error is WordExport.Cancelled { return }
-                    self.toast("Lỗi: \(error.localizedDescription)")
+                    self.toast("Lỗi: \(Problem.text(error))")
                 }
             }
         }
@@ -517,10 +539,14 @@ final class DocumentViewController: UIViewController, UICollectionViewDataSource
         }
     }
 
+    func testSaveImages() { saveImages() }
+
     private func addToPhotos(_ urls: [URL]) {
+        savingPhotos = true
         PHPhotoLibrary.requestAuthorization(for: .addOnly) { [weak self] status in
             guard status == .authorized || status == .limited else {
                 DispatchQueue.main.async {
+                    self?.savingPhotos = false
                     self?.toast("Cần quyền Ảnh để lưu ảnh — hãy cấp quyền trong Cài đặt")
                 }
                 return
@@ -530,11 +556,15 @@ final class DocumentViewController: UIViewController, UICollectionViewDataSource
                     PHAssetCreationRequest.forAsset().addResource(with: .photo, fileURL: u, options: nil)
                 }
             }, completionHandler: { ok, err in
+                // Thư viện đã giữ bản riêng: bỏ các ảnh tạm
+                for u in urls { try? FileManager.default.removeItem(at: u) }
                 DispatchQueue.main.async {
+                    self?.savingPhotos = false
+                    self?.quietUntil = CACurrentMediaTime() + DocumentViewController.repeatGuard
                     if ok {
                         self?.toast("Đã lưu \(urls.count) ảnh vào Thư viện")
                     } else {
-                        self?.toast("Lỗi lưu ảnh: \(err?.localizedDescription ?? "không rõ nguyên nhân")")
+                        self?.toast("Lỗi lưu ảnh: \(Problem.text(err))")
                     }
                 }
             })

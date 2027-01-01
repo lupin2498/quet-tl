@@ -6,6 +6,8 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
 
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
         Theme.applyAppearance()
+        // theo dõi việc chuyển xuống nền ngay từ đầu (xem Foreground)
+        _ = Foreground.shared
         // dọn bản nháp rỗng + khôi phục tài liệu đang quét dở (lần trước ứng dụng bị đóng giữa chừng)
         let recovered = DocStore.shared.startupMaintenance()
         let window = UIWindow(frame: UIScreen.main.bounds)

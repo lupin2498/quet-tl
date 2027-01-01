@@ -2,21 +2,29 @@ package vn.quettailieu.scanner;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.app.Dialog;
 import android.content.Context;
+import android.content.ContextWrapper;
 import android.content.DialogInterface;
 import android.content.res.ColorStateList;
+import android.graphics.Rect;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
+import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
+import android.system.ErrnoException;
+import android.system.OsConstants;
 import android.text.InputFilter;
 import android.text.InputType;
 import android.util.TypedValue;
 import android.view.Gravity;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.Window;
 import android.view.WindowManager;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
@@ -28,9 +36,15 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import java.lang.ref.WeakReference;
+import java.lang.reflect.InvocationHandler;
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Method;
+import java.lang.reflect.Proxy;
 import java.text.Normalizer;
 import java.text.SimpleDateFormat;
 import java.util.Date;
+import java.util.List;
 import java.util.Locale;
 
 /** Tiện ích giao diện dựng bằng mã (không dùng XML layout). */
@@ -209,7 +223,8 @@ final class Ui {
     }
 
     static void toast(Context c, String s) {
-        Toast.makeText(c.getApplicationContext(), s, Toast.LENGTH_SHORT).show();
+        // thông báo dài (lỗi kèm cách xử lý) hiện lâu hơn để kịp đọc
+        Toast.makeText(c.getApplicationContext(), s, s.length() > 45 ? Toast.LENGTH_LONG : Toast.LENGTH_SHORT).show();
     }
 
     static AlertDialog.Builder dialog(Context c) {
@@ -224,7 +239,9 @@ final class Ui {
         return !(c instanceof Activity) || alive((Activity) c);
     }
 
-    private static long lastDialogAt, lastWaitAt;
+    private static long lastDialogAt, lastWaitAt, lastClosedAt;
+    /** Hộp thoại hiện gần nhất mà chưa ghi nhận lúc đóng; null: không có. */
+    private static WeakReference<Dialog> lastDialog;
 
     /** Thời điểm (uptimeMillis) hộp thoại gần nhất — kể cả hộp thoại chờ — hiện xong; 0 nếu chưa hiện hộp thoại nào. */
     static long lastDialogShownAt() {
@@ -236,27 +253,119 @@ final class Ui {
      * sau (lần chạm thứ hai của một cú chạm đúp lên nút chạy thẳng một tác vụ, vd. "Lưu ảnh") bị BaseActivity bỏ. Mốc riêng,
      * không tính vào bộ chặn 350 ms của show(): hộp thoại mở ngay sau khi tác vụ xong vẫn phải hiện.
      */
-    static void waitShown() {
+    static void waitShown(Dialog d) {
         lastWaitAt = android.os.SystemClock.uptimeMillis();
+        lastDialog = new WeakReference<>(d);
+    }
+
+    /** Khoảng cách tối đa giữa hai lần chạm của một cú chạm đúp (ViewConfiguration.getDoubleTapTimeout()). */
+    private static final long DOUBLE_TAP_MS = 300;
+
+    /** Ghi nhận hộp thoại d (kể cả hộp thoại chờ) vừa đóng — xem tapBelongsToDialog. */
+    static void dialogClosed(Dialog d) {
+        lastClosedAt = android.os.SystemClock.uptimeMillis();
+        if (lastDialog != null && lastDialog.get() == d) lastDialog = null;
+    }
+
+    private static Activity activityOf(Dialog d) {
+        Context c = d.getContext();
+        while (c instanceof ContextWrapper) {
+            if (c instanceof Activity) return (Activity) c;
+            c = ((ContextWrapper) c).getBaseContext();
+        }
+        return null;
+    }
+
+    /**
+     * Cú chạm bắt đầu lúc `at` (uptimeMillis) tới màn hình a mà thật ra thuộc về hộp thoại của nó: bắt đầu trước khi hộp thoại
+     * hiện xong, hoặc là lần chạm thứ hai của cú chạm đúp lên một mục / nút của hộp thoại — lần thứ nhất đã đóng hộp thoại nên
+     * lần thứ hai rơi xuống trang / nút nằm đúng chỗ đó (chọn kiểu ghép xong mở luôn trang, chọn cỡ giấy xong mở thêm màn hình
+     * chỉnh sửa).
+     */
+    static boolean tapBelongsToDialog(Activity a, long at) {
+        return besideDialog(null, a, at) || at <= lastDialogShownAt();
+    }
+
+    /**
+     * Cú chạm tới cửa sổ `on` (null: cửa sổ chính của màn hình a) lẽ ra thuộc về một hộp thoại KHÁC của màn hình đó: hộp thoại
+     * ấy đang hiện mà cửa sổ chưa dựng xong nên hệ thống giao cú chạm cho cửa sổ bên dưới, hoặc nó vừa đóng. Không chỉ dựa
+     * vào mốc giờ: hệ thống giao cú chạm TRƯỚC các thông báo đang xếp hàng, trong đó có thông báo "hộp thoại đã đóng" (bị giữ
+     * tới khi cửa sổ mới dàn trang xong) — chạm đúp "Xoá" trong bảng chọn tài liệu thì lần chạm thứ hai mở luôn tài liệu nằm
+     * dưới, câu hỏi "Xoá tài liệu?" bị bỏ lại ở trang chủ.
+     */
+    private static boolean besideDialog(Dialog on, Activity a, long at) {
+        Dialog d = lastDialog == null ? null : lastDialog.get();
+        if (d != null && d != on && activityOf(d) == a) {
+            if (d.isShowing()) return true;
+            dialogClosed(d);
+        }
+        return at - lastClosedAt < DOUBLE_TAP_MS;
+    }
+
+    /** Trong khoảng này sau khi một hộp thoại hiện: không mở hộp thoại khác, không nhận chạm lên hộp thoại đó. */
+    private static final long SHOW_GUARD_MS = 350;
+
+    /**
+     * Hộp thoại bỏ cú chạm bắt đầu trong SHOW_GUARD_MS đầu tiên sau khi hiện: lần chạm thứ hai của cú chạm đúp lên mục / nút
+     * mở ra nó không được bấm trúng nút của chính nó (chạm đúp "Xoá" trong bảng chọn tài liệu -> trúng luôn "Xoá" của hộp
+     * thoại hỏi lại; chạm đúp "Word" -> trúng "Huỷ" của hộp thoại chờ; chạm ra ngoài thì hộp thoại tắt ngay khi vừa hiện).
+     * Hộp thoại nằm dưới một hộp thoại khác cũng bỏ cú chạm của hộp thoại kia (besideDialog).
+     */
+    static void guardTaps(final Dialog d) {
+        Window w = d.getWindow();
+        final Window.Callback cb = w == null ? null : w.getCallback();
+        if (cb == null) return;
+        w.setCallback((Window.Callback) Proxy.newProxyInstance(Ui.class.getClassLoader(), new Class<?>[]{Window.Callback.class}, new InvocationHandler() {
+            private long dropped = -1;
+
+            @Override
+            public Object invoke(Object proxy, Method m, Object[] args) throws Throwable {
+                if ("dispatchTouchEvent".equals(m.getName())) {
+                    MotionEvent ev = (MotionEvent) args[0];
+                    if (ev.getActionMasked() == MotionEvent.ACTION_DOWN) {
+                        long at = ev.getEventTime();
+                        dropped = at - lastDialogShownAt() < SHOW_GUARD_MS || besideDialog(d, activityOf(d), at) ? ev.getDownTime() : -1;
+                    }
+                    if (ev.getDownTime() == dropped) return true;
+                }
+                try {
+                    return m.invoke(cb, args);
+                } catch (InvocationTargetException e) {
+                    throw e.getCause();
+                }
+            }
+        }));
     }
 
     private static void show(AlertDialog d) {
         // chạm đúp một nút mở hộp thoại -> chỉ hiện một hộp thoại
-        if (android.os.SystemClock.uptimeMillis() - lastDialogAt < 350) return;
+        if (android.os.SystemClock.uptimeMillis() - lastDialogAt < SHOW_GUARD_MS) return;
+        guardTaps(d);
+        d.setOnDismissListener(new DialogInterface.OnDismissListener() {
+            @Override
+            public void onDismiss(DialogInterface dialog) {
+                dialogClosed((Dialog) dialog);
+            }
+        });
         try {
             d.show();
             // tính từ lúc hiện XONG: trên máy chậm d.show() mất vài trăm mili-giây, lần chạm thứ hai (đang xếp hàng chờ luồng
             // chính) tới sau đó — tính từ lúc bắt đầu thì nó lọt qua và mở hộp thoại thứ hai chồng lên (xem thêm
             // BaseActivity.dispatchTouchEvent)
             lastDialogAt = android.os.SystemClock.uptimeMillis();
+            lastDialog = new WeakReference<Dialog>(d);
         } catch (RuntimeException ignored) {
             // cửa sổ vừa bị huỷ (BadTokenException) -> bỏ qua
         }
     }
 
-    static void confirm(Context c, String title, String msg, String ok, final Runnable onOk) {
+    static void confirm(Context c, String title, String msg, String ok, Runnable onOk) {
+        confirm(c, title, msg, "Hủy", ok, onOk);
+    }
+
+    static void confirm(Context c, String title, String msg, String no, String ok, final Runnable onOk) {
         if (!canShow(c)) return;
-        AlertDialog.Builder b = dialog(c).setTitle(title).setNegativeButton("Hủy", null)
+        AlertDialog.Builder b = dialog(c).setTitle(title).setNegativeButton(no, null)
                 .setPositiveButton(ok, new DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(DialogInterface d, int w) {
@@ -265,6 +374,19 @@ final class Ui {
                 });
         if (msg != null) b.setMessage(msg);
         show(b.create());
+    }
+
+    /**
+     * Các vùng của v mà thao tác vuốt từ mép màn hình thuộc về ứng dụng chứ không phải "Quay lại" (điều hướng bằng cử chỉ,
+     * Android 10+): tay cầm sát mép, khung ký. Hệ thống chỉ nhận tối đa 200 dp mỗi mép. Gọi qua tên hàm vì mã nguồn phải biên
+     * dịch được với android.jar API 23 (build_apk.sh).
+     */
+    static void excludeEdgeGestures(View v, List<Rect> rects) {
+        if (Build.VERSION.SDK_INT < 29) return;
+        try {
+            View.class.getMethod("setSystemGestureExclusionRects", List.class).invoke(v, rects);
+        } catch (Exception ignored) {
+        }
     }
 
     /** Ẩn bàn phím đang phục vụ ô nhập v (gọi lúc ô còn gắn vào cửa sổ, vd. trong nút của hộp thoại). */
@@ -330,10 +452,24 @@ final class Ui {
         show(b.create());
     }
 
+    /** Lỗi ghi file vì hết chỗ (ENOSPC) hay hết hạn mức (EDQUOT), kể cả khi nằm sâu trong chuỗi nguyên nhân. */
+    static boolean noSpace(Throwable t) {
+        for (int i = 0; t != null && i < 8; i++, t = t.getCause()) {
+            if (t instanceof ErrnoException) {
+                int e = ((ErrnoException) t).errno;
+                if (e == OsConstants.ENOSPC || e == OsConstants.EDQUOT) return true;
+            }
+            String m = t.getMessage();
+            if (m != null && (m.contains("ENOSPC") || m.contains("EDQUOT") || m.contains("No space left"))) return true;
+        }
+        return false;
+    }
+
     /** Nội dung lỗi để hiện cho người dùng (không bao giờ là "null"). */
     static String msg(Throwable t) {
         if (t == null) return "không rõ nguyên nhân";
         if (t instanceof OutOfMemoryError) return "thiếu bộ nhớ";
+        if (noSpace(t)) return "hết dung lượng lưu trữ — hãy xoá bớt tài liệu cũ rồi thử lại";
         String m = t.getMessage();
         if (m == null || m.trim().length() == 0) return t.getClass().getSimpleName();
         return m;

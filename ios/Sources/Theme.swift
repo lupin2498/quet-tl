@@ -136,9 +136,46 @@ extension UIColor {
     }
 }
 
+/// Nội dung lỗi để hiện cho người dùng (như Ui.msg của bản Android).
+enum Problem {
+    static let full = "hết dung lượng lưu trữ — hãy xoá bớt tài liệu cũ rồi thử lại"
+
+    /// Lỗi ghi file vì hết chỗ, kể cả khi nằm sâu trong chuỗi nguyên nhân.
+    static func noSpace(_ error: Error?) -> Bool {
+        var cur: NSError? = error.map { $0 as NSError }
+        var depth = 0
+        while let e = cur, depth < 8 {
+            if e.domain == NSCocoaErrorDomain && e.code == NSFileWriteOutOfSpaceError { return true }
+            if e.domain == NSPOSIXErrorDomain && (e.code == Int(ENOSPC) || e.code == Int(EDQUOT)) { return true }
+            cur = e.userInfo[NSUnderlyingErrorKey] as? NSError
+            depth += 1
+        }
+        return false
+    }
+
+    static func text(_ error: Error?) -> String {
+        guard let e = error else { return "không rõ nguyên nhân" }
+        return noSpace(e) ? full : e.localizedDescription
+    }
+}
+
 extension UIViewController {
+    /// Ghi tài liệu; không ghi được (hết dung lượng) thì báo cho người dùng và trả về false.
+    @discardableResult
+    func saveDoc(_ doc: Doc) -> Bool {
+        do {
+            try DocStore.shared.write(doc)
+            return true
+        } catch {
+            toast("Không lưu được thay đổi: \(Problem.text(error))")
+            return false
+        }
+    }
+
     /// Thông báo ngắn kiểu Toast.
     func toast(_ message: String) {
+        lastToast = message
+        UIAccessibility.post(notification: .announcement, argument: message)
         let windowView: UIView? = view.window
         let host: UIView = windowView ?? view
         let label = PaddingLabel()
@@ -164,10 +201,12 @@ extension UIViewController {
         }
     }
 
-    func confirm(_ title: String, message: String?, ok: String, destructive: Bool = true, action: @escaping () -> Void) {
+    func confirm(_ title: String, message: String?, ok: String, cancel: String = "Hủy", destructive: Bool = true,
+                 action: @escaping () -> Void) {
         let a = UIAlertController(title: title, message: message, preferredStyle: .alert)
-        a.addAction(UIAlertAction(title: "Hủy", style: .cancel))
+        a.addAction(UIAlertAction(title: cancel, style: .cancel))
         a.addAction(UIAlertAction(title: ok, style: destructive ? .destructive : .default) { _ in action() })
+        if SelfTest.enabled { lastConfirm = action }
         present(a, animated: true)
     }
 
@@ -184,6 +223,10 @@ extension UIViewController {
         present(a, animated: true)
     }
 }
+
+/// Thông báo gần nhất và việc của nút đồng ý ở hộp thoại xác nhận gần nhất (cho tự kiểm thử).
+private(set) var lastToast = ""
+private(set) var lastConfirm: (() -> Void)?
 
 final class PaddingLabel: UILabel {
     var insets = UIEdgeInsets(top: 10, left: 16, bottom: 10, right: 16)
@@ -208,6 +251,8 @@ final class BusyOverlay: NSObject {
 
     /// onCancel khác nil: thêm nút "Huỷ" dưới dòng chữ (việc dài, dừng được giữa chừng).
     func show(in host: UIView, text: String, onCancel: (() -> Void)? = nil) {
+        // VoiceOver không đi xuống các nút đang bị che
+        view.accessibilityViewIsModal = true
         view.backgroundColor = UIColor(white: 0, alpha: 0.55)
         view.frame = host.bounds
         view.autoresizingMask = [.flexibleWidth, .flexibleHeight]

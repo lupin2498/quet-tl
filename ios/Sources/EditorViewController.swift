@@ -32,6 +32,10 @@ final class EditorViewController: UIViewController, UICollectionViewDataSource, 
     private var finished = false
     /// Trang xử lý lỗi (khoá = tên ảnh kết quả mong muốn): không hiện hiệu ứng "đang quét" mãi.
     private var failed = Set<String>()
+    /// Ảnh kết quả hỏng đã được xử lý lại một lần (không thử mãi khi vẫn lỗi).
+    private var rebuilt = Set<String>()
+    /// Lượt dựng ảnh xem trước của bảng lọc; lượt cũ xong muộn thì bỏ.
+    private var thumbSeq = 0
     private let renderQueue = DispatchQueue(label: "vn.quettailieu.render", qos: .userInitiated)
     private let cache = NSCache<NSString, UIImage>()
 
@@ -492,7 +496,7 @@ final class EditorViewController: UIViewController, UICollectionViewDataSource, 
         if !Enhancer.removesFingers(doc.pages[index].filter) {
             doc.pages[index].filter = Enhancer.magicPro
             dirty = true
-            DocStore.shared.save(doc)
+            saveDoc(doc)
             schedule(doc.pages[index])
         }
         updateBanner()
@@ -706,7 +710,7 @@ final class EditorViewController: UIViewController, UICollectionViewDataSource, 
                     }
                 case .failure(let e):
                     if let i = doc.index(of: pid) { failed.insert(ImageOps.outName(doc.pages[i])) }
-                    if !finished { toast("Lỗi xử lý trang: \(e.localizedDescription)") }
+                    if !finished { toast("Lỗi xử lý trang: \(Problem.text(e))") }
                 }
             }
             reloadCell(pid)
@@ -784,7 +788,11 @@ final class EditorViewController: UIViewController, UICollectionViewDataSource, 
             DispatchQueue.global(qos: .userInitiated).async { [weak self] in
                 let img = ImageOps.thumbnail(url, maxPixel: 1800)
                 DispatchQueue.main.async {
-                    guard let self = self, let img = img else { return }
+                    guard let self = self else { return }
+                    guard let img = img else {
+                        self.rebuild(p.id, o)
+                        return
+                    }
                     self.cacheSet(img, key)
                     if cell.pageId == p.id {
                         cell.show(img, src: p.src)
@@ -809,6 +817,14 @@ final class EditorViewController: UIViewController, UICollectionViewDataSource, 
                 if cell.pageId == p.id && cell.imageView.image == nil { cell.show(img, src: p.src) }
             }
         }
+    }
+
+    /// Ảnh kết quả `out` của trang không đọc được (file hỏng): bỏ đi để xử lý lại một lần, nếu không trang trắng mãi.
+    private func rebuild(_ pid: String, _ out: String) {
+        guard !finished, let i = doc.index(of: pid), doc.pages[i].out == out, !processing.contains(pid),
+              rebuilt.insert(out).inserted else { return }
+        try? FileManager.default.removeItem(at: DocStore.shared.url(doc, out))
+        schedule(doc.pages[i])
     }
 
     func scrollViewDidEndDecelerating(_ scrollView: UIScrollView) {
@@ -995,7 +1011,7 @@ final class EditorViewController: UIViewController, UICollectionViewDataSource, 
                     schedule(doc.pages[i])
                 }
             }
-            if any { DocStore.shared.save(doc) }
+            if any { saveDoc(doc) }
         }
         filterBackup = nil
         filterPanelHeight.constant = 0
@@ -1025,14 +1041,16 @@ final class EditorViewController: UIViewController, UICollectionViewDataSource, 
         refreshFilterSelection()
         guard let p = current else { return }
         let dir = DocStore.shared.dir(doc)
-        let pid = p.id
+        thumbSeq += 1
+        let seq = thumbSeq
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
             guard let base = ImageOps.quickPreview(dir: dir, page: p, maxLong: 220)?.cgImage else { return }
             let outs = Enhancer.modes.map { m -> UIImage? in
                 ImageOps.filtered(base, mode: m).map { UIImage(cgImage: $0) }
             }
             DispatchQueue.main.async {
-                guard let self = self, self.current?.id == pid else { return }
+                // xoay hai lần liền / lướt nhanh qua nhiều trang: lượt dựng trước có thể xong SAU lượt mới
+                guard let self = self, self.thumbSeq == seq else { return }
                 for (k, img) in outs.enumerated() { self.filterThumbs[k].image = img }
             }
         }
@@ -1060,8 +1078,10 @@ final class EditorViewController: UIViewController, UICollectionViewDataSource, 
             doc.pages[index].filter = mode
             dirty = true
             schedule(doc.pages[index])
+        } else {
+            return
         }
-        DocStore.shared.save(doc)
+        saveDoc(doc)
         refreshFilterSelection()
         updateBanner()
     }
@@ -1074,7 +1094,7 @@ final class EditorViewController: UIViewController, UICollectionViewDataSource, 
         currentCell?.resetZoom()
         doc.pages[index].rot = (doc.pages[index].rot + 270) % 360
         dirty = true
-        DocStore.shared.save(doc)
+        saveDoc(doc)
         schedule(doc.pages[index])
         if filterPanelVisible { refreshFilterPanel() }
     }
@@ -1107,7 +1127,7 @@ final class EditorViewController: UIViewController, UICollectionViewDataSource, 
                     pg.auto = auto
                     self.doc.pages[i] = pg
                     self.dirty = true
-                    DocStore.shared.save(self.doc)
+                    self.saveDoc(self.doc)
                     self.schedule(self.doc.pages[i])
                     if self.filterPanelVisible { self.refreshFilterPanel() }
                 }
@@ -1149,10 +1169,15 @@ final class EditorViewController: UIViewController, UICollectionViewDataSource, 
 
     func deletePage(_ pid: String) {
         guard !finished, doc.index(of: pid) != nil else { return }
+        do {
+            try DocStore.shared.removePage(doc, pageId: pid)
+        } catch {
+            toast("Không xoá được trang: \(Problem.text(error))")
+            return
+        }
         processing.remove(pid)
         gen[pid] = -1
         setShared(pid, -1)
-        DocStore.shared.removePage(doc, pageId: pid)
         dirty = true
         if doc.pages.isEmpty {
             if context != .camera { DocStore.shared.delete(doc) }
@@ -1208,7 +1233,7 @@ final class EditorViewController: UIViewController, UICollectionViewDataSource, 
             if (self.doc.pages[i].erase ?? []) == ops { return }
             self.doc.pages[i].erase = ops.isEmpty ? nil : ops
             self.dirty = true
-            DocStore.shared.save(self.doc)
+            self.saveDoc(self.doc)
             self.schedule(self.doc.pages[i])
         }
         present(vc, animated: true)
@@ -1225,7 +1250,7 @@ final class EditorViewController: UIViewController, UICollectionViewDataSource, 
             if (self.doc.pages[i].marks ?? []) == marks { return }
             self.doc.pages[i].marks = marks.isEmpty ? nil : marks
             self.dirty = true
-            DocStore.shared.save(self.doc)
+            self.saveDoc(self.doc)
             self.schedule(self.doc.pages[i])
         }
         present(vc, animated: true)
@@ -1271,10 +1296,10 @@ final class EditorViewController: UIViewController, UICollectionViewDataSource, 
         if finished || doc.header == h { return }
         doc.header = h
         dirty = true
-        // save() điền lại tiêu đề từng trang; trang nào đổi thì dựng lại
-        DocStore.shared.save(doc)
+        // lưu thì điền lại tiêu đề từng trang; trang nào đổi thì dựng lại
+        let ok = saveDoc(doc)
         for p in doc.pages where !upToDate(p) { schedule(p) }
-        toast(h == nil ? "Đã gỡ tiêu đề trang" : "Đã áp dụng tiêu đề trang cho \(doc.pages.count) trang")
+        if ok { toast(h == nil ? "Đã gỡ tiêu đề trang" : "Đã áp dụng tiêu đề trang cho \(doc.pages.count) trang") }
     }
 
     /// Cắt dán: ghép các trang của tài liệu lên tờ A4 và lưu thành tài liệu mới.
@@ -1299,7 +1324,7 @@ final class EditorViewController: UIViewController, UICollectionViewDataSource, 
         do {
             job = try ImageOps.exportJob(doc: doc)
         } catch {
-            toast(error.localizedDescription)
+            toast(Problem.text(error))
             return
         }
         let title = String(doc.title.prefix(Theme.maxTitle - 7)) + " - ghép"
@@ -1311,7 +1336,7 @@ final class EditorViewController: UIViewController, UICollectionViewDataSource, 
                 self.busy.hide()
                 switch result {
                 case .failure(let e):
-                    self.toast("Không ghép được: \(e.localizedDescription)")
+                    self.toast("Không ghép được: \(Problem.text(e))")
                 case .success(let d):
                     self.lastCollageId = d.id
                     if self.finished { return }
@@ -1328,7 +1353,7 @@ final class EditorViewController: UIViewController, UICollectionViewDataSource, 
             guard let self = self, v != self.doc.title else { return }
             self.doc.title = v
             self.dirty = true
-            DocStore.shared.save(self.doc)
+            self.saveDoc(self.doc)
             self.titleBtn.setTitle(v, for: .normal)
         }
     }
@@ -1355,12 +1380,18 @@ final class EditorViewController: UIViewController, UICollectionViewDataSource, 
                 return
             }
         }
+        let wasDraft = doc.draft
         if done {
             // chỉ xem mà không sửa gì thì giữ nguyên thời điểm sửa (không đẩy tài liệu lên đầu danh sách)
             if doc.draft || dirty { doc.modified = Date() }
             doc.draft = false
         }
-        DocStore.shared.save(doc)
+        if !saveDoc(doc) && done {
+            // không lưu được (hết dung lượng, đã báo): ở lại để người dùng dọn bớt rồi bấm lại — đóng lúc này là mất hết chỉnh sửa
+            doc.draft = wasDraft
+            finishRetried = false
+            return
+        }
         DocStore.shared.gc(doc)
         complete(done)
     }

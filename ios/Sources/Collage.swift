@@ -40,28 +40,37 @@ enum Collage {
             let renderer = UIGraphicsImageRenderer(size: CGSize(width: w, height: h), format: fmt)
             let sheets = (files.count + per - 1) / per
             for s in 0..<sheets {
-                let img = renderer.image { c in
-                    UIColor.white.setFill()
-                    c.fill(CGRect(x: 0, y: 0, width: w, height: h))
-                    c.cgContext.interpolationQuality = .high
-                    for k in 0..<per {
-                        let idx = s * per + k
-                        if idx >= files.count { break }
-                        let r = cell(cols, rows, k, w, h)
-                        guard let page = ImageOps.thumbnail(files[idx], maxPixel: max(r.width, r.height)),
-                              page.size.width > 0, page.size.height > 0 else { continue }
-                        let k2 = min(r.width / page.size.width, r.height / page.size.height)
-                        let pw = page.size.width * k2, ph = page.size.height * k2
-                        page.draw(in: CGRect(x: r.midX - pw / 2, y: r.midY - ph / 2, width: pw, height: ph))
+                // ảnh của mỗi tờ (A4 300 dpi, ~35 MB) + các trang đặt lên nó được giải phóng ngay khi xong tờ đó
+                try autoreleasepool {
+                    var bad = -1
+                    let img = renderer.image { c in
+                        UIColor.white.setFill()
+                        c.fill(CGRect(x: 0, y: 0, width: w, height: h))
+                        c.cgContext.interpolationQuality = .high
+                        for k in 0..<per {
+                            let idx = s * per + k
+                            if idx >= files.count { break }
+                            let r = cell(cols, rows, k, w, h)
+                            guard let page = ImageOps.thumbnail(files[idx], maxPixel: max(r.width, r.height)),
+                                  page.size.width > 0, page.size.height > 0 else {
+                                bad = idx
+                                break
+                            }
+                            let k2 = min(r.width / page.size.width, r.height / page.size.height)
+                            let pw = page.size.width * k2, ph = page.size.height * k2
+                            page.draw(in: CGRect(x: r.midX - pw / 2, y: r.midY - ph / 2, width: pw, height: ph))
+                        }
                     }
+                    // không ghép thiếu trang mà vẫn báo thành công
+                    if bad >= 0 { throw ImageOps.OpError(message: "không đọc được ảnh trang \(bad + 1)") }
+                    try DocStore.shared.addPage(doc, image: img, quad: nil, auto: false)
+                    doc.pages[doc.pages.count - 1].filter = Enhancer.original
                 }
-                try DocStore.shared.addPage(doc, image: img, quad: nil, auto: false)
-                doc.pages[doc.pages.count - 1].filter = Enhancer.original
             }
             doc.title = title
             doc.draft = false
             doc.modified = Date()
-            DocStore.shared.save(doc)
+            try DocStore.shared.write(doc)
             return doc
         } catch {
             DocStore.shared.delete(doc)

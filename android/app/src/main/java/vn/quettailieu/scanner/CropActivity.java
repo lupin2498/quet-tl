@@ -44,6 +44,8 @@ public class CropActivity extends BaseActivity {
     private boolean autoOn = true;
     private boolean loaded;
     private boolean detecting;
+    /** Số lần người dùng kéo khung: tìm mép xong mà họ đã kéo trong lúc chờ thì giữ khung của họ. */
+    private int userEdits;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -84,6 +86,7 @@ public class CropActivity extends BaseActivity {
 
         FrameLayout area = new FrameLayout(this);
         crop = new CropView(this);
+        crop.setContentDescription("Khung cắt: kéo góc hoặc cạnh để chỉnh");
         area.addView(crop, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         spinner = new ProgressBar(this);
         spinner.setIndeterminateTintList(ColorStateList.valueOf(Ui.ACCENT));
@@ -148,6 +151,7 @@ public class CropActivity extends BaseActivity {
         crop.setListener(new CropView.Listener() {
             @Override
             public void onQuadChanged(boolean byUser) {
+                if (byUser) userEdits++;
                 if (byUser && autoOn) {
                     autoOn = false;
                     updateAuto();
@@ -244,6 +248,7 @@ public class CropActivity extends BaseActivity {
         if (detecting) return;
         detecting = true;
         spinner.setVisibility(View.VISIBLE);
+        final int edits = userEdits;
         Processor.IO.execute(new Runnable() {
             @Override
             public void run() {
@@ -264,6 +269,7 @@ public class CropActivity extends BaseActivity {
                             return;
                         }
                         detected = d.quad;
+                        if (userEdits != edits) return;
                         autoOn = true;
                         crop.setQuad(d.quad, true);
                         updateAuto();

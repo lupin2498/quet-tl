@@ -17,6 +17,8 @@ final class CropViewController: UIViewController {
     private var detected: [CGPoint]?
     private var detecting = false
     private var loaded = false
+    /// Số lần người dùng kéo khung: kéo trong lúc đang tìm mép thì kết quả tìm được không đè lên khung họ vừa chỉnh.
+    private var userEdits = 0
     /// Đã bấm Xong/Hủy (chống báo kết quả hai lần khi chạm đúp -> thêm trùng trang).
     private var finished = false
 
@@ -137,6 +139,7 @@ final class CropViewController: UIViewController {
         ])
         crop.onChange = { [weak self] byUser in
             guard let self = self else { return }
+            if byUser { self.userEdits += 1 }
             if byUser && self.autoOn {
                 self.autoOn = false
                 self.updateAuto()
@@ -180,14 +183,15 @@ final class CropViewController: UIViewController {
         }
         crop.setQuad(Geom.fullQuad(fullSize.width, fullSize.height), animated: false)
         let img = display
+        let edits = userEdits
         DispatchQueue.global(qos: .userInitiated).async {
             let q = img.cgImage.flatMap { ImageOps.detect($0) }
             DispatchQueue.main.async {
                 self.spinner.stopAnimating()
                 self.loaded = true
-                if let q = q {
-                    let full = self.scaleToFull(q)
-                    self.detected = full
+                if let q = q { self.detected = self.scaleToFull(q) }
+                if self.userEdits != edits { return }
+                if let full = self.detected {
                     self.crop.setQuad(full, animated: false)
                 } else {
                     self.toast("Chưa nhận ra mép giấy — hãy kéo các góc để chọn vùng")
@@ -216,6 +220,7 @@ final class CropViewController: UIViewController {
         detecting = true
         spinner.startAnimating()
         let img = display
+        let edits = userEdits
         DispatchQueue.global(qos: .userInitiated).async {
             let q = img.cgImage.flatMap { ImageOps.detect($0) }
             DispatchQueue.main.async {
@@ -223,6 +228,7 @@ final class CropViewController: UIViewController {
                 self.spinner.stopAnimating()
                 let full = q.map { self.scaleToFull($0) } ?? Geom.fullQuad(self.fullSize.width, self.fullSize.height)
                 self.detected = full
+                if self.userEdits != edits { return }
                 self.autoOn = true
                 self.crop.setQuad(full, animated: true)
                 self.updateAuto()
@@ -238,6 +244,8 @@ final class CropViewController: UIViewController {
     func testDragCorner(_ i: Int, by d: CGPoint) { crop.testDrag(corner: i, by: d) }
     func testEndDrag() { crop.testEndDrag() }
     func testCancel() { cancelTapped() }
+    /// Đã có kết quả tìm mép.
+    var testDetected: Bool { detected != nil }
 
     @objc private func cancelTapped() {
         if finished { return }
@@ -281,7 +289,7 @@ final class CropOverlayView: UIView {
     private let loupeLine = CAShapeLayer()
     private let loupeCross = CAShapeLayer()
     private var dragCorner = -1, dragEdge = -1
-    private var downPt = CGPoint.zero, grab = CGPoint.zero
+    private var downPt = CGPoint.zero, grab = CGPoint.zero, lastPt = CGPoint.zero
     private var quadStart: [CGPoint] = []
     private var link: CADisplayLink?
     private var animFrom: [CGPoint] = [], animTo: [CGPoint] = []
@@ -502,6 +510,7 @@ final class CropOverlayView: UIView {
         }
         guard dragCorner >= 0 || dragEdge >= 0 else { return }
         downPt = p
+        lastPt = p
         quadStart = quad
         if dragCorner >= 0 {
             let c = v(quad[dragCorner])
@@ -511,8 +520,13 @@ final class CropOverlayView: UIView {
     }
 
     override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
-        guard let t = touches.first, dragCorner >= 0 || dragEdge >= 0 else { return }
-        let p = t.location(in: self)
+        if let t = touches.first { drag(to: t.location(in: self)) }
+    }
+
+    /// Đưa góc / cạnh đang kéo theo ngón tay tới p; đứng yên tại chỗ thì không tính là người dùng đã đổi vùng cắt.
+    private func drag(to p: CGPoint) {
+        guard dragCorner >= 0 || dragEdge >= 0, p != lastPt else { return }
+        lastPt = p
         if dragCorner >= 0 {
             let ix = (p.x + grab.x - off.x) / scale, iy = (p.y + grab.y - off.y) / scale
             quad[dragCorner] = CGPoint(x: min(max(ix, 0), imgW), y: min(max(iy, 0), imgH))
@@ -524,6 +538,8 @@ final class CropOverlayView: UIView {
     }
 
     override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
+        // điểm nhấc tay có thể xa hơn lần di chuyển cuối (kéo nhanh): góc phải tới đúng chỗ nhấc tay
+        if let t = touches.first { drag(to: t.location(in: self)) }
         endDrag()
     }
 
@@ -543,6 +559,9 @@ final class CropOverlayView: UIView {
     }
 
     func testEndDrag() { endDrag() }
+
+    /// Vị trí tay cầm của góc i trên màn hình.
+    func testHandle(_ i: Int) -> CGPoint { return v(quad[i]) }
 
     private func endDrag() {
         dragCorner = -1

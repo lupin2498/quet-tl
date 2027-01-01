@@ -59,6 +59,7 @@ final class Collage {
         final int cols = landscape ? 2 : LAYOUTS[layout][0], rows = landscape ? 1 : LAYOUTS[layout][1];
         final int SW = landscape ? SHEET_H : SHEET_W, SH = landscape ? SHEET_W : SHEET_H;
         DocStore.Doc d = DocStore.create(ctx, true);
+        boolean done = false;
         try {
             Paint paint = new Paint(Paint.FILTER_BITMAP_FLAG | Paint.ANTI_ALIAS_FLAG);
             Bitmap sheet;
@@ -77,7 +78,8 @@ final class Collage {
                     float[] r = cell(cols, rows, k, SW, SH);
                     float cw = r[2] - r[0], ch = r[3] - r[1];
                     Bitmap b = ImageUtil.decodeSampled(pages.get(idx).getPath(), (int) Math.max(cw, ch));
-                    if (b == null) continue;
+                    // thiếu một trang mà vẫn báo "đã tạo tài liệu ghép" thì người dùng không biết là mất
+                    if (b == null) throw new IOException("không đọc được ảnh trang " + (idx + 1));
                     float k2 = Math.min(cw / b.getWidth(), ch / b.getHeight());
                     float w = b.getWidth() * k2, h = b.getHeight() * k2;
                     float l = r[0] + (cw - w) / 2f, t = r[1] + (ch - h) / 2f;
@@ -94,14 +96,12 @@ final class Collage {
             d.title = title;
             d.draft = false;
             d.modified = System.currentTimeMillis();
-            DocStore.save(d);
+            DocStore.write(d);
+            done = true;
             return d;
-        } catch (IOException e) {
-            DocStore.delete(d);
-            throw e;
-        } catch (RuntimeException e) {
-            DocStore.delete(d);
-            throw e;
+        } finally {
+            // lỗi bất kỳ (kể cả thiếu bộ nhớ): không để lại tài liệu dở
+            if (!done) DocStore.delete(d);
         }
     }
 

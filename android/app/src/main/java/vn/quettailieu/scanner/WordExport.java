@@ -1,11 +1,8 @@
 package vn.quettailieu.scanner;
 
 import android.app.Activity;
-import android.app.ProgressDialog;
 import android.content.ClipData;
-import android.content.ContentResolver;
 import android.content.Context;
-import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.pm.ApplicationInfo;
 import android.graphics.Bitmap;
@@ -16,7 +13,6 @@ import android.util.Log;
 import java.io.BufferedOutputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
-import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -425,24 +421,18 @@ final class WordExport {
         DocLayout.setSpeller(speller(c));
         File tmp = new File(f.getPath() + ".part");
         boolean ok = false;
-        OutputStream os = new BufferedOutputStream(new FileOutputStream(tmp), 256 * 1024);
         try {
-            out[0] = write(pageFiles, sizeMode, title, os, pr, debugDir(c));
+            OutputStream os = new BufferedOutputStream(new FileOutputStream(tmp), 256 * 1024);
+            try {
+                out[0] = write(pageFiles, sizeMode, title, os, pr, debugDir(c));
+                os.flush();
+            } finally {
+                os.close();
+            }
+            DocStore.rename(tmp, f);
             ok = true;
         } finally {
-            try {
-                os.close();
-            } catch (IOException e) {
-                ok = false;
-            }
             if (!ok) tmp.delete();
-        }
-        if (!tmp.renameTo(f)) {
-            f.delete();
-            if (!tmp.renameTo(f)) {
-                tmp.delete();
-                throw new IOException("Không tạo được file Word");
-            }
         }
         return f;
     }
@@ -460,163 +450,35 @@ final class WordExport {
         void run(Progress pr) throws Exception;
     }
 
-    /** Việc làm khi lần chuyển kết thúc, trên màn hình đang hiển thị tài liệu đó (có thể không còn là màn hình đã bắt đầu). */
-    interface Finish {
-        /** cancelled: người dùng đã bấm Huỷ (kể cả khi việc chuyển vẫn kịp xong). */
-        void run(Activity a, Throwable error, boolean cancelled);
+    /** Loại việc của BgTask: chuyển sang Word (mỗi lúc một lần chuyển; lần đã huỷ còn dở trang cuối thì không tính). */
+    private static final String KIND = "word";
+
+    /** Có lần chuyển đang chạy / chờ báo kết quả cho màn hình này (chặn bắt đầu lần thứ hai). */
+    static boolean busy(Activity a) {
+        return BgTask.busy(KIND, BgTask.keyOf(a));
     }
 
     /**
-     * Lần chuyển sang Word đang chạy (hoặc đã xong mà chưa báo được cho người dùng). Việc chuyển kéo dài từ vài giây tới vài
-     * phút; trong lúc đó màn hình tài liệu có thể bị huỷ rồi dựng lại (đổi cỡ chữ / giao diện tối, "Không giữ hoạt động",
-     * hệ thống thu hồi màn hình đang ở nền). Màn hình mới gắn lại (attach): hộp thoại chờ hiện lại đúng số trang, kết quả
-     * (bảng chia sẻ / thông báo đã lưu) được báo trên màn hình mới thay vì bị bỏ mất. Chỉ dùng trên luồng chính, trừ cờ huỷ.
+     * Chạy việc chuyển đổi ở nền kèm hộp thoại chờ có số trang và nút Huỷ. Việc chuyển kéo dài từ vài giây tới vài phút nên
+     * sống qua việc dựng lại màn hình (BgTask): hộp thoại chờ hiện lại đúng số trang, kết quả (bảng chia sẻ / thông báo đã
+     * lưu) được báo trên màn hình mới.
      */
-    static final class Task {
-        final String docId;
-        final Finish finish;
-        volatile boolean cancelled;
-        int index = -1, total;
-        boolean finished;
-        Throwable error;
-        Activity host;
-        ProgressDialog pd;
-
-        Task(String docId, Finish finish) {
-            this.docId = docId;
-            this.finish = finish;
-        }
-
-        String message() {
-            if (index < 0) return "Đang chuyển sang Word…";
-            return index < total ? "Đang chuyển sang Word… (trang " + (index + 1) + "/" + total + ")" : "Đang ghi file Word…";
-        }
-    }
-
-    private static Task task;
-
-    /** Màn hình của tài liệu docId vừa hiện (onResume): gắn vào lần chuyển của tài liệu đó nếu có. */
-    static void attach(Activity a, String docId) {
-        Task t = task;
-        if (t == null || docId == null || !docId.equals(t.docId) || !Ui.alive(a)) return;
-        if (t.host != a) {
-            dismiss(t);
-            t.host = a;
-        }
-        if (t.finished) deliver(t);
-        else if (!t.cancelled && (t.pd == null || !t.pd.isShowing())) showDialog(t);
-    }
-
-    /** Màn hình bị huỷ (onDestroy): gỡ hộp thoại chờ khỏi màn hình đó (không rò cửa sổ); việc chuyển vẫn chạy tiếp. */
-    static void detach(Activity a) {
-        Task t = task;
-        if (t != null && t.host == a) {
-            dismiss(t);
-            t.host = null;
-        }
-    }
-
-    /** Có lần chuyển đang chạy / chờ báo kết quả cho tài liệu này (kiểm thử, chặn bắt đầu lần thứ hai). */
-    static boolean busy(String docId) {
-        Task t = task;
-        return t != null && !t.cancelled && docId != null && docId.equals(t.docId);
-    }
-
-    @SuppressWarnings("deprecation")
-    private static void showDialog(final Task t) {
-        Activity a = t.host;
-        if (a == null || !Ui.alive(a)) return;
-        ProgressDialog pd = new ProgressDialog(a, android.R.style.Theme_Material_Dialog_Alert);
-        pd.setMessage(t.message());
-        pd.setCancelable(false);
-        pd.setButton(DialogInterface.BUTTON_NEGATIVE, "Huỷ", new DialogInterface.OnClickListener() {
+    static void runWithProgress(Activity a, final Job job, BgTask.Finish finish) {
+        // lần trước (đã huỷ, đang chờ xong trang dở; hoặc kết quả của tài liệu khác chưa báo được) -> bỏ
+        BgTask.cancelAll(KIND);
+        BgTask.start(a, KIND, BgTask.keyOf(a), "Đang chuyển sang Word…", true, Processor.EXEC, new BgTask.Job() {
             @Override
-            public void onClick(DialogInterface d, int which) {
-                t.cancelled = true;
-            }
-        });
-        try {
-            pd.show();
-            Ui.waitShown();
-            t.pd = pd;
-        } catch (RuntimeException ignored) {
-            // màn hình vừa đóng: việc chuyển vẫn chạy, kết quả báo khi màn hình của tài liệu hiện lại
-        }
-    }
-
-    private static void dismiss(Task t) {
-        ProgressDialog pd = t.pd;
-        t.pd = null;
-        if (pd != null) {
-            try {
-                pd.dismiss();
-            } catch (Throwable ignored) {
-            }
-        }
-    }
-
-    /** Báo kết quả trên màn hình đang gắn; chưa có màn hình nào thì chờ attach (lần đã huỷ thì bỏ qua). */
-    private static void deliver(Task t) {
-        Activity a = t.host;
-        if (a != null && !Ui.alive(a)) a = null;
-        if (a == null && !t.cancelled) return;
-        dismiss(t);
-        t.host = null;
-        if (task == t) task = null;
-        if (a != null) t.finish.run(a, t.error, t.cancelled);
-    }
-
-    /** Chạy việc chuyển đổi ở nền kèm hộp thoại chờ có số trang và nút Huỷ (sống qua việc dựng lại màn hình: Task). */
-    static void runWithProgress(Activity a, String docId, final Job job, Finish finish) {
-        final Task t = new Task(docId, finish);
-        Task old = task;
-        if (old != null) {
-            // lần trước (đã huỷ, đang chờ xong trang dở; hoặc kết quả của tài liệu khác chưa báo được) -> bỏ
-            old.cancelled = true;
-            dismiss(old);
-            old.host = null;
-        }
-        task = t;
-        t.host = a;
-        showDialog(t);
-        final Progress pr = new Progress() {
-            @Override
-            public boolean page(final int index, final int total) {
-                if (t.cancelled) return false;
-                Ui.MAIN.post(new Runnable() {
+            public void run(final BgTask t) throws Exception {
+                job.run(new Progress() {
                     @Override
-                    public void run() {
-                        t.index = index;
-                        t.total = total;
-                        try {
-                            if (t.pd != null && t.pd.isShowing()) t.pd.setMessage(t.message());
-                        } catch (Throwable ignored) {
-                        }
-                    }
-                });
-                return true;
-            }
-        };
-        Processor.EXEC.execute(new Runnable() {
-            @Override
-            public void run() {
-                Throwable err = null;
-                try {
-                    job.run(pr);
-                } catch (Throwable x) {
-                    err = x;
-                }
-                final Throwable e = err;
-                Ui.MAIN.post(new Runnable() {
-                    @Override
-                    public void run() {
-                        t.finished = true;
-                        t.error = e;
-                        deliver(t);
+                    public boolean page(int index, int total) {
+                        if (t.cancelled()) return false;
+                        t.message(index < total ? "Đang chuyển sang Word… (trang " + (index + 1) + "/" + total + ")" : "Đang ghi file Word…");
+                        return true;
                     }
                 });
             }
-        });
+        }, finish, null);
     }
 
     private static String errorText(Throwable t) {
@@ -625,10 +487,10 @@ final class WordExport {
     }
 
     /** Chuyển sang Word rồi mở bảng chia sẻ. */
-    static void share(Activity act, final DocStore.Doc d) {
+    static void share(Activity act, DocStore.Doc d) {
         final ArrayList<File> pages;
         try {
-            if (busy(d.id)) throw new IOException("đang chuyển tài liệu này sang Word, vui lòng đợi");
+            if (busy(act)) throw new IOException("đang chuyển tài liệu này sang Word, vui lòng đợi");
             pages = Exporter.pageFiles(d);
         } catch (IOException e) {
             Ui.toast(act, "Lỗi tạo file Word: " + Ui.msg(e));
@@ -640,12 +502,12 @@ final class WordExport {
         final Context app = act.getApplicationContext();
         final File[] holder = new File[1];
         final Stats[] stats = new Stats[1];
-        runWithProgress(act, d.id, new Job() {
+        runWithProgress(act, new Job() {
             @Override
             public void run(Progress pr) throws Exception {
                 holder[0] = buildFile(app, pages, sizeMode, title, pr, stats);
             }
-        }, new Finish() {
+        }, new BgTask.Finish() {
             @Override
             public void run(Activity a, Throwable error, boolean cancelled) {
                 if (error instanceof Cancelled || cancelled) {
@@ -672,56 +534,40 @@ final class WordExport {
     }
 
     /** Chuyển sang Word rồi ghi vào Uri do người dùng chọn (ACTION_CREATE_DOCUMENT). */
-    static void saveTo(Activity act, final DocStore.Doc d, final Uri target) {
-        final ContentResolver cr = act.getContentResolver();
+    static void saveTo(Activity act, DocStore.Doc d, final Uri target) {
+        final Context app = act.getApplicationContext();
         final ArrayList<File> pages;
         try {
-            if (busy(d.id)) throw new IOException("đang chuyển tài liệu này sang Word, vui lòng đợi");
+            if (busy(act)) throw new IOException("đang chuyển tài liệu này sang Word, vui lòng đợi");
             pages = Exporter.pageFiles(d);
         } catch (IOException e) {
-            Exporter.deleteTarget(cr, target);
+            SaveTarget.abandon(app, target);
             Ui.toast(act, "Lỗi lưu file Word: " + Ui.msg(e));
             return;
         }
         final String title = d.title;
         final int sizeMode = Exporter.pdfSize(act);
-        final Context app = act.getApplicationContext();
         final Stats[] stats = new Stats[1];
-        runWithProgress(act, d.id, new Job() {
+        runWithProgress(act, new Job() {
             @Override
             public void run(Progress pr) throws Exception {
+                SaveTarget t = new SaveTarget(app, target);
+                // file tạm tên riêng: không trùng file của "Chia sẻ" mà ứng dụng khác có thể còn đang đọc
+                File tmp = Exporter.saveTemp(app, ".docx");
                 boolean ok = false;
-                File tmp = null;
                 try {
-                    // chuyển xong (vào file tạm, không giữ cả file Word trong bộ nhớ) mới mở file đích: huỷ / lỗi giữa
-                    // chừng không để lại file dở ở nơi người dùng chọn
-                    // tên riêng (không trùng file của "Chia sẻ" mà ứng dụng khác có thể còn đang đọc)
-                    File dst = new File(app.getCacheDir(), "word_save_" + System.currentTimeMillis() + ".docx");
+                    // chuyển xong mới mở file đích: huỷ / lỗi giữa chừng không để lại file dở ở nơi người dùng chọn
                     Stats[] st = new Stats[1];
-                    tmp = buildFile(app, dst, pages, sizeMode, title, pr, st);
+                    buildFile(app, tmp, pages, sizeMode, title, pr, st);
                     stats[0] = st[0];
-                    InputStream in = new FileInputStream(tmp);
-                    try {
-                        OutputStream os = cr.openOutputStream(target, "w");
-                        if (os == null) throw new IOException("Không ghi được file");
-                        try {
-                            byte[] buf = new byte[64 * 1024];
-                            int n;
-                            while ((n = in.read(buf)) > 0) os.write(buf, 0, n);
-                        } finally {
-                            os.close();
-                        }
-                    } finally {
-                        in.close();
-                    }
+                    t.write(tmp);
                     ok = true;
                 } finally {
-                    if (tmp != null) tmp.delete();
-                    // ghi dở / huỷ -> xoá file rỗng vừa tạo ở nơi người dùng chọn
-                    if (!ok) Exporter.deleteTarget(cr, target);
+                    tmp.delete();
+                    t.close(ok);
                 }
             }
-        }, new Finish() {
+        }, new BgTask.Finish() {
             @Override
             public void run(Activity a, Throwable error, boolean cancelled) {
                 if (error instanceof Cancelled) {

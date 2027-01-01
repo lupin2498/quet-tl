@@ -28,8 +28,8 @@ final class MarkCanvas: PageCanvasView {
     private var wasSelected = false
     private var downI = CGPoint.zero
     private var downS = CGPoint.zero
-    private var startPos = CGPoint.zero
-    private var startSize: Double = 0
+    /// Mục đang kéo / co giãn như lúc chạm xuống.
+    private var startMark: Mark?
     private var startDist: CGFloat = 1
     private var pts = [CGPoint]()
 
@@ -108,6 +108,7 @@ final class MarkCanvas: PageCanvasView {
         downS = sp
         moved = false
         wasSelected = false
+        startMark = nil
         mode = .none
         if tool == .brush || tool == .mosaic {
             mode = .stroke
@@ -122,7 +123,7 @@ final class MarkCanvas: PageCanvasView {
                 mode = .scale
                 let center = toScreen(CGPoint(x: CGFloat(sel.x) * imageW, y: CGFloat(sel.y) * imageH))
                 startDist = max(8, hypot(sp.x - center.x, sp.y - center.y))
-                startSize = sel.h
+                startMark = sel
                 return
             }
             let tl = toScreen(c[0])
@@ -144,7 +145,7 @@ final class MarkCanvas: PageCanvasView {
             wasSelected = found == selected
             select(found)
             mode = .move
-            startPos = CGPoint(x: marks[found].x, y: marks[found].y)
+            startMark = marks[found]
         } else {
             select(-1)
         }
@@ -154,12 +155,27 @@ final class MarkCanvas: PageCanvasView {
         return v < lo ? lo : (v > hi ? hi : v)
     }
 
+    private func add(_ ip: CGPoint) {
+        guard let last = pts.last else { return }
+        let dx = ip.x - last.x, dy = ip.y - last.y
+        if dx * dx + dy * dy < 1.5 { return }
+        if pts.count >= 4096 {
+            // nét quá dài: giữ số điểm trong giới hạn bằng cách bỏ bớt điểm xen kẽ (không để nét đứng lại giữa chừng)
+            var half = [CGPoint]()
+            half.reserveCapacity(pts.count / 2 + 1)
+            var i = 0
+            while i < pts.count {
+                half.append(pts[i])
+                i += 2
+            }
+            pts = half
+        }
+        pts.append(ip)
+    }
+
     override func onMove(_ ip: CGPoint, _ sp: CGPoint) {
         if mode == .stroke {
-            if let last = pts.last {
-                let dx = ip.x - last.x, dy = ip.y - last.y
-                if dx * dx + dy * dy >= 1.5 && pts.count < 4096 { pts.append(ip) }
-            }
+            add(ip)
             setNeedsDisplay()
             return
         }
@@ -172,18 +188,18 @@ final class MarkCanvas: PageCanvasView {
             }
             if mode != .move && mode != .scale { return }
             moved = true
-            onBeforeChange?()
         }
+        guard let start = startMark else { return }
         if mode == .move {
-            marks[selected].x = Edits.q(clampD(Double(startPos.x) + Double((ip.x - downI.x) / imageW), -0.2, 1.2))
-            marks[selected].y = Edits.q(clampD(Double(startPos.y) + Double((ip.y - downI.y) / imageH), -0.2, 1.2))
+            marks[selected].x = Edits.q(clampD(start.x + Double((ip.x - downI.x) / imageW), -0.2, 1.2))
+            marks[selected].y = Edits.q(clampD(start.y + Double((ip.y - downI.y) / imageH), -0.2, 1.2))
             setNeedsDisplay()
         } else if mode == .scale {
             let m = marks[selected]
             let center = toScreen(CGPoint(x: CGFloat(m.x) * imageW, y: CGFloat(m.y) * imageH))
             let d = hypot(sp.x - center.x, sp.y - center.y)
             let lo = m.t == Mark.sign ? 0.05 : 0.012, hi = m.t == Mark.sign ? 1.6 : 0.6
-            marks[selected].h = Edits.q(clampD(startSize * Double(d / startDist), lo, hi))
+            marks[selected].h = Edits.q(clampD(start.h * Double(d / startDist), lo, hi))
             setNeedsDisplay()
         }
     }
@@ -213,6 +229,15 @@ final class MarkCanvas: PageCanvasView {
             return
         }
         if moved {
+            guard let start = startMark, selected >= 0, selected < marks.count else { return }
+            // trả mục về như lúc chạm xuống rồi mới báo sắp đổi: bước hoàn tác là trạng thái trước khi kéo. Thao tác bị huỷ
+            // (đặt thêm ngón để phóng to, có thông báo chen vào...) thì dừng ở đó: mục không dời, không thêm bước hoàn tác
+            let end = marks[selected]
+            marks[selected] = start
+            setNeedsDisplay()
+            if cancelled || end == start { return }
+            onBeforeChange?()
+            marks[selected] = end
             onChanged?()
         } else if m == .move && wasSelected && !cancelled {
             onTapSelected?()
@@ -276,6 +301,13 @@ final class SignPadView: UIView {
     private var current: UIBezierPath?
     private var last = CGPoint.zero
     private var box = CGRect.null
+    /// Ngón đang ký (nil: không có). Đa chạm: bỏ qua các ngón khác — lòng bàn tay tì vào khung khi đang ký.
+    private var finger: UITouch?
+    /// Ngón đang ký chưa rời chỗ đặt xuống (mới có một chấm): có thể là lòng bàn tay tì xuống trước khi ký.
+    private var still = false
+    /// Chỗ đặt xuống của từng ngón đang chạm.
+    private var downs = [ObjectIdentifier: CGPoint]()
+    private var boxBefore = CGRect.null
     var ink = UIColor(rgb: 0x111111)
     private let lineWidth: CGFloat = 3.2
 
@@ -284,7 +316,8 @@ final class SignPadView: UIView {
         backgroundColor = .white
         layer.cornerRadius = 10
         clipsToBounds = true
-        isMultipleTouchEnabled = false
+        // không nhận đa chạm thì đang tì lòng bàn tay vào khung là không ký được nét nào nữa
+        isMultipleTouchEnabled = true
         contentMode = .redraw
     }
 
@@ -295,6 +328,7 @@ final class SignPadView: UIView {
     func clear() {
         strokes.removeAll()
         current = nil
+        finger = nil
         box = CGRect.null
         setNeedsDisplay()
     }
@@ -304,6 +338,8 @@ final class SignPadView: UIView {
     }
 
     private func begin(_ p: CGPoint) {
+        boxBefore = box
+        still = true
         let path = UIBezierPath()
         path.lineWidth = lineWidth
         path.lineCapStyle = .round
@@ -332,23 +368,57 @@ final class SignPadView: UIView {
             grow(p)
         }
         current = nil
+        finger = nil
         setNeedsDisplay()
     }
 
+    private func moved(_ t: UITouch) -> Bool {
+        guard let d = downs[ObjectIdentifier(t)] else { return false }
+        let p = t.location(in: self)
+        return hypot(p.x - d.x, p.y - d.y) > 6
+    }
+
+    /// Lòng bàn tay tì xuống trước rồi đứng yên, ngón chạm sau di chuyển: ngón sau mới là ngón ký — bỏ chấm của lòng bàn tay.
+    private func findSigningFinger(_ touches: Set<UITouch>) {
+        guard let cur = finger else { return }
+        if moved(cur) {
+            still = false
+            return
+        }
+        guard let t = touches.first(where: { $0 !== cur && moved($0) }), let d = downs[ObjectIdentifier(t)] else { return }
+        if !strokes.isEmpty { strokes.removeLast() }
+        box = boxBefore
+        finger = t
+        begin(d)
+        still = false
+    }
+
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
-        if let t = touches.first { begin(t.location(in: self)) }
+        for t in touches { downs[ObjectIdentifier(t)] = t.location(in: self) }
+        // đang ký dở thì ngón thứ hai không nối vào nét; hết nét thì ngón mới chạm xuống là nét mới
+        guard finger == nil, let t = touches.first else { return }
+        finger = t
+        begin(t.location(in: self))
     }
 
     override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
-        if let t = touches.first { extend(t.location(in: self)) }
+        if still { findSigningFinger(touches) }
+        guard let t = finger, touches.contains(t) else { return }
+        // các điểm được gộp giữa hai khung hình: bỏ qua thì nét ký nhanh bị gãy khúc
+        for s in event?.coalescedTouches(for: t) ?? [t] { extend(s.location(in: self)) }
     }
 
     override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
-        if let t = touches.first { end(t.location(in: self)) }
+        for t in touches { downs[ObjectIdentifier(t)] = nil }
+        guard let t = finger, touches.contains(t) else { return }
+        end(t.location(in: self))
     }
 
     override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {
-        if let t = touches.first { end(t.location(in: self)) }
+        for t in touches { downs[ObjectIdentifier(t)] = nil }
+        guard let t = finger, touches.contains(t) else { return }
+        // thao tác bị hệ thống huỷ: giữ phần đã ký, không nối nét tới điểm huỷ
+        end(last)
     }
 
     override func draw(_ rect: CGRect) {
@@ -420,6 +490,8 @@ final class MarkupViewController: EditScreenController {
 
     private let dir: URL
     private let page: Page
+    /// Danh sách đánh dấu lúc mở màn hình (để biết có gì phải hỏi khi bấm ✕).
+    private let opened: [Mark]
     private let canvas = MarkCanvas()
     private let renderer: MarkRenderer
     private(set) var tool: Int
@@ -439,6 +511,7 @@ final class MarkupViewController: EditScreenController {
     init(doc: Doc, page: Page, tool: Int) {
         self.dir = DocStore.shared.dir(doc)
         self.page = page
+        self.opened = page.marks ?? []
         self.renderer = MarkRenderer(dir: DocStore.shared.dir(doc))
         self.tool = max(MarkupViewController.sign, min(MarkupViewController.watermark, tool))
         super.init(nibName: nil, bundle: nil)
@@ -583,7 +656,8 @@ final class MarkupViewController: EditScreenController {
             canvas.marks[sel].c = c
             canvas.setNeedsDisplay()
             refreshUndo()
-        } else if tool == MarkupViewController.watermark, let w = watermarkIndex {
+        } else if tool == MarkupViewController.watermark, let w = watermarkIndex,
+                  canvas.marks[w].c != MarkupViewController.watermarkColor(c) {
             pushUndo()
             canvas.marks[w].c = MarkupViewController.watermarkColor(c)
             canvas.setNeedsDisplay()
@@ -617,7 +691,7 @@ final class MarkupViewController: EditScreenController {
                 self.spinner.stopAnimating()
                 guard let cg = out else {
                     self.toast("Không mở được trang để chỉnh sửa")
-                    self.cancelTapped()
+                    self.leave()
                     return
                 }
                 self.loaded = true
@@ -769,7 +843,8 @@ final class MarkupViewController: EditScreenController {
             do {
                 try fm.copyItem(at: lib, to: dst)
             } catch {
-                toast("Không dùng được chữ ký: \(error.localizedDescription)")
+                try? fm.removeItem(at: dst)
+                toast("Không dùng được chữ ký: \(Problem.text(error))")
                 return
             }
         }
@@ -882,7 +957,7 @@ final class MarkupViewController: EditScreenController {
         do {
             try data.write(to: u, options: .atomic)
         } catch {
-            toast("Không lưu được chữ ký: \(error.localizedDescription)")
+            toast("Không lưu được chữ ký: \(Problem.text(error))")
             return
         }
         closePad()
@@ -898,12 +973,24 @@ final class MarkupViewController: EditScreenController {
         onDone?(canvas.marks)
     }
 
+    /// ✕: đã đánh dấu thêm gì thì hỏi trước khi bỏ.
     override func cancelTapped() {
-        if finished { return }
+        if finished || presentedViewController != nil { return }
         if padOpen {
             closePad()
             return
         }
+        if !loaded || canvas.marks == opened {
+            leave()
+            return
+        }
+        confirm("Bỏ các thay đổi?", message: "Những gì vừa đánh dấu sẽ không được lưu.", ok: "Bỏ thay đổi", cancel: "Ở lại") { [weak self] in
+            self?.leave()
+        }
+    }
+
+    private func leave() {
+        if finished { return }
         finished = true
         onCancel?()
     }

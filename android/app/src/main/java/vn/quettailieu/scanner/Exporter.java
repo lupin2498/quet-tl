@@ -1,7 +1,6 @@
 package vn.quettailieu.scanner;
 
 import android.app.Activity;
-import android.app.ProgressDialog;
 import android.content.ClipData;
 import android.content.ContentResolver;
 import android.content.ContentValues;
@@ -66,28 +65,34 @@ final class Exporter {
         PdfWriter.writeSources(os, src, sizeMode, title);
     }
 
+    /** Tên đầu của file tạm khi lưu vào máy (trong thư mục cache); lần lưu bị ngắt thì ImageUtil.cleanCache dọn. */
+    static final String SAVE_PREFIX = "save_";
+
+    /** File tạm để dựng nội dung trước khi ghi vào nơi người dùng chọn (SaveTarget). */
+    static File saveTemp(Context c, String ext) {
+        return new File(c.getCacheDir(), SAVE_PREFIX + System.currentTimeMillis() + ext);
+    }
+
     static File buildPdf(Context c, List<File> pages, int sizeMode, String title) throws IOException {
-        File f = new File(ShareProvider.shareDir(c), Ui.safeName(title) + ".pdf");
+        return buildPdf(new File(ShareProvider.shareDir(c), Ui.safeName(title) + ".pdf"), pages, sizeMode, title);
+    }
+
+    /** Ghi file PDF f (qua f.part rồi đổi tên: lỗi giữa chừng không để lại file dở). */
+    static File buildPdf(File f, List<File> pages, int sizeMode, String title) throws IOException {
         File tmp = new File(f.getPath() + ".part");
         boolean ok = false;
-        OutputStream os = new BufferedOutputStream(new FileOutputStream(tmp), 256 * 1024);
         try {
-            writePdf(pages, sizeMode, title, os);
+            OutputStream os = new BufferedOutputStream(new FileOutputStream(tmp), 256 * 1024);
+            try {
+                writePdf(pages, sizeMode, title, os);
+                os.flush();
+            } finally {
+                os.close();
+            }
+            DocStore.rename(tmp, f);
             ok = true;
         } finally {
-            try {
-                os.close();
-            } catch (IOException e) {
-                ok = false;
-            }
             if (!ok) tmp.delete();
-        }
-        if (!tmp.renameTo(f)) {
-            f.delete();
-            if (!tmp.renameTo(f)) {
-                tmp.delete();
-                throw new IOException("Không tạo được file PDF");
-            }
         }
         return f;
     }
@@ -105,10 +110,8 @@ final class Exporter {
         return out;
     }
 
-    interface Done {
-        void run(Throwable error);
-    }
-
+    /** Loại việc của BgTask: xuất PDF / ảnh, ghép trang — mỗi lúc chỉ một việc. */
+    private static final String KIND = "export";
     /** Một tác vụ runWithProgress đang chạy, chưa báo xong (chỉ đọc / ghi trên luồng chính). */
     private static boolean running;
     /** Thời điểm (uptimeMillis) tác vụ gần nhất bắt đầu / báo xong; 0 nếu chưa chạy tác vụ nào. */
@@ -117,7 +120,9 @@ final class Exporter {
     private static final long REPEAT_GUARD_MS = 500;
 
     /**
-     * Chạy tác vụ nền kèm hộp thoại chờ; trả về false nếu KHÔNG chạy. Hộp thoại chờ che cả màn hình nên trong lúc một tác vụ
+     * Chạy tác vụ nền kèm hộp thoại chờ; trả về false nếu KHÔNG chạy. Tác vụ sống ngoài màn hình a (BgTask): a bị dựng lại
+     * giữa chừng thì màn hình mới hiện lại hộp thoại chờ và nhận kết quả — job và finish không được giữ a.
+     * Hộp thoại chờ che cả màn hình nên trong lúc một tác vụ
      * đang chạy không có lần bấm hợp lệ nào khác: lần gọi thứ hai là cú chạm thứ hai của một lần chạm đúp lên nút chạy thẳng
      * tác vụ ("Lưu ảnh") lọt tới màn hình trước khi cửa sổ hộp thoại chờ nhận được chạm — bỏ, nếu không ảnh được lưu hai lần
      * vào Thư viện và hai hộp thoại chờ chồng nhau (cùng loại lỗi với chạm đúp nút mở hộp thoại, xem Ui.show /
@@ -125,58 +130,32 @@ final class Exporter {
      * trước khi cú chạm thứ hai tới, nên cờ "đang chạy" không đủ: lần gọi mới trong REPEAT_GUARD_MS sau khi tác vụ trước
      * XONG cũng bị bỏ (máy ảo API 24: chạm đúp cách nhau 40 ms vẫn lưu hai ảnh khi chỉ có cờ).
      */
-    @SuppressWarnings("deprecation")
-    static boolean runWithProgress(final Activity a, String msg, final Callable job, final Done done) {
+    static boolean runWithProgress(Activity a, String msg, final Callable job, BgTask.Finish finish) {
         long now = android.os.SystemClock.uptimeMillis();
         if (running) {
-            // tác vụ trước chạy đã lâu (màn hình bị dựng lại giữa chừng nên không còn hộp thoại chờ): báo cho người dùng
+            // tác vụ trước chạy đã lâu, của một màn hình khác nên ở đây không có hộp thoại chờ: báo cho người dùng
             if (now - lastStartAt >= REPEAT_GUARD_MS) Ui.toast(a, "Đang xử lý, vui lòng đợi giây lát");
             return false;
         }
         if (lastDoneAt != 0 && now - lastDoneAt < REPEAT_GUARD_MS) return false;
-        final ProgressDialog pd = new ProgressDialog(a, android.R.style.Theme_Material_Dialog_Alert);
-        pd.setMessage(msg);
-        pd.setCancelable(false);
-        try {
-            pd.show();
-            Ui.waitShown();
-        } catch (RuntimeException ignored) {
-            // màn hình vừa đóng: vẫn chạy tác vụ, chỉ không hiện hộp thoại chờ
-        }
         running = true;
         lastStartAt = now;
         try {
-            Processor.EXEC.execute(new Runnable() {
+            BgTask.start(a, KIND, BgTask.keyOf(a), msg, false, Processor.EXEC, new BgTask.Job() {
+                @Override
+                public void run(BgTask t) throws Exception {
+                    job.call();
+                }
+            }, finish, new Runnable() {
                 @Override
                 public void run() {
-                    Throwable err = null;
-                    try {
-                        job.call();
-                    } catch (Throwable t) {
-                        err = t;
-                    }
-                    final Throwable e = err;
-                    Ui.MAIN.post(new Runnable() {
-                        @Override
-                        public void run() {
-                            running = false;
-                            lastDoneAt = android.os.SystemClock.uptimeMillis();
-                            try {
-                                pd.dismiss();
-                            } catch (Throwable ignored) {
-                            }
-                            if (Ui.alive(a)) done.run(e);
-                        }
-                    });
+                    running = false;
+                    lastDoneAt = android.os.SystemClock.uptimeMillis();
                 }
             });
         } catch (RuntimeException e) {
             // không xếp được việc: không để cờ "đang chạy" kẹt lại (mọi lần xuất về sau sẽ bị bỏ)
             running = false;
-            try {
-                pd.dismiss();
-            } catch (Throwable ignored) {
-            }
             throw e;
         }
         return true;
@@ -202,25 +181,26 @@ final class Exporter {
         else r.run();
     }
 
-    static void sharePdf(final Activity a, final DocStore.Doc d) {
+    static void sharePdf(Activity act, DocStore.Doc d) {
         final ArrayList<File> pages;
         try {
             pages = pageFiles(d);
         } catch (IOException e) {
-            Ui.toast(a, "Lỗi tạo PDF: " + Ui.msg(e));
+            Ui.toast(act, "Lỗi tạo PDF: " + Ui.msg(e));
             return;
         }
+        final Context app = act.getApplicationContext();
         final String title = d.title;
-        final int sizeMode = pdfSize(a);
+        final int sizeMode = pdfSize(act);
         final File[] holder = new File[1];
-        runWithProgress(a, "Đang tạo PDF…", new Callable() {
+        runWithProgress(act, "Đang tạo PDF…", new Callable() {
             @Override
             public void call() throws Exception {
-                holder[0] = buildPdf(a, pages, sizeMode, title);
+                holder[0] = buildPdf(app, pages, sizeMode, title);
             }
-        }, new Done() {
+        }, new BgTask.Finish() {
             @Override
-            public void run(Throwable error) {
+            public void run(Activity a, Throwable error, boolean cancelled) {
                 if (error != null) {
                     Ui.toast(a, "Lỗi tạo PDF: " + Ui.msg(error));
                     return;
@@ -237,24 +217,25 @@ final class Exporter {
         });
     }
 
-    static void shareImages(final Activity a, final DocStore.Doc d) {
+    static void shareImages(Activity act, DocStore.Doc d) {
         final ArrayList<File> pages;
         try {
             pages = pageFiles(d);
         } catch (IOException e) {
-            Ui.toast(a, "Lỗi: " + Ui.msg(e));
+            Ui.toast(act, "Lỗi: " + Ui.msg(e));
             return;
         }
+        final Context app = act.getApplicationContext();
         final String title = d.title;
         final List<File> files = new ArrayList<>();
-        runWithProgress(a, "Đang chuẩn bị ảnh…", new Callable() {
+        runWithProgress(act, "Đang chuẩn bị ảnh…", new Callable() {
             @Override
             public void call() throws Exception {
-                files.addAll(buildImages(a, pages, title));
+                files.addAll(buildImages(app, pages, title));
             }
-        }, new Done() {
+        }, new BgTask.Finish() {
             @Override
-            public void run(Throwable error) {
+            public void run(Activity a, Throwable error, boolean cancelled) {
                 if (error != null || files.isEmpty()) {
                     Ui.toast(a, "Lỗi: " + (error == null ? "không có trang" : Ui.msg(error)));
                     return;
@@ -280,96 +261,95 @@ final class Exporter {
     }
 
     /** Ghi PDF vào Uri do người dùng chọn (ACTION_CREATE_DOCUMENT). */
-    static void savePdfTo(final Activity a, final DocStore.Doc d, final Uri target) {
-        final ContentResolver cr = a.getContentResolver();
+    static void savePdfTo(Activity act, DocStore.Doc d, final Uri target) {
+        final Context app = act.getApplicationContext();
         final ArrayList<File> pages;
         try {
             pages = pageFiles(d);
         } catch (IOException e) {
-            deleteTarget(cr, target);
-            Ui.toast(a, "Lỗi lưu PDF: " + Ui.msg(e));
+            SaveTarget.abandon(app, target);
+            Ui.toast(act, "Lỗi lưu PDF: " + Ui.msg(e));
             return;
         }
         final String title = d.title;
-        final int sizeMode = pdfSize(a);
-        boolean started = runWithProgress(a, "Đang lưu PDF…", new Callable() {
+        final int sizeMode = pdfSize(act);
+        boolean started = runWithProgress(act, "Đang lưu PDF…", new Callable() {
             @Override
             public void call() throws Exception {
+                SaveTarget t = new SaveTarget(app, target);
+                File tmp = saveTemp(app, ".pdf");
                 boolean ok = false;
                 try {
-                    OutputStream os = cr.openOutputStream(target, "w");
-                    if (os == null) throw new IOException("Không ghi được file");
-                    OutputStream bo = new BufferedOutputStream(os, 256 * 1024);
-                    try {
-                        writePdf(pages, sizeMode, title, bo);
-                    } finally {
-                        bo.close();
-                    }
+                    buildPdf(tmp, pages, sizeMode, title);
+                    t.write(tmp);
                     ok = true;
                 } finally {
-                    // ghi dở -> xoá file rỗng/hỏng vừa tạo ở nơi người dùng chọn
-                    if (!ok) deleteTarget(cr, target);
+                    tmp.delete();
+                    t.close(ok);
                 }
             }
-        }, new Done() {
+        }, new BgTask.Finish() {
             @Override
-            public void run(Throwable error) {
+            public void run(Activity a, Throwable error, boolean cancelled) {
                 Ui.toast(a, error == null ? "Đã lưu PDF" : "Lỗi lưu PDF: " + Ui.msg(error));
             }
         });
         // không chạy (một tác vụ khác chưa xong): không để lại file rỗng ở nơi người dùng vừa chọn
-        if (!started) deleteTarget(cr, target);
-    }
-
-    static void deleteTarget(ContentResolver cr, Uri target) {
-        try {
-            android.provider.DocumentsContract.deleteDocument(cr, target);
-        } catch (Throwable ignored) {
-        }
+        if (!started) SaveTarget.abandon(app, target);
     }
 
     /** Lưu ảnh các trang vào Thư viện (Pictures/QuetTaiLieu). */
-    static void saveImagesToGallery(final Activity a, final DocStore.Doc d) {
+    static void saveImagesToGallery(Activity act, DocStore.Doc d) {
         final ArrayList<File> pages;
         try {
             pages = pageFiles(d);
         } catch (IOException e) {
-            Ui.toast(a, "Lỗi lưu ảnh: " + Ui.msg(e));
+            Ui.toast(act, "Lỗi lưu ảnh: " + Ui.msg(e));
             return;
         }
+        final Context app = act.getApplicationContext();
         final String base = Ui.safeName(d.title);
         final int[] count = new int[1];
-        runWithProgress(a, "Đang lưu ảnh…", new Callable() {
+        runWithProgress(act, "Đang lưu ảnh…", new Callable() {
             @Override
             public void call() throws Exception {
                 int i = 1;
                 for (File src : pages) {
                     String name = pages.size() == 1 ? base : base + "_" + i;
                     i++;
-                    saveOneImage(a, src, name);
+                    saveOneImage(app, src, name);
                     count[0]++;
                 }
             }
-        }, new Done() {
+        }, new BgTask.Finish() {
             @Override
-            public void run(Throwable error) {
+            public void run(Activity a, Throwable error, boolean cancelled) {
                 if (error != null) Ui.toast(a, "Lỗi lưu ảnh: " + Ui.msg(error) + (count[0] > 0 ? " (đã lưu " + count[0] + " ảnh)" : ""));
                 else Ui.toast(a, "Đã lưu " + count[0] + " ảnh vào Thư viện (Pictures/QuetTaiLieu)");
             }
         });
     }
 
+    private static Uri insertImage(ContentResolver cr, String name) {
+        ContentValues v = new ContentValues();
+        v.put(MediaStore.MediaColumns.DISPLAY_NAME, name + ".jpg");
+        v.put(MediaStore.MediaColumns.MIME_TYPE, "image/jpeg");
+        v.put("relative_path", Environment.DIRECTORY_PICTURES + "/QuetTaiLieu");
+        v.put("is_pending", 1);
+        try {
+            return cr.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, v);
+        } catch (RuntimeException e) {
+            return null;
+        }
+    }
+
     /** Lưu một ảnh vào Thư viện với tên `base`.jpg (tự thêm " (2)", " (3)"… nếu đã có file trùng tên). */
     private static void saveOneImage(Context c, File src, String base) throws IOException {
         if (Build.VERSION.SDK_INT >= 29) {
-            // MediaStore tự đổi tên nếu trùng
+            // MediaStore tự đổi tên nếu trùng — nhưng chỉ tới " (31)": tài liệu lưu nhiều lần hơn thế thì thêm giờ vào tên
             ContentResolver cr = c.getContentResolver();
-            ContentValues v = new ContentValues();
-            v.put(MediaStore.MediaColumns.DISPLAY_NAME, base + ".jpg");
-            v.put(MediaStore.MediaColumns.MIME_TYPE, "image/jpeg");
-            v.put("relative_path", Environment.DIRECTORY_PICTURES + "/QuetTaiLieu");
-            v.put("is_pending", 1);
-            Uri uri = cr.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, v);
+            Uri uri = insertImage(cr, base);
+            if (uri == null) uri = insertImage(cr, base + "_" + System.currentTimeMillis());
             if (uri == null) throw new IOException("Không tạo được ảnh trong Thư viện");
             boolean ok = false;
             try {
@@ -403,13 +383,7 @@ final class Exporter {
             // không ghi đè ảnh đã lưu trước đó của tài liệu khác trùng tên
             File f = new File(dir, base + ".jpg");
             for (int k = 2; f.exists() && k < 1000; k++) f = new File(dir, base + " (" + k + ").jpg");
-            boolean ok = false;
-            try {
-                DocStore.copy(new FileInputStream(src), f);
-                ok = true;
-            } finally {
-                if (!ok) f.delete();
-            }
+            DocStore.copy(new FileInputStream(src), f);
             MediaScannerConnection.scanFile(c, new String[]{f.getPath()}, new String[]{"image/jpeg"}, null);
         }
     }

@@ -236,6 +236,10 @@ public class EvalFlatten {
             // vùng nếp gấp / vân tay: chỉ xét phần cách xa nét chữ (> 12 điểm ảnh ở cạnh dài 1400) — vệt nếp gấp cắt qua
             // chữ còn lại đoạn ngắn sát nét là chấp nhận được
             int[] farInk = inkNear(p, Math.max(4, Math.round(12f * Math.max(w, h) / 1400f)));
+            // phần của vệt nếp gấp nằm GIỮA các chữ (cách nét mực 4-12 điểm ảnh ở cạnh dài 1400): còn lại thì dòng chữ trông như bị
+            // gạch bỏ (bản 1.7 đầu: tới 10% ở trang gấp ba, 29% ở biểu mẫu cỡ 3508)
+            int[] atInk = inkNear(p, Math.max(2, Math.round(4f * Math.max(w, h) / 1400f)));
+            int midP = 0, midD = 0;
             int[] fl = new int[w * h];
             for (int i = 0; i < w * h; i++) fl[i] = lum(p.flat[i]);
             File rf = new File(dir, "gt/" + name + ".rules");
@@ -306,6 +310,10 @@ public class EvalFlatten {
                         paper++;
                         boolean d = ol < 215;
                         if (d) dirt++;
+                        if (farInk[gy * w + gx] != 0 && atInk[gy * w + gx] == 0 && inRegions(p, gx, gy)) {
+                            midP++;
+                            if (d) midD++;
+                        }
                         if (farInk[gy * w + gx] == 0 && inRegions(p, gx, gy)) {
                             regP++;
                             if (d) regD++;
@@ -367,6 +375,10 @@ public class EvalFlatten {
                 System.out.printf(Locale.US, "            chữ in mờ / bút chì: mất %.2f%% so với Thần kỳ (%d/%d điểm)%n", lostPct, flost, fink);
                 check(fink >= 200 && lostPct <= 3f, String.format(Locale.US, "%s: chữ in mờ / bút chì còn như bộ lọc Thần kỳ (mất %.2f%% trên %d điểm)",
                         name, lostPct, fink));
+            }
+            if (midP > 200) {
+                float midPct = 100f * midD / midP;
+                check(midPct <= 0.5f, String.format(Locale.US, "%s: không còn vệt nếp gấp giữa các chữ (%.2f%% / %d điểm)", name, midPct, midP));
             }
             if (regP > 0) check(regPct <= 1.5f, String.format(Locale.US, "%s: hết vệt nếp gấp / vân tay (%.2f%%)", name, regPct));
             if (!blank) check(keptPct >= 93f, String.format(Locale.US, "%s: giữ nét chữ / đường kẻ (%.1f%%)", name, keptPct));

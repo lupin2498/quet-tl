@@ -107,10 +107,25 @@ final class DocStore {
     let root: URL
     private let fm = FileManager.default
 
+    /// Tài liệu đang có trong bộ nhớ, theo id (xem `shared(_:)`).
+    private let live = NSMapTable<NSString, Doc>.strongToWeakObjects()
+    private let liveLock = NSLock()
+
     private init() {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
         root = base.appendingPathComponent("docs", isDirectory: true)
         try? FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+    }
+
+    /// Mọi màn hình dùng CHUNG một đối tượng cho mỗi tài liệu: danh sách ở trang chủ nạp lại từ đĩa chậm một nhịp, mở một bản đọc
+    /// cũ rồi lưu nó là ghi đè mất trang vừa thêm. Trả về đối tượng đang dùng của tài liệu này, chưa có thì nhận chính `d`.
+    func shared(_ d: Doc) -> Doc {
+        liveLock.lock()
+        defer { liveLock.unlock() }
+        let key = d.id as NSString
+        if let cur = live.object(forKey: key), !cur.deleted { return cur }
+        live.setObject(d, forKey: key)
+        return d
     }
 
     func dir(_ doc: Doc) -> URL {
@@ -130,20 +145,29 @@ final class DocStore {
         let d = Doc(id: newId("d"), title: Theme.newTitle(Date()), draft: draft)
         try? fm.createDirectory(at: dir(d), withIntermediateDirectories: true)
         save(d)
-        return d
+        return shared(d)
     }
 
-    func save(_ doc: Doc) {
+    /// Ghi doc.json; ném lỗi nếu không ghi được (hết dung lượng), bản trước trên đĩa còn nguyên.
+    func write(_ doc: Doc) throws {
         // tài liệu đã xoá (hoặc thư mục không còn) thì không ghi lại, tránh "hồi sinh" tài liệu rỗng
         // khi một việc xử lý ảnh ở luồng nền xong muộn
         guard !doc.deleted, fm.fileExists(atPath: dir(doc).path) else { return }
         doc.syncHeader()
         let enc = JSONEncoder()
         enc.dateEncodingStrategy = .millisecondsSince1970
-        guard let data = try? enc.encode(doc) else { return }
-        try? data.write(to: url(doc, "doc.json"), options: .atomic)
+        let data = try enc.encode(doc)
+        try data.write(to: url(doc, "doc.json"), options: .atomic)
     }
 
+    /// Như write nhưng chỉ trả về false khi không ghi được. Chỉ dùng cho những lần lưu mà mất cũng không sao (kết quả xử lý
+    /// lại được); thay đổi của người dùng thì ghi bằng UIViewController.saveDoc để họ biết là chưa lưu được.
+    @discardableResult
+    func save(_ doc: Doc) -> Bool {
+        return (try? write(doc)) != nil
+    }
+
+    /// Bản trên đĩa (đối tượng riêng; màn hình nào định sửa nó thì lấy qua `shared`).
     func load(_ id: String) -> Doc? {
         let u = root.appendingPathComponent(id, isDirectory: true).appendingPathComponent("doc.json")
         guard let data = try? Data(contentsOf: u) else { return nil }
@@ -193,8 +217,7 @@ final class DocStore {
                     delete(d)
                 } else if d.draft {
                     d.draft = false
-                    save(d)
-                    recovered += 1
+                    if save(d) { recovered += 1 }
                 }
             }
         }
@@ -212,15 +235,27 @@ final class DocStore {
         }
         let pid = newId("p")
         let name = pid + "_src.jpg"
+        // thư mục chưa tạo được lúc mở tài liệu mới (hết dung lượng): thử lại để báo đúng nguyên nhân
+        if !doc.deleted { try fm.createDirectory(at: dir(doc), withIntermediateDirectories: true) }
         try data.write(to: url(doc, name), options: .atomic)
         let sx = CGFloat(cg.width) / max(1, img.size.width * img.scale)
         let sy = CGFloat(cg.height) / max(1, img.size.height * img.scale)
         var q: [Double]? = nil
         if let quad = quad { q = Page.pack(Geom.scale(quad, sx, sy)) }
         let p = Page(id: pid, src: name, srcW: cg.width, srcH: cg.height, quad: q, auto: auto)
+        let before = doc.modified
         doc.pages.append(p)
         doc.modified = Date()
-        save(doc)
+        do {
+            try write(doc)
+        } catch {
+            // không ghi được tài liệu (hết dung lượng): bỏ trang vừa thêm, nếu không nó mất lặng lẽ khi đóng ứng dụng
+            doc.pages.removeAll { $0.id == pid }
+            doc.modified = before
+            doc.syncHeader()
+            try? fm.removeItem(at: url(doc, name))
+            throw error
+        }
         return p
     }
 
@@ -231,11 +266,11 @@ final class DocStore {
         guard let cg = img.cgImage, let data = UIImage(cgImage: cg).jpegData(compressionQuality: 0.92) else {
             throw NSError(domain: "DocStore", code: 1, userInfo: [NSLocalizedDescriptionKey: "Không lưu được ảnh"])
         }
-        // ghi ảnh mới xong mới xoá ảnh cũ: nếu ghi lỗi (hết dung lượng) thì trang cũ vẫn còn nguyên
+        // ghi được ảnh mới + doc.json rồi mới xoá ảnh cũ: lỗi ở bước nào (hết dung lượng) thì trang cũ vẫn còn nguyên
         let name = newId("s") + "_src.jpg"
         try data.write(to: url(doc, name), options: .atomic)
-        removeFiles(doc, doc.pages[i])
-        var p = doc.pages[i]
+        let old = doc.pages[i], before = doc.modified
+        var p = old
         p.src = name
         p.srcW = cg.width
         p.srcH = cg.height
@@ -248,15 +283,47 @@ final class DocStore {
         p.clearEdits()
         doc.pages[i] = p
         doc.modified = Date()
-        save(doc)
+        do {
+            try write(doc)
+        } catch {
+            doc.pages[i] = old
+            doc.modified = before
+            try? fm.removeItem(at: url(doc, name))
+            throw error
+        }
+        removeFiles(doc, old)
     }
 
-    func removePage(_ doc: Doc, pageId: String) {
-        guard let i = doc.index(of: pageId) else { return }
-        removeFiles(doc, doc.pages[i])
-        doc.pages.remove(at: i)
+    func removePage(_ doc: Doc, pageId: String) throws {
+        try removePages(doc, [pageId])
+    }
+
+    /// Bỏ các trang khỏi tài liệu và lưu; ảnh của trang chỉ bị xoá khi đã ghi được doc.json (nếu không, tài liệu trên đĩa còn
+    /// trang mà ảnh gốc đã mất). Không ghi được thì giữ lại tất cả các trang và ném lỗi.
+    func removePages(_ doc: Doc, _ ids: [String]) throws {
+        let all = doc.pages, before = doc.modified
+        let drop = all.filter { ids.contains($0.id) }
+        if drop.isEmpty { return }
+        doc.pages.removeAll { ids.contains($0.id) }
         doc.modified = Date()
-        save(doc)
+        do {
+            do {
+                try write(doc)
+            } catch {
+                // hết dung lượng mà người dùng đang xoá để lấy chỗ: bỏ trước các ảnh dựng lại được rồi thử lại
+                for p in drop {
+                    for n in [p.warp, p.out].compactMap({ $0 }) { try? fm.removeItem(at: url(doc, n)) }
+                }
+                try write(doc)
+            }
+        } catch {
+            doc.pages = all
+            doc.modified = before
+            // write đã đánh số lại các trang còn lại: trả về như cũ
+            doc.syncHeader()
+            throw error
+        }
+        for p in drop { removeFiles(doc, p) }
     }
 
     private func removeFiles(_ doc: Doc, _ p: Page) {
@@ -270,17 +337,34 @@ final class DocStore {
         return fm.fileExists(atPath: url(doc, o).path)
     }
 
-    /// Xoá ảnh trung gian không còn dùng.
-    func gc(_ doc: Doc) {
+    /// Các file mà tài liệu đang dùng (kể cả chữ ký đặt trên trang).
+    private func referenced(_ doc: Doc) -> Set<String> {
         var keep: Set<String> = ["doc.json"]
         for p in doc.pages {
             keep.insert(p.src)
             if let w = p.warp { keep.insert(w) }
             if let o = p.out { keep.insert(o) }
+            for m in p.marks ?? [] {
+                if let f = m.f { keep.insert(f) }
+            }
         }
+        return keep
+    }
+
+    /// Xoá ảnh trung gian không còn dùng. Ảnh gốc / chữ ký / file tạm mồ côi (ứng dụng bị tắt giữa lúc chụp lại, đặt chữ ký
+    /// rồi bỏ...) chỉ dọn khi đã cũ hơn một ngày, phòng khi màn hình khác vừa ghi xong mà chưa kịp lưu tài liệu.
+    func gc(_ doc: Doc) {
+        let keep = referenced(doc)
         guard let items = try? fm.contentsOfDirectory(atPath: dir(doc).path) else { return }
-        for n in items where !keep.contains(n) && (n.hasPrefix("w_") || n.hasPrefix("o_")) {
-            try? fm.removeItem(at: url(doc, n))
+        let old = Date().addingTimeInterval(-24 * 3600)
+        for n in items where !keep.contains(n) {
+            let u = url(doc, n)
+            var drop = n.hasPrefix("w_") || n.hasPrefix("o_")
+            if !drop && (n.hasSuffix("_src.jpg") || n.hasPrefix("sg_") || n.hasPrefix(".dat.nosync")) {
+                let t = (try? fm.attributesOfItem(atPath: u.path))?[.modificationDate] as? Date
+                drop = t.map { $0 < old } ?? false
+            }
+            if drop { try? fm.removeItem(at: u) }
         }
     }
 

@@ -24,11 +24,12 @@ final class Ocr {
         void close();
     }
 
-    private static final String IMPL = "vn.quettailieu.scanner.MlKitOcr";
+    /** Tên lớp bộ nhận dạng (bộ thử trên JVM đặt rỗng: thư viện ML Kit có mã máy, không chạy được ở đó). */
+    static String impl = "vn.quettailieu.scanner.MlKitOcr";
 
     static boolean available() {
         try {
-            Class.forName(IMPL);
+            Class.forName(impl);
             return true;
         } catch (Throwable t) {
             return false;
@@ -38,7 +39,7 @@ final class Ocr {
     /** Bộ nhận dạng mới (dùng xong phải close()); null nếu bản dựng không kèm bộ nhận dạng chữ. */
     static Engine create() {
         try {
-            return (Engine) Class.forName(IMPL).newInstance();
+            return (Engine) Class.forName(impl).newInstance();
         } catch (Throwable t) {
             return null;
         }

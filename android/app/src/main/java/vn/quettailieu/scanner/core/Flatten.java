@@ -11,7 +11,8 @@ package vn.quettailieu.scanner.core;
  * <li>làm rõ trên ảnh đã nắn theo cách của "Thần kỳ" (nền trắng, chữ đậm, giữ mọi nét — kể cả nét nhạt, dấu thanh,
  * đường kẻ mảnh, chữ in mờ đều, chữ bút chì) rồi chỉ xoá những gì NHẬN RA là vết bẩn (dirtBlocks): vệt nếp gấp / dòng kẻ
  * in sẵn của giấy vở (vạch nhạt, mảnh, thẳng, chạy tới mép ảnh hoặc chéo), mạng vệt của giấy nhàu, bóng đổ, vân tay, và
- * "nút" chỗ hai vệt cắt nhau (dropKnots). Các bản trước chỉ giữ những gì nhận ra là nét mực (mọi thứ ngoài mặt nạ giữ
+ * "nút" chỗ hai vệt cắt nhau (dropKnots); chỗ vệt nếp gấp chạy qua chữ thì chia bóng của nó khỏi ảnh (unshade) — vệt mất,
+ * nét mực còn nguyên. Các bản trước chỉ giữ những gì nhận ra là nét mực (mọi thứ ngoài mặt nạ giữ
  * thành trắng): chữ in mờ đều / chữ bút chì — không có lõi nét đậm — mất cả đoạn, gạch chân mảnh của biểu mẫu trên
  * trang gợn sóng bị coi là vệt nếp gấp.</li>
  * </ol>
@@ -86,8 +87,17 @@ public final class Flatten {
 
     // ------------------------------------------------------------------ tham số làm thẳng
 
-    /** Cạnh dài của ảnh phân tích (điểm ảnh). */
-    static final int ANALYSIS_LONG = 1000;
+    /**
+     * Cạnh dài của ảnh phân tích (điểm ảnh): khối k x k với k = làm tròn(cạnh dài / ANALYSIS_LONG). 1170 để trang cỡ ảnh kết quả
+     * thật (A4 300 dpi: 3508) được phân tích ở 1169 như cỡ đã hiệu chỉnh (1000 - 1400); với 1000 thì k = 4, ảnh phân tích chỉ
+     * còn 877: trang biểu mẫu gợn sóng không nắn thẳng hết, trang phẳng bị nắn lệch.
+     */
+    static final int ANALYSIS_LONG = 1170;
+    /**
+     * Dịch chuyển lớn nhất dưới mức này (phần của cạnh dài; 0,6 milimét trên giấy A4) là sai số đo dòng chữ của một trang
+     * phẳng, không phải giấy cong: không nắn, ảnh giữ nguyên từng điểm.
+     */
+    static final double MIN_SHIFT = 0.002;
     /** Ảnh phân tích nhỏ hơn (ảnh thu nhỏ của bảng lọc): chỉ làm sạch, không nắn. */
     static final int MIN_ANALYSIS = 240;
     /** Số khoảng lưới theo cạnh dài. */
@@ -272,8 +282,13 @@ public final class Flatten {
         int d = cleanBlock(w, h);
         int dbw = (w + d - 1) / d;
         float hcFull = an.hc > 0f ? an.hc * an.k : Math.max(w, h) / 90f;
-        byte[] dirt = dirtBlocks(lq, keep, w, h, d, hcFull);
-        if (dirt != null) dropKnots(keep, dirt, ruleV, lq, cls, (mode >= 0 ? mode : KNOT_MODE_Q) + KNOT_OFFSET_Q, w, h, d, hcFull);
+        byte[][] sh = new byte[2][];
+        byte[] dirt = dirtBlocks(lq, keep, w, h, d, hcFull, sh);
+        if (dirt != null) {
+            dropKnots(keep, dirt, ruleV, lq, cls, (mode >= 0 ? mode : KNOT_MODE_Q) + KNOT_OFFSET_Q, w, h, d, hcFull);
+            unshade(px, sh);
+        }
+        sh = null;
         lq = null;
         cls = null;
         Enhancer.tonePro(px, w, h, bg, Enhancer.PRO_BP, Enhancer.PRO_WP, Enhancer.PRO_GAMMA);
@@ -350,9 +365,10 @@ public final class Flatten {
     /**
      * Vết bẩn ngoài nội dung, trên lưới ô d x d (xem DIRT_*): thành phần liên thông (8 hướng) của các ô có điểm hơi tối (tối
      * hơn LOOSE_Q) nằm ngoài mặt nạ giữ (keep = 0). Trả về mảng ô (khác 0 = vết bẩn; 3 = nằm trên hai dải vết bẩn cắt nhau
-     * — xem dropKnots), null nếu không có.
+     * — xem dropKnots), null nếu không có. Ghi bóng của các vệt nếp gấp vào sh ([0] vệt dọc, [1] vệt ngang, cấp phát khi có
+     * vệt — xem SHADE_*).
      */
-    static byte[] dirtBlocks(byte[] lq, byte[] keep, int w, int h, int d, float hcFull) {
+    static byte[] dirtBlocks(byte[] lq, byte[] keep, int w, int h, int d, float hcFull, byte[][] sh) {
         int bw = (w + d - 1) / d, bh = (h + d - 1) / d, nb = bw * bh;
         byte[] blk = new byte[nb];
         boolean any = false;
@@ -552,6 +568,8 @@ public final class Flatten {
         // ---- vạch: khúc nào là vệt nếp gấp; dải quanh đường kéo dài của nó (tới chỗ còn thấy vạch cuối cùng) chờ xét
         int gap = Math.max(2, Math.round(DIRT_GAP * hcFull)), rad = Math.max(1, Math.round(DIRT_THIN * hcFull));
         int[] pathA = new int[Math.max(w, h)], pathB = new int[Math.max(w, h)];
+        byte[] levA = new byte[Math.max(w, h)], levB = new byte[Math.max(w, h)];
+        double[] lev = new double[2];
         boolean[] flag = new boolean[nc];
         double[] fit = new double[6], ln = new double[4];
         double decay = Math.max(0.0, 1.0 - 1.0 / (DIRT_MEM * hcFull));
@@ -562,10 +580,14 @@ public final class Flatten {
             lineFit(fit, horiz, ln);
             double m = ln[2];
             int mr = Math.max(rad, (int) Math.floor(DIRT_HALF * Math.sqrt(ln[3]) * 0.5 + 0.5));
-            int ra = runOut(lq, keep, w, h, horiz, fit, ln, decay, lo - 1, -1, gap, rad, pathA);
+            pieceLevel(lq, keep, w, h, horiz, ln, lo, hi, rad, lev);
+            double lev0 = lev[0], lev1 = lev[1];
+            int ra = runOut(lq, keep, w, h, horiz, fit, ln, decay, lo - 1, -1, gap, rad, mr, pathA, levA, lev);
             for (int q = 0; q < 6; q++) fit[q] = cq[c * 6 + q];
             lineFit(fit, horiz, ln);
-            int rb = runOut(lq, keep, w, h, horiz, fit, ln, decay, hi + 1, 1, gap, rad, pathB);
+            lev[0] = lev0;
+            lev[1] = lev1;
+            int rb = runOut(lq, keep, w, h, horiz, fit, ln, decay, hi + 1, 1, gap, rad, mr, pathB, levB, lev);
             boolean skew = (m > DIRT_SKEW || m < -DIRT_SKEW) && hi - lo + 1 > DIRT_SKEW_LEN * hcFull;
             if (ra < 0 && rb < 0 && !skew) continue;
             flag[c] = true;
@@ -592,7 +614,10 @@ public final class Flatten {
             }
             c = e;
         }
-        // dải quanh đường kéo dài: thành vết bẩn ở chỗ hai bên dải không còn điểm nhạt nào khác ngoài các vạch
+        // dải quanh đường kéo dài: thành vết bẩn ở chỗ hai bên dải không còn điểm nhạt nào khác ngoài các vạch; bóng của vệt
+        // được ghi lại trên cả đường đi để chia khỏi ảnh (chỗ vệt chạy qua chữ)
+        int[] line = new int[Math.max(w, h)];
+        byte[] lineQ = new byte[Math.max(w, h)];
         for (int c = 0; c < nc; c++) {
             if (!flag[c]) continue;
             boolean horiz = ci[c * 6] != 0;
@@ -601,12 +626,43 @@ public final class Flatten {
             lineFit(fit, horiz, ln);
             int mr = Math.max(rad, (int) Math.floor(DIRT_HALF * Math.sqrt(ln[3]) * 0.5 + 0.5));
             int code = dirCode(horiz, ln[2]);
-            int ra = runOut(lq, keep, w, h, horiz, fit, ln, decay, lo - 1, -1, gap, rad, pathA);
-            confirmPath(lq, keep, out, dirA, code, w, h, d, bw, horiz, lo - 1, -1, ra >= 0 ? ra : -1 - ra, mr, pathA);
+            double l0 = ln[0], l1 = ln[1], l2 = ln[2];
+            pieceLevel(lq, keep, w, h, horiz, ln, lo, hi, rad, lev);
+            double lev0 = lev[0], lev1 = lev[1];
+            int na = runOut(lq, keep, w, h, horiz, fit, ln, decay, lo - 1, -1, gap, rad, mr, pathA, levA, lev);
+            if (na < 0) na = -1 - na;
             for (int q = 0; q < 6; q++) fit[q] = cq[c * 6 + q];
             lineFit(fit, horiz, ln);
-            int rb = runOut(lq, keep, w, h, horiz, fit, ln, decay, hi + 1, 1, gap, rad, pathB);
-            confirmPath(lq, keep, out, dirA, code, w, h, d, bw, horiz, hi + 1, 1, rb >= 0 ? rb : -1 - rb, mr, pathB);
+            lev[0] = lev0;
+            lev[1] = lev1;
+            int nz = runOut(lq, keep, w, h, horiz, fit, ln, decay, hi + 1, 1, gap, rad, mr, pathB, levB, lev);
+            if (nz < 0) nz = -1 - nz;
+            // đường đi trọn vẹn của vệt (bước a0..a1 theo trục chính): chính khúc vạch + phần kéo dài về hai phía
+            int a0 = lo - na, a1 = hi + nz, lim2 = horiz ? h : w;
+            byte levQ = (byte) levelQ(lev0, lev1);
+            for (int q = a0; q <= a1; q++) {
+                if (q < lo) {
+                    line[q] = pathA[lo - 1 - q];
+                    lineQ[q] = levA[lo - 1 - q];
+                } else if (q > hi) {
+                    line[q] = pathB[q - hi - 1];
+                    lineQ[q] = levB[q - hi - 1];
+                } else {
+                    line[q] = Math.max(0, Math.min(lim2 - 1, (int) Math.floor((l1 + l2 * (2.0 * q - l0)) * 0.5 + 0.5)));
+                    lineQ[q] = levQ;
+                }
+            }
+            centerLine(lq, w, h, horiz, a0, a1, line, lineQ, mr, Math.max(1, Math.round(SHADE_MID * hcFull)));
+            confirmPath(lq, keep, out, dirA, code, w, h, d, bw, horiz, a0, lo - 1, mr, line);
+            confirmPath(lq, keep, out, dirA, code, w, h, d, bw, horiz, hi + 1, a1, mr, line);
+            int lay = horiz ? 1 : 0;
+            if (sh[lay] == null) sh[lay] = new byte[w * h];
+            // một vệt dài thường gồm nhiều khúc vạch: bóng của nó đã ghi theo khúc trước thì thôi
+            int done = 0;
+            for (int q = a0; q <= a1; q++) if (sh[lay][horiz ? line[q] * w + q : q * w + line[q]] != 0) done++;
+            if (done * 100 >= SHADE_DONE_PCT * (a1 - a0 + 1)) continue;
+            shadeLine(lq, keep, sh[lay], w, h, horiz, a0, a1, line, lineQ, mr, Math.max(1, Math.round(SHADE_LEN * hcFull)),
+                    Math.round(SHADE_SPREAD * hcFull));
         }
         boolean found = false;
         for (int i = 0; i < nb; i++) {
@@ -669,6 +725,136 @@ public final class Flatten {
         // ô nằm trên hai dải cắt nhau: mức 3 (xem dropKnots)
         for (int i = 0; i < nb; i++) if (dirA[i] == DIR_CROSS && out[i] != 0) out[i] = 3;
         return out;
+    }
+
+    /**
+     * BÓNG của vệt nếp gấp. Chỗ vệt chạy qua nội dung — vùng quanh chữ (mặt nạ mức 1) và mẩu vệt đậm mà bước làm sạch giữ nhầm
+     * như nét chữ (mức 2: gạch ngang trong ô bảng, đoạn vệt nối các chữ của một từ) — không tô trắng dải của vệt được vì mất
+     * nét chữ; để nguyên thì dòng chữ nằm trên nếp gấp trông như bị gạch bỏ. Bóng làm giấy và mực trên đó tối đi cùng một tỉ
+     * lệ, nên CHIA ảnh cho độ sáng của giấy dọc theo vệt thì vệt mất mà nét mực còn nguyên. Độ sáng đó đo trên chính vệt: mặt
+     * cắt của vệt ở từng bước của đường đi (section: tối ngang vệt, lệch không quá SHADE_Q), đường đi kéo về đúng giữa vệt
+     * (centerLine: trung bình trên +-SHADE_MID cỡ chữ), rồi độ sáng theo khoảng cách tới giữa vệt (shadeLine: trung bình trên
+     * +-SHADE_LEN cỡ chữ, lấy mức tối nhất trong +-SHADE_SPREAD cỡ chữ vì đường đi có thể lệch chút ít; bóng nhạt hơn
+     * SHADE_MAX_Q coi như không có). Hai vệt cắt nhau (một dọc, một ngang) thì nhân hai bóng. Vệt đã có bóng trên
+     * SHADE_DONE_PCT % đường đi (theo khúc vạch khác của nó) thì không đo lại.
+     */
+    static final int SHADE_Q = 26, SHADE_MAX_Q = 250, SHADE_DONE_PCT = 98;
+    static final float SHADE_MID = 0.75f, SHADE_LEN = 2f, SHADE_SPREAD = 0.03f;
+
+    /** Chia bóng của các vệt nếp gấp (sh: lớp vệt dọc, lớp vệt ngang; null / 0 = không có bóng) khỏi ảnh. */
+    static void unshade(int[] px, byte[][] sh) {
+        byte[] v = sh[0], z = sh[1];
+        if (v == null && z == null) return;
+        for (int i = 0; i < px.length; i++) {
+            int qv = v != null ? v[i] & 255 : 0, qz = z != null ? z[i] & 255 : 0;
+            if (qv == 0 && qz == 0) continue;
+            int q = qv == 0 ? qz * 255 : qz == 0 ? qv * 255 : qv * qz;
+            int c = px[i];
+            int r = Math.min(255, ((c >> 16) & 255) * 65025 / q), g = Math.min(255, ((c >> 8) & 255) * 65025 / q);
+            int b = Math.min(255, (c & 255) * 65025 / q);
+            px[i] = 0xFF000000 | (r << 16) | (g << 8) | b;
+        }
+    }
+
+    /**
+     * Mặt cắt của vạch có độ đậm lv tại bước a, tìm trong +-r quanh b (gần b nhất): đoạn điểm liền nhau tối hơn lv + SHADE_Q, hẹp
+     * (không quá 2 * r + 1 điểm), hai đầu là điểm sáng hơn và không điểm nào tối hơn lv - SHADE_Q (nét mực). Trả về
+     * đầu << 16 | cuối; -1 = không thấy.
+     */
+    static int section(byte[] lq, int w, int h, boolean horiz, int a, int b, int r, int lv) {
+        if (lv == 0) return -1;
+        int lim2 = horiz ? h : w, step = horiz ? w : 1, at = horiz ? a : a * w;
+        int qa = lv - SHADE_Q, qb = Math.min(LOOSE_Q - 1, lv + SHADE_Q);
+        for (int t = 0; t <= 2 * r; t++) {
+            int bb = b + ((t & 1) != 0 ? (t + 1) / 2 : -(t / 2));
+            if (bb < 1 || bb > lim2 - 2 || (lq[at + bb * step] & 255) > qb) continue;
+            int e0 = bb, e1 = bb;
+            while (e0 > 1 && e1 - e0 <= 2 * r && (lq[at + (e0 - 1) * step] & 255) <= qb) e0--;
+            while (e1 < lim2 - 2 && e1 - e0 <= 2 * r && (lq[at + (e1 + 1) * step] & 255) <= qb) e1++;
+            boolean ok = e1 - e0 <= 2 * r;
+            for (int q = e0; q <= e1 && ok; q++) ok = (lq[at + q * step] & 255) >= qa;
+            if (ok) return (e0 << 16) | e1;
+        }
+        return -1;
+    }
+
+    /**
+     * Kéo đường đi line (bước a0..a1) về đúng giữa vệt: độ lệch của tâm mặt cắt (section trong +-2 * mr) trung bình trên +-m bước;
+     * quãng không thấy mặt cắt nào (vệt đi qua nét chữ) nội suy giữa hai đầu.
+     */
+    static void centerLine(byte[] lq, int w, int h, boolean horiz, int a0, int a1, int[] line, byte[] lineQ, int mr, int m) {
+        int n = a1 - a0 + 1, lim2 = horiz ? h : w;
+        int[] s = new int[n + 1], c = new int[n + 1];
+        for (int k = 0; k < n; k++) {
+            int b = line[a0 + k];
+            int e = section(lq, w, h, horiz, a0 + k, b, 2 * mr, lineQ[a0 + k] & 255);
+            s[k + 1] = s[k] + (e >= 0 ? (e >>> 16) + (e & 65535) - 2 * b : 0);
+            c[k + 1] = c[k] + (e >= 0 ? 1 : 0);
+        }
+        if (c[n] == 0) return;
+        int need = Math.max(1, m / 4), last = -1;
+        double off = 0.0;
+        double[] o = new double[n];
+        for (int k = 0; k < n; k++) {
+            int u = Math.max(0, k - m), v = Math.min(n - 1, k + m), cnt = c[v + 1] - c[u];
+            if (cnt < need) continue;
+            double x = (s[v + 1] - s[u]) * 0.5 / cnt;
+            for (int q = last + 1; q < k; q++) o[q] = last < 0 ? x : off + (x - off) * (q - last) / (k - last);
+            o[k] = x;
+            off = x;
+            last = k;
+        }
+        if (last < 0) return;
+        for (int q = last + 1; q < n; q++) o[q] = off;
+        for (int k = 0; k < n; k++) line[a0 + k] = Math.max(0, Math.min(lim2 - 1, line[a0 + k] + (int) Math.floor(o[k] + 0.5)));
+    }
+
+    /**
+     * Bóng của vệt nếp gấp dọc đường đi line (bước a0..a1, độ đậm lineQ): độ sáng của giấy theo khoảng cách tới giữa vệt, trung
+     * bình trên +-m bước của các điểm không phải nét mực (điểm thuộc mặt cắt của vệt; điểm ngoài nét mực của mặt nạ giữ và
+     * không sát nó), lấy mức tối nhất trong +-e điểm ảnh (đường đi lệch chút ít). Ghi vào sh mức tối hơn của các vệt chồng nhau.
+     */
+    static void shadeLine(byte[] lq, byte[] keep, byte[] sh, int w, int h, boolean horiz, int a0, int a1, int[] line, byte[] lineQ,
+                          int mr, int m, int e) {
+        int n = a1 - a0 + 1, lim2 = horiz ? h : w, r = 2 * mr + DIRT_SIDE, nt = 2 * r + 1;
+        int[] sec = new int[n], s = new int[n + 1], c = new int[n + 1];
+        for (int k = 0; k < n; k++) sec[k] = section(lq, w, h, horiz, a0 + k, line[a0 + k], mr, lineQ[a0 + k] & 255);
+        byte[] prof = new byte[nt * n];
+        int need = Math.max(1, m / 4);
+        for (int t = 0; t < nt; t++) {
+            for (int k = 0; k < n; k++) {
+                int a = a0 + k, b = line[a] + t - r, q = 0;
+                boolean ok = false;
+                if (b >= 0 && b < lim2) {
+                    int x = horiz ? a : b, y = horiz ? b : a, i = y * w + x;
+                    q = lq[i] & 255;
+                    ok = sec[k] >= 0 && b >= (sec[k] >>> 16) && b <= (sec[k] & 65535)
+                            || keep[i] != 2 && q >= (lineQ[a] & 255) - SHADE_Q && (q >= LOOSE_Q || !halo(keep, w, h, x, y));
+                }
+                s[k + 1] = s[k] + (ok ? q : 0);
+                c[k + 1] = c[k] + (ok ? 1 : 0);
+            }
+            for (int k = 0; k < n; k++) {
+                int u = Math.max(0, k - m), v = Math.min(n - 1, k + m), cnt = c[v + 1] - c[u], sum = s[v + 1] - s[u];
+                if (cnt < need) {
+                    cnt = c[n];
+                    sum = s[n];
+                }
+                prof[k * nt + t] = (byte) (cnt > 0 ? (2 * sum + cnt) / (2 * cnt) : 255);
+            }
+        }
+        for (int k = 0; k < n; k++) {
+            int a = a0 + k;
+            for (int t = 0; t < nt; t++) {
+                int b = line[a] + t - r;
+                if (b < 0 || b >= lim2) continue;
+                int q = 255;
+                for (int u = Math.max(0, t - e); u <= Math.min(nt - 1, t + e); u++) q = Math.min(q, prof[k * nt + u] & 255);
+                if (q >= SHADE_MAX_Q) continue;
+                int i = horiz ? b * w + a : a * w + b, o = sh[i] & 255;
+                if (o == 0 || q < o) sh[i] = (byte) Math.max(1, q);
+            }
+        }
     }
 
     /**
@@ -853,29 +1039,40 @@ public final class Flatten {
      * đã đi (>= 0) nếu vạch chạy tới mép ảnh mà trong 2 * gap bước cuối còn thấy điểm của vạch; nếu gặp quãng giấy trắng
      * (không điểm nào tối hơn LOOSE_Q trong dải — nét mực cũng tính là còn dấu vết) dài quá gap, hoặc tới mép mà quãng
      * cuối chỉ có nét mực (nhãn chữ đứng trước gạch chân, sát mép ảnh), thì trả về -1 - (số bước tới chỗ còn thấy điểm
-     * của vạch cuối cùng).
+     * của vạch cuối cùng). lev = {tổng, số} độ đậm của vạch (điểm tối nhất của vạch ở mỗi bước, nhẹ dần như fit), pathQ ghi độ
+     * đậm đó ở từng bước. Mặt cắt của vạch (section, hẹp không quá 2 * mr + 1 điểm) trong nội dung — vệt nếp gấp cắt qua cả đoạn
+     * văn chỉ còn thấy giữa các dòng chữ, hay bị bước làm sạch giữ nhầm như nét chữ — cũng dùng để khớp lại đường đi, nhưng
+     * không tính là "còn thấy vạch" khi xét vạch chạy tới mép ảnh.
      */
     static int runOut(byte[] lq, byte[] keep, int w, int h, boolean horiz, double[] fit, double[] ln, double decay, int from,
-                      int dir, int gap, int rad, int[] path) {
+                      int dir, int gap, int rad, int mr, int[] path, byte[] pathQ, double[] lev) {
         int lim = horiz ? w : h, lim2 = horiz ? h : w;
         int n = 0, blank = 0, last = 0;
         for (int a = from; a >= 0 && a < lim; a += dir) {
             int b = (int) Math.floor((ln[1] + ln[2] * (2.0 * a - ln[0])) * 0.5 + 0.5);
             if (b < 0 || b >= lim2) break;
             path[n++] = b;
-            boolean ev = false, add = false;
-            for (int t = -rad; t <= rad; t++) {
+            boolean ev = false, add = false, out = false;
+            int mq = 255;
+            int sec = section(lq, w, h, horiz, a, b, mr, levelQ(lev[0], lev[1]));
+            int c0 = sec >= 0 ? sec >>> 16 : b, c1 = sec >= 0 ? sec & 65535 : b - 1;
+            int ta = Math.min(-rad, c0 - b), tz = Math.max(rad, c1 - b);
+            for (int t = ta; t <= tz; t++) {
                 int bb = b + t;
                 if (bb < 0 || bb >= lim2) continue;
                 int x = horiz ? a : bb, y = horiz ? bb : a;
                 int i = y * w + x;
-                if ((lq[i] & 255) >= LOOSE_Q) continue;
-                ev = true;
-                if (keep[i] != 0 || halo(keep, w, h, x, y)) continue;
+                int qi = lq[i] & 255;
+                if (qi >= LOOSE_Q) continue;
+                if (t >= -rad && t <= rad) ev = true;
+                boolean cut = bb >= c0 && bb <= c1;
+                if (!cut && (keep[i] != 0 || t < -rad || t > rad || halo(keep, w, h, x, y))) continue;
+                if (keep[i] == 0) out = true;
                 if (!add) {
                     add = true;
                     for (int q = 0; q < 6; q++) fit[q] *= decay;
                 }
+                if (qi < mq) mq = qi;
                 double px = 2.0 * x, py = 2.0 * y;
                 fit[0] += 1.0;
                 fit[1] += px;
@@ -886,15 +1083,46 @@ public final class Flatten {
             }
             if (ev) {
                 blank = 0;
-                if (add) {
-                    last = n;
-                    lineFit(fit, horiz, ln);
-                }
+                if (out) last = n;
+                if (add) lineFit(fit, horiz, ln);
             } else if (++blank > gap) {
                 return -1 - last;
             }
+            if (add) {
+                lev[0] = lev[0] * decay + mq;
+                lev[1] = lev[1] * decay + 1.0;
+            }
+            pathQ[n - 1] = (byte) levelQ(lev[0], lev[1]);
         }
         return n - last <= 2 * gap ? n : -1 - last;
+    }
+
+    /** Độ đậm trung bình của vạch (1..255) từ {tổng, số}; 0 = chưa đo được. */
+    static int levelQ(double sum, double cnt) {
+        return cnt <= 0.0 ? 0 : Math.max(1, Math.min(255, (int) Math.floor(sum / cnt + 0.5)));
+    }
+
+    /** Độ đậm của khúc vạch lo..hi (theo trục chính, đường thẳng ln): lev = {tổng, số} điểm tối nhất trong dải ở mỗi bước. */
+    static void pieceLevel(byte[] lq, byte[] keep, int w, int h, boolean horiz, double[] ln, int lo, int hi, int rad, double[] lev) {
+        int lim2 = horiz ? h : w;
+        lev[0] = 0.0;
+        lev[1] = 0.0;
+        for (int a = lo; a <= hi; a++) {
+            int b = (int) Math.floor((ln[1] + ln[2] * (2.0 * a - ln[0])) * 0.5 + 0.5);
+            int mq = 255;
+            for (int t = -rad; t <= rad; t++) {
+                int bb = b + t;
+                if (bb < 0 || bb >= lim2) continue;
+                int x = horiz ? a : bb, y = horiz ? bb : a;
+                int i = y * w + x;
+                int q = lq[i] & 255;
+                if (q < LOOSE_Q && q < mq && keep[i] == 0 && !halo(keep, w, h, x, y)) mq = q;
+            }
+            if (mq < 255) {
+                lev[0] += mq;
+                lev[1] += 1.0;
+            }
+        }
     }
 
     /** Đánh dấu "chờ xét" (2) các ô chưa là vết bẩn dọc n bước đầu của một đường runOut (dải +-rad quanh path). */
@@ -911,15 +1139,15 @@ public final class Flatten {
     }
 
     /**
-     * Dọc n bước đầu của một đường runOut: dải +-rad quanh path thành vết bẩn (1) ở những bước mà hai bên dải, trong
+     * Các bước from..to của đường đi line: dải +-rad quanh đường đi thành vết bẩn (1) ở những bước mà hai bên dải, trong
      * DIRT_SIDE điểm ảnh, không có điểm nhạt nào khác — điểm tối hơn WEAK_Q ngoài mặt nạ giữ, không sát nét mực, không thuộc
      * ô vết bẩn / ô nằm trên đường kéo dài của một vạch (dirt khác 0): chỗ vạch đi qua chữ in mờ, gạch chân... để nguyên.
      */
     static void confirmPath(byte[] lq, byte[] keep, byte[] dirt, byte[] dirA, int code, int w, int h, int d, int bw, boolean horiz,
-                            int from, int dir, int n, int rad, int[] path) {
+                            int from, int to, int rad, int[] line) {
         int lim2 = horiz ? h : w;
-        for (int k = 0; k < n; k++) {
-            int a = from + dir * k, b = path[k];
+        for (int a = from; a <= to; a++) {
+            int b = line[a];
             boolean clear = true;
             for (int s = rad + 1; s <= rad + DIRT_SIDE && clear; s++) {
                 for (int sg = -1; sg <= 1; sg += 2) {
@@ -1827,7 +2055,7 @@ public final class Flatten {
         int N = gw * gh;
         double[] dyF = new double[N], dxF = new double[N];
         double mx = fitField(fw, fh, gs, gw, gh, hl, nh, vl, strd, dxF, dyF);
-        if (!(mx >= 1.0)) return null;
+        if (!(mx >= MIN_SHIFT * Math.max(aw, ah))) return null;
         Field f = new Field();
         f.step = gs * k;
         f.ox = (k - 1) / 2f;

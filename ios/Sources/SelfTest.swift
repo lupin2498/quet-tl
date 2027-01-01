@@ -45,7 +45,7 @@ final class SelfTest {
         case snap(String)
     }
 
-    private let nav: UINavigationController
+    let nav: UINavigationController
     private var steps = [Step]()
     private var lines = [String]()
     private var passed = 0
@@ -70,7 +70,7 @@ final class SelfTest {
         self.nav = nav
     }
 
-    private func log(_ s: String) {
+    func log(_ s: String) {
         lines.append(s)
         NSLog("[SELFTEST] %@", s)
         flush()
@@ -81,7 +81,7 @@ final class SelfTest {
         try? text.write(to: SelfTest.outDir.appendingPathComponent("results.txt"), atomically: true, encoding: .utf8)
     }
 
-    private func check(_ ok: Bool, _ msg: String) {
+    func check(_ ok: Bool, _ msg: String) {
         if ok { passed += 1 } else { failed += 1 }
         log((ok ? "PASS " : "FAIL ") + msg)
     }
@@ -118,7 +118,7 @@ final class SelfTest {
         }
     }
 
-    private func topMost() -> UIViewController {
+    func topMost() -> UIViewController {
         var vc: UIViewController = nav
         for _ in 0..<20 {
             if let p = vc.presentedViewController, !p.isBeingDismissed {
@@ -148,17 +148,17 @@ final class SelfTest {
         log("ảnh màn hình: \(name).png (\(String(describing: type(of: topMost()))))")
     }
 
-    private var home: HomeViewController? { nav.viewControllers.first as? HomeViewController }
-    private var editor: EditorViewController? { topMost() as? EditorViewController }
+    var home: HomeViewController? { nav.viewControllers.first as? HomeViewController }
+    var editor: EditorViewController? { topMost() as? EditorViewController }
     private var camera: CameraViewController? {
         var vc: UIViewController? = nav.presentedViewController
         if let n = vc as? UINavigationController { vc = n.viewControllers.first }
         return vc as? CameraViewController
     }
-    private var crop: CropViewController? { topMost() as? CropViewController }
-    private var eraser: EraseViewController? { topMost() as? EraseViewController }
-    private var markup: MarkupViewController? { topMost() as? MarkupViewController }
-    private var docVC: DocumentViewController? { topMost() as? DocumentViewController }
+    var crop: CropViewController? { topMost() as? CropViewController }
+    var eraser: EraseViewController? { topMost() as? EraseViewController }
+    var markup: MarkupViewController? { topMost() as? MarkupViewController }
+    var docVC: DocumentViewController? { topMost() as? DocumentViewController }
 
     // MARK: kịch bản
 
@@ -514,6 +514,7 @@ final class SelfTest {
         }
         addBeautifySteps()
         addFlattenSteps()
+        addBugSteps()
         addRegressionSteps()
         next()
     }
@@ -582,7 +583,7 @@ final class SelfTest {
 
     private func f3(_ v: Double) -> String { return String(format: "%.4f", v) }
 
-    private func editorIdle() -> Bool {
+    func editorIdle() -> Bool {
         return nav.presentedViewController == nil && editor != nil && (editor?.pending ?? 1) == 0
     }
 
@@ -1516,7 +1517,7 @@ final class SelfTest {
         }
     }
 
-    private func docDirCount() -> Int {
+    func docDirCount() -> Int {
         let items = try? FileManager.default.contentsOfDirectory(atPath: DocStore.shared.root.path)
         return items?.count ?? -1
     }
@@ -1619,10 +1620,10 @@ final class SelfTest {
         recoveredId = a.id
     }
 
-    private func addRun(_ name: String, _ f: @escaping () -> Void) { steps.append(.run(name, f)) }
-    private func addWait(_ t: Double) { steps.append(.wait(t)) }
-    private func addUntil(_ name: String, _ timeout: Double, _ c: @escaping () -> Bool) { steps.append(.until(name, timeout, c)) }
-    private func addSnap(_ name: String) { steps.append(.snap(name)) }
+    func addRun(_ name: String, _ f: @escaping () -> Void) { steps.append(.run(name, f)) }
+    func addWait(_ t: Double) { steps.append(.wait(t)) }
+    func addUntil(_ name: String, _ timeout: Double, _ c: @escaping () -> Bool) { steps.append(.until(name, timeout, c)) }
+    func addSnap(_ name: String) { steps.append(.snap(name)) }
 
     private func finish() {
         log("KẾT QUẢ: \(passed) đạt, \(failed) lỗi")
@@ -2008,6 +2009,8 @@ final class SelfTest {
             var pageLong = 0
             if let f = job.files.first, let cg = ImageOps.loadCG(f) { pageLong = max(cg.width, cg.height) }
             WordExport.testOcrLong = 0
+            // lần nhận dạng đầu báo lỗi (Vision bị từ chối GPU): phải thử lại chứ không đưa trang vào Word dạng ảnh
+            WordExport.testFailures = 1
             let t0 = Date()
             let r = try WordExport.make(job: job)
             let ms = Int(Date().timeIntervalSince(t0) * 1000)
@@ -2034,6 +2037,8 @@ final class SelfTest {
             let want = ["bien ban", "thiet bi", "may in laser", "man hinh", "ban phim", "mh-003", "mh-052", "ben giao", "ben nhan", "cong ty"]
             let hit = want.filter { folded.contains($0) }
             log("   Word trang lớn: ảnh kết quả dài \(pageLong), ảnh nhận dạng dài \(WordExport.testOcrLong), \(r.stats.words) từ, bảng lớn nhất \(rows) hàng x \(cols) cột, khớp \(hit.count)/\(want.count) cụm từ mẫu, \(ms) ms")
+            check(WordExport.testFailures == 0 && r.stats.textPages == 1, "Word trang lớn: nhận dạng lỗi một lần thì thử lại, trang vẫn có chữ")
+            WordExport.testFailures = 0
             check(pageLong > 2700, "Word trang lớn: ảnh kết quả đủ lớn để đo (\(pageLong) điểm ảnh, cần > 2700)")
             check(WordExport.testOcrLong >= pageLong && pageLong > Int(WordExport.maxLong),
                   "Word trang lớn: nhận dạng chữ trên ảnh trang đầy đủ (\(WordExport.testOcrLong) điểm ảnh; ảnh phân tích \(Int(WordExport.maxLong)))")

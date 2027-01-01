@@ -10,7 +10,8 @@ import Foundation
 /// 3. làm rõ trên ảnh đã nắn theo cách của "Thần kỳ" (nền trắng, chữ đậm, giữ mọi nét — kể cả nét nhạt, dấu thanh,
 ///    đường kẻ mảnh, chữ in mờ đều, chữ bút chì) rồi chỉ xoá những gì NHẬN RA là vết bẩn (dirtBlocks): vệt nếp gấp / dòng
 ///    kẻ in sẵn của giấy vở (vạch nhạt, mảnh, thẳng, chạy tới mép ảnh hoặc chéo), mạng vệt của giấy nhàu, bóng đổ, vân
-///    tay, và "nút" chỗ hai vệt cắt nhau (dropKnots). Các bản trước chỉ giữ những gì nhận ra là nét mực (mọi thứ ngoài
+///    tay, và "nút" chỗ hai vệt cắt nhau (dropKnots); chỗ vệt nếp gấp chạy qua chữ thì chia bóng của nó khỏi ảnh (unshade)
+///    — vệt mất, nét mực còn nguyên. Các bản trước chỉ giữ những gì nhận ra là nét mực (mọi thứ ngoài
 ///    mặt nạ giữ thành trắng): chữ in mờ đều / chữ bút chì — không có lõi nét đậm — mất cả đoạn, gạch chân mảnh của biểu
 ///    mẫu trên trang gợn sóng bị coi là vệt nếp gấp.
 ///
@@ -73,8 +74,13 @@ enum Flatten {
 
     // MARK: tham số làm thẳng
 
-    /// Cạnh dài của ảnh phân tích (điểm ảnh).
-    static let analysisLong = 1000
+    /// Cạnh dài của ảnh phân tích (điểm ảnh): khối k x k với k = làm tròn(cạnh dài / analysisLong). 1170 để trang cỡ ảnh kết
+    /// quả thật (A4 300 dpi: 3508) được phân tích ở 1169 như cỡ đã hiệu chỉnh (1000 - 1400); với 1000 thì k = 4, ảnh phân tích
+    /// chỉ còn 877: trang biểu mẫu gợn sóng không nắn thẳng hết, trang phẳng bị nắn lệch.
+    static let analysisLong = 1170
+    /// Dịch chuyển lớn nhất dưới mức này (phần của cạnh dài; 0,6 milimét trên giấy A4) là sai số đo dòng chữ của một trang
+    /// phẳng, không phải giấy cong: không nắn, ảnh giữ nguyên từng điểm.
+    static let minShift = 0.002
     /// Ảnh phân tích nhỏ hơn (ảnh thu nhỏ của bảng lọc): chỉ làm sạch, không nắn.
     static let minAnalysis = 240
     /// Số khoảng lưới theo cạnh dài.
@@ -280,9 +286,11 @@ enum Flatten {
             // ngoài mặt nạ giữ: giữ tông Thần kỳ (chữ in mờ đều, chữ bút chì — không có lõi nét nên không có vùng giữ — vẫn
             // còn như ở bộ lọc Thần kỳ); chỉ vết bẩn nhận ra được mới thành trắng
             let hcFull: Float = an.hc > 0 ? an.hc * Float(an.k) : Float(max(w, h)) / 90
-            if let db = dirtBlocks(lq, keep, w, h, d, hcFull) {
+            var sh = [[UInt8]](repeating: [], count: 2)
+            if let db = dirtBlocks(lq, keep, w, h, d, hcFull, &sh) {
                 dirt = db
                 dropKnots(&keep, &dirt, ruleV, lq, cls, (mode >= 0 ? mode : knotModeQ) + knotOffsetQ, w, h, d, hcFull)
+                unshade(px, w, h, bpr, sh[0], sh[1])
             }
         }
         Enhancer.tonePro(px, w, h, bpr, bg, Enhancer.proBP, Enhancer.proWP, Enhancer.proGamma)
@@ -366,8 +374,10 @@ enum Flatten {
 
     /// Vết bẩn ngoài nội dung, trên lưới ô d x d (xem dirt*): thành phần liên thông (8 hướng) của các ô có điểm hơi tối (tối
     /// hơn looseQ) nằm ngoài mặt nạ giữ (keep = 0). Trả về mảng ô (khác 0 = vết bẩn; 3 = nằm trên hai dải vết bẩn cắt nhau
-    /// — xem dropKnots), nil nếu không có.
-    static func dirtBlocks(_ lq: [UInt8], _ keep: [UInt8], _ w: Int, _ h: Int, _ d: Int, _ hcFull: Float) -> [UInt8]? {
+    /// — xem dropKnots), nil nếu không có. Ghi bóng của các vệt nếp gấp vào sh ([0] vệt dọc, [1] vệt ngang, cấp phát khi có
+    /// vệt — xem shade*).
+    static func dirtBlocks(_ lq: [UInt8], _ keep: [UInt8], _ w: Int, _ h: Int, _ d: Int, _ hcFull: Float,
+                           _ sh: inout [[UInt8]]) -> [UInt8]? {
         let bw = (w + d - 1) / d, bh = (h + d - 1) / d, nb = bw * bh
         var blk = [UInt8](repeating: 0, count: nb)
         var any = false
@@ -579,6 +589,8 @@ enum Flatten {
         // ---- vạch: khúc nào là vệt nếp gấp; dải quanh đường kéo dài của nó (tới chỗ còn thấy vạch cuối cùng) chờ xét
         let gap = max(2, Int((dirtGap * hcFull).rounded())), rad = max(1, Int((dirtThin * hcFull).rounded()))
         var pathA = [Int](repeating: 0, count: max(w, h)), pathB = [Int](repeating: 0, count: max(w, h))
+        var levA = [UInt8](repeating: 0, count: max(w, h)), levB = [UInt8](repeating: 0, count: max(w, h))
+        var lev = [Double](repeating: 0, count: 2)
         var flag = [Bool](repeating: false, count: nc)
         var fit = [Double](repeating: 0, count: 6), ln = [Double](repeating: 0, count: 4)
         let decay = max(0.0, 1.0 - 1.0 / (dirtMem * Double(hcFull)))
@@ -589,10 +601,14 @@ enum Flatten {
             lineFit(fit, horiz, &ln)
             let m = ln[2]
             let mr = max(rad, floorD(dirtHalf * ln[3].squareRoot() * 0.5 + 0.5))
-            let ra = runOut(lq, keep, w, h, horiz, &fit, &ln, decay, lo - 1, -1, gap, rad, &pathA)
+            pieceLevel(lq, keep, w, h, horiz, ln, lo, hi, rad, &lev)
+            let lev0 = lev[0], lev1 = lev[1]
+            let ra = runOut(lq, keep, w, h, horiz, &fit, &ln, decay, lo - 1, -1, gap, rad, mr, &pathA, &levA, &lev)
             for q in 0..<6 { fit[q] = Double(cq[c * 6 + q]) }
             lineFit(fit, horiz, &ln)
-            let rb = runOut(lq, keep, w, h, horiz, &fit, &ln, decay, hi + 1, 1, gap, rad, &pathB)
+            lev[0] = lev0
+            lev[1] = lev1
+            let rb = runOut(lq, keep, w, h, horiz, &fit, &ln, decay, hi + 1, 1, gap, rad, mr, &pathB, &levB, &lev)
             let skew = (m > Double(dirtSkew) || m < -Double(dirtSkew)) && Float(hi - lo + 1) > dirtSkewLen * hcFull
             if ra < 0 && rb < 0 && !skew { continue }
             flag[c] = true
@@ -625,7 +641,10 @@ enum Flatten {
             }
             pc = e
         }
-        // dải quanh đường kéo dài: thành vết bẩn ở chỗ hai bên dải không còn điểm nhạt nào khác ngoài các vạch
+        // dải quanh đường kéo dài: thành vết bẩn ở chỗ hai bên dải không còn điểm nhạt nào khác ngoài các vạch; bóng của vệt
+        // được ghi lại trên cả đường đi để chia khỏi ảnh (chỗ vệt chạy qua chữ)
+        var line = [Int](repeating: 0, count: max(w, h))
+        var lineQ = [UInt8](repeating: 0, count: max(w, h))
         for c in 0..<nc {
             if !flag[c] { continue }
             let horiz = ci[c * 6] != 0
@@ -634,12 +653,43 @@ enum Flatten {
             lineFit(fit, horiz, &ln)
             let mr = max(rad, floorD(dirtHalf * ln[3].squareRoot() * 0.5 + 0.5))
             let code = dirCode(horiz, ln[2])
-            let ra = runOut(lq, keep, w, h, horiz, &fit, &ln, decay, lo - 1, -1, gap, rad, &pathA)
-            confirmPath(lq, keep, &out, &dirA, code, w, h, d, bw, horiz, lo - 1, -1, ra >= 0 ? ra : -1 - ra, mr, pathA)
+            let l0 = ln[0], l1 = ln[1], l2 = ln[2]
+            pieceLevel(lq, keep, w, h, horiz, ln, lo, hi, rad, &lev)
+            let lev0 = lev[0], lev1 = lev[1]
+            var na = runOut(lq, keep, w, h, horiz, &fit, &ln, decay, lo - 1, -1, gap, rad, mr, &pathA, &levA, &lev)
+            if na < 0 { na = -1 - na }
             for q in 0..<6 { fit[q] = Double(cq[c * 6 + q]) }
             lineFit(fit, horiz, &ln)
-            let rb = runOut(lq, keep, w, h, horiz, &fit, &ln, decay, hi + 1, 1, gap, rad, &pathB)
-            confirmPath(lq, keep, &out, &dirA, code, w, h, d, bw, horiz, hi + 1, 1, rb >= 0 ? rb : -1 - rb, mr, pathB)
+            lev[0] = lev0
+            lev[1] = lev1
+            var nz = runOut(lq, keep, w, h, horiz, &fit, &ln, decay, hi + 1, 1, gap, rad, mr, &pathB, &levB, &lev)
+            if nz < 0 { nz = -1 - nz }
+            // đường đi trọn vẹn của vệt (bước a0..a1 theo trục chính): chính khúc vạch + phần kéo dài về hai phía
+            let a0 = lo - na, a1 = hi + nz, lim2 = horiz ? h : w
+            let levQ = UInt8(levelQ(lev0, lev1))
+            for q in a0...a1 {
+                if q < lo {
+                    line[q] = pathA[lo - 1 - q]
+                    lineQ[q] = levA[lo - 1 - q]
+                } else if q > hi {
+                    line[q] = pathB[q - hi - 1]
+                    lineQ[q] = levB[q - hi - 1]
+                } else {
+                    line[q] = max(0, min(lim2 - 1, floorD((l1 + l2 * (2.0 * Double(q) - l0)) * 0.5 + 0.5)))
+                    lineQ[q] = levQ
+                }
+            }
+            centerLine(lq, w, h, horiz, a0, a1, &line, lineQ, mr, max(1, Int((shadeMid * hcFull).rounded())))
+            confirmPath(lq, keep, &out, &dirA, code, w, h, d, bw, horiz, a0, lo - 1, mr, line)
+            confirmPath(lq, keep, &out, &dirA, code, w, h, d, bw, horiz, hi + 1, a1, mr, line)
+            let lay = horiz ? 1 : 0
+            if sh[lay].isEmpty { sh[lay] = [UInt8](repeating: 0, count: w * h) }
+            // một vệt dài thường gồm nhiều khúc vạch: bóng của nó đã ghi theo khúc trước thì thôi
+            var done = 0
+            for q in a0...a1 where sh[lay][horiz ? line[q] * w + q : q * w + line[q]] != 0 { done += 1 }
+            if done * 100 >= shadeDonePct * (a1 - a0 + 1) { continue }
+            shadeLine(lq, keep, &sh[lay], w, h, horiz, a0, a1, line, lineQ, mr, max(1, Int((shadeLen * hcFull).rounded())),
+                      Int((shadeSpread * hcFull).rounded()))
         }
         var found = false
         for i in 0..<nb {
@@ -711,6 +761,150 @@ enum Flatten {
         // ô nằm trên hai dải cắt nhau: mức 3 (xem dropKnots)
         for i in 0..<nb where dirA[i] == dirCrossed && out[i] != 0 { out[i] = 3 }
         return out
+    }
+
+    /// BÓNG của vệt nếp gấp. Chỗ vệt chạy qua nội dung — vùng quanh chữ (mặt nạ mức 1) và mẩu vệt đậm mà bước làm sạch giữ
+    /// nhầm như nét chữ (mức 2: gạch ngang trong ô bảng, đoạn vệt nối các chữ của một từ) — không tô trắng dải của vệt được
+    /// vì mất nét chữ; để nguyên thì dòng chữ nằm trên nếp gấp trông như bị gạch bỏ. Bóng làm giấy và mực trên đó tối đi cùng
+    /// một tỉ lệ, nên CHIA ảnh cho độ sáng của giấy dọc theo vệt thì vệt mất mà nét mực còn nguyên. Độ sáng đó đo trên chính
+    /// vệt: mặt cắt của vệt ở từng bước của đường đi (section: tối ngang vệt, lệch không quá shadeQ), đường đi kéo về đúng
+    /// giữa vệt (centerLine: trung bình trên +-shadeMid cỡ chữ), rồi độ sáng theo khoảng cách tới giữa vệt (shadeLine: trung
+    /// bình trên +-shadeLen cỡ chữ, lấy mức tối nhất trong +-shadeSpread cỡ chữ vì đường đi có thể lệch chút ít; bóng nhạt
+    /// hơn shadeMaxQ coi như không có). Hai vệt cắt nhau (một dọc, một ngang) thì nhân hai bóng. Vệt đã có bóng trên
+    /// shadeDonePct % đường đi (theo khúc vạch khác của nó) thì không đo lại.
+    static let shadeQ = 26, shadeMaxQ = 250, shadeDonePct = 98
+    static let shadeMid: Float = 0.75, shadeLen: Float = 2, shadeSpread: Float = 0.03
+
+    /// Chia bóng của các vệt nếp gấp (v: lớp vệt dọc, z: lớp vệt ngang; rỗng / 0 = không có bóng) khỏi ảnh.
+    static func unshade(_ px: UnsafeMutablePointer<UInt8>, _ w: Int, _ h: Int, _ bpr: Int, _ v: [UInt8], _ z: [UInt8]) {
+        let hasV = !v.isEmpty, hasZ = !z.isEmpty
+        if !hasV && !hasZ { return }
+        for y in 0..<h {
+            let row = px + y * bpr, off = y * w
+            for x in 0..<w {
+                let qv = hasV ? Int(v[off + x]) : 0, qz = hasZ ? Int(z[off + x]) : 0
+                if qv == 0 && qz == 0 { continue }
+                let q = qv == 0 ? qz * 255 : qz == 0 ? qv * 255 : qv * qz
+                let p = row + x * 4
+                p[0] = UInt8(min(255, Int(p[0]) * 65025 / q))
+                p[1] = UInt8(min(255, Int(p[1]) * 65025 / q))
+                p[2] = UInt8(min(255, Int(p[2]) * 65025 / q))
+                p[3] = 255
+            }
+        }
+    }
+
+    /// Mặt cắt của vạch có độ đậm lv tại bước a, tìm trong +-r quanh b (gần b nhất): đoạn điểm liền nhau tối hơn lv + shadeQ,
+    /// hẹp (không quá 2 * r + 1 điểm), hai đầu là điểm sáng hơn và không điểm nào tối hơn lv - shadeQ (nét mực). Trả về
+    /// đầu << 16 | cuối; -1 = không thấy.
+    static func section(_ lq: [UInt8], _ w: Int, _ h: Int, _ horiz: Bool, _ a: Int, _ b: Int, _ r: Int, _ lv: Int) -> Int {
+        if lv == 0 { return -1 }
+        let lim2 = horiz ? h : w, step = horiz ? w : 1, at = horiz ? a : a * w
+        let qa = lv - shadeQ, qb = min(looseQ - 1, lv + shadeQ)
+        for t in 0...(2 * r) {
+            let bb = b + ((t & 1) != 0 ? (t + 1) / 2 : -(t / 2))
+            if bb < 1 || bb > lim2 - 2 || Int(lq[at + bb * step]) > qb { continue }
+            var e0 = bb, e1 = bb
+            while e0 > 1 && e1 - e0 <= 2 * r && Int(lq[at + (e0 - 1) * step]) <= qb { e0 -= 1 }
+            while e1 < lim2 - 2 && e1 - e0 <= 2 * r && Int(lq[at + (e1 + 1) * step]) <= qb { e1 += 1 }
+            var ok = e1 - e0 <= 2 * r
+            var q = e0
+            while q <= e1 && ok {
+                ok = Int(lq[at + q * step]) >= qa
+                q += 1
+            }
+            if ok { return (e0 << 16) | e1 }
+        }
+        return -1
+    }
+
+    /// Kéo đường đi line (bước a0..a1) về đúng giữa vệt: độ lệch của tâm mặt cắt (section trong +-2 * mr) trung bình trên +-m
+    /// bước; quãng không thấy mặt cắt nào (vệt đi qua nét chữ) nội suy giữa hai đầu.
+    static func centerLine(_ lq: [UInt8], _ w: Int, _ h: Int, _ horiz: Bool, _ a0: Int, _ a1: Int, _ line: inout [Int],
+                           _ lineQ: [UInt8], _ mr: Int, _ m: Int) {
+        let n = a1 - a0 + 1, lim2 = horiz ? h : w
+        var s = [Int](repeating: 0, count: n + 1), c = [Int](repeating: 0, count: n + 1)
+        for k in 0..<n {
+            let b = line[a0 + k]
+            let e = section(lq, w, h, horiz, a0 + k, b, 2 * mr, Int(lineQ[a0 + k]))
+            s[k + 1] = s[k] + (e >= 0 ? (e >> 16) + (e & 65535) - 2 * b : 0)
+            c[k + 1] = c[k] + (e >= 0 ? 1 : 0)
+        }
+        if c[n] == 0 { return }
+        let need = max(1, m / 4)
+        var last = -1
+        var off = 0.0
+        var o = [Double](repeating: 0, count: n)
+        for k in 0..<n {
+            let u = max(0, k - m), v = min(n - 1, k + m), cnt = c[v + 1] - c[u]
+            if cnt < need { continue }
+            let x = Double(s[v + 1] - s[u]) * 0.5 / Double(cnt)
+            var q = last + 1
+            while q < k {
+                o[q] = last < 0 ? x : off + (x - off) * Double(q - last) / Double(k - last)
+                q += 1
+            }
+            o[k] = x
+            off = x
+            last = k
+        }
+        if last < 0 { return }
+        var q = last + 1
+        while q < n {
+            o[q] = off
+            q += 1
+        }
+        for k in 0..<n { line[a0 + k] = max(0, min(lim2 - 1, line[a0 + k] + floorD(o[k] + 0.5))) }
+    }
+
+    /// Bóng của vệt nếp gấp dọc đường đi line (bước a0..a1, độ đậm lineQ): độ sáng của giấy theo khoảng cách tới giữa vệt,
+    /// trung bình trên +-m bước của các điểm không phải nét mực (điểm thuộc mặt cắt của vệt; điểm ngoài nét mực của mặt nạ giữ
+    /// và không sát nó), lấy mức tối nhất trong +-e điểm ảnh (đường đi lệch chút ít). Ghi vào sh mức tối hơn của các vệt chồng
+    /// nhau.
+    static func shadeLine(_ lq: [UInt8], _ keep: [UInt8], _ sh: inout [UInt8], _ w: Int, _ h: Int, _ horiz: Bool, _ a0: Int,
+                          _ a1: Int, _ line: [Int], _ lineQ: [UInt8], _ mr: Int, _ m: Int, _ e: Int) {
+        let n = a1 - a0 + 1, lim2 = horiz ? h : w, r = 2 * mr + dirtSide, nt = 2 * r + 1
+        var sec = [Int](repeating: 0, count: n)
+        var s = [Int](repeating: 0, count: n + 1), c = [Int](repeating: 0, count: n + 1)
+        for k in 0..<n { sec[k] = section(lq, w, h, horiz, a0 + k, line[a0 + k], mr, Int(lineQ[a0 + k])) }
+        var prof = [UInt8](repeating: 0, count: nt * n)
+        let need = max(1, m / 4)
+        for t in 0..<nt {
+            for k in 0..<n {
+                let a = a0 + k, b = line[a] + t - r
+                var q = 0
+                var ok = false
+                if b >= 0 && b < lim2 {
+                    let x = horiz ? a : b, y = horiz ? b : a, i = y * w + x
+                    q = Int(lq[i])
+                    ok = (sec[k] >= 0 && b >= (sec[k] >> 16) && b <= (sec[k] & 65535))
+                        || (keep[i] != 2 && q >= Int(lineQ[a]) - shadeQ && (q >= looseQ || !halo(keep, w, h, x, y)))
+                }
+                s[k + 1] = s[k] + (ok ? q : 0)
+                c[k + 1] = c[k] + (ok ? 1 : 0)
+            }
+            for k in 0..<n {
+                let u = max(0, k - m), v = min(n - 1, k + m)
+                var cnt = c[v + 1] - c[u], sum = s[v + 1] - s[u]
+                if cnt < need {
+                    cnt = c[n]
+                    sum = s[n]
+                }
+                prof[k * nt + t] = UInt8(cnt > 0 ? (2 * sum + cnt) / (2 * cnt) : 255)
+            }
+        }
+        for k in 0..<n {
+            let a = a0 + k
+            for t in 0..<nt {
+                let b = line[a] + t - r
+                if b < 0 || b >= lim2 { continue }
+                var q = 255
+                for u in max(0, t - e)...min(nt - 1, t + e) { q = min(q, Int(prof[k * nt + u])) }
+                if q >= shadeMaxQ { continue }
+                let i = horiz ? b * w + a : a * w + b, o = Int(sh[i])
+                if o == 0 || q < o { sh[i] = UInt8(max(1, q)) }
+            }
+        }
     }
 
     /// "Nút" vệt nếp gấp: chỗ hai vệt cắt nhau tối gấp đôi nên qua ngưỡng lõi nét — bước làm sạch giữ nó như một cụm chữ
@@ -898,10 +1092,13 @@ enum Flatten {
     /// số bước đã đi (>= 0) nếu vạch chạy tới mép ảnh mà trong 2 * gap bước cuối còn thấy điểm của vạch; nếu gặp quãng
     /// giấy trắng (không điểm nào tối hơn looseQ trong dải — nét mực cũng tính là còn dấu vết) dài quá gap, hoặc tới mép mà
     /// quãng cuối chỉ có nét mực (nhãn chữ đứng trước gạch chân, sát mép ảnh), thì trả về -1 - (số bước tới chỗ còn thấy
-    /// điểm của vạch cuối cùng).
+    /// điểm của vạch cuối cùng). lev = {tổng, số} độ đậm của vạch (điểm tối nhất của vạch ở mỗi bước, nhẹ dần như fit), pathQ
+    /// ghi độ đậm đó ở từng bước. Mặt cắt của vạch (section, hẹp không quá 2 * mr + 1 điểm) trong nội dung — vệt nếp gấp cắt
+    /// qua cả đoạn văn chỉ còn thấy giữa các dòng chữ, hay bị bước làm sạch giữ nhầm như nét chữ — cũng dùng để khớp lại
+    /// đường đi, nhưng không tính là "còn thấy vạch" khi xét vạch chạy tới mép ảnh.
     static func runOut(_ lq: [UInt8], _ keep: [UInt8], _ w: Int, _ h: Int, _ horiz: Bool, _ fit: inout [Double],
-                       _ ln: inout [Double], _ decay: Double, _ from: Int, _ dir: Int, _ gap: Int, _ rad: Int,
-                       _ path: inout [Int]) -> Int {
+                       _ ln: inout [Double], _ decay: Double, _ from: Int, _ dir: Int, _ gap: Int, _ rad: Int, _ mr: Int,
+                       _ path: inout [Int], _ pathQ: inout [UInt8], _ lev: inout [Double]) -> Int {
         let lim = horiz ? w : h, lim2 = horiz ? h : w
         var n = 0, blank = 0, last = 0
         var a = from
@@ -910,19 +1107,26 @@ enum Flatten {
             if b < 0 || b >= lim2 { break }
             path[n] = b
             n += 1
-            var ev = false, add = false
-            for t in -rad...rad {
+            var ev = false, add = false, out = false
+            var mq = 255
+            let sec = section(lq, w, h, horiz, a, b, mr, levelQ(lev[0], lev[1]))
+            let c0 = sec >= 0 ? sec >> 16 : b, c1 = sec >= 0 ? sec & 65535 : b - 1
+            for t in min(-rad, c0 - b)...max(rad, c1 - b) {
                 let bb = b + t
                 if bb < 0 || bb >= lim2 { continue }
                 let x = horiz ? a : bb, y = horiz ? bb : a
                 let i = y * w + x
-                if Int(lq[i]) >= looseQ { continue }
-                ev = true
-                if keep[i] != 0 || halo(keep, w, h, x, y) { continue }
+                let qi = Int(lq[i])
+                if qi >= looseQ { continue }
+                if t >= -rad && t <= rad { ev = true }
+                let cut = bb >= c0 && bb <= c1
+                if !cut && (keep[i] != 0 || t < -rad || t > rad || halo(keep, w, h, x, y)) { continue }
+                if keep[i] == 0 { out = true }
                 if !add {
                     add = true
                     for q in 0..<6 { fit[q] *= decay }
                 }
+                if qi < mq { mq = qi }
                 let px = 2.0 * Double(x), py = 2.0 * Double(y)
                 fit[0] += 1.0
                 fit[1] += px
@@ -933,17 +1137,49 @@ enum Flatten {
             }
             if ev {
                 blank = 0
-                if add {
-                    last = n
-                    lineFit(fit, horiz, &ln)
-                }
+                if out { last = n }
+                if add { lineFit(fit, horiz, &ln) }
             } else {
                 blank += 1
                 if blank > gap { return -1 - last }
             }
+            if add {
+                lev[0] = lev[0] * decay + Double(mq)
+                lev[1] = lev[1] * decay + 1.0
+            }
+            pathQ[n - 1] = UInt8(levelQ(lev[0], lev[1]))
             a += dir
         }
         return n - last <= 2 * gap ? n : -1 - last
+    }
+
+    /// Độ đậm trung bình của vạch (1..255) từ {tổng, số}; 0 = chưa đo được.
+    static func levelQ(_ sum: Double, _ cnt: Double) -> Int {
+        return cnt <= 0.0 ? 0 : max(1, min(255, floorD(sum / cnt + 0.5)))
+    }
+
+    /// Độ đậm của khúc vạch lo..hi (theo trục chính, đường thẳng ln): lev = {tổng, số} điểm tối nhất trong dải ở mỗi bước.
+    static func pieceLevel(_ lq: [UInt8], _ keep: [UInt8], _ w: Int, _ h: Int, _ horiz: Bool, _ ln: [Double], _ lo: Int,
+                           _ hi: Int, _ rad: Int, _ lev: inout [Double]) {
+        let lim2 = horiz ? h : w
+        lev[0] = 0.0
+        lev[1] = 0.0
+        for a in lo...hi {
+            let b = floorD((ln[1] + ln[2] * (2.0 * Double(a) - ln[0])) * 0.5 + 0.5)
+            var mq = 255
+            for t in -rad...rad {
+                let bb = b + t
+                if bb < 0 || bb >= lim2 { continue }
+                let x = horiz ? a : bb, y = horiz ? bb : a
+                let i = y * w + x
+                let q = Int(lq[i])
+                if q < looseQ && q < mq && keep[i] == 0 && !halo(keep, w, h, x, y) { mq = q }
+            }
+            if mq < 255 {
+                lev[0] += Double(mq)
+                lev[1] += 1.0
+            }
+        }
     }
 
     /// Đánh dấu "chờ xét" (2) các ô chưa là vết bẩn dọc n bước đầu của một đường runOut (dải +-rad quanh path).
@@ -961,16 +1197,18 @@ enum Flatten {
         }
     }
 
-    /// Dọc n bước đầu của một đường runOut: dải +-rad quanh path thành vết bẩn (1) ở những bước mà hai bên dải, trong
+    /// Các bước from..to của đường đi line: dải +-rad quanh đường đi thành vết bẩn (1) ở những bước mà hai bên dải, trong
     /// dirtSide điểm ảnh, không có điểm nhạt nào khác — điểm tối hơn weakQ ngoài mặt nạ giữ, không sát nét mực, không thuộc
     /// ô vết bẩn / ô nằm trên đường kéo dài của một vạch (dirt khác 0): chỗ vạch đi qua chữ in mờ, gạch chân... để nguyên.
     /// dirA / code: ghi hướng của dải (xem dirCode) để nhận ra ô nằm trên hai dải cắt nhau.
     static func confirmPath(_ lq: [UInt8], _ keep: [UInt8], _ dirt: inout [UInt8], _ dirA: inout [UInt8], _ code: Int,
-                            _ w: Int, _ h: Int, _ d: Int, _ bw: Int, _ horiz: Bool, _ from: Int, _ dir: Int, _ n: Int,
-                            _ rad: Int, _ path: [Int]) {
+                            _ w: Int, _ h: Int, _ d: Int, _ bw: Int, _ horiz: Bool, _ from: Int, _ to: Int, _ rad: Int,
+                            _ line: [Int]) {
         let lim2 = horiz ? h : w
-        for k in 0..<n {
-            let a = from + dir * k, b = path[k]
+        var a = from - 1
+        while a < to {
+            a += 1
+            let b = line[a]
             var clear = true
             var s = rad + 1
             sides: while s <= rad + dirtSide {
@@ -1898,7 +2136,7 @@ enum Flatten {
         let N = gw * gh
         var dyF = [Double](repeating: 0, count: N), dxF = [Double](repeating: 0, count: N)
         let mx = fitField(fw, fh, gs, gw, gh, hl, nh, vl, strd, &dxF, &dyF)
-        if !(mx >= 1.0) { return nil }
+        if !(mx >= minShift * Double(max(aw, ah))) { return nil }
         let f = Field()
         f.step = Float(gs * k)
         f.ox = Float(k - 1) / 2

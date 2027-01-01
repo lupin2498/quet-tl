@@ -18,6 +18,7 @@ import android.widget.TextView;
 
 import java.io.File;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -34,6 +35,7 @@ import vn.quettailieu.scanner.core.Retouch;
 public class EraseActivity extends BaseActivity {
     static final String EXTRA_DOC = "doc";
     static final String EXTRA_PAGE = "pageId";
+    /** Kết quả: tên trong Handoff của danh sách thao tác xoá (JSON) — hàng chục nét tô không đi vừa Intent. */
     static final String EXTRA_ERASE = "erase";
 
     private static final int[] TOOLS = {Retouch.PEN, Retouch.RECT, Retouch.MAGIC, Retouch.HAND, Retouch.TEXT};
@@ -60,6 +62,10 @@ public class EraseActivity extends BaseActivity {
 
     private final ArrayList<Retouch.Op> ops = new ArrayList<>();
     private final ArrayList<Retouch.Op> redo = new ArrayList<>();
+    /** Danh sách thao tác của trang lúc mở (để biết có gì thay đổi chưa). */
+    private String opened;
+    /** Tên trong Handoff của nội dung đang sửa (qua lần dựng lại màn hình); null: chưa cất lần nào. */
+    private String stateName;
     private int tool = Retouch.PEN;
     private int sizeIndex = 1;
 
@@ -85,13 +91,18 @@ public class EraseActivity extends BaseActivity {
             return;
         }
         filter = page.filter;
+        ops.addAll(Edits.eraseFromJson(page.erase));
+        opened = json(ops);
         if (state != null) {
-            ops.addAll(Edits.eraseFromJson(state.getString("ops")));
-            redo.addAll(Edits.eraseFromJson(state.getString("redo")));
+            stateName = state.getString("state");
+            Handoff.State st = Handoff.unpack(Handoff.get(this, stateName));
+            if (st != null) {
+                ops.clear();
+                ops.addAll(Edits.eraseFromJson(st.main));
+                if (!st.redo.isEmpty()) redo.addAll(Edits.eraseFromJson(st.redo.get(0)));
+            }
             tool = state.getInt("tool", Retouch.PEN);
             sizeIndex = Math.max(0, Math.min(SIZES.length - 1, state.getInt("size", 1)));
-        } else {
-            ops.addAll(Edits.eraseFromJson(page.erase));
         }
         worker = Executors.newSingleThreadExecutor();
         buildUi();
@@ -102,9 +113,9 @@ public class EraseActivity extends BaseActivity {
     @Override
     protected void onSaveInstanceState(Bundle out) {
         super.onSaveInstanceState(out);
-        String o = Edits.eraseToJson(ops), r = Edits.eraseToJson(redo);
-        out.putString("ops", o == null ? "" : o);
-        out.putString("redo", r == null ? "" : r);
+        if (view == null) return;
+        stateName = Handoff.put(this, stateName, Handoff.pack(json(ops), Collections.<String>emptyList(), Collections.singletonList(json(redo))));
+        out.putString("state", stateName);
         out.putInt("tool", tool);
         out.putInt("size", sizeIndex);
     }
@@ -112,7 +123,13 @@ public class EraseActivity extends BaseActivity {
     @Override
     protected void onDestroy() {
         if (worker != null) worker.shutdownNow();
+        if (isFinishing()) Handoff.drop(this, stateName);
         super.onDestroy();
+    }
+
+    private static String json(ArrayList<Retouch.Op> ops) {
+        String j = Edits.eraseToJson(ops);
+        return j == null ? "" : j;
     }
 
     // =================================================================== giao diện
@@ -478,22 +495,30 @@ public class EraseActivity extends BaseActivity {
     // =================================================================== kết thúc
 
     private void done() {
-        if (!loaded) return;
+        if (!loaded || isFinishing()) return;
         if (busy > 0) {
             Ui.toast(this, "Đang xử lý, chờ một chút…");
             return;
         }
         Intent data = new Intent();
-        String json = Edits.eraseToJson(ops);
-        data.putExtra(EXTRA_ERASE, json == null ? "" : json);
+        data.putExtra(EXTRA_ERASE, Handoff.put(this, null, json(ops)));
         data.putExtra(EXTRA_PAGE, page.id);
         setResult(RESULT_OK, data);
         finish();
     }
 
+    /** ✕ / Quay lại: đã xoá thêm gì thì hỏi trước khi bỏ (vuốt nhầm từ mép màn hình cũng là Quay lại). */
     private void cancel() {
-        setResult(RESULT_CANCELED);
-        finish();
+        if (isFinishing()) return;
+        Runnable leave = new Runnable() {
+            @Override
+            public void run() {
+                setResult(RESULT_CANCELED);
+                finish();
+            }
+        };
+        if (view == null || json(ops).equals(opened)) leave.run();
+        else Ui.confirm(this, "Bỏ các thay đổi?", "Những gì vừa xoá trên trang sẽ không được lưu.", "Ở lại", "Bỏ thay đổi", leave);
     }
 
     @Override

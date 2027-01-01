@@ -190,11 +190,17 @@ final class HomeViewController: UIViewController, UITableViewDataSource, UITable
         return b
     }
 
+    /// Lượt nạp danh sách; lượt cũ xong muộn hơn lượt mới thì bỏ.
+    private var loadSeq = 0
+
     func reload() {
+        loadSeq += 1
+        let seq = loadSeq
         DispatchQueue.global(qos: .userInitiated).async {
             let docs = DocStore.shared.list()
             DispatchQueue.main.async {
-                self.all = docs
+                guard self.loadSeq == seq else { return }
+                self.all = docs.map { DocStore.shared.shared($0) }
                 self.applyFilter()
             }
         }
@@ -286,7 +292,7 @@ final class HomeViewController: UIViewController, UITableViewDataSource, UITable
         let doc = DocStore.shared.create(draft: true)
         ImageLoader.forEach(results, { img in
             let q = img.cgImage.flatMap { ImageOps.detect($0) }
-            _ = try? DocStore.shared.addPage(doc, image: img, quad: q, auto: true)
+            try DocStore.shared.addPage(doc, image: img, quad: q, auto: true)
         }, completion: { [weak self] _, failed in
             guard let self = self else {
                 DocStore.shared.delete(doc)
@@ -296,10 +302,10 @@ final class HomeViewController: UIViewController, UITableViewDataSource, UITable
             self.importing = false
             if doc.pages.isEmpty {
                 DocStore.shared.delete(doc)
-                self.toast("Không đọc được ảnh")
+                self.toast(failed.full ? failed.text : "Không đọc được ảnh")
                 return
             }
-            if failed > 0 { self.toast("\(failed) ảnh không đọc được") }
+            if failed.count > 0 { self.toast(failed.text) }
             self.openEditor(doc, isNew: true)
         })
     }
@@ -330,7 +336,7 @@ final class HomeViewController: UIViewController, UITableViewDataSource, UITable
                         self.openEditor(doc, isNew: true)
                     } catch {
                         DocStore.shared.delete(doc)
-                        self.toast("Lỗi nhập ảnh: \(error.localizedDescription)")
+                        self.toast("Lỗi nhập ảnh: \(Problem.text(error))")
                     }
                 }
             }
@@ -343,23 +349,27 @@ final class HomeViewController: UIViewController, UITableViewDataSource, UITable
         busy.show(in: view, text: "Đang tìm mép trang…")
         DispatchQueue.global(qos: .userInitiated).async {
             let doc = DocStore.shared.create(draft: true)
-            var failed = 0
+            var failed = ImageLoader.Failures()
             for raw in images {
                 autoreleasepool {
                     let img = ImageOps.normalized(raw, maxDim: ImageOps.maxSrc)
                     let q = img.cgImage.flatMap { ImageOps.detect($0) }
-                    if (try? DocStore.shared.addPage(doc, image: img, quad: q, auto: true)) == nil { failed += 1 }
+                    do {
+                        try DocStore.shared.addPage(doc, image: img, quad: q, auto: true)
+                    } catch {
+                        failed.add(error)
+                    }
                 }
             }
-            let nFailed = failed
+            let bad = failed
             DispatchQueue.main.async {
                 self.busy.hide()
                 self.importing = false
                 if doc.pages.isEmpty {
                     DocStore.shared.delete(doc)
-                    self.toast("Không đọc được ảnh")
+                    self.toast(bad.full ? bad.text : "Không đọc được ảnh")
                 } else {
-                    if nFailed > 0 { self.toast("\(nFailed) ảnh không đọc được") }
+                    if bad.count > 0 { self.toast(bad.text) }
                     self.openEditor(doc, isNew: true)
                 }
             }
@@ -371,7 +381,7 @@ final class HomeViewController: UIViewController, UITableViewDataSource, UITable
             // màn hình chính không còn ở trên cùng (hiếm): giữ tài liệu vừa nhập như một tài liệu thường thay vì để mất
             if isNew {
                 doc.draft = false
-                DocStore.shared.save(doc)
+                saveDoc(doc)
             }
             return
         }
@@ -451,7 +461,7 @@ final class HomeViewController: UIViewController, UITableViewDataSource, UITable
                 guard v != d.title else { return }
                 d.title = v
                 d.modified = Date()
-                DocStore.shared.save(d)
+                self?.saveDoc(d)
                 self?.reload()
             }
         })
@@ -481,7 +491,7 @@ final class HomeViewController: UIViewController, UITableViewDataSource, UITable
         do {
             job = try ImageOps.exportJob(doc: doc)
         } catch {
-            toast("Lỗi: \(error.localizedDescription)")
+            toast("Lỗi: \(Problem.text(error))")
             return
         }
         // tạo file ở luồng nền (tài liệu nhiều trang mất vài giây), giao diện không bị đứng
@@ -500,7 +510,7 @@ final class HomeViewController: UIViewController, UITableViewDataSource, UITable
                     vc.popoverPresentationController?.sourceView = self.view
                     self.present(vc, animated: true)
                 case .failure(let error):
-                    self.toast("Lỗi: \(error.localizedDescription)")
+                    self.toast("Lỗi: \(Problem.text(error))")
                 }
             }
         }
@@ -566,11 +576,25 @@ enum ImageLoader {
         var image: UIImage?
     }
 
+    /// Các ảnh không nhập được: số lượng và lý do (như Importer của bản Android).
+    struct Failures {
+        var count = 0
+        /// Có ảnh đọc được nhưng không ghi được vì hết dung lượng.
+        var full = false
+
+        mutating func add(_ error: Error?) {
+            count += 1
+            if Problem.noSpace(error) { full = true }
+        }
+
+        var text: String { "\(count)" + (full ? " ảnh không nhập được: \(Problem.full)" : " ảnh không đọc được") }
+    }
+
     /// `body` chạy ở luồng nền cho từng ảnh (đã chuẩn hoá hướng, cạnh dài ≤ maxSrc); `completion` chạy ở luồng chính.
-    static func forEach(_ results: [PHPickerResult], _ body: @escaping (UIImage) -> Void,
-                        completion: @escaping (_ ok: Int, _ failed: Int) -> Void) {
+    static func forEach(_ results: [PHPickerResult], _ body: @escaping (UIImage) throws -> Void,
+                        completion: @escaping (_ ok: Int, _ failed: Failures) -> Void) {
         DispatchQueue(label: "vn.quettailieu.import", qos: .userInitiated).async {
-            var ok = 0, failed = 0
+            var ok = 0, failed = Failures()
             for r in results {
                 let provider = r.itemProvider
                 let slot = Slot()
@@ -584,12 +608,16 @@ enum ImageLoader {
                 }
                 if let img = slot.image {
                     autoreleasepool {
-                        body(ImageOps.normalized(img, maxDim: ImageOps.maxSrc))
+                        do {
+                            try body(ImageOps.normalized(img, maxDim: ImageOps.maxSrc))
+                            ok += 1
+                        } catch {
+                            failed.add(error)
+                        }
                     }
                     slot.image = nil
-                    ok += 1
                 } else {
-                    failed += 1
+                    failed.add(nil)
                 }
             }
             let nOK = ok, nFailed = failed

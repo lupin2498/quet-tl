@@ -1,6 +1,8 @@
 package vn.quettailieu.scanner;
 
+import android.app.Activity;
 import android.app.ProgressDialog;
+import android.content.Context;
 import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.Color;
@@ -22,9 +24,11 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import java.io.File;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.concurrent.ConcurrentHashMap;
 
 import vn.quettailieu.scanner.core.Enhancer;
 
@@ -71,7 +75,12 @@ public class EditorActivity extends BaseActivity {
     private LruCache<String, Bitmap> cache;
     private final HashSet<String> loading = new HashSet<>();
     private final HashSet<String> processing = new HashSet<>();
-    private final HashMap<String, Integer> gen = new HashMap<>();
+    /** Lượt xử lý mới nhất của từng trang (luồng xử lý cũng đọc, để bỏ qua lượt đã lỗi thời). */
+    private final ConcurrentHashMap<String, Integer> gen = new ConcurrentHashMap<>();
+    /** Ảnh kết quả hỏng đã được xử lý lại một lần (không thử mãi khi vẫn lỗi). */
+    private final HashSet<String> rebuilt = new HashSet<>();
+    /** Lượt dựng ảnh xem trước của bảng lọc; lượt cũ còn xếp hàng thì bỏ. */
+    private volatile int thumbSeq;
     private int pending;
     private Runnable afterPending;
     private ProgressDialog waitDialog;
@@ -525,13 +534,19 @@ public class EditorActivity extends BaseActivity {
         banner.setVisibility(show ? View.VISIBLE : View.GONE);
     }
 
+    /** Việc ghép trang đang chạy khi màn hình bị dựng lại: màn hình mới của cùng tài liệu nhận tiếp. */
+    @Override
+    String taskKey() {
+        return doc == null ? null : "edit:" + doc.id;
+    }
+
     private void removeFinger() {
         DocStore.Page p = current();
         if (p == null) return;
         if (!Enhancer.removesFingers(p.filter)) {
             p.filter = Enhancer.MAGIC_PRO;
             dirty = true;
-            DocStore.save(doc);
+            saveDoc(doc);
             schedule(p);
         }
         updateBanner();
@@ -790,13 +805,21 @@ public class EditorActivity extends BaseActivity {
         Processor.IO.execute(new Runnable() {
             @Override
             public void run() {
-                final Bitmap b = new File(path).exists() ? ImageUtil.decodeSampled(path, max) : null;
+                final File f = new File(path);
+                final Bitmap b = f.exists() ? ImageUtil.decodeSampled(path, max) : null;
+                // ảnh kết quả hỏng (không đọc được cả phần đầu): bỏ đi để xử lý lại, nếu không trang trắng mãi
+                final boolean broken = b == null && ImageUtil.bounds(path)[0] <= 0;
+                if (broken) f.delete();
                 Ui.MAIN.post(new Runnable() {
                     @Override
                     public void run() {
                         loading.remove(key);
                         if (!Ui.alive(EditorActivity.this)) return;
-                        if (b != null) cache.put(key, b);
+                        if (b != null) {
+                            cache.put(key, b);
+                        } else if (broken && rebuilt.add(key)) {
+                            for (DocStore.Page q : doc.pages) if (key.equals(q.out) && !processing.contains(q.id)) schedule(q);
+                        }
                         strip.invalidate();
                     }
                 });
@@ -879,7 +902,9 @@ public class EditorActivity extends BaseActivity {
             public void run() {
                 Throwable err = null;
                 try {
-                    Processor.render(dir, snap);
+                    // xoay / đổi bộ lọc liên tiếp: các lượt đã có lượt mới hơn không cần dựng (onRendered bỏ kết quả của chúng)
+                    Integer latest = gen.get(pid);
+                    if (latest == null || latest == g) Processor.render(dir, snap);
                 } catch (Throwable t) {
                     err = t;
                 }
@@ -939,7 +964,7 @@ public class EditorActivity extends BaseActivity {
         waitDialog.setCancelable(false);
         try {
             waitDialog.show();
-            Ui.waitShown();
+            Ui.waitShown(waitDialog);
         } catch (RuntimeException e) {
             waitDialog = null;
         }
@@ -951,6 +976,7 @@ public class EditorActivity extends BaseActivity {
                 waitDialog.dismiss();
             } catch (Throwable ignored) {
             }
+            Ui.dialogClosed(waitDialog);
             waitDialog = null;
         }
     }
@@ -964,7 +990,7 @@ public class EditorActivity extends BaseActivity {
         strip.resetZoom();
         p.rot = (p.rot + 270) % 360;
         dirty = true;
-        DocStore.save(doc);
+        saveDoc(doc);
         schedule(p);
     }
 
@@ -998,7 +1024,7 @@ public class EditorActivity extends BaseActivity {
                     schedule(p);
                 }
             }
-            if (any) DocStore.save(doc);
+            if (any) saveDoc(doc);
         }
         filterBackup = null;
         filterPanel.setVisibility(View.GONE);
@@ -1015,9 +1041,12 @@ public class EditorActivity extends BaseActivity {
         final int w = p.srcW, h = p.srcH, rot = p.rot;
         final float[] q = p.quad == null ? null : p.quad.clone();
         final String pid = p.id;
+        final int seq = ++thumbSeq;
         Processor.IO.execute(new Runnable() {
             @Override
             public void run() {
+                // lướt qua nhiều trang khi bảng lọc đang mở: chỉ dựng ảnh cho trang dừng lại
+                if (seq != thumbSeq) return;
                 final Bitmap[] outs = new Bitmap[FILTER_MODES.length];
                 try {
                     Bitmap base = ImageUtil.quickWarp(path, w, h, q, 220);
@@ -1031,6 +1060,7 @@ public class EditorActivity extends BaseActivity {
                     int[] src = ImageUtil.pixels(base);
                     base.recycle();
                     for (int k = 0; k < FILTER_MODES.length; k++) {
+                        if (seq != thumbSeq) return;
                         int[] px = src.clone();
                         Enhancer.apply(px, bw, bh, FILTER_MODES[k]);
                         outs[k] = Bitmap.createBitmap(px, bw, bh, Bitmap.Config.ARGB_8888);
@@ -1044,7 +1074,7 @@ public class EditorActivity extends BaseActivity {
                     public void run() {
                         if (!Ui.alive(EditorActivity.this)) return;
                         DocStore.Page cur = current();
-                        if (cur == null || !cur.id.equals(pid)) return;
+                        if (seq != thumbSeq || cur == null || !cur.id.equals(pid)) return;
                         for (int k = 0; k < outs.length; k++) filterThumbs[k].setImageBitmap(outs[k]);
                     }
                 });
@@ -1068,7 +1098,7 @@ public class EditorActivity extends BaseActivity {
             dirty = true;
             schedule(cur);
         }
-        DocStore.save(doc);
+        saveDoc(doc);
         refreshFilterPanelSelection();
         updateBanner();
     }
@@ -1197,16 +1227,16 @@ public class EditorActivity extends BaseActivity {
         Ui.showDialog(this, b);
     }
 
-    private void setHeader(Edits.Header h) {
+    void setHeader(Edits.Header h) {
         String before = doc.header == null ? "" : doc.header.text + "|" + doc.header.pageNum;
         String after = h == null ? "" : h.text + "|" + h.pageNum;
         if (before.equals(after)) return;
         doc.header = h;
         dirty = true;
-        // save() điền lại tiêu đề từng trang; trang nào đổi thì dựng lại
-        DocStore.save(doc);
+        // lưu cũng điền lại tiêu đề từng trang; trang nào đổi thì dựng lại
+        boolean ok = saveDoc(doc);
         for (DocStore.Page p : doc.pages) if (!upToDate(p)) schedule(p);
-        Ui.toast(this, h == null ? "Đã gỡ tiêu đề trang" : "Đã áp dụng tiêu đề trang cho " + doc.pages.size() + " trang");
+        if (ok) Ui.toast(this, h == null ? "Đã gỡ tiêu đề trang" : "Đã áp dụng tiêu đề trang cho " + doc.pages.size() + " trang");
     }
 
     /** Cắt dán: ghép các trang của tài liệu lên tờ A4 và lưu thành tài liệu mới. */
@@ -1239,27 +1269,28 @@ public class EditorActivity extends BaseActivity {
                     baseTitle = baseTitle.substring(0, cut);
                 }
                 final String title = baseTitle + " - ghép";
+                final Context app = getApplicationContext();
                 final DocStore.Doc[] made = new DocStore.Doc[1];
                 Exporter.runWithProgress(EditorActivity.this, "Đang ghép trang…", new Exporter.Callable() {
                     @Override
                     public void call() throws Exception {
-                        made[0] = Collage.make(getApplicationContext(), files, title, which);
+                        made[0] = Collage.make(app, files, title, which);
                     }
-                }, new Exporter.Done() {
+                }, new BgTask.Finish() {
                     @Override
-                    public void run(Throwable error) {
+                    public void run(final Activity a, Throwable error, boolean cancelled) {
                         if (error != null || made[0] == null) {
-                            Ui.toast(EditorActivity.this, "Không ghép được: " + Ui.msg(error));
+                            Ui.toast(a, "Không ghép được: " + Ui.msg(error));
                             return;
                         }
                         final String id = made[0].id;
-                        runWhenResumed(new Runnable() {
+                        ((BaseActivity) a).runWhenResumed(new Runnable() {
                             @Override
                             public void run() {
-                                Ui.toast(EditorActivity.this, "Đã tạo tài liệu ghép");
-                                Intent d = new Intent(EditorActivity.this, DocumentActivity.class);
+                                Ui.toast(a, "Đã tạo tài liệu ghép");
+                                Intent d = new Intent(a, DocumentActivity.class);
                                 d.putExtra(DocumentActivity.EXTRA_DOC, id);
-                                startActivity(d);
+                                a.startActivity(d);
                             }
                         });
                     }
@@ -1306,11 +1337,15 @@ public class EditorActivity extends BaseActivity {
             @Override
             public void run() {
                 if (doc.page(p.id) != p) return; // đã xoá (bấm xoá hai lần)
+                try {
+                    DocStore.removePage(doc, p);
+                } catch (IOException e) {
+                    Ui.toast(EditorActivity.this, "Không xoá được trang: " + Ui.msg(e));
+                    return;
+                }
                 processing.remove(p.id);
                 gen.put(p.id, -1);
-                DocStore.removePage(doc, p);
                 dirty = true;
-                DocStore.save(doc);
                 if (doc.pages.isEmpty()) {
                     if (!fromCamera) DocStore.delete(doc);
                     setResult(fromCamera ? RESULT_CANCELED : RESULT_OK);
@@ -1334,7 +1369,7 @@ public class EditorActivity extends BaseActivity {
                 if (v.equals(doc.title)) return;
                 doc.title = v;
                 dirty = true;
-                DocStore.save(doc);
+                saveDoc(doc);
                 titleView.setText(v);
             }
         });
@@ -1360,7 +1395,7 @@ public class EditorActivity extends BaseActivity {
             }
             dirty = true;
             strip.resetZoom();
-            DocStore.save(doc);
+            saveDoc(doc);
             schedule(p);
         } else if (req == REQ_RETAKE) {
             if (res != RESULT_OK) return;
@@ -1383,19 +1418,25 @@ public class EditorActivity extends BaseActivity {
             if (res != RESULT_OK || data == null || pid == null) return;
             DocStore.Page p = doc.page(pid);
             if (p == null) return;
+            String name = data.getStringExtra(req == REQ_ERASE ? EraseActivity.EXTRA_ERASE : MarkupActivity.EXTRA_MARKS);
+            String json = Handoff.get(this, name);
+            Handoff.drop(this, name);
+            if (json == null) {
+                // hết dung lượng đúng lúc tiến trình bị thu hồi: không coi là "đã gỡ hết" chỉnh sửa của trang
+                Ui.toast(this, "Không nhận được thay đổi vừa làm, hãy thử lại");
+                return;
+            }
             if (req == REQ_ERASE) {
-                String json = data.getStringExtra(EraseActivity.EXTRA_ERASE);
                 String v = Edits.eraseToJson(Edits.eraseFromJson(json));
                 if (TextUtils.equals(v, p.erase)) return;
                 p.erase = v;
             } else {
-                String json = data.getStringExtra(MarkupActivity.EXTRA_MARKS);
                 String v = Edits.marksToJson(Edits.marksFromJson(json));
                 if (TextUtils.equals(v, p.marks)) return;
                 p.marks = v;
             }
             dirty = true;
-            DocStore.save(doc);
+            saveDoc(doc);
             schedule(p);
         }
     }
@@ -1427,12 +1468,18 @@ public class EditorActivity extends BaseActivity {
                 return;
             }
         }
+        boolean wasDraft = doc.draft;
         if (done) {
             // chỉ xem mà không sửa gì thì giữ nguyên thời điểm sửa (không đẩy tài liệu lên đầu danh sách)
             if (doc.draft || dirty) doc.modified = System.currentTimeMillis();
             doc.draft = false;
         }
-        DocStore.save(doc);
+        if (!saveDoc(doc) && done) {
+            // không lưu được (hết dung lượng, đã báo): ở lại để người dùng dọn bớt rồi bấm lại — đóng lúc này là mất hết chỉnh sửa
+            doc.draft = wasDraft;
+            finishRetried = false;
+            return;
+        }
         Processor.gc(doc.dir, Processor.referenced(doc));
         if (done) {
             if (!fromCamera && isNew) {

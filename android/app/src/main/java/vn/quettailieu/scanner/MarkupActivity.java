@@ -9,6 +9,8 @@ import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.Path;
+import android.graphics.PointF;
+import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
@@ -40,6 +42,7 @@ public class MarkupActivity extends BaseActivity {
     static final String EXTRA_DOC = "doc";
     static final String EXTRA_PAGE = "pageId";
     static final String EXTRA_TOOL = "tool";
+    /** Kết quả: tên trong Handoff của danh sách đánh dấu (JSON) — hàng trăm nét vẽ không đi vừa Intent. */
     static final String EXTRA_MARKS = "marks";
 
     static final int SIGN = 0, TEXT = 1, BRUSH = 2, MOSAIC = 3, WM = 4;
@@ -77,6 +80,10 @@ public class MarkupActivity extends BaseActivity {
     private Bitmap base;
     private final ArrayList<String> undo = new ArrayList<>();
     private final ArrayList<String> redo = new ArrayList<>();
+    /** Danh sách đánh dấu của trang lúc mở (để biết có gì thay đổi chưa). */
+    private String opened;
+    /** Tên trong Handoff của nội dung đang sửa (qua lần dựng lại màn hình); null: chưa cất lần nào. */
+    private String stateName;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -91,19 +98,22 @@ public class MarkupActivity extends BaseActivity {
         }
         render = new MarkRender(doc.dir);
         buildUi();
-        ArrayList<Edits.Mark> initial;
+        ArrayList<Edits.Mark> initial = Edits.marksFromJson(page.marks);
+        opened = json(initial);
         boolean first = state == null;
         if (state != null) {
-            initial = Edits.marksFromJson(state.getString("marks"));
-            ArrayList<String> u = state.getStringArrayList("undo"), r = state.getStringArrayList("redo");
-            if (u != null) undo.addAll(u);
-            if (r != null) redo.addAll(r);
+            stateName = state.getString("state");
+            Handoff.State st = Handoff.unpack(Handoff.get(this, stateName));
+            if (st != null) {
+                initial = Edits.marksFromJson(st.main);
+                undo.addAll(st.undo);
+                redo.addAll(st.redo);
+            }
             tool = state.getInt("tool", BRUSH);
             colorIndex = Math.max(0, Math.min(COLORS.length - 1, state.getInt("color", 0)));
             sizeIndex = Math.max(0, Math.min(SIZES.length - 1, state.getInt("size", 1)));
             padOpen = state.getBoolean("pad", false);
         } else {
-            initial = Edits.marksFromJson(page.marks);
             tool = Math.max(SIGN, Math.min(WM, getIntent().getIntExtra(EXTRA_TOOL, BRUSH)));
         }
         view.setMarks(initial);
@@ -116,9 +126,8 @@ public class MarkupActivity extends BaseActivity {
     protected void onSaveInstanceState(Bundle out) {
         super.onSaveInstanceState(out);
         if (view == null) return;
-        out.putString("marks", json());
-        out.putStringArrayList("undo", undo);
-        out.putStringArrayList("redo", redo);
+        stateName = Handoff.put(this, stateName, Handoff.pack(json(), undo, redo));
+        out.putString("state", stateName);
         out.putInt("tool", tool);
         out.putInt("color", colorIndex);
         out.putInt("size", sizeIndex);
@@ -128,11 +137,16 @@ public class MarkupActivity extends BaseActivity {
     @Override
     protected void onDestroy() {
         if (render != null) render.release();
+        if (isFinishing()) Handoff.drop(this, stateName);
         super.onDestroy();
     }
 
     private String json() {
-        String j = Edits.marksToJson(view.marks);
+        return json(view.marks);
+    }
+
+    private static String json(ArrayList<Edits.Mark> marks) {
+        String j = Edits.marksToJson(marks);
         return j == null ? "" : j;
     }
 
@@ -469,7 +483,7 @@ public class MarkupActivity extends BaseActivity {
             sel.color = COLORS[idx];
             view.invalidate();
             updateUndo();
-        } else if (tool == WM && watermark() != null) {
+        } else if (tool == WM && watermark() != null && watermark().color != wmColor(COLORS[idx])) {
             pushUndo();
             watermark().color = wmColor(COLORS[idx]);
             view.invalidate();
@@ -803,17 +817,26 @@ public class MarkupActivity extends BaseActivity {
     // =================================================================== kết thúc
 
     private void done() {
-        if (!loaded) return;
+        if (!loaded || isFinishing()) return;
         Intent data = new Intent();
-        data.putExtra(EXTRA_MARKS, json());
+        data.putExtra(EXTRA_MARKS, Handoff.put(this, null, json()));
         data.putExtra(EXTRA_PAGE, page.id);
         setResult(RESULT_OK, data);
         finish();
     }
 
+    /** ✕ / Quay lại: đã đánh dấu thêm gì thì hỏi trước khi bỏ (vuốt nhầm từ mép màn hình cũng là Quay lại). */
     private void cancel() {
-        setResult(RESULT_CANCELED);
-        finish();
+        if (isFinishing()) return;
+        Runnable leave = new Runnable() {
+            @Override
+            public void run() {
+                setResult(RESULT_CANCELED);
+                finish();
+            }
+        };
+        if (view == null || json().equals(opened)) leave.run();
+        else Ui.confirm(this, "Bỏ các thay đổi?", "Những gì vừa đánh dấu sẽ không được lưu.", "Ở lại", "Bỏ thay đổi", leave);
     }
 
     @Override
@@ -853,10 +876,18 @@ public class MarkupActivity extends BaseActivity {
             ink = c;
         }
 
+        @Override
+        protected void onSizeChanged(int w, int h, int ow, int oh) {
+            super.onSizeChanged(w, h, ow, oh);
+            // nét ký bắt đầu sát mép khung không bị hiểu là vuốt "Quay lại"
+            Ui.excludeEdgeGestures(this, java.util.Collections.singletonList(new Rect(0, Math.max(0, h - Ui.dp(200)), w, h)));
+        }
+
         void clear() {
             paths.clear();
             inks.clear();
             cur = null;
+            pointer = -1;
             any = false;
             bounds.setEmpty();
             invalidate();
@@ -881,40 +912,111 @@ public class MarkupActivity extends BaseActivity {
             }
         }
 
+        /** Ngón đang ký (-1: không có). Đa chạm: bỏ qua các ngón khác — lòng bàn tay tì vào khung khi đang ký. */
+        private int pointer = -1;
+        /** Ngón đang ký chưa rời chỗ đặt xuống (mới có một chấm): có thể là lòng bàn tay tì xuống trước khi ký. */
+        private boolean still;
+        /** Chỗ đặt xuống của từng ngón đang chạm. */
+        private final android.util.SparseArray<PointF> downs = new android.util.SparseArray<>();
+        private final RectF boundsBefore = new RectF();
+        private boolean anyBefore;
+
+        private boolean moved(MotionEvent e, int i) {
+            PointF p = downs.get(e.getPointerId(i));
+            return p != null && Math.hypot(e.getX(i) - p.x, e.getY(i) - p.y) > Ui.dp(6);
+        }
+
+        /** Lòng bàn tay tì xuống trước rồi đứng yên, ngón chạm sau di chuyển: ngón sau mới là ngón ký — bỏ chấm của lòng bàn tay. */
+        private void findSigningFinger(MotionEvent e) {
+            int k = e.findPointerIndex(pointer);
+            if (k >= 0 && moved(e, k)) {
+                still = false;
+                return;
+            }
+            for (int i = 0; i < e.getPointerCount(); i++) {
+                if (i == k || !moved(e, i)) continue;
+                paths.remove(paths.size() - 1);
+                inks.remove(inks.size() - 1);
+                bounds.set(boundsBefore);
+                any = anyBefore;
+                pointer = e.getPointerId(i);
+                PointF p = downs.get(pointer);
+                begin(p.x, p.y);
+                still = false;
+                return;
+            }
+        }
+
+        private void begin(float x, float y) {
+            boundsBefore.set(bounds);
+            anyBefore = any;
+            still = true;
+            cur = new Path();
+            cur.moveTo(x, y);
+            cur.lineTo(x + 0.01f, y + 0.01f);
+            paths.add(cur);
+            inks.add(ink);
+            lx = x;
+            ly = y;
+            grow(x, y);
+            invalidate();
+        }
+
+        private void extend(float x, float y) {
+            // làm mượt nét bằng đường cong bậc hai qua trung điểm
+            cur.quadTo(lx, ly, (x + lx) / 2f, (y + ly) / 2f);
+            lx = x;
+            ly = y;
+            grow(x, y);
+        }
+
+        private void end(float x, float y) {
+            if (cur != null) {
+                cur.lineTo(x, y);
+                grow(x, y);
+            }
+            cur = null;
+            pointer = -1;
+            invalidate();
+        }
+
         @Override
         public boolean onTouchEvent(MotionEvent e) {
-            float x = e.getX(), y = e.getY();
+            int i = e.getActionIndex();
             switch (e.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:
                     getParent().requestDisallowInterceptTouchEvent(true);
-                    cur = new Path();
-                    cur.moveTo(x, y);
-                    cur.lineTo(x + 0.01f, y + 0.01f);
-                    paths.add(cur);
-                    inks.add(ink);
-                    lx = x;
-                    ly = y;
-                    grow(x, y);
-                    invalidate();
+                    pointer = e.getPointerId(i);
+                    downs.clear();
+                    downs.put(pointer, new PointF(e.getX(i), e.getY(i)));
+                    begin(e.getX(i), e.getY(i));
                     break;
-                case MotionEvent.ACTION_MOVE:
-                    if (cur != null) {
-                        // làm mượt nét bằng đường cong bậc hai qua trung điểm
-                        cur.quadTo(lx, ly, (x + lx) / 2f, (y + ly) / 2f);
-                        lx = x;
-                        ly = y;
-                        grow(x, y);
-                        invalidate();
+                case MotionEvent.ACTION_POINTER_DOWN:
+                    downs.put(e.getPointerId(i), new PointF(e.getX(i), e.getY(i)));
+                    // nét sau trong lúc lòng bàn tay vẫn tì trên khung
+                    if (pointer < 0) {
+                        pointer = e.getPointerId(i);
+                        begin(e.getX(i), e.getY(i));
                     }
                     break;
+                case MotionEvent.ACTION_MOVE: {
+                    if (pointer >= 0 && still) findSigningFinger(e);
+                    int k = pointer < 0 ? -1 : e.findPointerIndex(pointer);
+                    if (k < 0 || cur == null) break;
+                    // các điểm được gộp giữa hai khung hình: bỏ qua thì nét ký nhanh bị gãy khúc
+                    for (int h = 0; h < e.getHistorySize(); h++) extend(e.getHistoricalX(k, h), e.getHistoricalY(k, h));
+                    extend(e.getX(k), e.getY(k));
+                    invalidate();
+                    break;
+                }
+                case MotionEvent.ACTION_POINTER_UP:
                 case MotionEvent.ACTION_UP:
+                    if (e.getPointerId(i) == pointer) end(e.getX(i), e.getY(i));
+                    downs.remove(e.getPointerId(i));
+                    break;
                 case MotionEvent.ACTION_CANCEL:
-                    if (cur != null) {
-                        cur.lineTo(x, y);
-                        grow(x, y);
-                    }
-                    cur = null;
-                    invalidate();
+                    // thao tác bị hệ thống huỷ: giữ phần đã ký, không nối nét tới điểm huỷ
+                    end(lx, ly);
                     break;
                 default:
                     break;
