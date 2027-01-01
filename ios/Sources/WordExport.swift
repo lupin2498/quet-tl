@@ -23,6 +23,8 @@ enum WordExport {
     /// Chỉ để tự kiểm thử: cạnh dài lớn nhất của các ảnh đã đem nhận dạng (SelfTest đặt lại 0 trước khi đo).
     static var testOcrLong = 0
     static let confScale: Float = 2
+    /// Chỉ để tự kiểm thử: số lần nhận dạng kế tiếp báo lỗi (như khi GPU bị từ chối lúc ứng dụng ở nền).
+    static var testFailures = 0
     /// Chỉ dùng khi tự kiểm thử (SelfTest, nil khi chạy thật): các từ của lượt nhận dạng đầu bị bỏ như bộ nhận dạng đọc sót
     /// -> chạy được lượt nhận dạng lại (Vision thường đọc hết chữ viết tay của trang thử ngay lượt đầu).
     static var testDropFirstPass: ((DocLayout.Word) -> Bool)?
@@ -115,6 +117,10 @@ enum WordExport {
             img = up
         }
         testOcrLong = max(testOcrLong, max(img.width, img.height))
+        if testFailures > 0 {
+            testFailures -= 1
+            throw ImageOps.OpError(message: "lỗi giả lập")
+        }
         let handler = VNImageRequestHandler(cgImage: img, options: [:])
         try handler.perform([req])
         let W = Float(cg.width), H = Float(cg.height)
@@ -153,6 +159,17 @@ enum WordExport {
         return (out, langs.contains(where: { $0.hasPrefix("vi") }))
     }
 
+    /// Nhận dạng chữ lúc ứng dụng ở phía trước (người dùng chuyển qua ứng dụng khác thì đợi họ quay lại — ở nền Vision báo lỗi
+    /// và trang sẽ vào Word thành ảnh); lỗi nhất thời thì thử lại một lần. nil: không nhận dạng được. Bấm Huỷ: ném Cancelled.
+    private static func read(_ cg: CGImage, full: CGImage? = nil, cancel: CancelFlag?) throws -> (words: [DocLayout.Word], vietnamese: Bool)? {
+        for _ in 0..<2 {
+            let r = try? Foreground.shared.run(redo: false, stop: { cancel?.isCancelled == true }) { try recognize(cg, full: full) }
+            if cancel?.isCancelled == true { throw Cancelled() }
+            if let r = r { return r }
+        }
+        return nil
+    }
+
     // MARK: từng trang
 
     private static func jpeg(_ cg: CGImage) -> [UInt8]? {
@@ -178,7 +195,7 @@ enum WordExport {
         let cg = ImageOps.scaledCG(full, maxDim: maxLong)
         var words = [DocLayout.Word]()
         if cg.width >= 32, cg.height >= 32 {
-            if let r = try? recognize(cg, full: full) {
+            if let r = try read(cg, full: full, cancel: cancel) {
                 words = r.words
                 if !r.vietnamese { stats.vietnamese = false }
             }
@@ -193,7 +210,7 @@ enum WordExport {
             // lượt 2: nhận dạng lại phần mực chữ chưa đọc được (chữ viết tay trong ô bảng...) trên ảnh chỉ còn phần mực đó,
             // đường kẻ đã xoá; các từ đọc được điền vào đúng ô / dòng khi phân tích lại (lỗi thì giữ kết quả lượt đầu)
             if r.rereadN > 0, let img = r.rereadImage(), let cg2 = ImageOps.cgImage(rgba: img, w: px.w, h: px.h),
-               let again = try? recognize(cg2), !again.words.isEmpty {
+               let again = try read(cg2, cancel: cancel), !again.words.isEmpty {
                 for wd in again.words { wd.pass = 1 }
                 r.release()
                 r = DocLayout.analyze(px.data, px.w, px.h, words + again.words, sizeMode)

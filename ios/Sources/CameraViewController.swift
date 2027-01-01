@@ -645,7 +645,7 @@ final class CameraViewController: UIViewController, AVCapturePhotoCaptureDelegat
             }
             return true
         } catch {
-            toast("Lỗi lưu ảnh: \(error.localizedDescription)")
+            toast("Lỗi lưu ảnh: \(Problem.text(error))")
             return false
         }
     }
@@ -671,8 +671,14 @@ final class CameraViewController: UIViewController, AVCapturePhotoCaptureDelegat
     }
 
     @objc private func undoLast() {
-        guard let d = doc, !busy, let id = sessionPages.popLast() else { return }
-        DocStore.shared.removePage(d, pageId: id)
+        guard let d = doc, !busy, let id = sessionPages.last else { return }
+        do {
+            try DocStore.shared.removePage(d, pageId: id)
+        } catch {
+            toast("Không bỏ được trang: \(Problem.text(error))")
+            return
+        }
+        sessionPages.removeLast()
         refreshBottom()
     }
 
@@ -717,14 +723,16 @@ final class CameraViewController: UIViewController, AVCapturePhotoCaptureDelegat
                 if self.acceptPage(img, quad: q, auto: true, fromCamera: false) {
                     st.added = true
                 } else {
+                    // màn hình đã đóng, hoặc không ghi được (hết dung lượng, đã báo): bỏ các ảnh còn lại
                     st.stopped = true
                 }
             }
         }, completion: { [weak self] _, failed in
             guard let self = self else { return }
             self.busy = false
-            if failed > 0 { self.toast("\(failed) ảnh không đọc được") }
-            if st.added && !st.stopped {
+            if failed.count > 0 { self.toast(failed.text) }
+            // các trang nhận được trước ảnh bị lỗi vẫn mở ra như thường
+            if st.added && !self.finished {
                 if self.batch { self.refreshBottom() }
                 self.openEditor()
             }
@@ -757,7 +765,11 @@ final class CameraViewController: UIViewController, AVCapturePhotoCaptureDelegat
             if self.newDoc {
                 DocStore.shared.delete(d)
             } else {
-                for id in self.sessionPages { DocStore.shared.removePage(d, pageId: id) }
+                do {
+                    try DocStore.shared.removePages(d, self.sessionPages)
+                } catch {
+                    self.toast("Không bỏ được trang: \(Problem.text(error))")
+                }
             }
             self.sessionPages.removeAll()
             self.finish(nil)

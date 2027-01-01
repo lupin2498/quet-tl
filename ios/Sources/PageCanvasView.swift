@@ -164,15 +164,22 @@ class PageCanvasView: UIView {
             lastMid = m
             updateTransform()
             setNeedsDisplay()
-        } else if tracking, let t = active.first {
-            let sp = t.location(in: self)
-            onMove(toImage(sp), sp)
+        } else if tracking, let t = active.first, touches.contains(t) {
+            // các điểm được gộp giữa hai khung hình: bỏ qua thì nét vẽ nhanh bị gãy khúc
+            for s in event?.coalescedTouches(for: t) ?? [t] {
+                let sp = s.location(in: self)
+                onMove(toImage(sp), sp)
+            }
         }
     }
 
     private func finishTouches(_ touches: Set<UITouch>, cancelled: Bool) {
         var last = CGPoint.zero
-        if let t = active.first { last = t.location(in: self) }
+        if let t = active.first {
+            last = t.location(in: self)
+            // điểm nhấc tay có thể xa hơn lần di chuyển cuối (kéo nhanh): nét / hình / mục đang kéo phải tới đúng chỗ đó
+            if tracking && !cancelled && touches.contains(t) { onMove(toImage(last), last) }
+        }
         active.removeAll { touches.contains($0) }
         if tracking && active.isEmpty {
             tracking = false

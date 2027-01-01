@@ -110,7 +110,8 @@ enum ImageOps {
         let kx = CGFloat(cg.width) / sw, ky = CGFloat(cg.height) / sh
         let seg = VNDetectDocumentSegmentationRequest()
         let handler = VNImageRequestHandler(cgImage: small, orientation: .up, options: [:])
-        guard (try? handler.perform([seg])) != nil, let obs = seg.results?.first else { return nil }
+        guard (try? Foreground.shared.run(redo: false) { try handler.perform([seg]) }) != nil,
+              let obs = seg.results?.first else { return nil }
         let pts = [obs.topLeft, obs.topRight, obs.bottomRight, obs.bottomLeft].map {
             CGPoint(x: $0.x * sw * kx, y: (1 - $0.y) * sh * ky)
         }
@@ -157,7 +158,10 @@ enum ImageOps {
         let tw = max(16, size.width.rounded()), th = max(16, size.height.rounded())
         let moved = out.transformed(by: CGAffineTransform(translationX: -e.origin.x, y: -e.origin.y))
         let scaled = moved.transformed(by: CGAffineTransform(scaleX: tw / e.width, y: th / e.height))
-        return ciContext.createCGImage(scaled, from: CGRect(x: 0, y: 0, width: tw, height: th))
+        // ở nền GPU bị từ chối: ảnh ra rỗng mà không báo lỗi
+        return try? Foreground.shared.run(redo: true) {
+            ciContext.createCGImage(scaled, from: CGRect(x: 0, y: 0, width: tw, height: th))
+        }
     }
 
     /// Áp bộ lọc (Enhancer) lên ảnh.

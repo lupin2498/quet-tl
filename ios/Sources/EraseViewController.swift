@@ -127,6 +127,8 @@ final class EraseViewController: EditScreenController {
 
     private let dir: URL
     private let page: Page
+    /// Danh sách thao tác lúc mở màn hình (để biết có gì phải hỏi khi bấm ✕).
+    private let opened: [EraseOp]
     private let canvas = EraseCanvas()
     private let compareBtn = UIButton(type: .custom)
     private(set) var ops: [EraseOp]
@@ -150,6 +152,7 @@ final class EraseViewController: EditScreenController {
     init(doc: Doc, page: Page) {
         self.dir = DocStore.shared.dir(doc)
         self.page = page
+        self.opened = page.erase ?? []
         self.ops = page.erase ?? []
         super.init(nibName: nil, bundle: nil)
         modalPresentationStyle = .fullScreen
@@ -278,7 +281,7 @@ final class EraseViewController: EditScreenController {
                 guard !self.finished else { return }
                 guard let o = self.image(out) else {
                     self.toast("Không mở được trang để chỉnh sửa")
-                    self.cancelTapped()
+                    self.leave()
                     return
                 }
                 self.loaded = true
@@ -412,7 +415,19 @@ final class EraseViewController: EditScreenController {
         onDone?(ops)
     }
 
+    /// ✕: đã xoá thêm gì thì hỏi trước khi bỏ.
     override func cancelTapped() {
+        if finished || presentedViewController != nil { return }
+        if !loaded || ops == opened {
+            leave()
+            return
+        }
+        confirm("Bỏ các thay đổi?", message: "Những gì vừa xoá trên trang sẽ không được lưu.", ok: "Bỏ thay đổi", cancel: "Ở lại") { [weak self] in
+            self?.leave()
+        }
+    }
+
+    private func leave() {
         if finished { return }
         finished = true
         onCancel?()
