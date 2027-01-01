@@ -45,6 +45,9 @@ function unpack(v) {
   return null;
 }
 
+/** Kết nối đang dùng (để biết kết nối nào vừa bị đóng). */
+let conn = null;
+
 export function db() {
   if (!dbPromise) {
     dbPromise = new Promise((resolve, reject) => {
@@ -64,10 +67,13 @@ export function db() {
       };
       r.onsuccess = () => {
         const d = r.result;
+        conn = d;
+        // trình duyệt tự đóng kết nối (iOS: ứng dụng nằm nền lâu; dữ liệu trang bị dọn): lần dùng sau mở lại
+        d.onclose = () => forget(d);
         // bản mới của ứng dụng (ở thẻ khác) cần nâng cấp kho: nhả kết nối để không chặn
         d.onversionchange = () => {
           d.close();
-          dbPromise = null;
+          forget(d);
         };
         resolve(d);
       };
@@ -79,6 +85,31 @@ export function db() {
     });
   }
   return dbPromise;
+}
+
+function forget(d) {
+  if (conn !== d) return;
+  conn = null;
+  dbPromise = null;
+}
+
+/**
+ * Chạy fn trong một giao dịch. Kết nối đã bị trình duyệt đóng (iOS: "Connection to Indexed Database server lost" khi ứng
+ * dụng nằm nền lâu) thì mở lại rồi làm lại MỘT lần; mọi việc đọc / ghi / xoá ở file này làm lại không đổi kết quả.
+ */
+async function work(stores, mode, fn) {
+  for (let again = false; ; again = true) {
+    const d = await db();
+    try {
+      return await fn(d.transaction(stores, mode));
+    } catch (e) {
+      if (again || !e || (e.name !== 'InvalidStateError' && e.name !== 'UnknownError')) throw e;
+      forget(d);
+      try {
+        d.close();
+      } catch (x) { /* đã đóng */ }
+    }
+  }
 }
 
 // ---------------------------------------------------------------- mô hình
@@ -339,8 +370,7 @@ export function release(d) {
 
 async function load(id) {
   try {
-    const d = await db();
-    const o = await req(d.transaction('docs').objectStore('docs').get(id));
+    const o = await work('docs', 'readonly', (tx) => req(tx.objectStore('docs').get(id)));
     return o ? fromJson(o) : null;
   } catch (e) {
     return null;
@@ -354,10 +384,10 @@ export function save(d) {
   const run = async () => {
     if (d.deleted) return;
     const o = toJson(d);
-    const dbase = await db();
-    const tx = dbase.transaction('docs', 'readwrite');
-    tx.objectStore('docs').put(o);
-    await done(tx);
+    await work('docs', 'readwrite', (tx) => {
+      tx.objectStore('docs').put(o);
+      return done(tx);
+    });
   };
   d.saving = d.saving.then(run, run);
   return d.saving;
@@ -365,8 +395,7 @@ export function save(d) {
 
 /** Danh sách tài liệu đã lưu (không gồm bản nháp), mới nhất trước. Tài liệu đang mở trả về đối tượng dùng chung. */
 export async function list() {
-  const dbase = await db();
-  const all = await req(dbase.transaction('docs').objectStore('docs').getAll());
+  const all = await work('docs', 'readonly', (tx) => req(tx.objectStore('docs').getAll()));
   const out = [];
   for (const o of all) {
     const open = OPEN.get(o.id);
@@ -392,11 +421,11 @@ export async function deleteDoc(d) {
   try {
     await d.saving;
   } catch (e) { /* lần lưu lỗi: vẫn xoá */ }
-  const dbase = await db();
-  const tx = dbase.transaction(['docs', 'files'], 'readwrite');
-  tx.objectStore('docs').delete(d.id);
-  tx.objectStore('files').delete(fileRange(d.id));
-  await done(tx);
+  await work(['docs', 'files'], 'readwrite', (tx) => {
+    tx.objectStore('docs').delete(d.id);
+    tx.objectStore('files').delete(fileRange(d.id));
+    return done(tx);
+  });
   d.emit({ type: 'deleted' });
 }
 
@@ -407,38 +436,35 @@ export async function putFile(d, name, blob) {
   // đọc dữ liệu TRƯỚC khi mở giao dịch: giao dịch IndexedDB tự đóng khi phải chờ việc khác
   const rec = await pack(blob);
   if (d.deleted) return;
-  const dbase = await db();
-  const tx = dbase.transaction('files', 'readwrite');
-  tx.objectStore('files').put(rec, d.key(name));
-  await done(tx);
+  await work('files', 'readwrite', (tx) => {
+    tx.objectStore('files').put(rec, d.key(name));
+    return done(tx);
+  });
 }
 
 /** Blob của file, hoặc null. */
 export async function getFile(d, name) {
   if (!name) return null;
-  const dbase = await db();
-  return unpack(await req(dbase.transaction('files').objectStore('files').get(d.key(name))));
+  return unpack(await work('files', 'readonly', (tx) => req(tx.objectStore('files').get(d.key(name)))));
 }
 
 export async function hasFile(d, name) {
   if (!name) return false;
-  const dbase = await db();
-  const n = await req(dbase.transaction('files').objectStore('files').count(d.key(name)));
+  const n = await work('files', 'readonly', (tx) => req(tx.objectStore('files').count(d.key(name))));
   return n > 0;
 }
 
 export async function deleteFiles(d, names) {
   const list = names.filter(Boolean);
   if (!list.length) return;
-  const dbase = await db();
-  const tx = dbase.transaction('files', 'readwrite');
-  for (const n of list) tx.objectStore('files').delete(d.key(n));
-  await done(tx);
+  await work('files', 'readwrite', (tx) => {
+    for (const n of list) tx.objectStore('files').delete(d.key(n));
+    return done(tx);
+  });
 }
 
 export async function listFiles(d) {
-  const dbase = await db();
-  const keys = await req(dbase.transaction('files').objectStore('files').getAllKeys(fileRange(d.id)));
+  const keys = await work('files', 'readonly', (tx) => req(tx.objectStore('files').getAllKeys(fileRange(d.id))));
   return keys.map((k) => String(k).slice(d.id.length + 1));
 }
 
@@ -526,8 +552,7 @@ export async function removePage(d, p) {
  * nào đang dùng (ứng dụng bị đóng giữa lúc quét) được đưa trở lại danh sách. Trả về số tài liệu đã khôi phục.
  */
 export async function recoverDrafts(olderThanMs = 0) {
-  const dbase = await db();
-  const all = await req(dbase.transaction('docs').objectStore('docs').getAll());
+  const all = await work('docs', 'readonly', (tx) => req(tx.objectStore('docs').getAll()));
   const now = Date.now();
   const busy = await heldIds();
   let n = 0;
@@ -559,8 +584,7 @@ export async function recoverDrafts(olderThanMs = 0) {
 
 /** Các chữ ký đã lưu, mới nhất trước: [{name, blob, time}]. */
 export async function signList() {
-  const dbase = await db();
-  const all = await req(dbase.transaction('signs').objectStore('signs').getAll());
+  const all = await work('signs', 'readonly', (tx) => req(tx.objectStore('signs').getAll()));
   return all.map((s) => s && { name: s.name, time: s.time, blob: unpack(s.blob || s) })
     .filter((s) => s && s.blob).sort((a, b) => b.time - a.time);
 }
@@ -569,26 +593,25 @@ export async function signAdd(blob) {
   const name = 's' + Date.now().toString(36) + '.png';
   const time = Date.now();
   const rec = await pack(blob);
-  const dbase = await db();
-  const tx = dbase.transaction('signs', 'readwrite');
-  tx.objectStore('signs').put({ name, time, type: rec.type, data: rec.data });
-  await done(tx);
+  await work('signs', 'readwrite', (tx) => {
+    tx.objectStore('signs').put({ name, time, type: rec.type, data: rec.data });
+    return done(tx);
+  });
   return { name, time, blob };
 }
 
 export async function signDelete(name) {
-  const dbase = await db();
-  const tx = dbase.transaction('signs', 'readwrite');
-  tx.objectStore('signs').delete(name);
-  await done(tx);
+  await work('signs', 'readwrite', (tx) => {
+    tx.objectStore('signs').delete(name);
+    return done(tx);
+  });
 }
 
 // ---------------------------------------------------------------- cài đặt
 
 export async function kvGet(key, def) {
   try {
-    const dbase = await db();
-    const v = await req(dbase.transaction('kv').objectStore('kv').get(key));
+    const v = await work('kv', 'readonly', (tx) => req(tx.objectStore('kv').get(key)));
     return v === undefined ? def : v;
   } catch (e) {
     return def;
@@ -596,10 +619,10 @@ export async function kvGet(key, def) {
 }
 
 export async function kvSet(key, value) {
-  const dbase = await db();
-  const tx = dbase.transaction('kv', 'readwrite');
-  tx.objectStore('kv').put(value, key);
-  await done(tx);
+  await work('kv', 'readwrite', (tx) => {
+    tx.objectStore('kv').put(value, key);
+    return done(tx);
+  });
 }
 
 /** Xin trình duyệt giữ dữ liệu lâu dài (không tự xoá khi máy gần đầy). */

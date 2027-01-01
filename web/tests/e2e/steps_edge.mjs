@@ -242,3 +242,61 @@ step('Ngón thứ hai chạm giữa lúc kéo mục: mục trở về chỗ cũ,
   ok((await marks()).length === 0, 'Bấm lại đúng màu đang có của hình mờ vẫn tạo bước hoàn tác');
   check(!bad.length, bad.join('; '));
 });
+
+/** Từng tài liệu trong danh sách: số trang, số trang mất ảnh gốc, file không trang nào dùng. */
+function audit(page) {
+  return page.evaluate(async () => {
+    const S = await import(new URL('js/store.js', document.baseURI).href);
+    const out = [];
+    for (const d of await S.list()) {
+      const have = await S.listFiles(d);
+      const used = S.referenced(d);
+      out.push({ id: d.id, title: d.title, pages: d.pages.length, lost: d.pages.filter((p) => !have.includes(p.src)).length, extra: have.filter((n) => !used.has(n)).length });
+    }
+    return out;
+  });
+}
+
+step('Trình duyệt đóng kết nối kho dữ liệu giữa chừng: ứng dụng tự mở lại và dùng tiếp được', async (t) => {
+  const s = await t.open();
+  const page = s.page;
+  await s.makeDocument([t.img('edit_page.jpg')]);
+  // iOS: ứng dụng nằm nền lâu thì mọi lệnh gọi sau đó báo "The database connection is closing"
+  const cut = () => page.evaluate(async () => (await (await import(new URL('js/store.js', document.baseURI).href)).db()).close());
+  await cut();
+  await s.tap('Sửa');
+  await s.screen('Chỉnh sửa');
+  await s.idle();
+  await cut();
+  await s.tap('Bên trái');
+  await s.idle();
+  await s.finishToDocument();
+  await cut();
+  await s.home();
+  const all = await audit(page);
+  check(all.length === 1 && all[0].pages === 1 && !all[0].lost, 'Sau khi kết nối bị đóng: ' + JSON.stringify(all));
+  await page.reload();
+  await s.screen('Quét tài liệu');
+  const rot = await page.evaluate(async () => (await (await import(new URL('js/store.js', document.baseURI).href)).list())[0].pages[0].rot);
+  check(rot === 270, 'Lần xoay sau khi kết nối bị đóng không được lưu (rot = ' + rot + ')');
+});
+
+step('Một tài liệu hỏng trong kho không làm mất cả danh sách', async (t) => {
+  const s = await t.open();
+  const page = s.page;
+  await s.makeDocument([t.img('edit_page.jpg')]);
+  await page.evaluate(async () => {
+    const S = await import(new URL('js/store.js', document.baseURI).href);
+    const tx = (await S.db()).transaction('docs', 'readwrite');
+    for (const o of [{ id: 'd_hong1' }, { id: 'd_hong2', pages: null, draft: true }, { id: 'd_hong3', pages: [null], title: 'x' }]) tx.objectStore('docs').put(o);
+    await new Promise((r, j) => {
+      tx.oncomplete = r;
+      tx.onerror = tx.onabort = () => j(tx.error);
+    });
+  });
+  await page.reload();
+  await s.screen('Quét tài liệu');
+  await page.locator('.screen:not([aria-hidden="true"]) .row, .screen:not([aria-hidden="true"]) li').first().waitFor({ timeout: 10000 });
+  const all = await audit(page);
+  check(all.some((d) => d.pages === 1 && !d.lost), 'Danh sách không còn tài liệu lành: ' + JSON.stringify(all));
+});
