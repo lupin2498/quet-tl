@@ -682,6 +682,15 @@ export function openMarkup(doc, page, startTool, opts = {}) {
     });
     const end = (ev) => {
       if (ev.pointerId !== pid) return;
+      if (cur && ev.type === 'pointerup') {
+        // chỗ nhấc tay cũng thuộc nét ký (ký nhanh thì nó cách xa điểm di chuyển cuối cùng)
+        const [x, y] = local(ev);
+        const n = cur.pts.length;
+        if (x !== cur.pts[n - 2] || y !== cur.pts[n - 1]) {
+          cur.pts.push(x, y);
+          grow(x, y);
+        }
+      }
       pid = null;
       cur = null;
       paint();

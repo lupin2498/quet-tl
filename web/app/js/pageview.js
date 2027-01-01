@@ -232,6 +232,9 @@ export class PageView {
         this.gesture = null;
         const [x, y] = this.toContent(ev.clientX, ev.clientY);
         const d = this.opts.draw;
+        // chỗ NHẤC tay cũng là một điểm của nét: kéo nhanh thì nó cách xa điểm di chuyển cuối cùng (trình duyệt báo di
+        // chuyển theo khung hình) — bỏ qua thì khung chữ nhật dừng sớm, nét mất đoạn cuối
+        if (!cancelled && ev.type === 'pointerup' && d && d.move) d.move(x, y, ev);
         if (d && d.up) d.up(x, y, cancelled);
       } else if (g.type === 'pinch') {
         if (this.pointers.size === 1) {

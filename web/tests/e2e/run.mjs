@@ -23,6 +23,7 @@ import { execFileSync } from 'node:child_process';
 import { startServer } from '../serve.mjs';
 import { playwright, Session, Fail, initScript } from './lib.mjs';
 import { steps } from './steps.mjs';
+import './steps_edge.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const WEB = path.resolve(HERE, '..', '..');

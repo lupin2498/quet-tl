@@ -223,6 +223,13 @@ export function openCrop(opts) {
       return;
     }
     ev.preventDefault();
+    dragTo(ev);
+  });
+
+  /** Đưa góc / cạnh đang kéo tới chỗ con trỏ. */
+  function dragTo(ev) {
+    drag.lx = ev.clientX;
+    drag.ly = ev.clientY;
     const dx = (ev.clientX - drag.x) / scale, dy = (ev.clientY - drag.y) / scale;
     const q = drag.start.slice();
     const r = stage.getBoundingClientRect();
@@ -249,10 +256,18 @@ export function openCrop(opts) {
     }
     setAuto(false);
     draw();
-  });
+  }
 
   const endDrag = (ev) => {
-    if (drag && ev.pointerId === drag.id) stopDrag();
+    if (!drag || ev.pointerId !== drag.id) return;
+    if (ev.type === 'pointerup') {
+      // chỗ NHẤC tay cũng tính: kéo nhanh thì nó cách xa điểm di chuyển cuối cùng; chưa di chuyển lần nào mà chỉ lệch vài
+      // điểm là chạm nhẹ vào tay cầm — để góc đứng yên
+      const first = drag.lx == null;
+      const far = Math.hypot(ev.clientX - (first ? drag.x : drag.lx), ev.clientY - (first ? drag.y : drag.ly));
+      if (far > (first ? 6 : 0)) dragTo(ev);
+    }
+    stopDrag();
   };
   stage.addEventListener('pointerup', endDrag);
   stage.addEventListener('pointercancel', endDrag);

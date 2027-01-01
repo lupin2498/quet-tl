@@ -6,7 +6,7 @@ import path from 'node:path';
 import { check, Fail, sleep, fold, readDocx, readPdf, jpegSize } from './lib.mjs';
 
 export const steps = [];
-function step(name, fn, opts = {}) {
+export function step(name, fn, opts = {}) {
   steps.push({ name, fn, ...opts });
 }
 
