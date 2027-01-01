@@ -938,7 +938,16 @@ export function sleep(ms) {
   return new Promise((r) => setTimeout(r, ms));
 }
 
-/** Nhường luồng chính để trình duyệt kịp vẽ (trước một việc nặng trên luồng chính). */
+/**
+ * Nhường luồng chính để trình duyệt kịp vẽ (trước một việc nặng trên luồng chính). Thẻ đang ẩn / màn hình đã khoá thì
+ * trình duyệt KHÔNG gọi requestAnimationFrame: quá hạn thì chạy tiếp, lượt nhập nhiều ảnh không đứng lại chờ quay về.
+ */
 export function nextFrame() {
-  return new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
+  return new Promise((r) => {
+    const late = setTimeout(r, 250);
+    requestAnimationFrame(() => {
+      clearTimeout(late);
+      setTimeout(r, 0);
+    });
+  });
 }

@@ -1117,6 +1117,52 @@ step('Mở đóng lặp lại các màn hình: không giữ dần ảnh, địa 
   ok.done();
 });
 
+step('Chuyển sang thẻ khác giữa lúc nhập nhiều ảnh: việc nhập vẫn chạy tới hết', async (t) => {
+  const s = await t.open();
+  const { page } = s;
+  const ok = gather();
+  await s.screen('Quét tài liệu');
+  // thẻ đang ẩn thì trình duyệt không gọi requestAnimationFrame nữa (trình duyệt thử không ẩn thẻ thật nên giả lập: ẩn từ
+  // lúc hộp thoại chờ hiện lên)
+  await page.evaluate(() => {
+    const raf = window.requestAnimationFrame.bind(window);
+    window.__held = [];
+    window.__back = () => {
+      window.requestAnimationFrame = raf;
+      for (const f of window.__held) raf(f);
+    };
+    window.requestAnimationFrame = (f) => (/Đang nhập ảnh/.test(document.body.textContent) ? window.__held.push(f) : raf(f));
+  });
+  const files = ['page_flat.jpg', 'doc_4_beige.jpg', 'doc_1_wood.jpg', 'doc_5_blue.jpg'].map(t.img);
+  await s.pick(() => s.tap('Nhập ảnh'), files);
+  let n = 0;
+  const t0 = Date.now();
+  while (n < files.length && Date.now() - t0 < 45000) {
+    await page.waitForTimeout(250);
+    // đọc thẳng kho: tài liệu đang nhập còn là bản nháp, không có trong danh sách
+    n = await page.evaluate(() => new Promise((res, rej) => {
+      const o = window.indexedDB.open('quettailieu');
+      o.onerror = () => rej(o.error);
+      o.onsuccess = () => {
+        const q = o.result.transaction('docs').objectStore('docs').getAll();
+        q.onsuccess = () => {
+          o.result.close();
+          res(q.result.reduce((m, d) => Math.max(m, d.pages.length), 0));
+        };
+      };
+    }));
+  }
+  const held = await page.evaluate(() => window.__held.length);
+  ok(held > 0, 'không giữ lại khung hình nào: phép thử không có giá trị');
+  ok(n === files.length, 'thẻ đang ẩn: mới nhập được ' + n + '/' + files.length + ' ảnh sau 45 giây');
+  t.note('thẻ ẩn: nhập ' + n + ' ảnh trong ' + ((Date.now() - t0) / 1000).toFixed(1) + ' s, giữ lại ' + held + ' khung hình');
+  await page.evaluate(() => window.__back());
+  await s.screen('Chỉnh sửa', 90000);
+  const d = await s.idle(120000);
+  ok(d.pages.length === files.length, 'quay lại thẻ: tài liệu có ' + d.pages.length + ' trang');
+  ok.done();
+});
+
 /** Nút / ô nhập đang hiện mà trình đọc màn hình không có tên để đọc; chữ quá nhạt so với nền. */
 function a11y(page) {
   return page.evaluate(() => {
