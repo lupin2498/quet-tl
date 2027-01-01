@@ -1449,6 +1449,74 @@ step('Ảnh rất dài, rất rộng, 16 bit, 48 triệu điểm, HEIC: nhập v
   ok.done();
 });
 
+step('Kho từ chối ghi khi đổi tên / xoá tài liệu: báo rõ, tên cũ còn nguyên, sửa tiếp vẫn lưu được', async (t) => {
+  const s = await t.open();
+  const { page } = s;
+  const ok = gather();
+  await s.makeDocument([t.img('doc_1_wood.jpg')]);
+  s.allow(/giả lập/, /UnknownError/);
+  const title = page.locator('section[aria-label="Tài liệu"] .topbar .title');
+  const old = await title.textContent();
+  const broken = (on) => page.evaluate((v) => {
+    const P = window.IDBObjectStore.prototype;
+    if (!window.__idb) window.__idb = { put: P.put, delete: P.delete };
+    for (const k of ['put', 'delete']) {
+      P[k] = !v ? window.__idb[k] : () => {
+        throw new window.DOMException('giả lập kho hỏng', 'UnknownError');
+      };
+    }
+  }, on);
+  const rename = async (to, open) => {
+    await open();
+    const dlg = await s.waitDialog('Đổi tên tài liệu');
+    await dlg.getByLabel('Đổi tên tài liệu').fill(to);
+    await s.tap('Đổi tên', { scope: dlg });
+    await s.noDialog();
+  };
+  const remove = async (open) => {
+    await open();
+    const dlg = await s.waitDialog('Xoá tài liệu?');
+    await s.tap('Xoá', { scope: dlg });
+    await s.noDialog();
+  };
+  const said = (text) => s.toast(text, 4000).then(() => true, () => false);
+  const row = (name) => page.locator('button.doc-row[aria-label="' + name + '"]');
+  const menuOf = (button, item) => async () => {
+    await s.tap(button);
+    await s.menuItem(item);
+  };
+  // 1: màn hình tài liệu
+  await broken(true);
+  await rename('Tên không lưu được', () => s.tap('Đổi tên'));
+  ok(await said('Không đổi được tên'), 'màn hình tài liệu: đổi tên không ghi được mà không báo');
+  ok((await title.textContent()) === old, 'màn hình tài liệu: tiêu đề đổi dù không lưu được');
+  await remove(menuOf('Tùy chọn khác', 'Xoá tài liệu'));
+  ok(await said('Không xoá được tài liệu'), 'màn hình tài liệu: xoá không được mà không báo');
+  // kho dùng lại được: tài liệu chưa bị xoá nên đổi tên phải vào kho
+  await broken(false);
+  await rename('Biên bản sau khi lỗi', () => s.tap('Đổi tên'));
+  await s.home();
+  // (danh sách cũ còn hiện một nhịp trước khi nạp lại: chờ tên mới, không lấy tên đang thấy)
+  const kept = await row('Biên bản sau khi lỗi').waitFor({ timeout: 6000 }).then(() => true, () => false);
+  ok(kept, 'sau lần xoá không thành, tên mới không vào kho (danh sách vẫn ghi "' + old + '")');
+  // 2: danh sách trang chủ
+  const name = kept ? 'Biên bản sau khi lỗi' : old;
+  await broken(true);
+  await rename('Tên không lưu được', menuOf('Tùy chọn tài liệu', 'Đổi tên'));
+  ok(await said('Không đổi được tên'), 'trang chủ: đổi tên không ghi được mà không báo');
+  await remove(menuOf('Tùy chọn tài liệu', 'Xoá'));
+  ok(await said('Không xoá được tài liệu'), 'trang chủ: xoá không được mà không báo');
+  await broken(false);
+  await s.tap(row(name));
+  await s.screen('Tài liệu', 15000);
+  ok((await title.textContent()) === name, 'mở lại tài liệu thấy tên chưa hề được lưu: ' + (await title.textContent()));
+  // 3: xoá thật vẫn xoá
+  await remove(menuOf('Tùy chọn khác', 'Xoá tài liệu'));
+  await page.waitForFunction(() => !document.querySelector('button.doc-row'), null, { timeout: 15000 })
+    .catch(() => ok(false, 'kho dùng lại được mà vẫn không xoá được tài liệu'));
+  ok.done();
+});
+
 /** Nút / ô nhập đang hiện mà trình đọc màn hình không có tên để đọc; chữ quá nhạt so với nền. */
 function a11y(page) {
   return page.evaluate(() => {

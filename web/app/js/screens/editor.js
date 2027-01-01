@@ -599,9 +599,13 @@ export function openEditor(doc, index, opts = {}) {
   async function rename() {
     const v = await prompt('Đổi tên tài liệu', doc.title, { okLabel: 'Đổi tên' });
     if (!v || v === doc.title || destroyed) return;
-    doc.title = v;
+    try {
+      await Store.rename(doc, v);
+    } catch (e) {
+      toast('Không đổi được tên: ' + msg(e));
+      return;
+    }
     dirty = true;
-    await Store.save(doc);
     updateIndicator();
   }
 
@@ -642,7 +646,12 @@ export function openEditor(doc, index, opts = {}) {
   async function discard() {
     if (!(await confirm('Bỏ tài liệu này?', 'Các trang vừa nhập sẽ không được lưu.', 'Bỏ'))) return;
     if (destroyed) return;
-    await Store.deleteDoc(doc);
+    try {
+      await Store.deleteDoc(doc);
+    } catch (e) {
+      toast('Không bỏ được tài liệu: ' + msg(e));
+      return;
+    }
     if (!destroyed) closeScreen(screen);
   }
 

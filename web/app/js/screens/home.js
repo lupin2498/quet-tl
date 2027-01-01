@@ -135,7 +135,7 @@ export function openHome() {
   }
 
   async function openDoc(d) {
-    const doc = await Store.openDoc(d.id);
+    const doc = await Store.openDoc(d.id).catch(() => null);
     if (!doc) {
       toast('Không mở được tài liệu');
       reload();
@@ -147,7 +147,7 @@ export function openHome() {
   async function docMenu(d) {
     const i = await menu(d.title, ['Đổi tên', 'Chia sẻ PDF', 'Chia sẻ ảnh', 'Xoá']);
     if (i < 0) return;
-    const doc = await Store.openDoc(d.id);
+    const doc = await Store.openDoc(d.id).catch(() => null);
     if (!doc) {
       toast('Không mở được tài liệu');
       reload();
@@ -156,9 +156,7 @@ export function openHome() {
     if (i === 0) {
       const v = await prompt('Đổi tên tài liệu', doc.title, { okLabel: 'Đổi tên' });
       if (v && v !== doc.title) {
-        doc.title = v;
-        doc.modified = Date.now();
-        await Store.save(doc);
+        await Store.rename(doc, v).catch((e) => toast('Không đổi được tên: ' + msg(e)));
         reload();
       }
     } else if (i === 1 || i === 2) {
@@ -170,7 +168,7 @@ export function openHome() {
       else await Exporter.exportImages(doc, true);
     } else if (i === 3) {
       if (await confirm('Xoá tài liệu?', '“' + doc.title + '” sẽ bị xoá vĩnh viễn.', 'Xoá')) {
-        await Store.deleteDoc(doc);
+        await Store.deleteDoc(doc).catch((e) => toast('Không xoá được tài liệu: ' + msg(e)));
         reload();
       }
     }

@@ -1,6 +1,6 @@
 // Màn hình tài liệu (DocumentActivity của bản Android): các trang đã xử lý, Thêm / Sửa / Chia sẻ / Word / Lưu PDF / Lưu ảnh.
 import {
-  h, iconButton, toolButton, toast, menu, confirm, prompt, pushScreen, closeScreen, goBack, guard,
+  h, iconButton, toolButton, toast, menu, confirm, prompt, pushScreen, closeScreen, goBack, guard, msg,
 } from '../ui.js';
 import * as Store from '../store.js';
 import * as Processor from '../processor.js';
@@ -250,9 +250,12 @@ export function openDocument(doc) {
   async function rename() {
     const v = await prompt('Đổi tên tài liệu', doc.title, { okLabel: 'Đổi tên' });
     if (!v || v === doc.title || destroyed) return;
-    doc.title = v;
-    doc.modified = Date.now();
-    await Store.save(doc);
+    try {
+      await Store.rename(doc, v);
+    } catch (e) {
+      toast('Không đổi được tên: ' + msg(e));
+      return;
+    }
     titleEl.textContent = v;
   }
 
@@ -272,7 +275,12 @@ export function openDocument(doc) {
       Exporter.exportImages(doc, false);
     } else if (i === 5) {
       if (await confirm('Xoá tài liệu?', '“' + doc.title + '” sẽ bị xoá vĩnh viễn.', 'Xoá')) {
-        await Store.deleteDoc(doc);
+        try {
+          await Store.deleteDoc(doc);
+        } catch (e) {
+          toast('Không xoá được tài liệu: ' + msg(e));
+          return;
+        }
         if (!destroyed) closeScreen(screen);
       }
     }

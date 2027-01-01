@@ -410,6 +410,21 @@ function fileRange(id) {
   return IDBKeyRange.bound(id + '/', id + '/\uffff');
 }
 
+/** Đổi tên tài liệu. Không ghi được thì trả lại tên cũ rồi ném lỗi: đối tượng Doc dùng chung cho mọi màn hình. */
+export async function rename(d, title) {
+  const { title: old, modified } = d;
+  d.title = title;
+  d.modified = Date.now();
+  try {
+    await save(d);
+  } catch (e) {
+    d.title = old;
+    d.modified = modified;
+    throw e;
+  }
+}
+
+/** Xoá tài liệu cùng mọi file. Ném lỗi khi không xoá được; tài liệu khi đó còn nguyên và vẫn lưu tiếp được. */
 export async function deleteDoc(d) {
   if (!d) return;
   d.deleted = true;
@@ -421,11 +436,22 @@ export async function deleteDoc(d) {
   try {
     await d.saving;
   } catch (e) { /* lần lưu lỗi: vẫn xoá */ }
-  await work(['docs', 'files'], 'readwrite', (tx) => {
-    tx.objectStore('docs').delete(d.id);
-    tx.objectStore('files').delete(fileRange(d.id));
-    return done(tx);
-  });
+  try {
+    await work(['docs', 'files'], 'readwrite', (tx) => {
+      tx.objectStore('docs').delete(d.id);
+      tx.objectStore('files').delete(fileRange(d.id));
+      return done(tx);
+    });
+  } catch (e) {
+    // tài liệu vẫn còn trong kho: để nguyên dấu "đã xoá" thì mọi lần lưu về sau bị bỏ qua mà không ai biết
+    d.deleted = false;
+    if (shared) {
+      shared.deleted = false;
+      if (!OPEN.has(d.id)) OPEN.set(d.id, shared);
+      hold(d.id);
+    }
+    throw e;
+  }
   d.emit({ type: 'deleted' });
 }
 
