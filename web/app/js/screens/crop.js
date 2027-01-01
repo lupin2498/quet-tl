@@ -1,5 +1,5 @@
 // Màn hình chỉnh 4 góc vùng trang (CropActivity + CropView của bản Android): kéo 4 góc hoặc 4 cạnh, kính lúp khi kéo.
-import { h, icon, svgEl, button, toast, pushScreen, closeScreen, guard } from '../ui.js';
+import { h, icon, svgEl, button, toast, msg, pushScreen, closeScreen, guard } from '../ui.js';
 import { Geom } from '../core.js';
 import * as Store from '../store.js';
 import * as Edits from '../edits.js';
@@ -311,12 +311,21 @@ export function openCrop(opts) {
       return;
     }
     busy = true;
+    const was = { quad: page.quad, auto: page.auto, erase: page.erase, marks: page.marks };
+    const modified = doc.modified;
     try {
       if (recrop && oldQuad) Edits.remap(page, oldQuad, q);
       page.quad = q;
       page.auto = auto;
       doc.modified = Date.now();
       await Store.save(doc);
+    } catch (e) {
+      // chưa lưu được: trả trang về như cũ — bấm lại không dời nét xoá / đánh dấu lần nữa, bấm Hủy không đổi vùng cắt
+      Object.assign(page, was);
+      doc.modified = modified;
+      console.warn('không lưu được vùng cắt', e);
+      toast('Không lưu được vùng cắt: ' + msg(e));
+      return;
     } finally {
       busy = false;
     }

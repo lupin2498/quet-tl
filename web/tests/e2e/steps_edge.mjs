@@ -654,3 +654,74 @@ step('Thả file ra ngoài trang chủ không làm trình duyệt mở file thay
   ok((await s.idle()).pages.length === 2, 'lượt nhập đang chạy bị ảnh hưởng');
   ok.done();
 });
+
+step('Cắt lại không lưu được (hết chỗ): nét xoá không bị dời hai lần, bấm Hủy vẫn giữ vùng cắt cũ', async (t) => {
+  const s = await t.open();
+  const page = s.page;
+  const ok = gather();
+  s.allow(/QuotaExceededError|hết dung lượng lưu trữ/);
+  await s.importToEditor([t.img('edit_page.jpg')]);
+  await s.idle();
+  // một nét xoá ở giữa trang, đặt thẳng vào tài liệu
+  await page.evaluate(async () => {
+    const Edits = await import(new URL('js/edits.js', document.baseURI).href);
+    const Store = await import(new URL('js/store.js', document.baseURI).href);
+    const doc = window.__qtl.topScreen().debug.doc;
+    doc.pages[0].erase = Edits.canonErase([{ k: Edits.Kind.PEN, w: 3000, p: [40000, 50000, 60000, 55000] }]);
+    await Store.save(doc);
+  });
+  const state = () => page.evaluate(() => {
+    const p = window.__test_doc.pages[0];
+    return { quad: p.quad.join(), erase: p.erase, auto: p.auto };
+  });
+  await page.evaluate(() => { window.__test_doc = window.__qtl.topScreen().debug.doc; });
+  const before = await state();
+  check(before.erase && before.erase.length > 10, 'không đặt được nét xoá: ' + before.erase);
+  const full = (on) => page.evaluate((v) => {
+    const P = window.IDBObjectStore.prototype;
+    if (!window.__put) window.__put = P.put;
+    P.put = v ? function put() { throw new DOMException('hết chỗ (giả lập)', 'QuotaExceededError'); } : window.__put;
+  }, on);
+  const openCut = async () => {
+    await s.tap('Cắt');
+    await s.screen('Cắt trang');
+    const q = await page.evaluate(() => window.__qtl.topScreen().debug.toScreen(2));
+    await s.drag([q, [q[0] - 60, q[1] - 80]]);
+  };
+
+  // lưu lỗi rồi bấm Hủy: như chưa cắt lại
+  await openCut();
+  await full(true);
+  await s.tap('Tiếp tục');
+  ok(await s.toast('dung lượng', 8000).then(() => true, () => false), 'lưu vùng cắt lỗi mà không báo');
+  await full(false);
+  await s.tap('Hủy');
+  await s.screen('Chỉnh sửa');
+  const cancelled = await state();
+  ok(cancelled.quad === before.quad, 'bấm Hủy sau lần lưu lỗi mà vùng cắt vẫn đổi');
+  ok(cancelled.erase === before.erase, 'bấm Hủy sau lần lưu lỗi mà nét xoá đã bị dời');
+
+  // lưu lỗi rồi bấm Tiếp tục lần nữa: dời đúng MỘT lần
+  await page.evaluate((b) => {
+    const p = window.__test_doc.pages[0];
+    p.quad = b.quad.split(',').map(Number);
+    p.erase = b.erase;
+  }, before);
+  await openCut();
+  await full(true);
+  await s.tap('Tiếp tục');
+  await s.toast('dung lượng', 8000).catch(() => {});
+  await full(false);
+  await s.tap('Tiếp tục');
+  await s.screen('Chỉnh sửa');
+  const diff = await page.evaluate(async (b) => {
+    const Edits = await import(new URL('js/edits.js', document.baseURI).href);
+    const p = window.__test_doc.pages[0];
+    const want = { erase: b.erase, marks: null };
+    Edits.remap(want, b.quad.split(',').map(Number), p.quad);
+    return { moved: p.quad.join() !== b.quad, got: p.erase, want: want.erase };
+  }, before);
+  ok(diff.moved, 'vùng cắt mới không được áp');
+  ok(diff.got === diff.want, 'nét xoá dời sai sau lần lưu lỗi: ' + diff.got + ' thay vì ' + diff.want);
+  ok.done();
+});
