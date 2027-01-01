@@ -866,3 +866,281 @@ step('Khung ký tên trên máy chậm: bấm Lưu hai lần chỉ thêm một c
   ok(said, 'xoá chữ ký mẫu không được mà không báo gì');
   ok.done();
 });
+
+/** Nhân số trang của tài liệu đã lưu lên n ngay trong kho dữ liệu (mỗi trang một bộ file riêng), rồi nạp lại ứng dụng. */
+async function growTo(page, docId, n) {
+  await page.evaluate(async ([id, total]) => {
+    // tên ảnh kết quả là mã băm của tham số trang: đặt đúng tên, không thì ứng dụng dựng lại từng trang
+    const { warpName, outName } = await import(new URL('js/processor.js', document.baseURI).href);
+    const db = await new Promise((ok, no) => {
+      const r = window.indexedDB.open('quettailieu');
+      r.onsuccess = () => ok(r.result);
+      r.onerror = () => no(r.error);
+    });
+    const tx = db.transaction(['docs', 'files'], 'readwrite');
+    const ask = (r) => new Promise((ok, no) => {
+      r.onsuccess = () => ok(r.result);
+      r.onerror = () => no(r.error);
+    });
+    const docs = tx.objectStore('docs'), files = tx.objectStore('files');
+    const d = await ask(docs.get(id));
+    const from = d.pages.slice();
+    for (let i = from.length; i < total; i++) {
+      const p = JSON.parse(JSON.stringify(from[i % from.length]));
+      p.id = 'n' + i + '_' + p.id;
+      const was = { src: p.src, warp: p.warp, out: p.out };
+      p.src = 'n' + i + '_' + p.src;
+      if (p.warp) p.warp = warpName(p);
+      if (p.out) p.out = outName(p);
+      for (const k of ['src', 'warp', 'out']) {
+        if (was[k]) files.put(await ask(files.get(id + '/' + was[k])), id + '/' + p[k]);
+      }
+      d.pages.push(p);
+    }
+    docs.put(d);
+    await new Promise((ok, no) => {
+      tx.oncomplete = ok;
+      tx.onerror = () => no(tx.error);
+    });
+    db.close();
+  }, [docId, n]);
+}
+
+const BIG_PAGES = 150;
+
+step('Tài liệu ' + BIG_PAGES + ' trang: mở, cuộn, sửa trang cuối, lưu PDF đủ trang, xoá sạch file', async (t) => {
+  const s = await t.open();
+  const page = s.page;
+  const ok = gather();
+  await s.makeDocument([t.img('page_flat.jpg'), t.img('doc_3_gray.jpg'), t.img('edit_page.jpg')]);
+  const id = (await s.doc()).id;
+  await s.home();
+  await page.evaluate(async () => {
+    const { previewCore } = await import(new URL('js/core.js', document.baseURI).href);
+    await previewCore.start();
+  });
+  await growTo(page, id, BIG_PAGES);
+  // đếm địa chỉ ảnh (object URL) đang giữ: trang ngoài tầm nhìn không được giữ ảnh mãi
+  await page.addInitScript(() => {
+    const live = new Set();
+    const make = URL.createObjectURL, drop = URL.revokeObjectURL;
+    window.__live = live;
+    URL.createObjectURL = function (b) {
+      const u = make.call(URL, b);
+      live.add(u);
+      return u;
+    };
+    URL.revokeObjectURL = function (u) {
+      live.delete(u);
+      drop.call(URL, u);
+    };
+  });
+  await page.reload();
+  await page.waitForFunction(() => window.__qtl && window.__qtl.home, null, { timeout: 30000 });
+  const row = page.locator('.doc-list .doc-row').first();
+  await row.waitFor({ timeout: 15000 });
+  ok((await row.innerText()).includes('▢ ' + BIG_PAGES), 'trang chủ không ghi đúng số trang: ' + JSON.stringify(await row.innerText()));
+  let t0 = Date.now();
+  await s.tap(row);
+  await page.waitForFunction((n) => document.querySelectorAll('.page-card').length === n, BIG_PAGES, { timeout: 30000 });
+  const opened = Date.now() - t0;
+  ok(opened < 15000, 'mở tài liệu mất ' + opened + ' ms');
+  const last = page.locator('.page-card').last();
+  const firstShown = () => page.waitForFunction(() => {
+    const im = document.querySelector('.page-card img');
+    return im && !im.hidden && im.complete && im.naturalWidth > 100;
+  }, null, { timeout: 20000 }).then(() => true, () => false);
+  const firstHeight = () => page.evaluate(() => document.querySelector('.page-card').offsetHeight);
+  ok(await firstShown(), 'mở tài liệu mà ảnh trang đầu không hiện');
+  const tall = await firstHeight();
+  await last.scrollIntoViewIfNeeded();
+  const seen = await page.waitForFunction(() => {
+    const im = [...document.querySelectorAll('.page-card')].pop().querySelector('img');
+    return im && im.complete && im.naturalWidth > 100;
+  }, null, { timeout: 20000 }).then(() => true, () => false);
+  ok(seen, 'cuộn tới trang cuối mà ảnh trang không hiện');
+  const gone = await firstHeight();
+  ok(Math.abs(gone - tall) <= 2, 'trang đầu ra khỏi màn hình thì đổi chiều cao ' + tall + ' -> ' + gone + ' (vị trí cuộn nhảy)');
+  await page.locator('.page-card').first().scrollIntoViewIfNeeded();
+  const again = await firstShown();
+  ok(again, 'cuộn về trang đầu mà ảnh trang không hiện lại');
+  const held = await page.evaluate(() => window.__live.size);
+  ok(held <= 40, 'giữ ' + held + ' ảnh trang trong bộ nhớ cùng lúc');
+  console.log('      mở ' + opened + ' ms, giữ ' + held + ' ảnh trang');
+
+  t0 = Date.now();
+  const [pdf] = await s.download(() => s.tap('Lưu PDF'), 1, t.dir('big'), 120000);
+  const text = readFileSync(pdf.path).toString('latin1');
+  const n = (text.match(/\/Type\s*\/Page[^s]/g) || []).length;
+  ok(n === BIG_PAGES, 'file PDF có ' + n + ' trang, tài liệu có ' + BIG_PAGES);
+  console.log('      PDF ' + (pdf.bytes.length / 1e6).toFixed(1) + ' MB trong ' + (Date.now() - t0) + ' ms');
+
+  // sửa trang cuối: không kéo theo các trang khác, không giữ ảnh của mọi trang
+  await last.scrollIntoViewIfNeeded();
+  t0 = Date.now();
+  await s.tap(last);
+  await s.screen('Chỉnh sửa', 30000);
+  await s.idle();
+  await s.tap('Bên trái');
+  await s.idle();
+  const editHeld = await page.evaluate(() => window.__live.size);
+  console.log('      sửa trang cuối ' + (Date.now() - t0) + ' ms, giữ ' + editHeld + ' ảnh');
+  ok(editHeld <= 60, 'màn hình chỉnh sửa giữ ' + editHeld + ' ảnh trang cùng lúc');
+  await s.finishToDocument();
+  const d = await s.doc();
+  ok(d.pages.length === BIG_PAGES, 'sửa xong còn ' + d.pages.length + ' trang');
+  const turned = d.pages.map((p, i) => (p.rot === 270 ? i + 1 : 0)).filter(Boolean);
+  ok(turned.length === 1 && turned[0] === BIG_PAGES, 'trang bị xoay: ' + turned.join(', '));
+  const all = await audit(page);
+  ok(all.length === 1 && !all[0].lost.length && !all[0].extra.length,
+    'file mất / thừa: ' + JSON.stringify(all.map((x) => [x.lost.length, x.extra.length])));
+  await s.home();
+  const left = await page.evaluate(async (x) => {
+    const Store = await import(new URL('js/store.js', document.baseURI).href);
+    await Store.deleteDoc(await Store.openDoc(x));
+    const db = await new Promise((yes, no) => {
+      const r = window.indexedDB.open('quettailieu');
+      r.onsuccess = () => yes(r.result);
+      r.onerror = () => no(r.error);
+    });
+    const c = db.transaction('files').objectStore('files').count();
+    await new Promise((yes) => {
+      c.onsuccess = yes;
+    });
+    db.close();
+    return c.result;
+  }, id);
+  ok(left === 0, 'xoá tài liệu rồi còn ' + left + ' file trong kho');
+  ok.done();
+});
+
+/** Bộ sinh số giả ngẫu nhiên có hạt giống (mulberry32): cùng hạt giống cho cùng dãy thao tác. */
+function rng(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let x = Math.imul(a ^ (a >>> 15), 1 | a);
+    x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x;
+    return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/**
+ * Người dùng bấm lung tung: mỗi bước chọn ngẫu nhiên một nút đang bấm được (có lúc chạm đúp), kéo trên trang, Esc, nút Quay
+ * lại, gõ tên lạ, chọn ảnh tốt lẫn hỏng. Chạy dài hơn: MONKEY_SEED=<số> MONKEY_ACTIONS=<số bước>.
+ */
+step('Bấm ngẫu nhiên khắp ứng dụng (hạt giống cố định): không lỗi, không kẹt hộp thoại, không mất / thừa file', async (t) => {
+  const seed = Number(process.env.MONKEY_SEED || 7);
+  const total = Number(process.env.MONKEY_ACTIONS || 120);
+  const rnd = rng(seed);
+  const pickOne = (a) => a[Math.floor(rnd() * a.length)];
+  const s = await t.open();
+  const page = s.page;
+  const ok = gather();
+  const trail = [];
+  const good = ['doc_1_wood.jpg', 'edit_page.jpg', 'page_flat.jpg'].map((n) => t.img(n));
+  await s.makeDocument([t.img('doc_1_wood.jpg'), t.img('edit_page.jpg')]);
+  page.on('filechooser', (fc) => {
+    const r = rnd();
+    const files = r < 0.15 ? [] : r < 0.3 ? [t.extra('text.jpg')] : r < 0.6 && fc.isMultiple() ? [pickOne(good), pickOne(good)] : [pickOne(good)];
+    trail.push('  chọn ' + files.length + ' file');
+    fc.setFiles(files).catch(() => {});
+  });
+  page.on('download', (d) => d.delete().catch(() => {}));
+  await page.evaluate(() => {
+    window.__said = [];
+    new MutationObserver((ms) => {
+      for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1 && n.textContent) window.__said.push(n.textContent.slice(0, 160));
+    }).observe(document.body, { childList: true, subtree: true });
+  });
+  const look = () => page.evaluate(() => {
+    const top = window.__qtl.topScreen();
+    const layers = [...document.querySelectorAll('.modal-layer')];
+    const layer = layers.length ? layers[layers.length - 1] : top.el;
+    const out = [];
+    for (const el of layer.querySelectorAll('button, [role="button"], .doc-row')) {
+      const b = el.getBoundingClientRect();
+      const x = b.left + b.width / 2;
+      const y = b.top + b.height / 2;
+      if (el.disabled || b.width < 4 || b.height < 4 || x < 1 || y < 1 || x > window.innerWidth - 1 || y > window.innerHeight - 1) continue;
+      const at = document.elementFromPoint(x, y);
+      if (!at || !(el === at || el.contains(at))) continue;
+      out.push({ x, y, name: (el.getAttribute('aria-label') || el.textContent || el.className).trim().slice(0, 40) });
+    }
+    const st = layers.length ? null : layer.querySelector('.stage, .crop-stage');
+    const b = st && st.getBoundingClientRect();
+    const input = layer.querySelector('input[type="text"], textarea');
+    return {
+      title: (layer.querySelector('h1, h2, .title, .modal-title') || layer).textContent.trim().slice(0, 30),
+      home: !layers.length && top === window.__qtl.home,
+      out,
+      stage: b && b.width > 50 ? [b.left, b.top, b.width, b.height] : null,
+      input: !!input && input.getBoundingClientRect().width > 4,
+    };
+  });
+  for (let i = 0; i < total; i++) {
+    const v = await look();
+    const r = rnd();
+    let did;
+    if (v.input && r < 0.5) {
+      did = 'gõ tên';
+      await page.keyboard.type(pickOne(['Hoá đơn / tháng 1', 'a😀b', '  ', 'x'.repeat(90), '..\\con:"?*', 'Ảnh chụp']));
+    } else if (v.stage && r < 0.3) {
+      const [x, y, w, h] = v.stage;
+      did = 'kéo trên trang';
+      await page.mouse.move(x + rnd() * w, y + rnd() * h);
+      await page.mouse.down();
+      await page.mouse.move(x + rnd() * w, y + rnd() * h, { steps: 3 });
+      if (rnd() < 0.1) await page.keyboard.press('Escape');
+      await page.mouse.up();
+    } else if (r < 0.06) {
+      did = 'Esc';
+      await page.keyboard.press('Escape');
+    } else if (r < 0.14 && !v.home) {
+      did = 'Quay lại';
+      await page.evaluate(() => window.history.back());
+    } else if (v.out.length) {
+      const b = pickOne(v.out);
+      const twice = rnd() < 0.2;
+      did = (twice ? 'chạm đúp ' : 'bấm ') + b.name;
+      await page.mouse.click(b.x, b.y);
+      if (twice) await page.mouse.click(b.x, b.y);
+    } else {
+      did = 'chờ';
+    }
+    trail.push((i + 1) + '. [' + v.title + '] ' + did);
+    await page.waitForTimeout(rnd() < 0.5 ? 20 : Math.round(rnd() * 500));
+  }
+
+  // hết bấm: mọi việc đang chạy phải kết thúc (không kẹt hộp thoại chờ), đóng dần về trang chủ
+  const end = Date.now() + 90000;
+  let v = await look();
+  while (!v.home && Date.now() < end) {
+    const close = v.out.find((b) => b.name === 'Bỏ') || v.out.find((b) => /^(Hủy|Huỷ|Đóng|Quay lại|Xong|OK)/.test(b.name));
+    if (close) await page.mouse.click(close.x, close.y);
+    else await page.keyboard.press('Escape');
+    trail.push('đóng [' + v.title + '] ' + (close ? close.name : 'Esc'));
+    await page.waitForTimeout(900); // dài hơn khoảng chặn chạm đúp
+    v = await look();
+  }
+  writeFileSync(join(t.out, 'monkey-' + seed + '.txt'), trail.join('\n') + '\n');
+  ok(v.home, 'không về được trang chủ, kẹt ở "' + v.title + '" — các nút: ' + v.out.map((b) => b.name).join(', '));
+  const said = await page.evaluate(() => window.__said);
+  const odd = said.filter((x) => /undefined|\bnull\b|NaN|\[object/.test(x));
+  ok(!odd.length, 'lời nhắn lộ lỗi bên trong: ' + odd.slice(0, 3).join(' | '));
+  const docs = () => page.evaluate(async () => {
+    const Store = await import(new URL('js/store.js', document.baseURI).href);
+    return (await Store.list()).map((d) => d.title + ':' + d.pages.length).sort();
+  });
+  await page.waitForTimeout(1500);
+  const before = await docs();
+  await page.reload();
+  await s.home();
+  const after = await docs();
+  ok(before.every((d) => after.includes(d)), 'tải lại trang thì mất tài liệu: ' + JSON.stringify(before) + ' -> ' + JSON.stringify(after));
+  await page.waitForTimeout(1500);
+  for (const d of await audit(page)) {
+    ok(!d.lost.length && !d.extra.length, 'tài liệu "' + d.title + '" ' + d.pages + ' trang: thiếu ' + d.lost.length + ', thừa ' + d.extra.length + ' file');
+  }
+  ok.done();
+});

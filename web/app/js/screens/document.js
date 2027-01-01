@@ -17,6 +17,7 @@ export function openDocument(doc) {
   let destroyed = false;
   let adding = false;
   const cards = new Map();
+  const cardOf = new WeakMap();
 
   const titleEl = h('div.title', { text: doc.title });
   const pagesEl = h('div.pages');
@@ -37,6 +38,18 @@ export function openDocument(doc) {
 
   // ------------------------------------------------------------ các trang
 
+  // Chỉ giữ ảnh của các trang quanh chỗ đang xem: nạp hết một lượt thì tài liệu 300 trang là vài trăm MB, iPhone đóng
+  // thẻ ngay khi mở tài liệu. root phải là khung cuộn thì rootMargin mới có tác dụng.
+  const watcher = window.IntersectionObserver ? new window.IntersectionObserver((list) => {
+    if (destroyed) return;
+    for (const e of list) {
+      const c = cardOf.get(e.target);
+      c.near = e.isIntersecting;
+      if (c.near) update(c.page, c, null);
+      else letGo(c);
+    }
+  }, { root: pagesEl.parentElement, rootMargin: '200% 0px' }) : null;
+
   function render() {
     titleEl.textContent = doc.title;
     const n = doc.pages.length;
@@ -51,9 +64,14 @@ export function openDocument(doc) {
         const note = h('div.err', { hidden: true });
         const spin = h('div.spinner', { hidden: true });
         const btn = h('button.page-card', { type: 'button', onclick: guard(() => edit(doc.pages.indexOf(p))) }, img, spin, note, badge);
-        c = { el: btn, img, badge, note, spin, shown: null };
+        c = { page: p, el: btn, img, badge, note, spin, shown: null, near: !watcher };
         cards.set(p.id, c);
+        cardOf.set(btn, c);
+        // chưa biết cỡ ảnh: chừa chỗ theo khổ A4, lúc ảnh hiện ra các trang bên dưới không bị đẩy đi
+        btn.style.aspectRatio = '1 / 1.414';
+        if (watcher) watcher.observe(btn);
       }
+      c.page = p;
       c.badge.textContent = (i + 1) + '/' + n;
       c.el.setAttribute('aria-label', 'Trang ' + (i + 1));
       order.push(c.el);
@@ -61,6 +79,7 @@ export function openDocument(doc) {
     }
     for (const [id, c] of cards) {
       if (!doc.page(id)) {
+        if (watcher) watcher.unobserve(c.el);
         c.el.remove();
         cards.delete(id);
       }
@@ -72,11 +91,23 @@ export function openDocument(doc) {
     urls.retain(keep);
   }
 
+  /** Trang đã ra xa chỗ đang xem: trả ảnh lại, giữ nguyên chiều cao thẻ để vị trí cuộn không nhảy. */
+  function letGo(c) {
+    if (!c.shown) return;
+    if (c.img.naturalWidth) c.el.style.aspectRatio = c.img.naturalWidth + ' / ' + c.img.naturalHeight;
+    c.img.onerror = null;
+    c.img.removeAttribute('src');
+    c.img.hidden = true;
+    urls.drop(c.shown);
+    c.shown = null;
+  }
+
   function update(p, c, keep) {
     const cur = Processor.isCurrent(p);
     const err = cur ? null : Processor.lastError(doc, p);
     c.spin.hidden = cur || !!err;
     c.note.hidden = !err;
+    if (err) c.el.style.aspectRatio = '';
     if (err) c.note.textContent = 'Trang này không xử lý được — hãy mở Sửa để chụp lại hoặc xoá trang.';
     // đang xử lý lại: giữ ảnh cũ trên màn hình
     const name = p.out;
@@ -85,6 +116,7 @@ export function openDocument(doc) {
       c.shown = null;
       return;
     }
+    if (!c.near) return;
     const key = p.id + '/' + name;
     if (keep) keep.add(key);
     if (c.shown === key) return;
@@ -110,6 +142,9 @@ export function openDocument(doc) {
           c.shown = null;
           render();
         }).catch(() => {});
+      };
+      c.img.onload = () => {
+        c.el.style.aspectRatio = '';
       };
       c.img.src = urls.get(key, b);
       c.img.hidden = false;
@@ -271,6 +306,7 @@ export function openDocument(doc) {
     onDestroy() {
       destroyed = true;
       off();
+      if (watcher) watcher.disconnect();
       urls.clear();
       Store.release(doc);
     },
