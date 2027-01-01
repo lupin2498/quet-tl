@@ -100,4 +100,8 @@ tasks.withType<Test>().configureEach {
     dependsOn(fetchRobolectricSdk)
     systemProperty("robolectric.offline", "true")
     systemProperty("robolectric.dependency.dir", robolectricDir.get().asFile.path)
+    // Robolectric giả lập việc mở file qua ContentProvider bằng phản chiếu vào java.io: JDK 17 trở lên chặn nếu không mở sẵn
+    // (mọi phép thử nhập ảnh / lưu ra nơi người dùng chọn đều quá giờ). Cùng danh sách ở tests/tools/android_unit.sh.
+    jvmArgs(listOf("java.lang", "java.util", "java.io", "java.net", "java.text", "java.util.concurrent", "java.util.concurrent.atomic",
+        "java.lang.reflect", "java.nio", "jdk.internal.access").map { "--add-opens=java.base/$it=ALL-UNNAMED" })
 }
