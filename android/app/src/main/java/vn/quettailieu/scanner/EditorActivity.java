@@ -964,7 +964,7 @@ public class EditorActivity extends BaseActivity {
         waitDialog.setCancelable(false);
         try {
             waitDialog.show();
-            Ui.waitShown();
+            Ui.waitShown(waitDialog);
         } catch (RuntimeException e) {
             waitDialog = null;
         }
@@ -976,6 +976,7 @@ public class EditorActivity extends BaseActivity {
                 waitDialog.dismiss();
             } catch (Throwable ignored) {
             }
+            Ui.dialogClosed(waitDialog);
             waitDialog = null;
         }
     }

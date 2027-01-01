@@ -56,6 +56,12 @@ public class DialogTest {
 
     /** Chạm vào giữa v, `afterMs` sau mốc trước đó. */
     private static void tap(Window w, View v, int afterMs) throws Exception {
+        rawTap(w, v, afterMs);
+        Fx.spin(20);
+    }
+
+    /** Như tap() nhưng không cho luồng chính làm việc đang xếp hàng nào, trước cũng như sau cú chạm. */
+    private static void rawTap(Window w, View v, int afterMs) {
         ShadowSystemClock.advanceBy(Duration.ofMillis(afterMs));
         int[] at = new int[2];
         v.getLocationInWindow(at);
@@ -65,7 +71,17 @@ public class DialogTest {
             w.getCallback().dispatchTouchEvent(e);
             e.recycle();
         }
-        Fx.spin(20);
+    }
+
+    private static int[] countClicks(View v) {
+        final int[] got = new int[1];
+        v.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View x) {
+                got[0]++;
+            }
+        });
+        return got;
     }
 
     @Test
@@ -92,6 +108,93 @@ public class DialogTest {
         assertEquals("lần chạm thứ hai bấm trúng nút bên dưới hộp thoại", 0, got[0]);
         tap(c.get().getWindow(), target, 600);
         assertEquals("chạm bình thường sau đó vẫn nhận", 1, got[0]);
+        c.pause().stop().destroy();
+    }
+
+    /**
+     * Chạm đúp "Xoá" trong bảng chọn của một tài liệu ở trang chủ: hệ thống giao cú chạm cho luồng chính TRƯỚC các việc đang
+     * xếp hàng, nên lần chạm thứ hai tới khi bảng chọn đã đóng mà thông báo đóng chưa chạy và cửa sổ câu hỏi chưa dựng xong —
+     * nó mở luôn tài liệu nằm dưới, câu hỏi bị bỏ lại ở trang chủ (máy ảo API 29).
+     */
+    @Test
+    public void secondTapWhileTheNextDialogIsStillBeingBuilt() throws Exception {
+        final ActivityController<DocumentActivity> c = docScreen(Fx.doc(app, 2));
+        View target = Fx.byDesc(c.get(), "Quay lại");
+        int[] got = countClicks(target);
+        Ui.menu(c.get(), "Chọn", new String[]{"Một", "Xoá"}, new Ui.Cb<Integer>() {
+            @Override
+            public void done(Integer which) {
+                Ui.confirm(c.get(), "Xoá tài liệu?", null, "Xoá", new Runnable() {
+                    @Override
+                    public void run() {
+                    }
+                });
+            }
+        });
+        ShadowSystemClock.advanceBy(Duration.ofSeconds(1));
+        android.app.AlertDialog menu = Fx.dialog();
+        menu.getListView().performItemClick(null, 1, 1);
+        android.app.AlertDialog ask = Fx.dialog();
+        assertTrue("câu hỏi phải hiện", ask != menu && ask.isShowing() && !menu.isShowing());
+        rawTap(c.get().getWindow(), target, 90);
+        Fx.spin(20);
+        assertEquals("lần chạm thứ hai lọt xuống màn hình bên dưới câu hỏi vừa hiện", 0, got[0]);
+        assertTrue(ask.isShowing());
+        ask.dismiss();
+        Fx.spin(20);
+        tap(c.get().getWindow(), target, 600);
+        assertEquals("đóng câu hỏi rồi chạm thì phải nhận", 1, got[0]);
+        c.pause().stop().destroy();
+    }
+
+    /** Mục chọn làm một việc nặng trên luồng chính rồi hộp thoại đóng: lần chạm thứ hai tới trước thông báo đóng. */
+    @Test
+    public void secondTapBeforeTheCloseNoticeRuns() throws Exception {
+        ActivityController<DocumentActivity> c = docScreen(Fx.doc(app, 2));
+        View target = Fx.byDesc(c.get(), "Quay lại");
+        int[] got = countClicks(target);
+        Ui.menu(c.get(), "Chọn", new String[]{"Một", "Hai"}, new Ui.Cb<Integer>() {
+            @Override
+            public void done(Integer which) {
+            }
+        });
+        ShadowSystemClock.advanceBy(Duration.ofSeconds(1));
+        Fx.dialog().getListView().performItemClick(null, 0, 0);
+        rawTap(c.get().getWindow(), target, 120);
+        Fx.spin(20);
+        assertEquals("lần chạm thứ hai bấm trúng nút bên dưới hộp thoại", 0, got[0]);
+        tap(c.get().getWindow(), target, 600);
+        assertEquals("chạm bình thường sau đó vẫn nhận", 1, got[0]);
+        c.pause().stop().destroy();
+    }
+
+    /** Hai hộp thoại chồng nhau: chạm đúp nút của hộp trên thì lần thứ hai không được bấm trúng hộp dưới. */
+    @Test
+    public void secondTapOnTheTopDialogDoesNotReachTheOneBelow() throws Exception {
+        ActivityController<DocumentActivity> c = docScreen(Fx.doc(app, 1));
+        Runnable none = new Runnable() {
+            @Override
+            public void run() {
+            }
+        };
+        Ui.confirm(c.get(), "Dưới", null, "Được", none);
+        android.app.AlertDialog below = Fx.dialog();
+        Fx.spin(20);
+        int[] got = countClicks(below.getButton(DialogInterface.BUTTON_POSITIVE));
+        ShadowSystemClock.advanceBy(Duration.ofSeconds(1));
+        Ui.confirm(c.get(), "Trên", null, "Được", none);
+        android.app.AlertDialog top = Fx.dialog();
+        assertTrue(top != below);
+        Fx.spin(20);
+        ShadowSystemClock.advanceBy(Duration.ofSeconds(1));
+        top.getButton(DialogInterface.BUTTON_POSITIVE).performClick();
+        Fx.spin(20);
+        assertFalse(top.isShowing());
+        tap(below.getWindow(), below.getButton(DialogInterface.BUTTON_POSITIVE), 120);
+        assertEquals("lần chạm thứ hai bấm trúng nút của hộp thoại bên dưới", 0, got[0]);
+        tap(below.getWindow(), below.getButton(DialogInterface.BUTTON_POSITIVE), 600);
+        assertEquals("chạm bình thường sau đó vẫn nhận", 1, got[0]);
+        below.dismiss();
         c.pause().stop().destroy();
     }
 

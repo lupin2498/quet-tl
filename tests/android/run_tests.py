@@ -513,81 +513,111 @@ def t_word_export():
         raise AssertionError("Word: chỉ đọc đúng %d/%d cụm từ mẫu (%s)" % (len(hit), len(want), ", ".join(hit)))
     if tables < 2 or rows < 12 or cols < 5:
         raise AssertionError("Word: bảng không được dựng lại đúng (%d bảng, lớn nhất %d hàng x %d cột; cần 2 bảng 13 x 5)" % (tables, rows, cols))
-    # 3. lưu vào máy: mở bộ chọn nơi lưu với tên file .docx, bấm Lưu (nếu lái được bộ chọn của hệ thống) rồi kiểm file
+    # 3. lưu vào máy: mở bộ chọn nơi lưu với tên file .docx, bấm Lưu rồi kiểm file
     #    được ghi thật ở nơi đã chọn (đường ghi: chuyển vào file tạm của ứng dụng rồi chép sang Uri của bộ chọn)
     sh("touch /data/local/tmp/qt_word_marker")
     time.sleep(1.2)
     tap(text="Word")
     tap(text="Lưu file Word vào máy")
-    time.sleep(4)
-    shot("word_save_picker")
-    picker = top_activity()
-    if picker == "DocumentActivity":
+    picker = wait_picker()
+    if picker is None:
         raise AssertionError("Lưu file Word vào máy: không mở bộ chọn nơi lưu")
-    if save_in_system_picker():
-        saved = wait_saved_docx(240)
-        shot("word_saved")
-        if saved is None:
-            raise AssertionError("Lưu file Word vào máy: đã chọn nơi lưu nhưng không có file .docx nào được ghi")
-        path, sdata = saved
-        slines, stables, _, _, _ = validate_docx(sdata, 2)
-        stext = strip_accents(" | ".join(slines))
-        saved_hits = [w for w in want if w in stext]
-        log("Lưu Word vào máy: %s, %d byte, %d dòng chữ, %d bảng, khớp %d/%d cụm từ" % (path, len(sdata), len(slines), stables, len(saved_hits), len(want)))
-        if len(saved_hits) < 8 or stables < 2:
-            raise AssertionError("Lưu Word vào máy: nội dung file sai (%d bảng, khớp %d cụm từ)" % (stables, len(saved_hits)))
-        left = [n for n in run_as("ls cache").split() if n.startswith(("save_", "word_save_"))]
-        if left:
-            raise AssertionError("Lưu Word vào máy: còn file tạm trong bộ nhớ đệm: %s" % left)
-        wait_activity("DocumentActivity", 8)
-    else:
-        notes.append("Lưu Word vào máy: không lái được bộ chọn nơi lưu của hệ thống (%s) — chỉ kiểm bộ chọn mở" % picker)
-        back()
-        time.sleep(1.5)
-        if top_activity() != "DocumentActivity":
-            back()
-        wait_activity("DocumentActivity", 8)
+    time.sleep(2.0)
+    shot("word_save_picker")
+    if not save_in_system_picker():
+        shot("word_picker_stuck")
+        raise AssertionError("Lưu file Word vào máy: không lái được bộ chọn nơi lưu của hệ thống (%s)" % picker)
+    saved = wait_saved_docx(240)
+    shot("word_saved")
+    if saved is None:
+        raise AssertionError("Lưu file Word vào máy: đã chọn nơi lưu nhưng không có file .docx nào được ghi")
+    path, sdata = saved
+    slines, stables, _, _, _ = validate_docx(sdata, 2)
+    stext = strip_accents(" | ".join(slines))
+    saved_hits = [w for w in want if w in stext]
+    log("Lưu Word vào máy: %s, %d byte, %d dòng chữ, %d bảng, khớp %d/%d cụm từ" % (path, len(sdata), len(slines), stables, len(saved_hits), len(want)))
+    if len(saved_hits) < 8 or stables < 2:
+        raise AssertionError("Lưu Word vào máy: nội dung file sai (%d bảng, khớp %d cụm từ)" % (stables, len(saved_hits)))
+    left = [n for n in run_as("ls cache").split() if n.startswith(("save_", "word_save_"))]
+    if left:
+        raise AssertionError("Lưu Word vào máy: còn file tạm trong bộ nhớ đệm: %s" % left)
+    wait_activity("DocumentActivity", 8)
 
 
-def save_in_system_picker():
-    """Bấm nút Lưu của bộ chọn nơi lưu (DocumentsUI). True nếu bộ chọn đã đóng và ứng dụng nhận nơi lưu. Bộ chọn mở ở
-    "Recent" (API 24: không lưu vào đó được, nút Lưu tắt) thì mở danh sách nơi lưu và chọn Downloads trước."""
-    for attempt in range(2):
-        root = dump()
-        btn = None
-        for n in nodes(root):
-            if (n.get("text", "") or "").strip().lower() in ("save", "lưu") and n.get("enabled", "true") == "true":
-                btn = n
-                break
-        if btn is None:
-            for n in nodes(root):
-                if n.get("resource-id", "") == "android:id/button1" and n.get("enabled", "true") == "true":
-                    btn = n
-                    break
-        if btn is not None and bounds(btn):
-            tap_xy(*bounds(btn))
+SAVE_TO = ("Save to", "Lưu vào", "Lưu tới", "Lưu ở")
+DOWNLOADS = ("Downloads", "Download", "Tệp đã tải xuống", "Nội dung tải xuống", "Tài nguyên đã tải xuống")
+PICKER_ROOTS = ("Show roots", "Open navigation drawer", "Hiện thư mục gốc", "Hiển thị gốc")
+
+
+def wait_picker(timeout=20):
+    """Chờ bộ chọn nơi lưu của hệ thống che màn hình tài liệu; trả về tên màn hình đó, None nếu không mở."""
+    if not wait_cond(lambda: top_activity() not in ("DocumentActivity", ""), timeout):
+        return None
+    return top_activity()
+
+
+def save_in_system_picker(pick=None, timeout=120):
+    """Lái bộ chọn nơi lưu (DocumentsUI) tới khi ứng dụng nhận được nơi lưu; True nếu xong. pick: tên file có sẵn phải chọn
+    trong danh sách trước khi bấm Lưu (lưu đè, bấm OK khi được hỏi). Mỗi vòng đọc lại màn hình rồi làm đúng MỘT việc, vì bộ
+    chọn nạp chậm ở lần mở đầu: nút Lưu tắt tới khi nạp xong thư mục, danh sách file hiện sau nút Lưu; API 24 mở ở "Recent"
+    (không lưu vào đó được) nên phải mở ngăn kéo chọn Downloads; tiêu đề thanh công cụ cũng là chữ "Downloads" nên khi
+    ngăn kéo mở phải bấm đúng dòng của ngăn kéo."""
+    deadline = time.time() + timeout
+    picked = pick is None
+    stuck_since, patience = time.time(), 12
+    steps = []
+
+    def act(what, node):
+        steps.append(what)
+        tap_xy(*bounds(node))
+
+    while time.time() < deadline:
+        if top_activity() == "DocumentActivity":
+            log("bộ chọn nơi lưu:", " → ".join(steps))
+            return True
+        ns = [n for n in nodes(dump()) if bounds(n)]
+
+        def by_id(rid):
+            return [n for n in ns if n.get("resource-id", "") == rid]
+
+        ok, cancel = by_id("android:id/button1"), by_id("android:id/button2")
+        field = [n for n in ns if n.get("class", "").endswith("EditText")]
+        if ok and cancel and not field:
+            act("ghi đè: " + (ok[0].get("text", "") or "OK"), ok[0])
+            time.sleep(2.0)
+            continue
+        if any(n.get("text", "") in SAVE_TO for n in ns):
+            dl = [n for n in by_id("android:id/title") if n.get("text", "") in DOWNLOADS] or [n for n in ns if n.get("text", "") in DOWNLOADS]
+            if dl:
+                act("ngăn kéo: " + dl[-1].get("text", ""), dl[-1])
+                stuck_since = time.time()
+                time.sleep(2.0)
+                continue
+        save = [n for n in ns if (n.get("text", "") or "").strip().lower() in ("save", "lưu")] or ok
+        ready = bool(save) and save[0].get("enabled", "true") == "true"
+        if ready and picked:
+            act("Lưu", save[0])
+            stuck_since = time.time()
             time.sleep(3.0)
-            return top_activity() == "DocumentActivity"
-        if attempt > 0:
-            return False
-        drawer = None
-        for d in ("Show roots", "Open navigation drawer", "Hiện thư mục gốc"):
-            drawer = find(desc=d, root=root)
-            if drawer is not None:
-                break
-        if drawer is None or not bounds(drawer):
-            return False
-        tap_xy(*bounds(drawer))
-        time.sleep(1.5)
-        dl = None
-        for t in ("Downloads", "Download", "Tệp đã tải xuống"):
-            dl = find(text=t)
-            if dl is not None:
-                break
-        if dl is None or not bounds(dl):
-            return False
-        tap_xy(*bounds(dl))
-        time.sleep(2.0)
+            continue
+        if ready:
+            rows = [n for n in ns if n.get("text", "") in (pick, os.path.splitext(pick)[0]) and not n.get("class", "").endswith("EditText")]
+            if rows:
+                act("chọn " + pick, rows[0])
+                picked = True
+                time.sleep(1.5)
+                shot("picker_overwrite")
+                continue
+        if time.time() - stuck_since > patience:
+            roots = [n for n in ns if n.get("content-desc", "") in PICKER_ROOTS]
+            if roots:
+                act("mở ngăn kéo", roots[0])
+                # chọn lại thư mục là nạp lại từ đầu: lần sau chờ lâu hơn hẳn
+                stuck_since, patience = time.time(), 40
+                time.sleep(1.5)
+                continue
+        time.sleep(1.0)
+    log("bộ chọn nơi lưu KHÔNG xong:", " → ".join(steps) or "không bấm được gì")
     return False
 
 
@@ -1386,8 +1416,9 @@ def t_save_pdf_overwrite():
     sh("touch /data/local/tmp/qt_word_marker")
     time.sleep(1.2)
     tap(text="Lưu PDF")
-    time.sleep(4)
-    picker = top_activity()
+    picker = wait_picker()
+    if picker is None:
+        raise AssertionError("Lưu PDF: không mở bộ chọn nơi lưu")
     if not save_in_system_picker():
         shot("pdf_picker_stuck")
         raise AssertionError("Không lái được bộ chọn nơi lưu của hệ thống (%s)" % picker)
@@ -1404,27 +1435,11 @@ def t_save_pdf_overwrite():
         raise AssertionError("Không kéo dài được file thử (%d byte)" % grown)
     name = os.path.basename(path)
     tap(text="Lưu PDF")
-    time.sleep(4)
-    row = None
-    for t in (name, name[:-4]):
-        row = row or find(text=t)
-    if row is None or not bounds(row):
-        shot("pdf_picker_no_row")
-        raise AssertionError("Bộ chọn nơi lưu không hiện file vừa lưu (%s)" % name)
-    # có thể trùng chữ với ô tên file ở dưới (tên gợi ý giống hệt): chọn dòng trong danh sách = nằm trên cùng
-    rows = [n for n in nodes(dump()) if n.get("text", "") in (name, name[:-4]) and bounds(n)]
-    rows.sort(key=lambda n: bounds(n)[1])
-    tap_xy(*bounds(rows[0]))
-    time.sleep(1.5)
-    shot("pdf_picker_overwrite")
-    save_in_system_picker()
-    for _ in range(3):
-        if top_activity() == "DocumentActivity":
-            break
-        ok = find(text="OK") or find_id("button1")
-        if ok is not None and bounds(ok):
-            tap_xy(*bounds(ok))
-        time.sleep(2.0)
+    if wait_picker() is None:
+        raise AssertionError("Lưu PDF lần hai: không mở bộ chọn nơi lưu")
+    if not save_in_system_picker(pick=name):
+        shot("pdf_picker_stuck")
+        raise AssertionError("Không chọn được file có sẵn %s để lưu đè trong bộ chọn nơi lưu" % name)
     wait_activity("DocumentActivity", 15)
     data2 = b""
     for _ in range(20):

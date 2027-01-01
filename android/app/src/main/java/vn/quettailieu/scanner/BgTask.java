@@ -191,7 +191,7 @@ final class BgTask {
         Ui.guardTaps(d);
         try {
             d.show();
-            Ui.waitShown();
+            Ui.waitShown(d);
             pd = d;
         } catch (RuntimeException ignored) {
             // màn hình vừa đóng: việc vẫn chạy, kết quả báo khi màn hình cùng khoá hiện lại
@@ -207,7 +207,7 @@ final class BgTask {
                 d.dismiss();
             } catch (Throwable ignored) {
             }
-            Ui.dialogClosed();
+            Ui.dialogClosed(d);
         }
     }
 

@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.Dialog;
 import android.content.Context;
+import android.content.ContextWrapper;
 import android.content.DialogInterface;
 import android.content.res.ColorStateList;
 import android.graphics.Rect;
@@ -35,6 +36,7 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import java.lang.ref.WeakReference;
 import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
@@ -238,6 +240,8 @@ final class Ui {
     }
 
     private static long lastDialogAt, lastWaitAt, lastClosedAt;
+    /** Hộp thoại hiện gần nhất mà chưa ghi nhận lúc đóng; null: không có. */
+    private static WeakReference<Dialog> lastDialog;
 
     /** Thời điểm (uptimeMillis) hộp thoại gần nhất — kể cả hộp thoại chờ — hiện xong; 0 nếu chưa hiện hộp thoại nào. */
     static long lastDialogShownAt() {
@@ -249,26 +253,53 @@ final class Ui {
      * sau (lần chạm thứ hai của một cú chạm đúp lên nút chạy thẳng một tác vụ, vd. "Lưu ảnh") bị BaseActivity bỏ. Mốc riêng,
      * không tính vào bộ chặn 350 ms của show(): hộp thoại mở ngay sau khi tác vụ xong vẫn phải hiện.
      */
-    static void waitShown() {
+    static void waitShown(Dialog d) {
         lastWaitAt = android.os.SystemClock.uptimeMillis();
+        lastDialog = new WeakReference<>(d);
     }
 
     /** Khoảng cách tối đa giữa hai lần chạm của một cú chạm đúp (ViewConfiguration.getDoubleTapTimeout()). */
     private static final long DOUBLE_TAP_MS = 300;
 
-    /** Ghi nhận một hộp thoại (kể cả hộp thoại chờ) vừa đóng — xem tapBelongsToDialog. */
-    static void dialogClosed() {
+    /** Ghi nhận hộp thoại d (kể cả hộp thoại chờ) vừa đóng — xem tapBelongsToDialog. */
+    static void dialogClosed(Dialog d) {
         lastClosedAt = android.os.SystemClock.uptimeMillis();
+        if (lastDialog != null && lastDialog.get() == d) lastDialog = null;
+    }
+
+    private static Activity activityOf(Dialog d) {
+        Context c = d.getContext();
+        while (c instanceof ContextWrapper) {
+            if (c instanceof Activity) return (Activity) c;
+            c = ((ContextWrapper) c).getBaseContext();
+        }
+        return null;
     }
 
     /**
-     * Cú chạm bắt đầu lúc `at` (uptimeMillis) thuộc về hộp thoại chứ không phải màn hình bên dưới: bắt đầu trước khi hộp thoại
+     * Cú chạm bắt đầu lúc `at` (uptimeMillis) tới màn hình a mà thật ra thuộc về hộp thoại của nó: bắt đầu trước khi hộp thoại
      * hiện xong, hoặc là lần chạm thứ hai của cú chạm đúp lên một mục / nút của hộp thoại — lần thứ nhất đã đóng hộp thoại nên
      * lần thứ hai rơi xuống trang / nút nằm đúng chỗ đó (chọn kiểu ghép xong mở luôn trang, chọn cỡ giấy xong mở thêm màn hình
      * chỉnh sửa).
      */
-    static boolean tapBelongsToDialog(long at) {
-        return at <= lastDialogShownAt() || at - lastClosedAt < DOUBLE_TAP_MS;
+    static boolean tapBelongsToDialog(Activity a, long at) {
+        return besideDialog(null, a, at) || at <= lastDialogShownAt();
+    }
+
+    /**
+     * Cú chạm tới cửa sổ `on` (null: cửa sổ chính của màn hình a) lẽ ra thuộc về một hộp thoại KHÁC của màn hình đó: hộp thoại
+     * ấy đang hiện mà cửa sổ chưa dựng xong nên hệ thống giao cú chạm cho cửa sổ bên dưới, hoặc nó vừa đóng. Không chỉ dựa
+     * vào mốc giờ: hệ thống giao cú chạm TRƯỚC các thông báo đang xếp hàng, trong đó có thông báo "hộp thoại đã đóng" (bị giữ
+     * tới khi cửa sổ mới dàn trang xong) — chạm đúp "Xoá" trong bảng chọn tài liệu thì lần chạm thứ hai mở luôn tài liệu nằm
+     * dưới, câu hỏi "Xoá tài liệu?" bị bỏ lại ở trang chủ.
+     */
+    private static boolean besideDialog(Dialog on, Activity a, long at) {
+        Dialog d = lastDialog == null ? null : lastDialog.get();
+        if (d != null && d != on && activityOf(d) == a) {
+            if (d.isShowing()) return true;
+            dialogClosed(d);
+        }
+        return at - lastClosedAt < DOUBLE_TAP_MS;
     }
 
     /** Trong khoảng này sau khi một hộp thoại hiện: không mở hộp thoại khác, không nhận chạm lên hộp thoại đó. */
@@ -278,8 +309,9 @@ final class Ui {
      * Hộp thoại bỏ cú chạm bắt đầu trong SHOW_GUARD_MS đầu tiên sau khi hiện: lần chạm thứ hai của cú chạm đúp lên mục / nút
      * mở ra nó không được bấm trúng nút của chính nó (chạm đúp "Xoá" trong bảng chọn tài liệu -> trúng luôn "Xoá" của hộp
      * thoại hỏi lại; chạm đúp "Word" -> trúng "Huỷ" của hộp thoại chờ; chạm ra ngoài thì hộp thoại tắt ngay khi vừa hiện).
+     * Hộp thoại nằm dưới một hộp thoại khác cũng bỏ cú chạm của hộp thoại kia (besideDialog).
      */
-    static void guardTaps(Dialog d) {
+    static void guardTaps(final Dialog d) {
         Window w = d.getWindow();
         final Window.Callback cb = w == null ? null : w.getCallback();
         if (cb == null) return;
@@ -291,7 +323,8 @@ final class Ui {
                 if ("dispatchTouchEvent".equals(m.getName())) {
                     MotionEvent ev = (MotionEvent) args[0];
                     if (ev.getActionMasked() == MotionEvent.ACTION_DOWN) {
-                        dropped = ev.getEventTime() - lastDialogShownAt() < SHOW_GUARD_MS ? ev.getDownTime() : -1;
+                        long at = ev.getEventTime();
+                        dropped = at - lastDialogShownAt() < SHOW_GUARD_MS || besideDialog(d, activityOf(d), at) ? ev.getDownTime() : -1;
                     }
                     if (ev.getDownTime() == dropped) return true;
                 }
@@ -311,7 +344,7 @@ final class Ui {
         d.setOnDismissListener(new DialogInterface.OnDismissListener() {
             @Override
             public void onDismiss(DialogInterface dialog) {
-                dialogClosed();
+                dialogClosed((Dialog) dialog);
             }
         });
         try {
@@ -320,6 +353,7 @@ final class Ui {
             // chính) tới sau đó — tính từ lúc bắt đầu thì nó lọt qua và mở hộp thoại thứ hai chồng lên (xem thêm
             // BaseActivity.dispatchTouchEvent)
             lastDialogAt = android.os.SystemClock.uptimeMillis();
+            lastDialog = new WeakReference<Dialog>(d);
         } catch (RuntimeException ignored) {
             // cửa sổ vừa bị huỷ (BadTokenException) -> bỏ qua
         }

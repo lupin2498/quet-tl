@@ -54,6 +54,7 @@ final class Fx {
         set(Ui.class, "lastDialogAt", -100000L);
         set(Ui.class, "lastWaitAt", -100000L);
         set(Ui.class, "lastClosedAt", -100000L);
+        set(Ui.class, "lastDialog", null);
         ((java.util.Collection<?>) field(BgTask.class, "TASKS").get(null)).clear();
         forgetMemory();
         org.robolectric.shadows.ShadowToast.reset();

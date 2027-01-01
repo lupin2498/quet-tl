@@ -126,12 +126,13 @@ abstract class BaseActivity extends Activity {
      * lúc hộp thoại đang dựng — hệ thống vẫn giao nó cho màn hình này vì lúc chạm chưa có cửa sổ hộp thoại. Bỏ cả cử chỉ
      * đó, nếu không nút bên dưới bị bấm lần nữa và mở hộp thoại thứ hai chồng lên (máy ảo API 34 chậm: bộ chặn theo thời
      * gian của Ui.show không đủ). Chạm lên chính hộp thoại không đi qua đây; chạm sau khi hộp thoại hiện xong vẫn đi tiếp.
-     * Cũng vậy với lần chạm thứ hai ngay sau khi hộp thoại đóng (Ui.tapBelongsToDialog).
+     * Cũng vậy với cú chạm tới khi hộp thoại đang hiện (cửa sổ của nó chưa dựng xong) và lần chạm thứ hai ngay sau khi hộp
+     * thoại đóng (Ui.tapBelongsToDialog).
      */
     @Override
     public boolean dispatchTouchEvent(MotionEvent ev) {
         if (ev.getActionMasked() == MotionEvent.ACTION_DOWN) {
-            droppedDownTime = Ui.tapBelongsToDialog(ev.getEventTime()) ? ev.getDownTime() : -1;
+            droppedDownTime = Ui.tapBelongsToDialog(this, ev.getEventTime()) ? ev.getDownTime() : -1;
         }
         if (droppedDownTime != -1 && ev.getDownTime() == droppedDownTime) return true;
         return super.dispatchTouchEvent(ev);
