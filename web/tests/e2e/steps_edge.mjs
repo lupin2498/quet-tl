@@ -455,6 +455,53 @@ step('Ảnh kết quả / ảnh nắn phẳng hỏng trong kho: dựng lại t�
   await s.screen('Quét tài liệu');
   await s.tap(page.locator('.doc-list .doc-row').first());
   await s.idle();
+
+  // MỘT lần đọc hỏng chưa phải là file hỏng (tải lại trang thì trình duyệt huỷ mọi lần đọc ảnh đang dở của trang cũ):
+  // không được xoá file lành, và ảnh phải hiện lại
+  await shown('.page-card img', 'màn hình tài liệu: không hiện ảnh trang');
+  const record = (mark) => page.evaluate(async (m) => {
+    const S = await import(new URL('js/store.js', document.baseURI).href);
+    const d = (await S.list())[0];
+    const key = d.id + '/' + d.pages[0].out;
+    const run = async (mode, f) => {
+      const tx = (await S.db()).transaction('files', mode);
+      const q = f(tx.objectStore('files'));
+      await new Promise((r, j) => {
+        tx.oncomplete = r;
+        tx.onerror = tx.onabort = () => j(tx.error);
+      });
+      return q.result;
+    };
+    const rec = await run('readonly', (o) => o.get(key));
+    if (m && rec) await run('readwrite', (o) => o.put({ ...rec, mark: m }, key));
+    return rec ? rec.mark || 'không dấu' : 'mất file';
+  }, mark);
+  await record('nguyên');
+  await page.evaluate(() => {
+    const bad = URL.createObjectURL(new Blob([new Uint8Array([1, 2, 3])]));
+    const proto = window.HTMLImageElement.prototype;
+    const src = Object.getOwnPropertyDescriptor(proto, 'src');
+    const bitmap = window.createImageBitmap;
+    const im = [...document.querySelectorAll('.page-card img')].find((e) => e.offsetParent);
+    window.__fails = 0;
+    window.createImageBitmap = () => {
+      window.__fails++;
+      window.createImageBitmap = bitmap;
+      return Promise.reject(new Error('lần đọc bị huỷ'));
+    };
+    Object.defineProperty(proto, 'src', { ...src, set() {
+      window.__fails++;
+      Object.defineProperty(proto, 'src', src);
+      src.set.call(this, bad);
+    } });
+    src.set.call(im, bad);
+  });
+  await page.waitForFunction(() => window.__fails === 2, null, { timeout: 10000 });
+  await shown('.page-card img', 'màn hình tài liệu: một lần đọc hỏng làm trang trắng mãi');
+  await s.idle();
+  const mark = await record('');
+  ok(mark === 'nguyên', 'một lần đọc hỏng làm file ảnh còn tốt bị xoá rồi dựng lại (' + mark + ')');
+
   await spoil('out', [1, 2, 3]);
   const [pdf] = await s.download(() => s.tap('Lưu PDF'), 1, t.dir('hong'), 20000).catch(() => []);
   ok(!!pdf && pdf.bytes.length > 20000, 'không lưu được PDF có ảnh trang khi ảnh kết quả hỏng');
@@ -1030,11 +1077,8 @@ step('Tải lại / đóng băng trang giữa lúc chuyển Word: tài liệu c�
       [...document.querySelectorAll('.modal-layer')].map((e) => e.textContent).join(' ')), null, { timeout: 60000 });
   };
   await start();
-  // tải lại huỷ các lần đọc ảnh đang dở; WebKit báo chúng thành lỗi của trang CŨ
-  const seen = s.errors.length;
   await page.reload();
   await page.waitForFunction(() => window.__qtl && window.__qtl.home, null, { timeout: 30000 });
-  s.errors = s.errors.filter((e, i) => i < seen || !/Cannot load blob|NotReadableError/.test(e));
   await page.waitForTimeout(600);
   ok(await page.locator('.modal-layer').count() === 0, 'tải lại trang mà vẫn còn hộp thoại');
   const after = JSON.stringify(await audit(page));

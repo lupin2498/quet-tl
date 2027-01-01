@@ -96,6 +96,8 @@ export class Session {
     this.downloads = [];
     /** Bước đang cố ý gây lỗi (tệp hỏng, mất mạng...): các dòng khớp không tính là lỗi. */
     this.allowed = [];
+    /** Số lượt `page.reload()` đang chạy. */
+    this.reloading = 0;
     this.watch(page);
   }
 
@@ -103,11 +105,13 @@ export class Session {
     page.on('console', (m) => {
       const text = m.text();
       this.logs.push('[' + m.type() + '] ' + text);
+      if (this.cancelled(text)) return;
       if (m.type() === 'error' && !isNoise(text) && !this.allowed.some((re) => re.test(text))) this.errors.push('console.error: ' + text);
     });
     page.on('pageerror', (e) => {
       const text = String((e && (e.stack || e.message)) || e);
       this.logs.push('[pageerror] ' + text);
+      if (this.cancelled(text)) return;
       if (!this.allowed.some((re) => re.test(text))) this.errors.push('lỗi chưa bắt: ' + text.split('\n')[0]);
     });
     page.on('requestfailed', (r) => {
@@ -117,6 +121,23 @@ export class Session {
       if (!this.allowed.some((re) => re.test(text))) this.errors.push('yêu cầu hỏng: ' + text);
     });
     page.on('download', (d) => this.downloads.push(d));
+    const reload = page.reload.bind(page);
+    page.reload = async (options) => {
+      this.reloading++;
+      try {
+        return await reload(options);
+      } finally {
+        this.reloading--;
+      }
+    };
+  }
+
+  /**
+   * Tải lại trang huỷ các lần đọc ảnh đang dở của trang CŨ; WebKit báo chúng thành lỗi chưa bắt, kể cả khi mã đã bắt.
+   * Chỉ bỏ đúng hai lỗi này, chỉ trong lúc đang tải lại — ngoài lúc đó chúng là lỗi thật.
+   */
+  cancelled(text) {
+    return this.reloading > 0 && /Cannot load blob|NotReadableError/.test(text);
   }
 
   /** Mở trang ứng dụng và chờ khởi động xong. */

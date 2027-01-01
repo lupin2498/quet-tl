@@ -254,24 +254,46 @@ export function busy(doc) {
 
 /** Ảnh đã dựng lại vì file hỏng: mỗi ảnh một lần, để lỗi không nằm ở file thì không lặp mãi. */
 const remade = new Set();
+const reloaded = new Set();
+const REREAD_MS = 400;
 
 /**
  * Ảnh kết quả của trang không giải mã được dù đúng tham số (ghi dở, kho hỏng): bỏ file, dựng lại từ ảnh gốc.
- * Trả về false khi file vẫn đọc được (lỗi chỉ là nhất thời) hoặc đã dựng lại một lần mà vẫn hỏng.
+ * Trả về true khi bên gọi nên nạp lại ảnh: đã bỏ file hỏng và đang dựng lại, hoặc file vẫn tốt (lỗi chỉ là nhất thời) —
+ * mỗi ảnh một lần cho mỗi trường hợp; false khi đã thử rồi mà vẫn hỏng.
  */
 export async function remake(doc, p, first) {
   const name = p.out;
   if (!name) return false;
   const k = jobKey(doc, p) + '/' + name;
   if (remade.has(k)) return false;
-  const b = await Store.getFile(doc, name);
-  if (b && (await readable(b))) return false;
+  if (!(await spoilt(doc, name))) {
+    // file vẫn tốt, chỉ lần nạp vừa rồi hỏng: cho màn hình nạp lại một lần
+    if (reloaded.has(k) || p.out !== name) return false;
+    reloaded.add(k);
+    return true;
+  }
   if (remade.has(k) || p.out !== name) return false;
   remade.add(k);
   await Store.deleteFiles(doc, [name, Store.thumbName(name)]);
   if (p.out === name) p.out = null;
   ensure(doc, p, first);
   return true;
+}
+
+/**
+ * File ảnh mất hẳn, hoặc đọc HAI lần cách nhau một nhịp đều không ra ảnh. Một lần hỏng chưa nói lên điều gì: trang đang
+ * tải lại thì trình duyệt huỷ mọi lần đọc ảnh đang dở, trông y như file hỏng (WebKit) — tới nhịp sau trang ấy không còn
+ * nữa, file lành không bị xoá oan; thiếu bộ nhớ trong chốc lát cũng vậy.
+ */
+async function spoilt(doc, name) {
+  for (let again = false; ; again = true) {
+    const b = await Store.getFile(doc, name);
+    if (!b) return true;
+    if (await readable(b)) return false;
+    if (again) return true;
+    await new Promise((r) => setTimeout(r, REREAD_MS));
+  }
 }
 
 async function readable(blob) {

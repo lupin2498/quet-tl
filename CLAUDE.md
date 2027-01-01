@@ -177,7 +177,8 @@ Giao diện tiếng Việt.
     lý do — quên gỡ dấu `deleted` thì mọi lần lưu về sau bị bỏ qua mà không báo;
     `processor.js`: dựng ảnh kết quả không phá huỷ theo đúng thứ tự của `Processor.render`; file ảnh kết quả / ảnh nắn
     phẳng hỏng hoặc mất trong kho thì dựng lại từ ảnh gốc (`remake`: mỗi ảnh một lần, `loadWarp`; bên gọi bỏ URL cũ bằng
-    `Urls.drop`); `core.js` + `worker.js`: ba
+    `Urls.drop`; đọc hỏng HAI lần cách nhau 400 ms mới coi là file hỏng mà xoá — trang đang tải lại thì WebKit huỷ mọi
+    lần đọc ảnh của trang cũ, trông y như file hỏng); `core.js` + `worker.js`: ba
     Web Worker chạy lõi (xem trước / dựng ảnh / xuất file); worker gặp lỗi nặng thì bị bỏ, lần gọi sau dựng worker MỚI
     và TRỐNG — thứ gì nằm trong bộ nhớ worker phải mở lại được (phiên Xóa thông minh: `begin` / `inSession` của
     `erase.js`) hoặc dừng và báo lỗi (các trang Word đã dàn: `holder` / `PagesLost` của `wordexport.js`); `exporter.js`
