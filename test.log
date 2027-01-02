@@ -1,0 +1,172 @@
+08:26:12 device: 10 29 Physical size: 1080x2400 Physical density: 420
+08:26:12 heap: dalvik.vm.heapsize=512m dalvik.vm.heapgrowthlimit=?
+08:26:12 === Cài đặt
+08:26:15 Performing Streamed Install
+Success
+08:26:15 PASS Cài đặt
+08:26:15 === Mở ứng dụng
+08:26:17 Starting: Intent { cmp=vn.quettailieu.scanner/.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: vn.quettailieu.scanner/.MainActivity
+TotalTime: 1346
+WaitTime: 1358
+Complete
+08:26:23 PASS Mở ứng dụng
+08:26:23 === Chụp đơn + màn hình cắt
+08:26:59 PASS Chụp đơn + màn hình cắt
+08:26:59 === Công cụ chỉnh sửa (lọc, xoay, so sánh, cắt lại)
+08:28:15 PASS Công cụ chỉnh sửa (lọc, xoay, so sánh, cắt lại)
+08:28:15 === Lưu tài liệu
+08:28:21 PASS Lưu tài liệu
+08:28:21 === Chia sẻ PDF/JPG
+08:28:43 PASS Chia sẻ PDF/JPG
+08:28:43 === Lưu ảnh vào Thư viện
+08:28:53 ảnh trong Thư viện: ['Scan 02-01-2027 08.26.jpg', 'Scan 02-01-2027 08.26 (1).jpg']
+08:29:03 ảnh trong Thư viện sau chạm đúp 'Lưu ảnh': ['Scan 02-01-2027 08.26.jpg', 'Scan 02-01-2027 08.26 (1).jpg', 'Scan 02-01-2027 08.26 (2).jpg']
+08:29:03 PASS Lưu ảnh vào Thư viện
+08:29:03 === Lưu PDF (bộ chọn tệp)
+08:29:11 PASS Lưu PDF (bộ chọn tệp)
+08:29:11 === Lưu PDF vào máy, lưu đè file có sẵn
+08:29:19 bộ chọn nơi lưu: Lưu
+08:29:27 Lưu PDF: /sdcard/Download/Scan 02-01-2027 08.26.pdf, 5191 byte, 1 trang
+08:29:39 bộ chọn nơi lưu: chọn Scan 02-01-2027 08.26.pdf → Lưu → ghi đè: OK
+08:29:41 Lưu đè: 3005191 -> 5191 byte; file PDF mới: ['/sdcard/Download/Scan 02-01-2027 08.26.pdf']
+08:29:41 PASS Lưu PDF vào máy, lưu đè file có sẵn
+08:29:41 === Thêm trang
+08:30:13 PASS Thêm trang
+08:30:13 === Đổi tên
+08:30:26 PASS Đổi tên
+08:30:26 === Chế độ hàng loạt + hoàn tác
+08:31:17 PASS Chế độ hàng loạt + hoàn tác
+08:31:17 === Nút trên máy ảnh
+08:31:53 PASS Nút trên máy ảnh
+08:31:53 === Nhập ảnh doc_1_wood.jpg
+08:31:55 Starting: Intent { act=android.intent.action.SEND typ=image/jpeg cmp=vn.quettailieu.scanner/.MainActivity (has extras) }
+08:32:18 PASS Nhập ảnh doc_1_wood.jpg
+08:32:18 === Nhập ảnh doc_4_beige.jpg
+08:32:23 Starting: Intent { act=android.intent.action.SEND typ=image/jpeg cmp=vn.quettailieu.scanner/.MainActivity (has extras) }
+08:32:45 PASS Nhập ảnh doc_4_beige.jpg
+08:32:45 === Nhập ảnh doc_5_blue.jpg
+08:32:51 Starting: Intent { act=android.intent.action.SEND typ=image/jpeg cmp=vn.quettailieu.scanner/.MainActivity (has extras) }
+08:33:13 PASS Nhập ảnh doc_5_blue.jpg
+08:33:13 === Nhập nhiều ảnh
+08:33:20 Starting: Intent { act=vn.quettailieu.scanner.TEST_IMPORT cmp=vn.quettailieu.scanner/.MainActivity (has extras) }
+08:33:46 PASS Nhập nhiều ảnh
+08:33:46 === Chuyển sang Word (nhận dạng chữ, bảng, huỷ, chia sẻ / lưu)
+08:34:52   [2 trang] 01-02 08:34:35.916 I/QuetWord( 4024): trang 1: nhận dạng lại 5 cụm mực chữ -> 2 từ
+08:34:52   [2 trang] 01-02 08:34:36.020 I/QuetWord( 4024): trang 1: 804x1137, 156 từ, 1 bảng, 2 hình, nhận dạng (ảnh 804x1137) 7073 ms, dàn trang 5198 ms
+08:34:52   [2 trang] 01-02 08:34:48.506 I/QuetWord( 4024): trang 2: nhận dạng lại 8 cụm mực chữ -> 5 từ
+08:34:52   [2 trang] 01-02 08:34:48.606 I/QuetWord( 4024): trang 2: 711x1006, 152 từ, 1 bảng, 3 hình, nhận dạng (ảnh 711x1006) 7349 ms, dàn trang 5237 ms
+08:34:52   [2 trang] 01-02 08:34:48.617 I/QuetWord( 4024): xong: 2 trang (2 trang có chữ), 308 từ (+7 từ nhận dạng lại), 2 bảng, 5 hình, 24868 ms, bộ nhận dạng: có
+08:34:52 Word: Scan 02-01-2027 08.33.docx, 19747 byte, 143 dòng chữ, 2 bảng (lớn nhất 13 hàng x 5 cột), 5 hình; khớp 12/12 cụm từ (bỏ dấu), 27/40 lần đúng cả dấu
+08:35:06 bộ chọn nơi lưu: Lưu
+08:35:36 Lưu Word vào máy: /sdcard/Download/Scan 02-01-2027 08.33.docx, 19746 byte, 143 dòng chữ, 2 bảng, khớp 12/12 cụm từ
+08:35:36 PASS Chuyển sang Word (nhận dạng chữ, bảng, huỷ, chia sẻ / lưu)
+08:35:36 === Chuyển sang Word khi màn hình bị dựng lại (cỡ chữ, không giữ hoạt động)
+08:36:24 doi_co_chu: hộp thoại chờ hiện lại=True, bảng chia sẻ=ChooserActivity, file Scan 02-01-2027 08.35.docx (19747 byte)
+08:37:05 khong_giu_hoat_dong: hộp thoại chờ hiện lại=True, bảng chia sẻ=ChooserActivity, file Scan 02-01-2027 08.35.docx (19746 byte)
+08:37:13 PASS Chuyển sang Word khi màn hình bị dựng lại (cỡ chữ, không giữ hoạt động)
+08:37:13 === Chuyển sang Word hoá đơn kẻ đỏ có chữ viết tay (bảng Word thật, chữ trong ô)
+08:37:46   [hoá đơn] 01-02 08:37:43.002 I/QuetWord(11430): trang 1: nhận dạng lại 2 cụm mực chữ -> 0 từ
+08:37:46   [hoá đơn] 01-02 08:37:43.005 I/QuetWord(11430): trang 1: 1000x1414, 100 từ, 1 bảng, 1 hình, nhận dạng (ảnh 1000x1414) 6539 ms, dàn trang 5258 ms
+08:37:46   [hoá đơn] 01-02 08:37:43.012 I/QuetWord(11430): xong: 1 trang (1 trang có chữ), 100 từ (+0 từ nhận dạng lại), 1 bảng, 1 hình, 11804 ms, bộ nhận dạng: có
+08:37:49 Word hoá đơn: 14237 byte, 56 dòng chữ, bảng lớn nhất 12 hàng x 6 cột, 1 hình; chữ viết tay trong ô 14/14 (heo, cai, tho, phan, chao, 25.000, 50.000, 10.000, 20.000, 40.000, 80.000, 30.000, 60.000, 210.000)
+08:37:49 PASS Chuyển sang Word hoá đơn kẻ đỏ có chữ viết tay (bảng Word thật, chữ trong ô)
+08:37:49 === Chuyển sang Word trang lớn (nhận dạng chữ trên ảnh trang đầy đủ)
+08:38:40   [trang lớn] 01-02 08:38:36.433 I/QuetWord(11430): trang 1: nhận dạng lại 6 cụm mực chữ -> 3 từ
+08:38:40   [trang lớn] 01-02 08:38:36.639 I/QuetWord(11430): trang 1: 1697x2400, 344 từ, 1 bảng, 0 hình, nhận dạng (ảnh 2480x3508) 18469 ms, dàn trang 5421 ms
+08:38:40   [trang lớn] 01-02 08:38:36.645 I/QuetWord(11430): xong: 1 trang (1 trang có chữ), 344 từ (+3 từ nhận dạng lại), 1 bảng, 0 hình, 23896 ms, bộ nhận dạng: có
+08:38:42 Word trang lớn: 7579 byte, 136 dòng chữ, bảng lớn nhất 25 hàng x 5 cột, 0 hình; từ có dấu đọc đúng: ảnh đầy đủ 204/217, ảnh 2400 203/217, trong file Word (sau sửa chính tả) 206/217
+08:38:42 PASS Chuyển sang Word trang lớn (nhận dạng chữ trên ảnh trang đầy đủ)
+08:38:42 === Phóng to bằng hai ngón (trình chỉnh sửa, bộ lọc)
+08:38:57 phóng to: 4.0× (mép trái không trắng 1.0 -> 0.08248185306764066)
+08:39:00 kéo ảnh khi đang phóng: khác biệt trung bình 25.1
+08:39:49 PASS Phóng to bằng hai ngón (trình chỉnh sửa, bộ lọc)
+08:39:49 === Bộ lọc mới + lời nhắc ngón tay
+08:40:10 ngón tay (tỷ lệ màu da ở mép trái) trước/sau Thần kỳ: 0.995 -> 0.000
+08:40:34 Ko viết tay: nét bút xanh 0.0607 -> 0.0000, con dấu đỏ còn 0.169
+08:40:55 PASS Bộ lọc mới + lời nhắc ngón tay
+08:40:55 === Bộ lọc Làm phẳng (giấy nhàu, gấp nếp)
+08:41:20 Tăng cường -> Làm phẳng: hàng kẻ thẳng 0 -> 27, nếp gấp trên giấy trắng 0.0190 -> 0.0000, con dấu đỏ 0.166 -> 0.161, chữ ký xanh 0.0599 -> 0.0471, chữ trong bảng 0.0822 -> 0.0469
+08:41:28 Làm phẳng + Thần kỳ: hàng kẻ thẳng 27 (Tăng cường 0), con dấu đỏ 0.161, chữ ký xanh 0.0471, chữ trong bảng 0.0470
+08:41:41 PASS Bộ lọc Làm phẳng (giấy nhàu, gấp nếp)
+08:41:41 === Làm phẳng + Xóa thông minh + Đánh dấu
+08:42:11 xem trước Xóa thông minh (Làm phẳng): hàng kẻ thẳng 0, nếp gấp trên giấy trắng 0.0000
+08:42:25 sau xoá con dấu (Làm phẳng): đỏ 0.0000, chữ ký xanh 0.0471, hàng kẻ thẳng 27
+08:42:38 xem trước Đánh dấu (Làm phẳng): hàng kẻ thẳng 28, đường kẻ giữa bảng 0.4417 (ảnh kết quả 0.4417)
+08:42:49 nét brush đỏ trên ảnh kết quả: tâm 0.44169114995040726 (7760 điểm), đường kẻ 0.4417
+08:42:53 PASS Làm phẳng + Xóa thông minh + Đánh dấu
+08:42:53 === Xóa thông minh
+08:44:14 thao tác xoá đã lưu: [0, 1, 2, 3, 4]
+08:44:14 xoá chữ 'NGƯỜI LẬP' (Bút): 0.2075 -> 0.0000
+08:44:14 xoá con dấu (Hình chữ nhật): 0.1981 -> 0.0000
+08:44:14 xoá nét bút xanh dưới (Thần kỳ): 0.0607 -> 0.0000
+08:44:14 xoá chữ trong bảng (Xóa văn bản): 0.2204 -> 0.0000
+08:44:14 xoá nét bút xanh trên (Viết tay): 0.1090 -> 0.0000
+08:44:14 đường kẻ bảng sau Xóa văn bản: 0.138
+08:44:38 PASS Xóa thông minh
+08:44:38 === Đánh dấu (ký tên, chữ, brush, khảm, hình mờ)
+08:46:16 đánh dấu đã lưu: [0, 0, 1, 2, 4, 3]
+08:46:16 vị trí chữ ký sau khi kéo: 0.720, 0.900
+08:46:16 nét brush đỏ trên ảnh kết quả: 1.000
+08:47:04 PASS Đánh dấu (ký tên, chữ, brush, khảm, hình mờ)
+08:47:04 === Nhiều nét vẽ rồi rời ứng dụng (dữ liệu lớn)
+08:48:12 PASS Nhiều nét vẽ rồi rời ứng dụng (dữ liệu lớn)
+08:48:12 === Tiêu đề trang + Cắt dán
+08:48:45 tiêu đề lề trên 0.000 -> 0.061, số trang lề dưới 0.000 -> 0.030
+08:49:01 tờ ghép: 3508x2480
+08:49:01 tờ ghép ô trái: 0.054
+08:49:01 tờ ghép ô phải: 0.062
+08:49:19 PASS Tiêu đề trang + Cắt dán
+08:49:19 === Nhập 12 ảnh lớn (12 MP)
+08:49:33 nhập 12 ảnh lớn: 2.3s đến trình chỉnh sửa
+08:49:58 nhập + xử lý 12 ảnh lớn: 27.5s
+08:50:16 PASS Nhập 12 ảnh lớn (12 MP)
+08:50:16 === Danh sách + tìm kiếm
+08:50:33 PASS Danh sách + tìm kiếm
+08:50:33 === Xoá tài liệu
+08:50:45 số tài liệu: 20 -> 19
+08:50:45 PASS Xoá tài liệu
+08:50:45 === Chạm đúp không mở trùng màn hình
+08:51:28 cửa sổ của DocumentActivity sau chạm đúp 'Chia sẻ': 2
+08:51:45 PASS Chạm đúp không mở trùng màn hình
+08:51:45 === Lật trang rồi thao tác ngay
+08:52:12 xoay trước/sau: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] [0, 0, 270, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+08:52:27 PASS Lật trang rồi thao tác ngay
+08:52:27 === Nhập tệp hỏng / không phải ảnh
+08:52:34 Starting: Intent { act=android.intent.action.SEND typ=image/jpeg cmp=vn.quettailieu.scanner/.MainActivity (has extras) }
+08:52:40 Starting: Intent { act=android.intent.action.SEND typ=image/jpeg cmp=vn.quettailieu.scanner/.MainActivity (has extras) }
+08:52:45 Starting: Intent { act=android.intent.action.SEND typ=image/jpeg cmp=vn.quettailieu.scanner/.MainActivity (has extras) }
+08:53:05 Starting: Intent { act=android.intent.action.SEND typ=image/jpeg cmp=vn.quettailieu.scanner/.MainActivity (has extras) }
+08:53:11 nhập bad_trunc.jpg -> CropActivity
+08:53:33 Starting: Intent { act=android.intent.action.SEND typ=image/jpeg cmp=vn.quettailieu.scanner/.MainActivity (has extras) }
+08:53:38 nhập bad_head.jpg -> MainActivity
+08:53:38 PASS Nhập tệp hỏng / không phải ảnh
+08:53:38 === Nhiều định dạng ảnh + EXIF + kiểm tra PDF/JPG xuất ra
+08:53:55 định dạng: 13/13 trang, kích thước [(611, 803), (604, 806), (613, 807), (401, 303), (305, 407), (615, 809), (617, 811), (300, 412), (310, 420), (430, 320), (9, 11), (3000, 61), (6000, 8000)]
+08:54:15 PDF Letter: Scan 02-01-2027 08.53.pdf, 603526 byte
+08:54:32 PDF Theo kích thước ảnh: Scan 02-01-2027 08.53.pdf, 603511 byte
+08:54:49 PDF A4: Scan 02-01-2027 08.53.pdf, 603520 byte
+08:55:01 PASS Nhiều định dạng ảnh + EXIF + kiểm tra PDF/JPG xuất ra
+08:55:01 === Tìm kiếm không dấu + tên dài
+08:55:49 PASS Tìm kiếm không dấu + tên dài
+08:55:49 === Đổi cấu hình (cỡ chữ) ở từng màn hình
+08:57:02 PASS Đổi cấu hình (cỡ chữ) ở từng màn hình
+08:57:02 === Không giữ hoạt động (lưu/khôi phục trạng thái)
+08:58:47 PASS Không giữ hoạt động (lưu/khôi phục trạng thái)
+08:58:47 === Tiến trình bị thu hồi khi ở nền
+08:59:55 tiến trình trước/sau am kill: '25467' -> ''
+09:00:18 PASS Tiến trình bị thu hồi khi ở nền
+09:00:18 === Khôi phục bản nháp sau khi bị buộc dừng
+09:00:55 số tài liệu trước/sau khi buộc dừng: 25 -> 26
+09:01:26 PASS Khôi phục bản nháp sau khi bị buộc dừng
+09:01:26 === Từ chối quyền máy ảnh
+09:02:13 PASS Từ chối quyền máy ảnh
+09:02:13 === Máy ảnh bị chặn giữa chừng + Thử lại
+09:02:55 PASS Máy ảnh bị chặn giữa chừng + Thử lại
+09:02:55 === Dừng ứng dụng giữa chừng
+09:03:06 PASS Dừng ứng dụng giữa chừng
+09:03:06 === Monkey 2500 thao tác ngẫu nhiên
+09:04:14 PASS Monkey 2500 thao tác ngẫu nhiên
+09:04:15 DONE 45/45
