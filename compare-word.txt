@@ -1,0 +1,27 @@
+Java (Word): 35 trang x 3 khổ giấy, phân tích 25764 ms, cắt hình 225 ms, document.xml 103 ms
+Swift (Word):35 trang x 3 khổ giấy, phân tích 20368 ms, cắt hình 198 ms, document.xml 56 ms
+Word: 35 trang x 3 khổ giấy (a4 / fit / letter): 355 dòng tóm tắt trùng (105 lượt phân tích, 60 hình có mã băm điểm ảnh, 84 phần DOCX)
+Word: 294 / 294 file trùng từng byte (document.xml 105/105, mô hình trang 105/105, phần DOCX 84/84; 19488277 byte); 108 file .docx mở được, 984 mục trùng nội dung (bản Swift nén 864 mục)
+Word: lượt phân tích có bảng 84, có khử nghiêng 30, có hộp chữ 9, có đường kẻ rời 21
+KẾT QUẢ ĐỐI CHIẾU WORD JAVA/SWIFT: TRÙNG (0 điểm lệch)
+Java (Word): 35 trang x 3 khổ giấy, phân tích 16655 ms, cắt hình 103 ms, document.xml 111 ms
+Swift (Word):35 trang x 3 khổ giấy, phân tích 14512 ms, cắt hình 90 ms, document.xml 59 ms
+Word: 35 trang x 3 khổ giấy (a4 / fit / letter): 355 dòng tóm tắt trùng (105 lượt phân tích, 60 hình có mã băm điểm ảnh, 84 phần DOCX)
+Word: 294 / 294 file trùng từng byte (document.xml 105/105, mô hình trang 105/105, phần DOCX 84/84; 17238401 byte); 108 file .docx mở được, 984 mục trùng nội dung (bản Swift nén 864 mục)
+Word: lượt phân tích có bảng 84, có khử nghiêng 30, có hộp chữ 9, có đường kẻ rời 22
+KẾT QUẢ ĐỐI CHIẾU WORD JAVA/SWIFT: TRÙNG (0 điểm lệch)
+Java (sửa chính tả): 107 trang, 1358 dòng, 364 dòng có sửa, 0 dòng sửa lại vẫn đổi, 374 ms
+Java (Word): 25 trang x 3 khổ giấy, phân tích 8328 ms, cắt hình 281 ms, document.xml 463 ms
+Swift (sửa chính tả): 107 trang, 1358 dòng, 364 dòng có sửa, 0 dòng sửa lại vẫn đổi, 472 ms
+Swift (Word):25 trang x 3 khổ giấy, phân tích 8008 ms, cắt hình 220 ms, document.xml 166 ms
+Word: 25 trang x 3 khổ giấy (a4 / fit / letter): 733 dòng tóm tắt trùng (75 lượt phân tích, 273 hình có mã băm điểm ảnh, 309 phần DOCX)
+Word: 460 / 460 file trùng từng byte (document.xml 75/75, mô hình trang 75/75, phần DOCX 309/309, sửa chính tả 1/1; 88353805 byte); 79 file .docx mở được, 1182 mục trùng nội dung (bản Swift nén 632 mục)
+Word: lượt phân tích có bảng 21, có khử nghiêng 9, có hộp chữ 42, có đường kẻ rời 27
+KẾT QUẢ ĐỐI CHIẾU WORD JAVA/SWIFT: TRÙNG (0 điểm lệch)
+Sửa chính tả out/word-junk-java/spell.txt: 231 dòng giữ nguyên + 23 dòng phải sửa, 0 dòng lệch đáp án
+Sửa chính tả out/word-junk-swift/spell.txt: 231 dòng giữ nguyên + 23 dòng phải sửa, 0 dòng lệch đáp án
+KẾT QUẢ KIỂM TRA SỬA CHÍNH TẢ: ĐẠT
+INFO (lệch, không tính) wd_hoadon_gop: bảng 1 — kiểu chữ trong ô đúng (1 lệch): (1, 11) 'CỘNG:': đậm=False nghiêng=False cỡ=13.5, cần đậm=True nghiêng=False cỡ=13.0
+INFO (lệch, không tính) wd_hoadon_gop: kiểu chữ (đậm / nghiêng / cỡ) của 14 khúc chữ đúng — 4 lệch: 'QUÁN CHÁO LÒNG MẪU': đậm=False nghiêng=False gạch chân=False cỡ=21.0, cần đậm=True nghiêng=False gạch chân=False cỡ=20.0; 'HÓA ĐƠN BÁN LẺ': đậm=False nghiêng=False gạch chân=False cỡ=21.0, cần đậm=True nghiêng=False gạch chân=False cỡ=22.0; 'NGƯỜI NHẬN HÀNG': đậm=False nghiêng=False gạch chân=False cỡ=12.5, cần đậm=True nghiêng=False gạch chân=False cỡ=12.0; 'NGƯỜI LẬP PHIẾU': đậm=False nghiêng=False gạch chân=False cỡ=12.5, cần đậm=True nghiêng=False gạch chân=False cỡ=12.0
+KẾT QUẢ KIỂM TRA WORD: 379 kiểm tra, 0 lỗi
+KẾT QUẢ KIỂM TRA DOCX: 158 file (2364 mục, 1264 mục nén, 27622757 byte), 0 file lỗi

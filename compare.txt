@@ -1,0 +1,9 @@
+Java: 235 ảnh, tìm mép 6140 ms, lọc 132799 ms
+Swift: 235 ảnh, tìm mép 6431 ms, lọc 122626 ms
+Tìm mép: 235 ảnh, 134 có tứ giác, 134 trùng tới 0.001 px, lệch lớn nhất 0.0010 px
+Trang giấy tổng hợp có toạ độ thật: Java đúng 43/48, Swift đúng 43/48 (sai số <1.5% đường chéo)
+Bộ lọc: 2275 lượt, 2275 trùng tuyệt đối; 365 ảnh so từng điểm (0/420004864 giá trị lệch, lớn nhất 0)
+Hình học: 403 tứ giác; PDF: 9 file trùng từng byte; Retouch: 99 dòng
+Làm phẳng: 175 lượt lọc (175 trùng tuyệt đối), 57 ảnh so từng điểm (0/93938898 giá trị lệch, lớn nhất 0); 34 dòng trường nắn (28 có nắn, 34 trùng tuyệt đối)
+KẾT QUẢ ĐỐI CHIẾU JAVA/SWIFT: TRÙNG (0 điểm lệch)
+PDF: 18 file, 0 lỗi

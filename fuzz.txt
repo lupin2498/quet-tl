@@ -1,0 +1,13 @@
+DocDetector: xong (2689 ms)
+Geom: xong
+Enhancer: xong (35791 ms)
+Retouch: xong (1802 ms)
+Làm phẳng: trang chữ cong 5: lưới 28x37, 18 dòng, dịch tối đa 6.65, xoay ngang 0
+Làm phẳng: trang chữ cong 6: lưới 28x37, 18 dòng, dịch tối đa 6.76, xoay ngang 0
+Flatten: xong (1738 ms)
+   VietSpell: trang 12000 từ 221 ms
+VietSpell (sửa chính tả): xong (749 ms)
+   Word: trang chữ giả: 530 dòng, 16 bảng, 500 hình, 5 trang khử nghiêng
+DocLayout + DocxWriter (Word): xong (7519 ms)
+PdfWriter: xong
+KẾT QUẢ FUZZ (Swift): 138021 kiểm tra, 0 lỗi
