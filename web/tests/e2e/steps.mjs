@@ -1481,6 +1481,7 @@ step('Đánh dấu (Brush, Khảm, Thêm văn bản, hình mờ, Ký tên + kéo
   // sửa chữ: chọn công cụ Thêm văn bản, chạm vào mục chữ rồi chạm lần nữa -> hộp thoại sửa
   await s.tap('Thêm văn bản');
   const tx = (await marks())[3];
+  await s.tapReady();
   await page.mouse.click(...P(tx.x, tx.y));
   await sleep(450);
   await page.mouse.click(...P(tx.x, tx.y));
@@ -1504,6 +1505,7 @@ step('Đánh dấu (Brush, Khảm, Thêm văn bản, hình mờ, Ký tên + kéo
     return [r.x + r.width / 2, r.y + r.height / 2, getComputedStyle(g[0].ownerSVGElement).display];
   });
   check(del[2] !== 'none', 'Mục chữ vừa thêm không được chọn (không có khung chọn)');
+  await s.tapReady();
   await page.mouse.click(del[0], del[1]);
   await page.waitForFunction(() => window.__qtl.topScreen().debug.marks().length === 6, null, { timeout: 5000 }).catch(() => {
     throw new Fail('Nút ✕ ở khung chọn không xoá mục chữ');
@@ -3373,6 +3375,7 @@ step('Phóng to trang (lăn chuột, chạm đúp, chụm / dang hai ngón tới
   v = await view();
   check(Math.abs(v.zoom - 1) < 1e-6, 'Lăn chuột thu nhỏ phải dừng ở vừa khung, đang là ' + v.zoom.toFixed(3));
   // chạm đúp: phóng 2,5 lần tại chỗ chạm; chạm đúp lần nữa: về vừa khung
+  await s.tapReady();
   await page.mouse.dblclick(cx, cy);
   await sleep(250);
   v = await view();
