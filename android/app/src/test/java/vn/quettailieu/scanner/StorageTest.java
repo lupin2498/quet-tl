@@ -276,6 +276,25 @@ public class StorageTest {
     }
 
     @Test
+    public void refusedRemovalKeepsThePageNumbers() throws Exception {
+        DocStore.Doc d = Fx.doc(app, 3);
+        d.header = new Edits.Header();
+        d.header.pageNum = true;
+        DocStore.write(d);
+        String first = d.pages.get(0).hdr;
+        assertTrue(first, first.endsWith("1/3"));
+        File b = Fx.block(d);
+        try {
+            DocStore.removePage(d, d.pages.get(1));
+            fail();
+        } catch (IOException expected) {
+        }
+        assertEquals("trang không xoá được thì số trang in trên các trang khác phải như cũ", first, d.pages.get(0).hdr);
+        assertTrue(d.pages.get(2).hdr.endsWith("3/3"));
+        Fx.unblock(b);
+    }
+
+    @Test
     public void droppingSeveralPagesIsAllOrNothing() throws Exception {
         DocStore.Doc d = Fx.doc(app, 4);
         List<DocStore.Page> before = new ArrayList<>(d.pages);

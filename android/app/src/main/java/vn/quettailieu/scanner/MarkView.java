@@ -304,6 +304,8 @@ final class MarkView extends PageCanvasView {
             // về trạng thái trước khi kéo: bị huỷ (đặt thêm ngón thứ hai để phóng to) thì dừng ở đó — mục không xê dịch,
             // không có bước hoàn tác thừa; không thì lưu bước hoàn tác rồi mới đặt mục vào chỗ mới
             float x = sel.x, y = sel.y, size = sel.size;
+            // kéo một vòng rồi trả đúng chỗ cũ: cũng không có gì thay đổi
+            if (x == startX && y == startY && size == startSize) return;
             sel.x = startX;
             sel.y = startY;
             sel.size = startSize;

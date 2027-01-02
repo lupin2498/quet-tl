@@ -246,6 +246,20 @@ public class TouchTest {
     }
 
     @Test
+    public void markDraggedBackToItsPlaceIsNoChange() {
+        MarkView v = markView();
+        v.setTool(MarkView.T_MOVE);
+        v.marks.add(text("Mẫu chữ"));
+        send(v, MotionEvent.ACTION_DOWN, screenOf(v, 0.5f, 0.5f));
+        send(v, MotionEvent.ACTION_MOVE, screenOf(v, 0.7f, 0.6f));
+        send(v, MotionEvent.ACTION_MOVE, screenOf(v, 0.5f, 0.5f));
+        send(v, MotionEvent.ACTION_UP, screenOf(v, 0.5f, 0.5f));
+        assertEquals(0.5f, v.marks.get(0).x, 0f);
+        assertEquals("kéo rồi trả đúng chỗ cũ không phải một thay đổi", 0, before);
+        assertEquals("không phải cú chạm mở hộp thoại sửa chữ", 0, tapped);
+    }
+
+    @Test
     public void tapOnSelectedMarkEdits() {
         MarkView v = markView();
         v.setTool(MarkView.T_MOVE);

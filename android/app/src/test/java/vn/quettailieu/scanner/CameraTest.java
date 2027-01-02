@@ -83,6 +83,9 @@ public class CameraTest {
     @Test
     public void importThatCannotBeSavedLeavesNothingBehind() throws Exception {
         DocStore.Doc d = Fx.doc(app, 1);
+        d.header = new Edits.Header();
+        d.header.pageNum = true;
+        DocStore.write(d);
         ActivityController<CameraActivity> c = Robolectric.buildActivity(CameraActivity.class, Fx.open(app, CameraActivity.class, d)).setup();
         Intent r = picked(2);
         int before = cacheJpegs(app);
@@ -91,6 +94,7 @@ public class CameraTest {
         Fx.waitToast("Lỗi lưu ảnh");
         Fx.spin(50);
         assertEquals("trang không lưu được thì không giữ trong bộ nhớ như đã có", 1, d.pages.size());
+        assertTrue("số trang in trên trang cũ: " + d.pages.get(0).hdr, d.pages.get(0).hdr.endsWith("1/1"));
         assertEquals("ảnh gốc của trang không lưu được", 1, Fx.countSuffix(d.dir, "_src.jpg"));
         assertEquals("ảnh tạm", before, cacheJpegs(app));
         for (Intent i; (i = shadowOf(c.get()).getNextStartedActivity()) != null; ) {

@@ -1204,6 +1204,7 @@ public class CameraActivity extends BaseActivity {
             } catch (IOException e) {
                 // không ghi được tài liệu (hết dung lượng): bỏ trang vừa thêm, nếu không nó mất lặng lẽ khi đóng ứng dụng
                 doc.pages.remove(p);
+                DocStore.syncHeader(doc);
                 doc.file(p.src).delete();
                 throw e;
             }

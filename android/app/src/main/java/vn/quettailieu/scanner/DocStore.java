@@ -507,6 +507,8 @@ final class DocStore {
             d.pages.clear();
             d.pages.addAll(all);
             d.modified = before;
+            // write đã đánh số lại các trang còn lại: trả về như cũ
+            syncHeader(d);
             throw e;
         }
         for (Page p : ps) deletePageFiles(d, p);
