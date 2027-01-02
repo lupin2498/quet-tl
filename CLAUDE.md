@@ -263,7 +263,7 @@ Giao diện tiếng Việt.
     `ocr_pages.mjs`), `e2e/` (Playwright: `run.mjs`, `steps.mjs` — các bước tương ứng `tests/android/run_tests.py`,
     `steps_edge.mjs` — tình huống ngoài luồng chính: worker chết, kho từ chối ghi / mất file, đóng ứng dụng giữa chừng,
     thẻ bị che, nhấc tay lệch điểm di chuyển cuối, tài liệu 150 trang, trợ năng, bấm ngẫu nhiên với `MONKEY_SEED` /
-    `MONKEY_ACTIONS`; tổng cộng 70 bước, WebKit 69,
+    `MONKEY_ACTIONS`; tổng cộng 71 bước, WebKit 70,
     `lib.mjs`, `make_inputs.py`; `summary.md` ghi lại sau TỪNG bước, bước chạy quá `STEP_TIMEOUT_S` giây bị coi là treo;
     khác biệt giữa các trình duyệt thử đã gặp: Firefox của Playwright BỎ sự kiện bấm / nhả chuột ngoài khung nhìn và
     không chặn (`route`) được yêu cầu của worker — bước thử dùng máy chủ riêng với `deny`; máy CI dùng phông DejaVu Sans
@@ -281,7 +281,9 @@ Giao diện tiếng Việt.
     `window.open`; bộ chọn file thật không mở được dưới Playwright — phép thử chọn ảnh chậm bằng hộp thoại thật làm
     tay với `MiniBrowser`, cách làm ghi ở `slowImport`),
     `serve.mjs` (máy chủ trang tĩnh; `deny` giả lập bản cài thiếu file, `swap` giả lập CDN còn giữ file cũ, `pages` phát
-    ở thư mục con theo cách của GitHub Pages: `run.mjs --pages /quet-tl/`, CI chạy như vậy), `live.mjs` (so từng file của
+    ở thư mục con theo cách của GitHub Pages: `run.mjs --pages /quet-tl/`, CI chạy như vậy; `run.mjs --from <bản-dựng>`:
+    cài bản ĐANG đặt trên mạng — `git archive origin/gh-pages` — rồi cập nhật lên bản đang thử, tài liệu do bản cũ ghi phải
+    còn nguyên; thiếu tham số này thì bước đó bị bỏ qua), `live.mjs` (so từng file của
     trang ĐANG đặt trên mạng với bản dựng; dùng thử trang đó: `run.mjs --url <địa-chỉ>`). Playwright / ESLint KHÔNG nằm trong
     `web/package.json` (ứng dụng không cần): cài riêng, phiên bản ghim ở đầu `web.yml`.
 - `tests/android/run_tests.py` — kiểm thử giao diện tự động trên máy ảo (adb + uiautomator); mã thoát khác 0 nếu có bước lỗi.

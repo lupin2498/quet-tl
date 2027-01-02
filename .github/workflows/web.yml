@@ -211,8 +211,18 @@ jobs:
           NODE_PATH: ${{ runner.temp }}/tools/node_modules
           TEST_ONLY: ${{ github.event.inputs.only }}
           STEP_TIMEOUT_S: "300"
-        # phát theo cách của GitHub Pages (thư mục con, đệm 10 phút, gzip): đúng nơi bản web được đặt
-        run: node web/tests/e2e/run.mjs --browser ${{ matrix.browser }} --out test-out --pages /quet-tl/
+        # phát theo cách của GitHub Pages (thư mục con, đệm 10 phút, gzip): đúng nơi bản web được đặt. --from: bản ĐANG đặt
+        # trên mạng (nhánh gh-pages) — người đã cài bản đó sẽ cập nhật thẳng lên bản này với tài liệu do bản đó ghi.
+        run: |
+          from=()
+          if git fetch -q --depth=1 origin gh-pages; then
+            mkdir -p "$RUNNER_TEMP/live"
+            git archive FETCH_HEAD | tar x -C "$RUNNER_TEMP/live"
+            from=(--from "$RUNNER_TEMP/live")
+          else
+            echo "::warning::Chưa có nhánh gh-pages: bỏ qua bước cập nhật từ bản đang đặt trên mạng"
+          fi
+          node web/tests/e2e/run.mjs --browser ${{ matrix.browser }} --out test-out --pages /quet-tl/ "${from[@]}"
 
       # Nút Quay lại THẬT trên thanh công cụ (trình duyệt có giao diện trong Xvfb, bấm bằng xdotool): page.goBack() của
       # bộ e2e không đi qua cơ chế "bỏ qua mục lịch sử tạo ra khi người dùng không thao tác" của trình duyệt. --strict:

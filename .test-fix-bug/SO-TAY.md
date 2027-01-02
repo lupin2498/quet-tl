@@ -63,7 +63,7 @@
 | Word | check_docx dựng bằng LibreOffice ở A4 và Letter, trang ngang, phông máy chữ, ML Kit / Vision / Tesseract thật, rác, fuzz | Word thật của Microsoft |
 | Android | 71 thử đơn vị (lưu trữ, vòng đời, hộp thoại, cảm ứng, ảnh, máy ảnh) + 45 bước máy ảo x 3 API | máy thật, ML Kit ngoài máy ảo |
 | iOS | SelfTest + SelfTestBugs trên Simulator, lõi trên Linux | máy thật, iOS 15, máy ảnh, xuống nền thật |
-| Web | 70 bước x 3 trình duyệt, nút Quay lại thật, lõi so JVM | iPhone thật (bộ nhớ, bảng chia sẻ, bàn phím ảo) |
+| Web | 71 bước x 3 trình duyệt (có cập nhật từ bản đang công khai), nút Quay lại thật, lõi so JVM | iPhone thật (bộ nhớ, bảng chia sẻ, bàn phím ảo) |
 ## Việc còn treo
 - [ ] Tìm mép: ~1% ảnh tổng hợp vẫn mất nội dung (giấy trắng trên nền trắng thiếu sáng, trang tràn khung có bảng lớn).
 - [ ] Làm phẳng: lưới nét đứt dày / vạch ngắn ngẫu nhiên không bị xoá; giấy ô li nhận là bảng; cỡ 2700 còn vài chỗ sát ngưỡng.

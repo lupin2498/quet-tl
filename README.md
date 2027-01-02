@@ -21,7 +21,10 @@ vd. Làm phẳng + Thần kỳ, Làm phẳng + Đen trắng — áp theo thứ t
 màu sau). Chuyển sang Word ở bản 1.7 bớt sai chính tả: chữ nhận dạng được **sửa chính tả tiếng Việt** trước khi dàn trang
 (dấu thanh / dấu mũ đọc sai, đ thành d, I / l lẫn nhau...; tên riêng, địa danh ngoài từ điển như Đắk Lắk, Bắc Kạn, Krông
 Pắc và văn bản không dấu được giữ nguyên), và trang chụp độ phân giải cao được nhận dạng trên **ảnh đầy
-đủ** thay vì ảnh thu nhỏ (chữ nhỏ đủ lớn cho bộ nhận dạng).
+đủ** thay vì ảnh thu nhỏ (chữ nhỏ đủ lớn cho bộ nhận dạng). Bản 1.7.1 là bản sửa lỗi của đợt kiểm thử toàn diện 01/2027
+trên cả ba nền tảng: không mất trang, chữ ký hay nét vẽ khi máy hết chỗ, khi ứng dụng bị đóng hoặc xuống nền giữa chừng;
+vùng cắt tự động không còn cắt mất chữ ở trang kín khung; vệt nếp gấp chạy qua chữ được xoá mà chữ còn nguyên; file Word
+đúng cỡ chữ, đậm, nghiêng, gạch chân ở từ ngắn, con số và biểu mẫu để điền.
 
 - Android: thư mục [`android/`](android/) — xem [android/README.md](android/README.md).
 - iOS: thư mục [`ios/`](ios/) — Swift/UIKit, iOS 15+. Bộ tìm mép `DocDetector.swift` là bản port từ Java

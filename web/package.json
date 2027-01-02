@@ -1,6 +1,6 @@
 {
   "name": "quettailieu-web",
-  "version": "1.7.0",
+  "version": "1.7.1",
   "private": true,
   "description": "Quét Tài Liệu — bản web (PWA). Thư viện ngoài duy nhất: bộ nhận dạng chữ Tesseract.js cho tính năng chuyển sang Word.",
   "type": "module",

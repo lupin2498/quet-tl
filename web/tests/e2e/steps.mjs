@@ -2445,6 +2445,112 @@ step('Cập nhật phiên bản ("Có bản cập nhật" → Tải lại; chưa
   }
 });
 
+step('Cập nhật từ bản đang đặt trên mạng lên bản này (tài liệu có xoá, đánh dấu, tiêu đề giữ nguyên; sửa tiếp, xuất, mở khi mất mạng)', async (t) => {
+  // Người dùng đã cài bản đang công khai sẽ sang thẳng bản này với tài liệu do bản CŨ ghi: bước "Cập nhật phiên bản" ở trên
+  // chỉ đổi mã bản dựng nên không thấy được lỗi khi định dạng lưu / tên file trong kho đổi giữa hai bản. Các nút bấm ở nửa
+  // đầu là của bản cũ: đổi nhãn một nút thì nhận cả nhãn cũ cho tới khi bản mới được đưa lên.
+  const build = (dir) => /BUILD = '([^']*)'/.exec(fs.readFileSync(path.join(dir, 'js/version.js'), 'utf8'))[1];
+  const old = build(t.env.from);
+  if (old === t.env.build) {
+    t.note('Bản đang đặt trên mạng chính là bản đang thử (' + old + '): không có gì để cập nhật');
+    return;
+  }
+  const { startServer } = await import('../serve.mjs');
+  const dir = path.join(t.dir('tmp'), 'from');
+  fs.rmSync(dir, { recursive: true, force: true });
+  fs.cpSync(t.env.from, dir, { recursive: true });
+  const srv = await startServer(dir, 0, '127.0.0.1', { pages: '/quet-tl/' });
+  let up = true;
+  try {
+    const s = await t.open({ url: srv.url });
+    const page = s.page;
+    await settled(s, old);
+    check(await controlled(s), 'Service worker của bản cũ chưa điều khiển trang');
+    await s.importToEditor([t.img('edit_page.jpg'), t.img('doc_1_wood.jpg')]);
+    await s.tap('Xóa thông minh');
+    await s.screen('Xóa thông minh');
+    await s.editReady();
+    let P = await s.mapper();
+    await s.tap('Hình chữ nhật');
+    await s.drag([P(0.60, 0.838), P(0.86, 0.985)]);
+    await s.editReady();
+    await s.tap('Áp dụng');
+    await s.screen('Chỉnh sửa');
+    await s.idle();
+    await s.tap('Brush');
+    await s.screen('Đánh dấu');
+    await s.editReady();
+    P = await s.mapper();
+    await s.tap('Màu đỏ');
+    await s.drag([P(0.2, 0.108), P(0.6, 0.108)]);
+    await s.tap('Áp dụng');
+    await s.screen('Chỉnh sửa');
+    await s.idle();
+    await s.tap('Tiêu đề trang');
+    const dlg = await s.waitDialog('Tiêu đề trang');
+    await dlg.getByLabel('Tiêu đề trang').fill('BB_2026');
+    await s.tap(dlg.getByRole('checkbox', { name: /Đánh số trang ở lề dưới/ }));
+    await s.tap('Áp dụng', { scope: dlg });
+    await s.idle();
+    await s.finishToDocument();
+    const snap = async () => {
+      const d = await s.doc();
+      return JSON.stringify({ id: d.id, title: d.title, header: d.header, pages: d.pages.map((p) => ({ ...p, current: null })) });
+    };
+    const before = await snap();
+    const marks = [{ box: R.STAMP, kind: 'red' }, { box: [0.2, 0.1, 0.6, 0.116], kind: 'red' }];
+    const m0 = await s.measure(0, marks);
+    await s.home();
+    // máy chủ chuyển sang bản này
+    for (const f of fs.readdirSync(dir)) fs.rmSync(path.join(dir, f), { recursive: true, force: true });
+    fs.cpSync(t.env.dist, dir, { recursive: true });
+    await page.evaluate(async () => (await navigator.serviceWorker.getRegistration()).update());
+    const banner = page.locator('.banner', { hasText: 'Có bản cập nhật' });
+    await banner.waitFor({ state: 'visible', timeout: 90000 }).catch(() => {
+      throw new Fail('Bản đang đặt trên mạng (' + old + ') không nhận ra bản mới');
+    });
+    await s.tap(banner.getByRole('button', { name: 'Tải lại' }));
+    await settled(s, t.env.build).catch((e) => {
+      throw new Fail('Bản ' + old + ' không sang được bản này: ' + e.message);
+    });
+    // tài liệu của bản cũ: còn đủ, không đổi, ảnh trang hiện đúng
+    await s.tap(page.locator('.doc-list .doc-row').first());
+    await s.screen('Tài liệu');
+    await s.idle();
+    const after = await snap();
+    check(after === before, 'Tài liệu của bản ' + old + ' bị đổi sau khi cập nhật: ' + before.slice(0, 300) + ' -> ' + after.slice(0, 300));
+    const m1 = await s.measure(0, marks);
+    check(Math.abs(m1[0] - m0[0]) < 0.002 && Math.abs(m1[1] - m0[1]) < 0.01 && m1[0] < 0.003 && m1[1] > 0.2, 'Ảnh trang sau khi cập nhật khác trước: ' + m0.map((v) => v.toFixed(4)) + ' -> ' + m1.map((v) => v.toFixed(4)));
+    // sửa tiếp bằng bản này: đổi bộ lọc thì ảnh dựng lại từ dữ liệu bản cũ, con dấu đã xoá và nét vẽ vẫn đúng chỗ
+    await s.tap('Sửa');
+    await s.screen('Chỉnh sửa');
+    await s.idle();
+    await s.tap('Bộ lọc');
+    await page.locator('.filter-panel').waitFor({ state: 'visible' });
+    await s.tap(filterItem(s, 'Làm phẳng'));
+    await s.idle(180000);
+    await s.tap('Đóng bộ lọc');
+    await s.tap('Xong');
+    await s.screen('Tài liệu');
+    await s.idle();
+    const m2 = await s.measure(0, marks);
+    check(m2[0] < 0.003 && m2[1] > 0.2, 'Sửa tiếp bằng bản này làm mất phần xoá / nét vẽ của bản cũ: ' + m2.map((v) => v.toFixed(4)));
+    const [pdf] = await s.download(() => s.tap('Lưu PDF'), 1, t.dir('from'));
+    check(readPdf(pdf.bytes).pages === 2, 'Xuất PDF tài liệu của bản cũ được ' + readPdf(pdf.bytes).pages + ' trang');
+    // mất mạng ngay sau khi cập nhật: mở lại đúng bản này (không thiếu file, không trộn file của hai bản)
+    up = false;
+    await srv.close();
+    s.allow(/sw\.js/, /ERR_CONNECTION_REFUSED|ERR_INTERNET_DISCONNECTED|NS_ERROR_CONNECTION_REFUSED|Could not connect|Failed to fetch|Load failed/i);
+    await page.reload();
+    await settled(s, t.env.build);
+    await page.locator('.doc-list .doc-row').first().waitFor({ state: 'visible', timeout: 15000 });
+    t.note('Cập nhật từ bản đang đặt trên mạng ' + old + ': tài liệu giữ nguyên');
+  } finally {
+    if (up) await srv.close();
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+}, { needs: 'from' });
+
 step('Cập nhật khi máy chủ còn phát file bản cũ (CDN chưa đổi hết): không bao giờ trộn hai bản, tự cập nhật được sau đó', async (t) => {
   // GitHub Pages phát qua CDN có đệm 10 phút: ngay sau khi đưa bản mới lên, sw.js có thể đã mới mà file khác vẫn cũ. File cũ
   // bị cất dưới mã của bản mới thì ứng dụng đã cài hỏng tới tận bản sau — mà xoá dữ liệu trang để chữa là mất tài liệu.

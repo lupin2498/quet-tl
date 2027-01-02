@@ -30,7 +30,7 @@ const WEB = path.resolve(HERE, '..', '..');
 const REPO = path.resolve(WEB, '..');
 
 function args() {
-  const a = { dist: path.join(WEB, 'dist'), out: path.join(WEB, 'build', 'e2e'), browser: 'chromium', only: process.env.TEST_ONLY || '', inputs: '', pages: '', url: '', headed: false };
+  const a = { dist: path.join(WEB, 'dist'), out: path.join(WEB, 'build', 'e2e'), browser: 'chromium', only: process.env.TEST_ONLY || '', inputs: '', pages: '', url: '', from: '', headed: false };
   const v = process.argv.slice(2);
   for (let i = 0; i < v.length; i++) {
     const k = v[i];
@@ -47,6 +47,10 @@ function args() {
 const A = args();
 if (!fs.existsSync(path.join(A.dist, 'index.html')) || !fs.existsSync(path.join(A.dist, 'core.js'))) {
   console.error('Chưa có bản dựng ở ' + A.dist + ' — chạy web/build.sh trước.');
+  process.exit(2);
+}
+if (A.from && !fs.existsSync(path.join(A.from, 'sw.js'))) {
+  console.error('--from ' + A.from + ': không phải một bản dựng của ứng dụng (thiếu sw.js).');
   process.exit(2);
 }
 fs.rmSync(A.out, { recursive: true, force: true });
@@ -84,6 +88,8 @@ const swManifest = (() => {
 
 const env = {
   url: srv.url, origin: new URL(srv.url).origin, srv, dist: path.resolve(A.dist), browserName: A.browser, pw,
+  /** Bản dựng đang đặt trên mạng (nhánh gh-pages): bước "Cập nhật từ bản đang đặt trên mạng" cài bản này trước. */
+  from: A.from ? path.resolve(A.from) : '',
   get browser() {
     return browser;
   },
@@ -257,6 +263,10 @@ for (let i = 0; i < steps.length; i++) {
   if (only && !only.test(st.name)) continue;
   if (st.browsers && !st.browsers.includes(A.browser)) {
     results.push({ name: st.name, ok: true, sec: 0, skipped: 'chỉ chạy trên ' + st.browsers.join(', ') });
+    continue;
+  }
+  if (st.needs && !env[st.needs]) {
+    results.push({ name: st.name, ok: true, sec: 0, skipped: 'cần --' + st.needs });
     continue;
   }
   ran++;
