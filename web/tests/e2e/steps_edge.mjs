@@ -867,6 +867,86 @@ step('Lõi xử lý ảnh chết giữa lúc Xóa thông minh: các nét đã xo
   ok.done();
 });
 
+step('Ký tên khi máy nằm ngang rồi xoay lại dọc (và ngược lại): chữ ký còn đủ, không bị cắt', async (t) => {
+  const s = await t.open();
+  const page = s.page;
+  const ok = gather();
+  await s.importToEditor([t.img('edit_page.jpg')]);
+  await s.idle();
+  await s.tap('Brush');
+  await s.screen('Đánh dấu');
+  await s.editReady();
+  const pad = page.locator('.pad-layer');
+  const area = pad.getByLabel('Khung ký tên');
+  /** Khung bao nét ký đang NHÌN THẤY trên khung ký (điểm màn hình; bỏ đường kẻ xám), null khi không còn nét nào. */
+  const seen = () => area.evaluate((cv) => {
+    const k = cv.width / cv.clientWidth;
+    const d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data;
+    let b = null;
+    for (let y = 0; y < cv.height; y++) for (let x = 0; x < cv.width; x++) {
+      const i = (y * cv.width + x) * 4;
+      if (d[i + 3] < 128 || d[i] + d[i + 1] + d[i + 2] > 330) continue;
+      if (!b) b = [x, y, x, y];
+      b = [Math.min(b[0], x), b[1], Math.max(b[2], x), y];
+    }
+    return b && b.map((v) => v / k);
+  });
+  /** [số chữ ký đã lưu, tỉ lệ rộng / cao của NÉT MỰC trong ảnh chữ ký mới nhất]. */
+  const placed = () => page.evaluate(async () => {
+    const Store = await import(new URL('js/store.js', document.baseURI).href);
+    const all = await Store.signList(); // mới nhất trước
+    const bmp = await createImageBitmap(all[0].blob);
+    const cv = document.createElement('canvas');
+    cv.width = bmp.width;
+    cv.height = bmp.height;
+    const c = cv.getContext('2d');
+    c.drawImage(bmp, 0, 0);
+    const d = c.getImageData(0, 0, cv.width, cv.height).data;
+    const b = [1e9, 1e9, -1, -1];
+    for (let y = 0; y < cv.height; y++) for (let x = 0; x < cv.width; x++) {
+      if (d[(y * cv.width + x) * 4 + 3] < 128) continue;
+      b[0] = Math.min(b[0], x);
+      b[1] = Math.min(b[1], y);
+      b[2] = Math.max(b[2], x);
+      b[3] = Math.max(b[3], y);
+    }
+    return [all.length, (b[2] - b[0]) / (b[3] - b[1])];
+  });
+  const sizes = { ngang: { width: 860, height: 400 }, dọc: { width: 390, height: 840 } };
+  let n = 0;
+  for (const [from, to] of [['ngang', 'dọc'], ['dọc', 'ngang']]) {
+    await page.setViewportSize(sizes[from]);
+    await s.painted();
+    // thư viện còn trống thì vào công cụ là mở khung ký ngay, đã có chữ ký mẫu thì bấm "Chữ ký mới"
+    await s.tap(n ? '＋ Chữ ký mới' : 'Ký tên');
+    await pad.waitFor({ state: 'visible', timeout: 10000 });
+    const box = await area.boundingBox();
+    const B = (u, v) => [box.x + u * box.width, box.y + v * box.height];
+    await flick(area, [B(0.06, 0.9), B(0.2, 0.15), B(0.35, 0.9), B(0.6, 0.12), B(0.94, 0.88), B(0.95, 0.86)]);
+    await s.painted();
+    const a = await seen();
+    check(a && a[2] - a[0] > box.width * 0.7, 'phép thử không ký được khi màn hình ' + from + ' (' + JSON.stringify(a) + ')');
+    const ratio = (a[2] - a[0]) / (a[3] - a[1]);
+    await page.setViewportSize(sizes[to]);
+    await page.waitForTimeout(300);
+    await s.painted();
+    const b = await seen();
+    const now = b ? (b[2] - b[0]) / (b[3] - b[1]) : 0;
+    ok(Math.abs(now / ratio - 1) < 0.08, 'xoay từ ' + from + ' sang ' + to + ': chữ ký trên khung méo hoặc bị cắt (rộng / cao ' + now.toFixed(2) +
+      ' thay vì ' + ratio.toFixed(2) + ')');
+    await t.shot(s, 'xoay_khi_ky_' + (to === 'dọc' ? 'doc' : 'ngang'));
+    await s.tap(pad.getByRole('button', { name: 'Lưu chữ ký' }));
+    await pad.waitFor({ state: 'hidden', timeout: 15000 });
+    n++;
+    const [count, kept] = await placed();
+    console.log('     ' + from + ' -> ' + to + ': rộng / cao lúc ký ' + ratio.toFixed(2) + ', sau khi xoay ' + now.toFixed(2) + ', ảnh lưu ' + kept.toFixed(2));
+    check(count === n, 'chữ ký không được lưu (' + count + ' / ' + n + ')');
+    ok(Math.abs(kept / ratio - 1) < 0.08, 'xoay từ ' + from + ' sang ' + to + ': ảnh chữ ký lưu lại bị cắt (rộng / cao ' + kept.toFixed(2) + ' thay vì ' + ratio.toFixed(2) + ')');
+  }
+  await page.setViewportSize({ width: 412, height: 915 });
+  ok.done();
+});
+
 step('Khung ký tên trên máy chậm: bấm Lưu hai lần chỉ thêm một chữ ký; không xoá được chữ ký mẫu thì báo', async (t) => {
   const s = await t.open();
   const page = s.page;

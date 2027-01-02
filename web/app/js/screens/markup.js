@@ -648,6 +648,25 @@ export function openMarkup(doc, page, startTool, opts = {}) {
       }
       return b;
     };
+    /**
+     * Khung đổi cỡ giữa lúc ký (xoay máy ngang cho rộng rồi xoay lại): đưa chữ ký vào trọn trong khung mới — dời vừa đủ, chỉ
+     * thu nhỏ khi không vừa. Không thì phần nằm ngoài vừa không nhìn thấy vừa bị cắt khỏi ảnh chữ ký.
+     */
+    const fit = () => {
+      const cw = pad.clientWidth, ch = pad.clientHeight;
+      const b = extent();
+      if (!b || !cw || !ch || (b[0] >= 0 && b[1] >= 0 && b[2] <= cw && b[3] <= ch)) return;
+      const edge = STROKE * 1.5;
+      const bw = b[2] - b[0], bh = b[3] - b[1];
+      const k = Math.min(1, (cw - 2 * edge) / Math.max(1, bw), (ch - 2 * edge) / Math.max(1, bh));
+      const x0 = Math.max(edge, Math.min(b[0], cw - edge - bw * k)), y0 = Math.max(edge, Math.min(b[1], ch - edge - bh * k));
+      for (const { pts } of paths) {
+        for (let i = 0; i < pts.length; i += 2) {
+          pts[i] = x0 + (pts[i] - b[0]) * k;
+          pts[i + 1] = y0 + (pts[i + 1] - b[1]) * k;
+        }
+      }
+    };
     /** Vẽ một nét: làm mượt bằng đường cong bậc hai qua trung điểm. */
     const trace = (ctx, p) => {
       const q = p.pts;
@@ -789,7 +808,15 @@ export function openMarkup(doc, page, startTool, opts = {}) {
         button('Đóng', 'plain', () => closePad()),
         button('Ký lại', 'plain', reset),
         button('Lưu chữ ký', 'primary', savePad)));
-    const ro = new ResizeObserver(paint);
+    let size = '';
+    const ro = new ResizeObserver(() => {
+      const now = pad.clientWidth + 'x' + pad.clientHeight;
+      if (pad.clientWidth && now !== size) {
+        if (size) fit();
+        size = now;
+      }
+      paint();
+    });
     ro.observe(pad);
     return { el: layer, reset, exportPng, paint, dispose: () => ro.disconnect() };
   }
