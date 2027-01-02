@@ -2,6 +2,7 @@
 """Kiểm tra file Word do lõi DocLayout + DocxWriter xuất ra từ các trang tổng hợp của make_word_pages.py.
 
   python3 tests/tools/check_docx.py <thư-mục-trang-vào> <thư-mục-docx> [--render] [--keep <thư-mục>] [--content-only]
+                                    [--size a4|letter|fit]
 
 Với mỗi <tên>.gt.json có <tên>.docx tương ứng:
   A. gói OOXML hợp lệ: đủ các phần, XML đúng cú pháp, phần tử con đúng thứ tự lược đồ (Word từ chối / "sửa" file sai
@@ -11,15 +12,19 @@ Với mỗi <tên>.gt.json có <tên>.docx tương ứng:
      nhận dạng lại), mọi dòng chữ có mặt (dòng chấm so không kể số dấu chấm), kiểu chữ (đậm / nghiêng / cỡ) của từng dòng
      in (chữ viết tay / dòng chấm không xét kiểu), mỗi trang quét là một section cùng khổ giấy, hình (con dấu, chữ ký,
      logo) được nhúng và KHÔNG hình nào nằm trong bảng (ô bảng chỉ chứa chữ);
-  C. (--render, cần LibreOffice + poppler) dựng lại file Word thành PDF: đúng một trang cho mỗi trang quét, vị trí từng
-     từ so với trang gốc (lệch ngang / lệch đường chân chữ, tính bằng point).
+  C. (--render, cần LibreOffice + poppler) dựng lại file Word thành PDF: đúng một trang cho mỗi trang quét, không dòng nào
+     đè lên dòng khác, vị trí từng từ so với trang gốc (lệch ngang / lệch đường chân chữ, tính bằng point).
+--size: khổ giấy đã chọn khi xuất (như EvalWord; mặc định a4) — đáp án được thu phóng vừa trang, đặt giữa trước khi so; trang
+quét nằm ngang thì section phải là trang ngang.
 --content-only: trang độ phân giải thấp — kiểu chữ (đậm / nghiêng / cỡ) chỉ ghi lại, không tính là lỗi; nội dung, bảng,
 cấu trúc vẫn kiểm đầy đủ.
 Mã thoát khác 0 nếu có kiểm tra không đạt.
 """
+import atexit
 import io
 import json
 import os
+import pathlib
 import re
 import shutil
 import subprocess
@@ -311,7 +316,7 @@ def read_doc(z):
             paras.append(info)
     for sp in doc.iter(wq("sectPr")):
         pg = sp.find("w:pgSz", NS)
-        sections.append((int(wattr(pg, "w")), int(wattr(pg, "h"))))
+        sections.append((int(wattr(pg, "w")), int(wattr(pg, "h")), wattr(pg, "orient") or "portrait"))
     pics = len(list(doc.iter("{%s}pic" % NS["pic"])))
     # khung các hình neo theo trang (pt): kiểm không hình nào nằm trong bảng
     boxes = []
@@ -365,6 +370,39 @@ def style_check(enabled, ok, what):
     return ok
 
 
+def place(gt, size):
+    """Đưa đáp án (point của trang gốc) về khổ giấy chọn khi xuất: thu phóng vừa trang, đặt giữa (như DocLayout.geometry)."""
+    w, h = float(gt["w"]), float(gt["h"])
+    if size == "fit":
+        pw, ph = w * 842.0 / max(w, h), h * 842.0 / max(w, h)
+    else:
+        a, b = (612.0, 792.0) if size == "letter" else (595.276, 841.89)
+        pw, ph = (b, a) if w > h else (a, b)
+    s = min(pw / w, ph / h)
+    ox, oy, f = (pw - w * s) / 2.0, (ph - h * s) / 2.0, gt["pt"] * s
+    for ln in gt["lines"]:
+        ln["x"], ln["x1"], ln["base"], ln["size"] = ox + ln["x"] * f, ox + ln["x1"] * f, oy + ln["base"] * f, ln["size"] * f
+        if "max_size" in ln:
+            ln["max_size"] *= f
+    for t in gt["tables"]:
+        t["xs"], t["ys"] = [ox + x * f for x in t["xs"]], [oy + y * f for y in t["ys"]]
+    for p in gt["pictures"]:
+        p["x"], p["y"], p["w"], p["h"] = ox + p["x"] * f, oy + p["y"] * f, p["w"] * f, p["h"] * f
+    gt["page"] = (pw, ph)
+    # lõi gom cỡ chữ về số nguyên (lệch tới 0,3 pt): đúng với trang giữ nguyên cỡ, còn trang A4 in sang Letter thì mọi cỡ
+    # chữ nhân 0,94 không còn là số nguyên — nới đúng phần làm tròn đó khi so cỡ chữ
+    gt["slack"] = 0.3 if abs(f - 1.0) > 0.01 else 0.0
+    return gt
+
+
+def size_ok(ln, sz, tol):
+    """Cỡ chữ khớp đáp án. Phông máy chữ (đáp án có max_size): cỡ chữ theo bề rộng, lớn hơn cỡ gốc ở chữ thường nhưng không
+    quá bước dòng (làm tròn 0,5 pt), nhỏ hơn ở chữ hoa (chữ hoa máy chữ hẹp hơn chữ hoa Times New Roman)."""
+    if "max_size" in ln:
+        return 0.75 * ln["size"] - tol <= sz <= ln["max_size"] + 0.26
+    return abs(sz - ln["size"]) <= tol
+
+
 def check_page(name, gt, doc, strict_style=True, check_style=True):
     in_tables = set()
     ok_tables = 0
@@ -406,8 +444,8 @@ def check_page(name, gt, doc, strict_style=True, check_style=True):
             if lines and cell["paras"] and not any(ln.get("hand") or ln.get("leader") for ln in lines):
                 st = style_of(cell["paras"][0], want)
                 g0 = lines[0]
-                if st is not None and (st["b"] != g0["bold"] or abs(st["sz"] - g0["size"]) > 1.01):
-                    bad_style.append("%s %r: đậm=%s cỡ=%s, cần đậm=%s cỡ=%s" % (key, want, st["b"], st["sz"], g0["bold"], g0["size"]))
+                if st is not None and (st["b"] != g0["bold"] or not size_ok(g0, st["sz"], 1.01 + gt["slack"])):
+                    bad_style.append("%s %r: đậm=%s cỡ=%s, cần đậm=%s cỡ=%.1f" % (key, want, st["b"], st["sz"], g0["bold"], g0["size"]))
             # viền đủ bốn cạnh
             if set(cell["borders"]) < {"w:top", "w:left", "w:right"} and c["r1"] == c["r0"]:
                 bad_merge.append("%s: thiếu viền (%s)" % (key, cell["borders"]))
@@ -470,9 +508,9 @@ def check_page(name, gt, doc, strict_style=True, check_style=True):
                 continue
             n_style += 1
             sz = max(szs.items(), key=lambda kv: kv[1])[0]
-            tol = 0.51 if len(sgm["text"]) >= 12 else 1.01
-            if (b * 2 > n) != sgm["bold"] or (i * 2 > n) != sgm["italic"] or abs(sz - sgm["size"]) > tol:
-                style_bad.append("%r: đậm=%s nghiêng=%s cỡ=%s, cần đậm=%s nghiêng=%s cỡ=%s" % (
+            tol = (0.51 if len(sgm["text"]) >= 12 else 1.01) + gt["slack"]
+            if (b * 2 > n) != sgm["bold"] or (i * 2 > n) != sgm["italic"] or not size_ok(sgm, sz, tol):
+                style_bad.append("%r: đậm=%s nghiêng=%s cỡ=%s, cần đậm=%s nghiêng=%s cỡ=%.1f" % (
                     sgm["text"][:30], b * 2 > n, i * 2 > n, sz, sgm["bold"], sgm["italic"], sgm["size"]))
     check(not missing, "%s: mọi dòng chữ ngoài bảng có mặt (%d dòng)%s" % (name, len(groups), "" if not missing else " — thiếu: " + " | ".join(missing[:3])))
     lim = 0 if strict_style else max(2, n_style // 10)
@@ -488,8 +526,11 @@ def check_page(name, gt, doc, strict_style=True, check_style=True):
             if x0 < cx < x1 and y0 < cy < y1:
                 inside.append("%.0fx%.0f tại (%.0f, %.0f)" % (bw, bh, bx, by))
     check(not inside, "%s: không hình nào nằm trong bảng%s" % (name, "" if not inside else " — " + "; ".join(inside[:4])))
-    check(len(doc["sections"]) == 1 and abs(doc["sections"][0][0] - 11906) <= 2 and abs(doc["sections"][0][1] - 16838) <= 60,
-          "%s: một section khổ A4 (%s)" % (name, doc["sections"]))
+    pw, ph = gt["page"]
+    way = "landscape" if pw > ph else "portrait"
+    sec = doc["sections"]
+    check(len(sec) == 1 and abs(sec[0][0] - pw * 20) <= 2 and abs(sec[0][1] - ph * 20) <= 60 and sec[0][2] == way,
+          "%s: một section đúng khổ %.0f x %.0f pt, %s (%s)" % (name, pw, ph, way, sec))
 
 
 # ---------------------------------------------------------------------- dựng lại bằng LibreOffice
@@ -498,11 +539,27 @@ def have(cmd):
     return shutil.which(cmd) is not None
 
 
+_PROFILE = {}
+
+
 def soffice_pdf(docx, outdir):
-    subprocess.run(["soffice", "--headless", "--convert-to", "pdf", "--outdir", outdir, docx], stdout=subprocess.DEVNULL,
-                   stderr=subprocess.DEVNULL, timeout=180)
-    pdf = os.path.join(outdir, os.path.splitext(os.path.basename(docx))[0] + ".pdf")
+    soffice([docx], outdir)
+    pdf = pdf_of(docx, outdir)
     return pdf if os.path.exists(pdf) else None
+
+
+def pdf_of(docx, outdir):
+    return os.path.join(outdir, os.path.splitext(os.path.basename(docx))[0] + ".pdf")
+
+
+def soffice(docxs, outdir):
+    """Dựng các file Word thành PDF bằng MỘT lần chạy LibreOffice (mở chương trình lâu hơn nhiều so với dựng một trang)."""
+    # hồ sơ người dùng riêng cho mỗi lượt kiểm: hai LibreOffice chung một hồ sơ thì bản mở sau thoát ngay, không dựng gì
+    if "d" not in _PROFILE:
+        _PROFILE["d"] = tempfile.mkdtemp(prefix="docx-check-lo-")
+        atexit.register(shutil.rmtree, _PROFILE["d"], ignore_errors=True)
+    subprocess.run(["soffice", "-env:UserInstallation=" + pathlib.Path(_PROFILE["d"]).as_uri(), "--headless", "--convert-to", "pdf",
+                    "--outdir", outdir] + list(docxs), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=180 + 10 * len(docxs))
 
 
 # Chiều cao hàng bảng "atLeast": Word hiểu là khoảng trống GIỮA hai đường viền (bước hàng = trHeight + bề dày viền; chỉ
@@ -616,22 +673,35 @@ def legacy_rows(xml):
     return "".join(out)
 
 
-def render_pdf(docx, outdir):
+def render_all(docxs, outdir):
+    """Dựng trước mọi file Word; render_pdf lấy lại kết quả (file nào thiếu thì dựng riêng để biết nó hỏng)."""
+    for f in docxs:
+        if os.path.exists(pdf_of(f, outdir)):
+            os.remove(pdf_of(f, outdir))
     if row_model(outdir) != "legacy":
-        return soffice_pdf(docx, outdir)
+        soffice(docxs, outdir)
+        return
     # bản sao tạm cùng tên trong thư mục con để file PDF ra đúng tên
     sub = os.path.join(outdir, "_legacy")
     os.makedirs(sub, exist_ok=True)
-    tmp = os.path.join(sub, os.path.basename(docx))
-    with zipfile.ZipFile(docx) as zin, zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED) as zout:
-        for item in zin.infolist():
-            data = zin.read(item.filename)
-            if item.filename == "word/document.xml":
-                data = legacy_rows(data.decode("utf-8")).encode("utf-8")
-            zout.writestr(item, data)
-    pdf = soffice_pdf(tmp, outdir)
-    os.remove(tmp)
-    return pdf
+    copies = []
+    for docx in docxs:
+        tmp = os.path.join(sub, os.path.basename(docx))
+        with zipfile.ZipFile(docx) as zin, zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED) as zout:
+            for item in zin.infolist():
+                data = zin.read(item.filename)
+                if item.filename == "word/document.xml":
+                    data = legacy_rows(data.decode("utf-8")).encode("utf-8")
+                zout.writestr(item, data)
+        copies.append(tmp)
+    soffice(copies, outdir)
+    shutil.rmtree(sub, ignore_errors=True)
+
+
+def render_pdf(docx, outdir):
+    if not os.path.exists(pdf_of(docx, outdir)):
+        render_all([docx], outdir)
+    return pdf_of(docx, outdir) if os.path.exists(pdf_of(docx, outdir)) else None
 
 
 def pdf_words(pdf):
@@ -649,12 +719,39 @@ def pdf_words(pdf):
     return words, page + 1
 
 
+def overlapping(words):
+    """Các cặp dòng chữ của trang dựng lại chồng nhau theo chiều ngang mà chân chữ cách nhau dưới 0,95 lần cỡ chữ."""
+    rows = []
+    for (page, text, x0, y0, x1, y1) in sorted(words, key=lambda wd: (wd[0], wd[5], wd[2])):
+        size = (y1 - y0) / 1.107
+        base = y0 + 0.891 * size
+        for r in rows:
+            if r[0] == page and abs(r[1] - base) < 0.25 * size:
+                r[2] = max(r[2], size)
+                r[3].append((x0, x1, text))
+                break
+        else:
+            rows.append([page, base, size, [(x0, x1, text)]])
+    bad = []
+    for a in rows:
+        for b in rows:
+            if a[0] != b[0] or not 0 < b[1] - a[1] < 0.95 * max(a[2], b[2]):
+                continue
+            over = sum(max(0.0, min(p[1], q[1]) - max(p[0], q[0])) for p in a[3] for q in b[3])
+            if over > max(a[2], b[2]):
+                bad.append("%r / %r cách %.1f pt, cỡ %.1f" % (" ".join(p[2] for p in sorted(a[3]))[:24],
+                                                              " ".join(q[2] for q in sorted(b[3]))[:24], b[1] - a[1], max(a[2], b[2])))
+    return bad
+
+
 def check_render(name, gt, docx, tmp, skewed=False):
     pdf = render_pdf(docx, tmp)
     if not check(pdf is not None, "%s: LibreOffice dựng được file Word" % name):
         return
     words, pages = pdf_words(pdf)
     check(pages == 1, "%s: dựng lại đúng 1 trang (được %d)" % (name, pages))
+    bad = overlapping(words)
+    check(not bad, "%s: không dòng nào đè lên dòng khác%s" % (name, "" if not bad else " — %d cặp: " % len(bad) + "; ".join(bad[:3])))
     if skewed:
         return
     # từ của đáp án: đọc lại từ words.tsv không được (khung đã xê dịch) -> dùng dòng của đáp án: vị trí đầu dòng + chân chữ
@@ -692,7 +789,16 @@ def check_render(name, gt, docx, tmp, skewed=False):
 
 
 def main():
-    args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    argv = sys.argv[1:]
+    size = "a4"
+    if "--size" in argv:
+        i = argv.index("--size")
+        size = argv[i + 1] if i + 1 < len(argv) else ""
+        if size not in ("a4", "letter", "fit"):
+            print(__doc__)
+            return 2
+        del argv[i:i + 2]
+    args = [a for a in argv if not a.startswith("--")]
     render = "--render" in sys.argv
     content_only = "--content-only" in sys.argv
     if len(args) < 2:
@@ -711,13 +817,16 @@ def main():
     names = sorted(f[:-8] for f in os.listdir(in_dir) if f.endswith(".gt.json"))
     n = 0
     tmp = keep or tempfile.mkdtemp(prefix="docx-check-")
+    if render:
+        files = [os.path.join(out_dir, name + ".docx") for name in names + ["tat_ca"]]
+        render_all([f for f in files if os.path.exists(f) and zipfile.is_zipfile(f)], tmp)
     for name in names:
         docx = os.path.join(out_dir, name + ".docx")
         if not os.path.exists(docx):
             check(False, "%s: không có file Word" % name)
             continue
         n += 1
-        gt = json.load(open(os.path.join(in_dir, name + ".gt.json"), encoding="utf-8"))
+        gt = place(json.load(open(os.path.join(in_dir, name + ".gt.json"), encoding="utf-8")), size)
         z = zipfile.ZipFile(docx)
         probs = validate_package(z)
         check(not probs, "%s: gói OOXML hợp lệ%s" % (name, "" if not probs else " — " + "; ".join(probs[:5])))

@@ -368,6 +368,10 @@ final class VietSpell {
     static let cIL0 = 40, cLI = 50, cMN = 90, cOE = 70, cRU = 80, cDel = 130, cIns = 110, cJunk = 40, cCase = 20, cZero = 40
     /// Giữ nguyên: âm tiết có trong từ điển (thưởng), âm tiết lạ nhưng đúng cấu trúc, chữ sai chính tả.
     static let keepBonus = 20, unknownKeep = 700, invalidKeep = 750
+    /// Giữ nguyên từ KHÔNG DẤU viết thường (hoặc kiểu "LSet") không có trong từ điển: trong văn bản có dấu đó thường là từ nước
+    /// ngoài / tên lệnh ("bit", "chat", "top") hơn là chữ mất dấu, nên chỉ đổi thành âm tiết hay gặp ("cac" -> "các") hoặc
+    /// khi có ngữ cảnh ủng hộ, không thành âm tiết hiếm ("bit" -> "bịt").
+    static let plainKeep = 430
     /// Thưởng từ ghép theo mức (không / một từ điển / cả hai): khi chọn chữ cho từ sai chính tả và khi xét đổi âm tiết đúng.
     static let pairBonus = [0, 100, 150], pairGate = [0, 40, 90]
     /// Thưởng "bộ nhớ đệm" (xem cacheOf): giá trị tại z = 25 i.
@@ -529,6 +533,7 @@ final class VietSpell {
         for l in 0..<nl {
             let ts = toks[l]
             let n = ts.count
+            let before = VietSpell.edgeSyl(toks, l, -1), after = VietSpell.edgeSyl(toks, l, 1)
             var i = 0
             while i < n {
                 if ts[i].kind == VietSpell.kNum, let f = ts[i].fixed { out[l][i] = f }
@@ -538,7 +543,7 @@ final class VietSpell {
                 }
                 var j = i
                 while j < n && ts[j].kind == VietSpell.kViet { j += 1 }
-                decode(ts, i, j, seen)
+                decode(ts, i, j, seen, before, after)
                 for k in i..<j {
                     let t = ts[k]
                     if t.cSyl[t.choice] >= 0 { out[l][k] = render(t, t.choice) }
@@ -547,6 +552,17 @@ final class VietSpell {
             }
         }
         return out
+    }
+
+    /// Âm tiết (như đọc được, có trong từ điển) ở mép dòng kế bên của dòng l: từ cuối của dòng trên (dir = -1) hoặc từ đầu
+    /// của dòng dưới (dir = 1); -1 nếu không có. Từ ghép hay bị ngắt qua dòng ("dán nhãn tài / sản", "cá / trắm") nên âm
+    /// tiết đó được dùng để GIỮ chữ đọc được, không dùng làm chứng để đổi chữ (ô bảng kế bên cũng là "dòng kế bên").
+    static func edgeSyl(_ toks: [[Tok]], _ l: Int, _ dir: Int) -> Int {
+        var m = l + dir
+        while m >= 0 && m < toks.count && toks[m].isEmpty { m += dir }
+        if m < 0 || m >= toks.count { return -1 }
+        let t = dir < 0 ? toks[m][toks[m].count - 1] : toks[m][0]
+        return (dir < 0 ? t.puncAfter : t.puncBefore) ? -1 : t.sid
     }
 
     /// Hình thức bề ngoài của từ: là chữ, viết hoa / thường, có dấu.
@@ -794,8 +810,12 @@ final class VietSpell {
                 }
             }
         }
-        let keepCost = t.status == VietSpell.stValid ? cost[t.sid] - VietSpell.keepBonus
+        var keepCost = t.status == VietSpell.stValid ? cost[t.sid] - VietSpell.keepBonus
             : t.status == VietSpell.stUnknown ? VietSpell.unknownKeep : VietSpell.invalidKeep
+        if t.status != VietSpell.stValid && !t.marked && !zero
+            && (pat == VietSpell.caseLower || (pat < 0 && (raw[0] & VietSpell.fUpper) != 0)) {
+            keepCost = VietSpell.plainKeep
+        }
         let m = order.count
         var ids = [Int](repeating: 0, count: m + 1), cs = [Int](repeating: 0, count: m + 1), cc = [Int](repeating: 0, count: m + 1)
         var cf = [Int](repeating: 0, count: m + 1)
@@ -1195,8 +1215,9 @@ final class VietSpell {
         return pairLevel(VietSpell.sylOf(a, ka), VietSpell.sylOf(b, kb))
     }
 
-    /// Viterbi trên ts[from, to); lặp lại khi có từ bị buộc giữ nguyên (phương án đổi không đủ chắc chắn).
-    func decode(_ ts: [Tok], _ from: Int, _ to: Int, _ seen: [Int]) {
+    /// Viterbi trên ts[from, to); lặp lại khi có từ bị buộc giữ nguyên (phương án đổi không đủ chắc chắn). before, after: âm
+    /// tiết ở mép dòng trên / dòng dưới (edgeSyl).
+    func decode(_ ts: [Tok], _ from: Int, _ to: Int, _ seen: [Int], _ before: Int, _ after: Int) {
         let n = to - from
         let inf = VietSpell.inf
         for _ in 0..<6 {
@@ -1248,8 +1269,17 @@ final class VietSpell {
                 let keep = VietSpell.keepIndex(t)
                 let p: Tok? = i > 0 ? ts[from + i - 1] : nil, q: Tok? = i + 1 < n ? ts[from + i + 1] : nil
                 let pv = t.status == VietSpell.stValid ? VietSpell.pairGate : VietSpell.pairBonus
-                let pk = p != nil ? pv[edge(p!, p!.choice, t, k)] : 0, qk = q != nil ? pv[edge(t, k, q!, q!.choice)] : 0
+                var pk = p != nil ? pv[edge(p!, p!.choice, t, k)] : 0, qk = q != nil ? pv[edge(t, k, q!, q!.choice)] : 0
                 let pKeep = p != nil ? pv[edge(p!, p!.choice, t, keep)] : 0, qKeep = q != nil ? pv[edge(t, keep, q!, q!.choice)] : 0
+                if t.status == VietSpell.stValid {
+                    // âm tiết bên cạnh đã thuộc từ ghép khác với âm tiết kế tiếp của nó (kể cả qua chỗ xuống dòng) thì không làm
+                    // chứng cho phương án mới: hai từ ghép không chồng lên nhau ("dán nhãn tài sản": "tài" thuộc "tài sản",
+                    // không phải "nhân tài")
+                    if pk > 0 && (i > 1 ? edge(ts[from + i - 2], ts[from + i - 2].choice, p!, p!.choice) >= 2
+                        : from + i == 1 && !p!.puncBefore && pairLevel(before, VietSpell.sylOf(p!, p!.choice)) >= 2) { pk = 0 }
+                    if qk > 0 && (i + 2 < n ? edge(q!, q!.choice, ts[from + i + 2], ts[from + i + 2].choice) >= 2
+                        : from + i + 2 == ts.count && !q!.puncAfter && pairLevel(VietSpell.sylOf(q!, q!.choice), after) >= 2) { qk = 0 }
+                }
                 let costNew = t.cCost[k] - cacheBonus(t, k, seen) - pk - qk
                 let costKeep = t.cCost[keep] - cacheBonus(t, keep, seen) - pKeep - qKeep
                 let ok: Bool
@@ -1267,8 +1297,11 @@ final class VietSpell {
                     // chữ đọc được đã là TỪ GHÉP (có ở cả hai từ điển) với chữ ĐỌC ĐƯỢC bên cạnh: cả hai đúng chính tả. Không có
                     // phép kiểm này thì hai âm tiết hiếm của một từ láy cùng bị đổi — phương án mới của từ này xoá mất ngữ cảnh
                     // "giữ nguyên" của từ kia ("bụ bẫm" -> "bu bấm", "móm mém" -> "món mềm", "lẫm chẫm" -> "lầm chấm").
-                    let pairOrig = (p != nil && edge(p!, VietSpell.keepIndex(p!), t, keep) >= 2)
+                    let pairBeside = (p != nil && edge(p!, VietSpell.keepIndex(p!), t, keep) >= 2)
                         || (q != nil && edge(t, keep, q!, VietSpell.keepIndex(q!)) >= 2)
+                    let pairWrapped = (from + i == 0 && !t.puncBefore && pairLevel(before, t.sid) >= 2)
+                        || (from + i + 1 == ts.count && !t.puncAfter && pairLevel(t.sid, after) >= 2)
+                    let pairOrig = pairBeside || pairWrapped
                     ok = !name && !pairOrig && costKeep - costNew >= VietSpell.marginValid
                         && (ctx >= VietSpell.ctxSupport || cache >= VietSpell.cacheSupport || rare)
                 } else {

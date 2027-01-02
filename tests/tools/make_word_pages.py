@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Sinh trang quét TỔNG HỢP để kiểm thử việc chuyển trang quét sang Word (core/DocLayout + DocxWriter).
 
-Mỗi trang là một trang A4 ĐÃ nắn phẳng (như ảnh kết quả trong ứng dụng), ghi dạng PPM, kèm:
+Mỗi trang là một trang A4 (đứng, trừ wd_ngang) ĐÃ nắn phẳng (như ảnh kết quả trong ứng dụng), ghi dạng PPM, kèm:
   <tên>.words.tsv   kết quả "nhận dạng chữ" giả lập: mỗi dòng  x0 y0 x1 y1 dòng chữ   (toạ độ điểm ảnh, khung theo
                     chiều cao dòng như các bộ nhận dạng thật, xê dịch ngẫu nhiên vài điểm ảnh)
   <tên>.gt.json     đáp án: kích thước, các dòng chữ (nội dung, vị trí, cỡ, đậm), bảng (đường kẻ, ô gộp), hình
@@ -19,6 +19,9 @@ Các trang:
   wd_ghichu    giấy đề nghị không bảng: chữ in + bút phê viết tay (words2.tsv); góc nghiêng ước lượng theo dòng chữ
   wd_bangthap  phiếu thông tin chữ 14 pt có các bảng THẤP: bảng 2 hàng x 3 cột hàng cao 14 pt (đường kẻ dọc ngắn hơn 4 cỡ chữ
                vắt qua đường ngang giữa — vẫn là đường kẻ của bảng, không phải nét chữ viết tay), bảng 3 hàng x 2 cột
+  wd_ngang     bảng tổng hợp trên trang A4 NẰM NGANG: bảng 9 cột x 11 hàng có hàng cộng gộp ô, tiêu ngữ hai cột, khối chữ ký
+  wd_maychu    văn bản + bảng có ô nhiều dòng đánh bằng phông máy chữ (rộng hơn Times New Roman), giãn dòng đơn: cỡ chữ tính
+               theo bề rộng lớn hơn bước dòng — các dòng trong Word không được đè lên nhau, không dòng nào rơi vào hộp chữ
   wd_hoadon_gop  hoá đơn như ML Kit thật đọc: chữ viết tay ngay lượt đầu nhưng hai ô liền nhau thành MỘT từ vắt qua đường kẻ
                dọc ("25.00050.000", "Phần2", "2Mắt") -> phải tách lại đúng ô
   wd_congvan_ocr, wd_vanban_ocr  chữ "nhận dạng" có lỗi chính tả kiểu bộ nhận dạng thật (OCR_NOISE: mất / nhầm dấu thanh,
@@ -59,6 +62,22 @@ INK = (28, 28, 32)
 _font_cache = {}
 
 
+def use_page(w_pt, h_pt):
+    """Đổi khổ trang đang vẽ (point); cạnh dài vẫn là LONG điểm ảnh. Gọi trước khi dựng Page, giữ tới khi ghi xong."""
+    global PAGE_W_PT, PAGE_H_PT, W, H, K
+    PAGE_W_PT, PAGE_H_PT = w_pt, h_pt
+    K = LONG / max(w_pt, h_pt)
+    W, H = int(round(w_pt * K)), int(round(h_pt * K))
+
+
+def use_font(family):
+    """Đổi họ phông đang vẽ ("LiberationSerif", "LiberationMono"). Gọi trước khi dựng Page, giữ tới lần gọi sau."""
+    for (b, i) in list(FONTS):
+        FONTS[(b, i)] = "%s-%s.ttf" % (family, {(False, False): "Regular", (True, False): "Bold", (False, True): "Italic",
+                                               (True, True): "BoldItalic"}[(b, i)])
+    _font_cache.clear()
+
+
 def font(size_pt, bold=False, italic=False):
     key = (round(size_pt * K, 3), bold, italic)
     if key not in _font_cache:
@@ -81,6 +100,8 @@ class Page:
         self.pictures = []
         self.rules = []
         self.line_no = 0
+        # phông gốc rộng hơn Times New Roman: cỡ chữ trong Word được lớn hơn cỡ gốc tới bấy nhiêu lần (bước dòng / cỡ chữ)
+        self.max_size = None
         # chữ viết tay: (x0, y0, x1, y1, dòng, chữ, cỡ, x-gốc, y-gốc, bề-rộng) như words + độ tin cậy giả lập (lượt 2)
         self.hand_words = []
         self.hand_conf = []
@@ -124,6 +145,8 @@ class Page:
             self.d.line([(x_start, uy), (x_end, uy)], fill=color, width=max(1, int(round(px(size * 0.05)))))
         self.lines.append({"text": s, "x": x_start / K, "x1": x_end / K, "base": base_pt, "size": size, "bold": bold,
                            "italic": italic, "align": align, "line": self.line_no})
+        if self.max_size:
+            self.lines[-1]["max_size"] = size * self.max_size
         return x_end / K
 
     def para(self, x_pt, base_pt, width_pt, s, size=13, lead=1.3, indent=0.0, justify=True, bold=False, italic=False):
@@ -667,6 +690,77 @@ def ghichu():
     return p
 
 
+def ngang():
+    """Bảng tổng hợp nhiều cột trên trang nằm ngang."""
+    use_page(841.89, 595.276)
+    p = Page("wd_ngang")
+    L, R = 56.0, 786.0
+    p.line(L, 52, "CÔNG TY TNHH THIẾT BỊ MẪU", size=12, bold=True, align="center", width_pt=250)
+    p.line(430, 52, "CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM", size=12, bold=True, align="center", width_pt=356, same_line=True)
+    p.line(430, 69, "Độc lập - Tự do - Hạnh phúc", size=13, bold=True, align="center", width_pt=356)
+    p.rule(532, 74.5, 684)
+    p.line(L, 104, "BẢNG TỔNG HỢP THIẾT BỊ NĂM 2026", size=15, bold=True, align="center", width_pt=R - L)
+    p.line(L, 122, "(Kèm theo Công văn số 128/CV-TBM ngày 14 tháng 11 năm 2026)", size=12, italic=True, align="center",
+           width_pt=R - L)
+    xs = [L, L + 32, L + 200, L + 280, L + 330, L + 395, L + 480, L + 575, L + 650, R]
+    rows = 11
+    ys = [140.0 + i * 24 for i in range(rows + 1)]
+    cell = p.table(xs, ys, merges=[(0, rows - 1, 3, rows - 1)])
+    heads = ["TT", "Tên thiết bị", "Mã hiệu", "ĐVT", "Số lượng", "Đơn giá", "Thành tiền", "Năm cấp", "Ghi chú"]
+    for i, hd in enumerate(heads):
+        p.cell_text(cell(i, 0), hd, size=12, bold=True, align="center")
+    names = ["Máy in laser khổ A4", "Màn hình 24 inch", "Bộ lưu điện 1000VA", "Máy quét tài liệu", "Bộ phát Wi-Fi",
+             "Máy tính để bàn", "Máy chiếu", "Tủ hồ sơ", "Ghế làm việc"]
+    for r in range(9):
+        p.cell_text(cell(0, r + 1), str(r + 1), align="center")
+        p.cell_text(cell(1, r + 1), names[r])
+        p.cell_text(cell(2, r + 1), "TB-%03d" % (r * 17 + 104), align="center")
+        p.cell_text(cell(3, r + 1), "Cái", align="center")
+        p.cell_text(cell(4, r + 1), str(r + 2), align="right")
+        p.cell_text(cell(5, r + 1), "%d.500.000" % (r + 1), align="right")
+        p.cell_text(cell(6, r + 1), "%d.000.000" % ((r + 1) * (r + 2)), align="right")
+        p.cell_text(cell(7, r + 1), str(2018 + r % 7), align="center")
+        p.cell_text(cell(8, r + 1), "Đang dùng" if r % 3 else "Chờ sửa chữa")
+    p.cell_text(cell(0, rows - 1), "Tổng cộng", bold=True, align="center")
+    p.cell_text(cell(6, rows - 1), "330.000.000", bold=True, align="right")
+    y = p.para(L, ys[-1] + 24, R - L, BODY3, size=13, lead=1.32, indent=28.0) + 14
+    p.line(L, y, "Nơi nhận:", size=11, bold=True, italic=True)
+    p.line(540, y, "GIÁM ĐỐC", size=13, bold=True, align="center", width_pt=190, same_line=True)
+    p.line(L, y + 14, "- Như trên;", size=11)
+    p.line(L, y + 28, "- Lưu: VT, HC.", size=11)
+    p.line(540, y + 60, "Nguyễn Văn An", size=13, bold=True, align="center", width_pt=190)
+    return p
+
+
+def maychu():
+    """Văn bản đánh bằng phông máy chữ (Courier), giãn dòng đơn (bước dòng = 1,133 cỡ chữ), có bảng với ô hai ba dòng."""
+    use_font("LiberationMono")
+    p = Page("wd_maychu")
+    L, R, lead = 70.0, 538.0, 1.133
+    p.max_size = 1.3     # dòng đứng riêng: cỡ chữ theo bề rộng
+    p.line(L, 74, "QUY CHẾ QUẢN LÝ TÀI SẢN", size=13, bold=True, align="center", width_pt=R - L)
+    p.max_size = lead
+    y = 104.0
+    for body in (BODY1, BODY2):
+        y = p.para(L, y, R - L, body, size=11, lead=lead, indent=28.0) + 6
+    xs, ys = [L, L + 150, L + 330, R], [y + i * 46.0 for i in range(4)]
+    cell = p.table(xs, ys)
+    rows = [("Bộ phận", "Việc phải làm", "Thời hạn"),
+            ("Phòng Hành chính", "Lập danh mục, dán nhãn tài sản", "Trước ngày 15 hằng tháng"),
+            ("Phòng Kế toán", "Đối chiếu sổ sách, trích khấu hao", "Trước ngày 25 hằng tháng")]
+    for r, row in enumerate(rows):
+        for c, text in enumerate(row):
+            p.para(xs[c] + 5, ys[r] + 15, xs[c + 1] - xs[c] - 10, text, size=10, lead=lead, justify=False, bold=r == 0)
+    y = ys[-1] + 24
+    for body in (BODY1, BODY3):
+        y = p.para(L, y, R - L, body, size=12, lead=lead, indent=28.0) + 6
+    y = p.para(L, y, R - L, BODY2, size=11, lead=lead, justify=False) + 20
+    p.max_size = 1.3
+    p.line(330, y, "GIÁM ĐỐC", size=12, bold=True, align="center", width_pt=200)
+    p.line(330, y + 62, "Nguyễn Văn An", size=12, align="center", width_pt=200)
+    return p
+
+
 def merged_cells(p):
     """Kết quả nhận dạng kiểu ML Kit thật trên hoá đơn: chữ viết tay đọc ngay lượt đầu nhưng hai ô liền nhau bị đọc thành MỘT
     từ vắt qua đường kẻ dọc ("25.00050.000", "Phần2", "2Mắt"): các từ in + chữ viết tay, gộp các cặp đó (khung chung)."""
@@ -748,7 +842,9 @@ def main():
         photo(sys.argv[sys.argv.index("--photo") + 1])
         return
     n = 0
-    for make in (congvan, bieumau, vanban, hoadon, bangthap, ghichu):
+    for make in (congvan, bieumau, vanban, hoadon, bangthap, ghichu, ngang, maychu):
+        use_page(595.276, 841.89)
+        use_font("LiberationSerif")
         p = make()
         p.save()
         p.save("_blur", im=degrade(p.im))
@@ -763,7 +859,7 @@ def main():
             # chữ đọc sai dấu / nhầm chữ như bộ nhận dạng thật: bộ sửa chính tả phải đưa về đúng đáp án
             p.save("_ocr", words=ocr_noise(p.name, p.words))
             n += 1
-    print("đã ghi %d trang %dx%d vào %s" % (n, W, H, OUT))
+    print("đã ghi %d trang cạnh dài %d vào %s" % (n, LONG, OUT))
 
 
 if __name__ == "__main__":

@@ -87,6 +87,10 @@ enum DocLayout {
     static let lineK = (WordFont.ascent - WordFont.descent) / 0.6
     /// Lề trong tối đa của ô bảng (pt).
     static let maxCellMargin = 5.4
+    /// Hạ cỡ chữ của dòng quá sát dòng bên cạnh để bước dòng bằng ít nhất fitPitchK lần cỡ chữ.
+    static let fitPitchK = 1.03
+    /// Phông gốc rộng hơn Times New Roman: cỡ chữ theo bề rộng / cỡ chữ theo chiều cao lớn hơn mức này.
+    static let wideFont = 1.03
     static let maxPictures = 160
     /// Từ có độ tin cậy thấp hơn mức này coi như không đọc được.
     static let minConf: Float = 0.5
@@ -191,6 +195,8 @@ enum DocLayout {
         var bold = false, italic = false, underline = false
         /// Mọi từ đều từ lượt nhận dạng lại (chữ viết tay): chữ thường, cỡ không quá cỡ chữ chính của trang.
         var reread = false
+        /// Cỡ chữ đã hạ xuống vừa bước dòng (fitPitch): bù bề rộng bằng giãn chữ nhiều hơn mức thường.
+        var fit = false
         /// Số ký tự của các từ dùng để đo cỡ chữ (bỏ chữ viết tay cạnh chữ in, dòng chấm cạnh chữ khác: xem sized).
         var sg = 0
         var color = 0
@@ -201,8 +207,8 @@ enum DocLayout {
         var ws = [W]()
         var parts = [Part]()
         var x0 = 0.0, x1 = 0.0, y0 = 0.0, y1 = 0.0
-        /// Đường chân chữ (điểm ảnh); cỡ chữ lớn nhất của các khúc (pt).
-        var base = 0.0, size = 0.0
+        /// Đường chân chữ (điểm ảnh); cỡ chữ lớn nhất của các khúc (pt); khoảng cách tới dòng gần nhất (pt, 0: không có).
+        var base = 0.0, size = 0.0, pitch = 0.0
         var glyphs = 0
     }
 
@@ -741,6 +747,7 @@ enum DocLayout {
         }
         res.lines = allRows.count
         styleRows(allRows, g)
+        fitPitch(freeRows, tables, allRows, g)
         loose = applyUnderlines(s, freeRows, loose, g)
 
         // ---- dựng trang
@@ -3057,6 +3064,76 @@ enum DocLayout {
         }
     }
 
+    /// Phông gốc rộng hơn Times New Roman (máy chữ / Courier, Verdana, chữ đậm nét rộng) mà giãn dòng đơn: cỡ chữ suy từ bề
+    /// rộng lớn hơn cả bước dòng, các dòng trong Word đè lên nhau và dòng quá sát rơi vào hộp chữ. Cỡ chữ nào có từ một phần
+    /// ba số dòng cách dòng bên cạnh ít hơn cỡ chữ thì cả nhóm hạ xuống vừa bước dòng chung; dòng nào còn sát hơn cỡ đó thì
+    /// hạ riêng. Phần bề rộng thiếu bù bằng giãn chữ (makePara). Phông có bề rộng như Times New Roman (xét cả trang lẫn
+    /// riêng nhóm cỡ chữ đó) thì giữ nguyên cỡ: bản gốc cũng giãn dòng sát như vậy.
+    static func fitPitch(_ freeRows: [Row], _ tables: [Tbl], _ allRows: [Row], _ g: Geometry) {
+        measurePitch(freeRows, g)
+        for t in tables { for c in t.cells { measurePitch(c.rows, g) } }
+        var sizes = [Double]()
+        for r in allRows where r.pitch > 0 {
+            if !sizes.contains(where: { JavaNum.same($0, r.size) }) { sizes.append(r.size) }
+        }
+        var page = [(Double, Double)]()
+        for r in allRows { addWidths(r, &page) }
+        let widePage = wmedian(page) > wideFont
+        for m in sizes {
+            var tight = [Double]()
+            var wide = [(Double, Double)]()
+            var all = 0
+            for r in allRows {
+                if r.size != m || !(r.pitch > 0) { continue }
+                all += 1
+                if r.pitch < m { tight.append(r.pitch) }
+                addWidths(r, &wide)
+            }
+            if tight.isEmpty || !(widePage || wmedian(wide) > wideFont) { continue }
+            tight.sort()
+            let common = tight.count * 3 >= all ? fitSize(tight[tight.count / 4], m) : m
+            for r in allRows {
+                let size = r.size == m && r.pitch > 0 && r.pitch < common ? fitSize(r.pitch, m) : common
+                for pt in r.parts {
+                    if pt.size != m || pt.reread || pt.fit || !(size < m) { continue }
+                    pt.size = size
+                    pt.fit = true
+                }
+            }
+        }
+        for r in allRows {
+            r.size = 0
+            for pt in r.parts { r.size = JavaNum.max(r.size, pt.size) }
+        }
+    }
+
+    /// Cỡ chữ (bội 0,5 pt, không dưới 0,6 lần cỡ cũ m) để các dòng cách nhau pitch không đè lên nhau.
+    static func fitSize(_ pitch: Double, _ m: Double) -> Double {
+        return JavaNum.max((pitch / fitPitchK * 2.0).rounded(.down) / 2.0, JavaNum.max(4.0, 0.6 * m))
+    }
+
+    /// Các tỉ số em theo bề rộng / em theo chiều cao của các khúc đủ dài trong dòng, kèm số ký tự.
+    static func addWidths(_ r: Row, _ out: inout [(Double, Double)]) {
+        for pt in r.parts where !pt.reread && pt.sg >= 12 && pt.emW > 0 && pt.emH > 0 {
+            out.append((pt.emW / pt.emH, Double(pt.sg)))
+        }
+    }
+
+    /// Khoảng cách từ chân chữ mỗi dòng tới dòng gần nhất (trên hoặc dưới) chồng với nó theo chiều ngang và cùng cỡ chữ
+    /// (lệch tới 20%); xa hơn 1,6 lần cỡ chữ (cách đoạn) hoặc gần hơn nửa cỡ chữ (đọc trùng, in đè) thì không tính.
+    static func measurePitch(_ rows: [Row], _ g: Geometry) {
+        for a in rows {
+            a.pitch = 0
+            for b in rows {
+                let d = abs(b.base - a.base) * g.scale
+                if b === a || !(d >= 0.5 * a.size) || d > 1.6 * a.size { continue }
+                if abs(a.size - b.size) > 0.2 * JavaNum.max(a.size, b.size) { continue }
+                if JavaNum.min(a.x1, b.x1) - JavaNum.max(a.x0, b.x0) < a.size / g.scale { continue }
+                if a.pitch == 0 || d < a.pitch { a.pitch = d }
+            }
+        }
+    }
+
     /// Em (điểm ảnh) sao cho tổng bề rộng mực của các từ khớp số đo Times New Roman; 0 nếu không đủ dữ liệu.
     static func widthEm(_ r: Part) -> Double {
         var ink = 0.0, nat = 0.0
@@ -3157,7 +3234,7 @@ enum DocLayout {
                     den += 2
                 }
             }
-            let lo = -0.06 * s, hi = 0.12 * s
+            let lo = -0.06 * s, hi = (pt.fit ? 0.25 : 0.12) * s
             // chữ viết tay (lượt nhận dạng lại): không giãn chữ theo bề rộng nét tay (chữ thưa trông lạ), từng từ vẫn bắt
             // đầu đúng chỗ nhờ giãn dấu cách
             let shared = den > 0 && !pt.reread ? clampD(quant(num / den), lo, hi) : 0.0

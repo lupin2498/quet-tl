@@ -230,7 +230,27 @@ KEEP_PAGES = ["""DANH SÁCH HỘ NGHÈO XÃ LŨNG CÚ, HUYỆN ĐỒNG VĂN, T�
               """Em bé bụ bẫm, kháu khỉnh, lẫm chẫm tập đi, bi bô tập nói, cười khanh khách.
 Bà cụ móm mém nhai trầu, ông cụ khề khà bên ấm trà, lũ trẻ ríu rít ngoài sân.
 Thực đơn hôm nay có cá trắm đen kho riềng, cá diếc om dưa, cá chạch nướng.
-Chị Xuân bán cá chép, cá rô, cá trắm, cá mè, giảm giá mười phần trăm."""]
+Chị Xuân bán cá chép, cá rô, cá trắm, cá mè, giảm giá mười phần trăm.""",
+              # âm tiết bên cạnh đã thuộc từ ghép khác ("tài sản", "văn bản", "hiện tại", "xác thực", "công cụ", "đại diện") thì
+              # không làm chứng cho từ ghép chồng lên nó: bản trước đổi thành "nhân tài", "nhân văn", "thể hiện", "thể xác",
+              # "thành công", "phóng đại"
+              """Lập danh mục, dán nhãn tài sản của phòng Hành chính
+Sửa nhãn văn bản rồi lưu lại
+Kiểm tra nội dung thẻ hiện tại của nhân viên
+Thẻ xác thực do ngân hàng cấp
+Một số thanh công cụ nằm ở cạnh trên màn hình
+Chọn phông đại diện cho văn bản tiếng Việt""",
+              # từ ghép bị ngắt qua chỗ xuống dòng: chữ ở mép dòng kế bên giữ chữ đọc được ("tài / sản", "cá / trắm")
+              """Phòng Hành chính lập danh mục, dán nhãn tài
+sản, rồi ghi vào sổ theo dõi của đơn vị
+Thực đơn hôm nay có gà luộc và lẩu cá
+trắm, giảm giá mười phần trăm cho khách quen""",
+              # từ nước ngoài không dấu, viết thường, trong văn bản có dấu: bản trước đổi thành "bịt", "chất", "cắt", "tốp", "sụp"
+              """Máy tính chạy hệ điều hành 64 bit, bộ nhớ 16 GB
+Hỗ trợ khách hàng qua chat, email và điện thoại
+Lệnh cat in nội dung tập tin ra màn hình
+Sản phẩm nằm trong top mười hàng bán chạy của cửa hàng
+Gõ sup để viết chỉ số trên, sub để viết chỉ số dưới"""]
 
 # Lỗi kiểu bộ nhận dạng thật (ML Kit trên máy ảo CI) -> chữ đúng: quy tắc thận trọng với tên riêng không được làm mất.
 FIX = [
@@ -246,6 +266,9 @@ FIX = [
     ("các thlết bị dưới đây", "các thiết bị dưới đây"),
     ("phần Iớn thiết bị còn hoạt động tốt", "phần lớn thiết bị còn hoạt động tốt"),
     ("Khong có gì quý hơn độc lập tự do", "Không có gì quý hơn độc lập tự do"),
+    ("Cac bộ phận có liên quan thực hiện", "Các bộ phận có liên quan thực hiện"),
+    ("bổ sung them muc lục của tài liệu", "bổ sung thêm mục lục của tài liệu"),
+    ("bảo đảm chat lượng công trình", "bảo đảm chất lượng công trình"),
     ("Tön thiết bị", "Tên thiết bị"),
     ("cÔNG TY TNHH MÃU", "CÔNG TY TNHH MẪU"),
     ("BIÊN BẢN BÀN GIAo THIẾT BỊ", "BIÊN BẢN BÀN GIAO THIẾT BỊ"),

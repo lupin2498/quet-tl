@@ -416,6 +416,12 @@ public final class VietSpell {
     /** Giữ nguyên: âm tiết có trong từ điển (thưởng), âm tiết lạ nhưng đúng cấu trúc, chữ sai chính tả. */
     static final int KEEP_BONUS = 20, UNKNOWN_KEEP = 700, INVALID_KEEP = 750;
     /**
+     * Giữ nguyên từ KHÔNG DẤU viết thường (hoặc kiểu "LSet") không có trong từ điển: trong văn bản có dấu đó thường là từ nước
+     * ngoài / tên lệnh ("bit", "chat", "top") hơn là chữ mất dấu, nên chỉ đổi thành âm tiết hay gặp ("cac" -> "các") hoặc
+     * khi có ngữ cảnh ủng hộ, không thành âm tiết hiếm ("bit" -> "bịt").
+     */
+    static final int PLAIN_KEEP = 430;
+    /**
      * Thưởng cặp âm tiết là từ ghép của từ điển theo mức (không / một từ điển / cả hai): khi chọn chữ cho từ sai chính tả
      * (PAIR) và — dè dặt hơn — khi xét đổi một âm tiết đúng chính tả (PAIR_GATE: "hơn nửa" không thành "hơn nữa").
      */
@@ -603,6 +609,7 @@ public final class VietSpell {
         for (int l = 0; l < nl; l++) {
             Tok[] ts = toks[l];
             int n = ts.length;
+            int before = edgeSyl(toks, l, -1), after = edgeSyl(toks, l, 1);
             int i = 0;
             while (i < n) {
                 if (ts[i].kind == K_NUM) out[l][i] = ts[i].fixed;
@@ -612,7 +619,7 @@ public final class VietSpell {
                 }
                 int j = i;
                 while (j < n && ts[j].kind == K_VIET) j++;
-                decode(ts, i, j, seen);
+                decode(ts, i, j, seen, before, after);
                 for (int k = i; k < j; k++) {
                     Tok t = ts[k];
                     if (t.cSyl[t.choice] >= 0) out[l][k] = render(t, t.choice);
@@ -621,6 +628,19 @@ public final class VietSpell {
             }
         }
         return out;
+    }
+
+    /**
+     * Âm tiết (như đọc được, có trong từ điển) ở mép dòng kế bên của dòng l: từ cuối của dòng trên (dir = -1) hoặc từ đầu
+     * của dòng dưới (dir = 1); -1 nếu không có. Từ ghép hay bị ngắt qua dòng ("dán nhãn tài / sản", "cá / trắm") nên âm tiết
+     * đó được dùng để GIỮ chữ đọc được, không dùng làm chứng để đổi chữ (ô bảng kế bên cũng là "dòng kế bên").
+     */
+    static int edgeSyl(Tok[][] toks, int l, int dir) {
+        int m = l + dir;
+        while (m >= 0 && m < toks.length && toks[m].length == 0) m += dir;
+        if (m < 0 || m >= toks.length) return -1;
+        Tok t = toks[m][dir < 0 ? toks[m].length - 1 : 0];
+        return (dir < 0 ? t.puncAfter : t.puncBefore) ? -1 : t.sid;
     }
 
     /** Hình thức bề ngoài của từ: là chữ, viết hoa / thường, có dấu. */
@@ -858,6 +878,7 @@ public final class VietSpell {
             }
         }
         int keepCost = t.status == ST_VALID ? cost[t.sid] - KEEP_BONUS : t.status == ST_UNKNOWN ? UNKNOWN_KEEP : INVALID_KEEP;
+        if (t.status != ST_VALID && !t.marked && !zero && (pat == CASE_LOWER || (pat < 0 && (raw[0] & F_UPPER) != 0))) keepCost = PLAIN_KEEP;
         int m = order.size();
         int[] ids = new int[m + 1], cs = new int[m + 1], cc = new int[m + 1], cf = new int[m + 1];
         ids[0] = -1;
@@ -1238,8 +1259,11 @@ public final class VietSpell {
         return pairLevel(sylOf(a, ka), sylOf(b, kb));
     }
 
-    /** Viterbi trên ts[from, to); lặp lại khi có từ bị buộc giữ nguyên (phương án đổi không đủ chắc chắn). */
-    void decode(Tok[] ts, int from, int to, int[] seen) {
+    /**
+     * Viterbi trên ts[from, to); lặp lại khi có từ bị buộc giữ nguyên (phương án đổi không đủ chắc chắn). before, after: âm
+     * tiết ở mép dòng trên / dòng dưới (edgeSyl).
+     */
+    void decode(Tok[] ts, int from, int to, int[] seen, int before, int after) {
         int n = to - from;
         for (int round = 0; round < 6; round++) {
             int[][] dp = new int[n][], back = new int[n][];
@@ -1289,6 +1313,15 @@ public final class VietSpell {
                 int[] pv = t.status == ST_VALID ? PAIR_GATE : PAIR;
                 int pk = p != null ? pv[edge(p, p.choice, t, k)] : 0, qk = q != null ? pv[edge(t, k, q, q.choice)] : 0;
                 int pKeep = p != null ? pv[edge(p, p.choice, t, keep)] : 0, qKeep = q != null ? pv[edge(t, keep, q, q.choice)] : 0;
+                if (t.status == ST_VALID) {
+                    // âm tiết bên cạnh đã thuộc từ ghép khác với âm tiết kế tiếp của nó (kể cả qua chỗ xuống dòng) thì không làm
+                    // chứng cho phương án mới: hai từ ghép không chồng lên nhau ("dán nhãn tài sản": "tài" thuộc "tài sản",
+                    // không phải "nhân tài")
+                    if (pk > 0 && (i > 1 ? edge(ts[from + i - 2], ts[from + i - 2].choice, p, p.choice) >= 2
+                            : from + i == 1 && !p.puncBefore && pairLevel(before, sylOf(p, p.choice)) >= 2)) pk = 0;
+                    if (qk > 0 && (i + 2 < n ? edge(q, q.choice, ts[from + i + 2], ts[from + i + 2].choice) >= 2
+                            : from + i + 2 == ts.length && !q.puncAfter && pairLevel(sylOf(q, q.choice), after) >= 2)) qk = 0;
+                }
                 int costNew = t.cCost[k] - cacheBonus(t, k, seen) - pk - qk;
                 int costKeep = t.cCost[keep] - cacheBonus(t, keep, seen) - pKeep - qKeep;
                 boolean ok;
@@ -1305,7 +1338,9 @@ public final class VietSpell {
                     // chữ đọc được đã là TỪ GHÉP (có ở cả hai từ điển) với chữ ĐỌC ĐƯỢC bên cạnh: cả hai đúng chính tả. Không có
                     // phép kiểm này thì hai âm tiết hiếm của một từ láy cùng bị đổi — phương án mới của từ này xoá mất ngữ cảnh
                     // "giữ nguyên" của từ kia ("bụ bẫm" -> "bu bấm", "móm mém" -> "món mềm", "lẫm chẫm" -> "lầm chấm").
-                    boolean pairOrig = (p != null && edge(p, keepIndex(p), t, keep) >= 2) || (q != null && edge(t, keep, q, keepIndex(q)) >= 2);
+                    boolean pairOrig = (p != null && edge(p, keepIndex(p), t, keep) >= 2) || (q != null && edge(t, keep, q, keepIndex(q)) >= 2)
+                            || (from + i == 0 && !t.puncBefore && pairLevel(before, t.sid) >= 2)
+                            || (from + i + 1 == ts.length && !t.puncAfter && pairLevel(t.sid, after) >= 2);
                     ok = !name && !pairOrig && costKeep - costNew >= MARGIN_VALID && (ctx >= CTX_SUPPORT || cache >= CACHE_SUPPORT || rare);
                 } else {
                     // từ viết hoa đúng hình dạng âm tiết mà từ điển không có thường là tên riêng ("ĐOA" của "ĐẮK ĐOA"): chỉ
