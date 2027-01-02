@@ -198,11 +198,23 @@ def run_as(cmd, timeout=60):
     return sh("run-as %s sh -c '%s'" % (PKG, cmd), timeout=timeout)
 
 
+def read_out(prefix, path, timeout=120):
+    """Nội dung một file trên thiết bị. "adb exec-out cat" của Android 7 thỉnh thoảng trả THIẾU vài chục byte cuối (file PDF
+    3.107.136 byte có lần đọc ra 3.107.084): đối chiếu với cỡ file và đọc lại khi chưa đủ; file đang được ghi thì trả lần
+    đọc cuối."""
+    data = b""
+    for _ in range(4):
+        # một chuỗi lệnh duy nhất để shell trên thiết bị xử lý dấu nháy (tên file có khoảng trắng)
+        data = subprocess.run(["adb", "exec-out", "%scat '%s'" % (prefix, path)], capture_output=True, timeout=timeout).stdout
+        size = sh("%sstat -c %%s '%s' 2>/dev/null" % (prefix, path)).strip()
+        if not size.isdigit() or int(size) <= len(data):
+            break
+    return data
+
+
 def pull_file(rel):
     """Đọc một file trong thư mục dữ liệu của ứng dụng (bản debug) về máy chạy kiểm thử."""
-    # một chuỗi lệnh duy nhất để shell trên thiết bị xử lý dấu nháy (tên file có khoảng trắng)
-    r = subprocess.run(["adb", "exec-out", "run-as %s cat '%s'" % (PKG, rel)], capture_output=True, timeout=120)
-    return r.stdout
+    return read_out("run-as %s " % PKG, rel)
 
 
 def doc_ids():
@@ -642,11 +654,11 @@ def wait_saved_docx(timeout, ext=".docx", waiting="Đang chuyển sang Word"):
         time.sleep(3)
         out = sh("find /sdcard/ -name '*%s' -newer /data/local/tmp/qt_word_marker 2>/dev/null" % ext)
         for p in [x.strip() for x in out.splitlines() if x.strip().endswith(ext)]:
-            r = subprocess.run(["adb", "exec-out", "cat '%s'" % p], capture_output=True, timeout=60)
-            n = len(r.stdout)
+            data = read_out("", p)
+            n = len(data)
             # file đích do bộ chọn tạo rỗng, ứng dụng chỉ ghi khi chuyển xong: đợi cỡ file đứng yên qua hai lần đọc
             if n > 1000 and last.get(p) == n and not exists(text=waiting, contains=True, timeout=1):
-                return p, r.stdout
+                return p, data
             last[p] = n
     return None
 
@@ -1366,7 +1378,19 @@ def saved_image_names():
     return q, re.findall(r"_display_name=(Scan[^,\n]*)", q)
 
 
+def need_document():
+    """Đang ở màn hình tài liệu; chạy riêng vài bước (only) thì tự nhập một trang để có tài liệu."""
+    if top_activity() == "DocumentActivity":
+        return
+    doc_id = import_to_editor(["doc_4_beige.jpg"])
+    wait_page(doc_id, lambda p: p.get("out"), 90, "xử lý trang")
+    tap(desc="Xong")
+    wait_activity("DocumentActivity", 40)
+    time.sleep(1.5)
+
+
 def t_save_images():
+    need_document()
     tap(text="Lưu ảnh")
     time.sleep(4)
     shot("save_images")
@@ -1410,6 +1434,7 @@ def t_save_images():
 
 
 def t_save_pdf_picker():
+    need_document()
     tap(text="Lưu PDF")
     time.sleep(4)
     shot("save_pdf_picker")
@@ -1423,12 +1448,7 @@ def t_save_pdf_picker():
 def t_save_pdf_overwrite():
     """Lưu PDF thật qua bộ chọn của hệ thống, rồi lưu đè lên đúng file đó khi nó đang DÀI hơn file mới: từ Android 10 mở bằng
     chế độ "w" không cắt file nên PDF mới còn nguyên phần đuôi của file cũ. Đích là file có sẵn của người dùng."""
-    if top_activity() != "DocumentActivity":
-        doc_id = import_to_editor(["doc_4_beige.jpg"])
-        wait_page(doc_id, lambda p: p.get("out"), 90, "xử lý trang")
-        tap(desc="Xong")
-        wait_activity("DocumentActivity", 40)
-        time.sleep(1.5)
+    need_document()
     pages = len(newest_doc()["pages"])
     sh("touch /data/local/tmp/qt_word_marker")
     time.sleep(1.2)
@@ -1452,7 +1472,7 @@ def t_save_pdf_overwrite():
     adb("push", tail, "/data/local/tmp/qt_tail.bin")
     os.remove(tail)
     sh("cat /data/local/tmp/qt_tail.bin >> '%s'; rm /data/local/tmp/qt_tail.bin" % path)
-    grown = len(subprocess.run(["adb", "exec-out", "cat '%s'" % path], capture_output=True, timeout=60).stdout)
+    grown = len(read_out("", path))
     if grown < len(data) + 2900000:
         raise AssertionError("Không kéo dài được file thử (%d byte)" % grown)
     name = os.path.basename(path)
@@ -1465,7 +1485,7 @@ def t_save_pdf_overwrite():
     data2 = b""
     for _ in range(20):
         time.sleep(1.5)
-        data2 = subprocess.run(["adb", "exec-out", "cat '%s'" % path], capture_output=True, timeout=60).stdout
+        data2 = read_out("", path)
         if 1000 < len(data2) < grown:
             break
     others = [x.strip() for x in sh("find /sdcard/ -name '*.pdf' -newer /data/local/tmp/qt_word_marker 2>/dev/null").splitlines() if x.strip()]
@@ -1475,7 +1495,7 @@ def t_save_pdf_overwrite():
         # Bộ chọn của Android 7 tạo file mới "... (1).pdf" dù đã chạm vào file có sẵn: ứng dụng phải ghi đúng nơi bộ chọn
         # trả về và không đụng tới file cũ. Lỗi "còn phần đuôi cũ" chỉ có từ Android 10 nên ở đó lưu đè vẫn bị đòi.
         log("Bộ chọn tạo file mới thay vì lưu đè:", created)
-        data2 = subprocess.run(["adb", "exec-out", "cat '%s'" % created[0]], capture_output=True, timeout=60).stdout
+        data2 = read_out("", created[0])
     elif len(data2) >= grown:
         raise AssertionError("Lưu đè lên file dài hơn: file vẫn còn phần đuôi cũ (%d byte, PDF mới khoảng %d byte); các file: %s" % (len(data2), len(data), others))
     validate_pdf(data2, pages)
