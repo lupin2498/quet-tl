@@ -2,7 +2,9 @@
 // thể dính liền nét tô), Viết tay (xoá nét bút màu trên cả trang), Xóa văn bản (giữ đường kẻ bảng).
 // Nét xoá áp lên ảnh TRƯỚC khi lọc nên ảnh xem trước ở đây qua bộ lọc với geometric = false: "Làm phẳng" chỉ làm sạch,
 // không nắn — nét vẽ trên màn hình trùng vị trí trên ảnh trước khi lọc. Ảnh của phiên nằm trong worker (worker.js).
-import { h, icon, svgEl, iconButton, toolButton, toast, pushScreen, closeScreen, goBack, msg } from '../ui.js';
+import {
+  h, icon, svgEl, iconButton, toolButton, toast, pushScreen, closeScreen, goBack, confirmDiscard, msg,
+} from '../ui.js';
 import { previewCore } from '../core.js';
 import * as Processor from '../processor.js';
 import * as Edits from '../edits.js';
@@ -28,6 +30,7 @@ const MAX_POINTS = 4096;
 /** Mở màn hình Xóa thông minh cho trang (đã có ảnh nắn phẳng). opts.onApply(json chuẩn tắc | null). */
 export function openErase(doc, page, opts = {}) {
   const ops = Edits.eraseFromJson(page.erase);
+  const opened = Edits.eraseToJson(ops); // để biết đã đổi gì chưa
   const redo = [];
   let tool = Kind.PEN;
   let sizeIndex = 1;
@@ -376,6 +379,7 @@ export function openErase(doc, page, opts = {}) {
 
   const screen = {
     el,
+    onBack: () => Edits.eraseToJson(ops) === opened || confirmDiscard(screen, 'Những gì vừa xoá trên trang sẽ không được lưu.'),
     onDestroy() {
       destroyed = true;
       view.destroy();

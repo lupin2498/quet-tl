@@ -253,6 +253,12 @@ export class Session {
     await l.click({ timeout: opts.timeout || 15000 });
   }
 
+  /** Rời Xóa thông minh / Đánh dấu khi đã sửa gì đó: ✕ rồi chọn bỏ các thay đổi. */
+  async discard() {
+    await this.tap('Hủy');
+    await this.tap('Bỏ thay đổi', { scope: await this.waitDialog('Bỏ các thay đổi?') });
+  }
+
   /** Bấm một mục của thực đơn đang mở. */
   async menuItem(text) {
     const d = this.dialog();

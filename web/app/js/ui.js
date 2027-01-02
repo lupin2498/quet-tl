@@ -895,6 +895,17 @@ export function goBack() {
   changed();
 }
 
+/**
+ * onBack của màn hình có thứ chưa lưu: hỏi trước khi bỏ (vuốt nhầm từ mép màn hình cũng là Quay lại), chỉ đóng khi người
+ * dùng chọn bỏ. Luôn trả về false: lần bấm Quay lại này không đóng màn hình.
+ */
+export function confirmDiscard(screen, message) {
+  confirm('Bỏ các thay đổi?', message, 'Bỏ thay đổi', 'Ở lại').then((yes) => {
+    if (yes) closeScreen(screen);
+  });
+  return false;
+}
+
 export function topScreen() {
   return screens[screens.length - 1] || null;
 }

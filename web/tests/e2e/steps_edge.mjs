@@ -75,7 +75,7 @@ step('Nhấc tay ở chỗ khác điểm di chuyển cuối (bút xoá, khung ch
   await s.editReady();
   o = await ops();
   if (ok(o.length === 3, 'Quẹt khung chữ nhật thật nhanh (không có sự kiện di chuyển nào) thì mất khung')) near([o[2].p[4], o[2].p[5]], [0.4, 0.27], 0.01, 'Khung chữ nhật quẹt nhanh');
-  await s.tap('Hủy');
+  await s.discard();
   await s.screen('Chỉnh sửa');
 
   // Đánh dấu: nét bút, kéo mục; khung ký tên
@@ -1740,6 +1740,73 @@ function a11y(page) {
   });
 }
 
+step('Xóa thông minh, Đánh dấu: chưa sửa gì thì ✕ / Quay lại ra ngay; đã sửa thì hỏi trước, "Ở lại" giữ nguyên, "Bỏ thay đổi" không đổi trang', async (t) => {
+  const s = await t.open();
+  const page = s.page;
+  const ok = gather();
+  await s.importToEditor([t.img('edit_page.jpg')]);
+  const d0 = (await s.idle()).pages[0];
+  for (const [tool, title, count, line] of [
+    ['Xóa thông minh', 'Xóa thông minh', () => page.evaluate(() => window.__qtl.topScreen().debug.ops.length), [[0.25, 0.3], [0.5, 0.32]]],
+    ['Brush', 'Đánh dấu', () => page.evaluate(() => window.__qtl.topScreen().debug.marks().length), [[0.25, 0.5], [0.6, 0.56]]],
+  ]) {
+    const enter = async () => {
+      await s.tap(tool);
+      await s.screen(title);
+      await s.editReady();
+    };
+    const change = async () => {
+      const P = await s.mapper();
+      await s.drag(line.map(([u, v]) => P(u, v)));
+      await s.editReady();
+      check((await count()) === 1, title + ': nét vẽ của phép thử không được ghi');
+    };
+    const here = async (what) => {
+      await s.noDialog();
+      check((await s.top()) === title, title + ': ' + what + ' mà rời màn hình (đang ở "' + (await s.top()) + '")');
+      ok((await count()) === 1, title + ': ' + what + ' mà mất thay đổi');
+    };
+    // chưa sửa gì: ra ngay, không hỏi
+    await enter();
+    await s.tap('Hủy');
+    await s.screen('Chỉnh sửa');
+    await enter();
+    await s.back();
+    await s.screen('Chỉnh sửa');
+    // đã sửa: ✕ hỏi, "Ở lại" giữ nguyên
+    await enter();
+    await change();
+    await s.tap('Hủy');
+    await s.tap('Ở lại', { scope: await s.waitDialog('Bỏ các thay đổi?') });
+    await here('chọn Ở lại');
+    // nút Quay lại của trình duyệt: lần một hỏi, lần hai đóng câu hỏi
+    await s.back();
+    await s.waitDialog('Bỏ các thay đổi?');
+    await s.back();
+    await here('Quay lại đóng câu hỏi');
+    // Esc đóng câu hỏi, không bỏ thay đổi
+    await s.tap('Hủy');
+    await s.waitDialog('Bỏ các thay đổi?');
+    await page.keyboard.press('Escape');
+    await here('bấm Esc ở câu hỏi');
+    // hoàn tác về như lúc mở: không còn gì để hỏi
+    await s.tap('Hoàn tác');
+    await s.editReady();
+    await s.back();
+    await s.screen('Chỉnh sửa');
+    await s.noDialog();
+    // bỏ thật: trang như cũ
+    await enter();
+    await change();
+    await s.back();
+    await s.tap('Bỏ thay đổi', { scope: await s.waitDialog('Bỏ các thay đổi?') });
+    await s.screen('Chỉnh sửa');
+    const d = (await s.idle()).pages[0];
+    ok(d.out === d0.out && d.erase == null && d.marks == null, title + ': chọn Bỏ thay đổi mà trang vẫn đổi');
+  }
+  ok.done();
+});
+
 step('Trợ năng: mọi nút có tên để đọc, chữ đủ tương phản ở các màn hình và hộp thoại', async (t) => {
   const s = await t.open();
   const { page } = s;
@@ -1887,7 +1954,7 @@ step('Bấm ngẫu nhiên khắp ứng dụng (hạt giống cố định): khô
   const end = Date.now() + 90000;
   let v = await look();
   while (!v.home && Date.now() < end) {
-    const close = v.out.find((b) => b.name === 'Bỏ') || v.out.find((b) => /^(Hủy|Huỷ|Đóng|Quay lại|Xong|OK)/.test(b.name));
+    const close = v.out.find((b) => /^Bỏ( thay đổi)?$/.test(b.name)) || v.out.find((b) => /^(Hủy|Huỷ|Đóng|Quay lại|Xong|OK)/.test(b.name));
     // Esc chỉ đóng hộp thoại; màn hình không có nút đóng (Cắt trang) thì rời đi bằng nút Quay lại của trình duyệt
     if (close) await page.mouse.click(close.x, close.y);
     else if (v.modal) await page.keyboard.press('Escape');

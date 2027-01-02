@@ -2,7 +2,7 @@
 // hình mờ. Đánh dấu vẽ SAU bộ lọc nên nền là ảnh đã qua bộ lọc đầy đủ như ảnh kết quả (Processor.markupBase); toạ độ
 // chuẩn hoá theo ảnh đã nắn phẳng (chưa xoay), trang hiển thị xoay theo góc của trang.
 import {
-  h, clear, svgEl, iconButton, toolButton, button, toast, confirm, prompt, pushScreen, closeScreen, goBack, msg,
+  h, clear, svgEl, iconButton, toolButton, button, toast, confirm, prompt, pushScreen, closeScreen, goBack, confirmDiscard, msg,
 } from '../ui.js';
 import * as Store from '../store.js';
 import * as Processor from '../processor.js';
@@ -49,6 +49,7 @@ function clampF(v, lo, hi) {
 /** Mở màn hình Đánh dấu cho trang với công cụ ban đầu (loại Mark). opts.onApply(json chuẩn tắc | null). */
 export function openMarkup(doc, page, startTool, opts = {}) {
   let marks = Edits.marksFromJson(page.marks);
+  const opened = Edits.marksToJson(marks); // để biết đã đổi gì chưa
   const undoStack = [], redoStack = [];
   const render = new MarkRender(doc);
   const urls = new Urls();
@@ -852,7 +853,7 @@ export function openMarkup(doc, page, startTool, opts = {}) {
         closePad();
         return false;
       }
-      return true;
+      return json() === opened || confirmDiscard(screen, 'Những gì vừa đánh dấu sẽ không được lưu.');
     },
     onDestroy() {
       destroyed = true;

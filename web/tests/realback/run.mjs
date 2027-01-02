@@ -310,6 +310,37 @@ scenario('Bản quét mới: Quay lại hỏi "Bỏ tài liệu này?", Quay l�
   await c.back({ leave: true });
 });
 
+scenario('Xóa thông minh đã sửa: Quay lại hỏi "Bỏ các thay đổi?", Quay lại lần nữa đóng câu hỏi, bấm "Bỏ thay đổi" về màn hình chỉnh sửa', async (c) => {
+  const { s } = c;
+  const ask = 'Bỏ các thay đổi?';
+  await s.makeDocument([c.img]);
+  await s.tap('Sửa');
+  await s.screen('Chỉnh sửa');
+  await s.idle();
+  await s.tap('Xóa thông minh');
+  await s.screen('Xóa thông minh');
+  await s.editReady();
+  const P = await s.mapper();
+  await s.drag([P(0.3, 0.4), P(0.6, 0.42)]);
+  await s.editReady();
+  await c.back({ at: 'Xóa thông minh đã sửa' });
+  await c.expect('Xóa thông minh', ask, 'Quay lại ở Xóa thông minh đã sửa');
+  await c.back({ at: 'câu hỏi bỏ thay đổi' });
+  await c.expect('Xóa thông minh', null, 'Quay lại ở câu hỏi (chỉ được đóng câu hỏi)');
+  await c.consistent('Đóng câu hỏi bằng Quay lại');
+  await c.back({ at: 'Xóa thông minh đã sửa, lần hai' });
+  await c.expect('Xóa thông minh', ask, 'Quay lại lần hai');
+  await s.tap('Bỏ thay đổi', { scope: s.dialog() });
+  await c.expect('Chỉnh sửa', null, 'Bấm Bỏ thay đổi');
+  await c.consistent('Bỏ thay đổi');
+  await c.back({ at: 'màn hình chỉnh sửa' });
+  await c.expect('Tài liệu', null, 'Quay lại ở màn hình chỉnh sửa');
+  await c.back({ at: 'màn hình tài liệu' });
+  await c.expect('Quét tài liệu', null, 'Quay lại ở màn hình tài liệu');
+  await c.consistent('Về trang chủ');
+  await c.back({ leave: true });
+});
+
 scenario('Hộp thoại "Thêm trang": Quay lại đóng hộp thoại, Quay lại lần nữa về trang chủ', async (c) => {
   const { s } = c;
   await s.makeDocument([c.img]);

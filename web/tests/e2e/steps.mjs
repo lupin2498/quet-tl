@@ -1367,7 +1367,7 @@ step('Xóa thông minh (Bút, Hình chữ nhật, Thần kỳ, Xóa văn bản, 
   check((await ops()).join() === '0,1,2,3,4', 'Mở lại Xóa thông minh không nạp các thao tác cũ');
   await s.tap('Hoàn tác');
   await s.editReady();
-  await s.tap('Hủy');
+  await s.discard();
   await s.screen('Chỉnh sửa');
   d = await s.idle();
   check(d.pages[0].out === out1 && JSON.parse(d.pages[0].erase).length === 5, 'Bấm ✕ ở Xóa thông minh vẫn làm đổi trang');
@@ -1377,6 +1377,7 @@ step('Xóa thông minh (Bút, Hình chữ nhật, Thần kỳ, Xóa văn bản, 
   await s.tap('Hoàn tác');
   await s.editReady();
   await s.back();
+  await s.tap('Bỏ thay đổi', { scope: await s.waitDialog('Bỏ các thay đổi?') });
   await s.screen('Chỉnh sửa');
   d = await s.idle();
   check(d.pages[0].out === out1 && JSON.parse(d.pages[0].erase).length === 5, 'Nút Quay lại ở Xóa thông minh vẫn làm đổi trang');
@@ -3412,7 +3413,7 @@ step('Phóng to trang (lăn chuột, chạm đúp, chụm / dang hai ngón tới
   check(near(bounds(op.p), [0.5, 0.5, 0.62, 0.58]), 'Đang phóng: nét xoá lệch chỗ: ' + bounds(op.p).map((x) => x.toFixed(3)) + ' (cần 0,50 0,50 0,62 0,58)');
   if (t.browser !== 'chromium') {
     t.note('Chụm / dang hai ngón: chỉ thử trên Chromium (cần giả lập cảm ứng nhiều ngón)');
-    await s.tap('Hủy');
+    await s.discard();
     return;
   }
   // chụm hai ngón về vừa khung rồi dang ra: mức phóng theo khoảng cách hai ngón
@@ -3442,7 +3443,7 @@ step('Phóng to trang (lăn chuột, chạm đúp, chụm / dang hai ngón tới
   });
   check(op2.n === 2, 'Vẽ một ngón khi đang phóng không ghi nét (' + op2.n + ' nét)');
   check(near(bounds(op2.p), [0.45, 0.45, 0.55, 0.5]), 'Vẽ bằng ngón tay khi đang phóng lệch chỗ: ' + bounds(op2.p).map((x) => x.toFixed(3)) + ' (cần 0,45 0,45 0,55 0,50)');
-  await s.tap('Hủy');
+  await s.discard();
   await s.screen('Chỉnh sửa');
   // trình chỉnh sửa: dang hai ngón phóng tới tối đa 6 lần; vuốt một ngón khi vừa khung thì sang trang
   const e2 = await view();
