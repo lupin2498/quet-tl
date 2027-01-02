@@ -1352,6 +1352,7 @@ def t_save_document():
 
 
 def t_share_pdf():
+    need_document()
     tap(text="Chia sẻ")
     time.sleep(1.2)
     shot("share_dialog")
