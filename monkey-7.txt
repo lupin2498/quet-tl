@@ -1,0 +1,124 @@
+1. [Scan 02-01-2027 08.37] Esc
+2. [Scan 02-01-2027 08.37] bấm Chia sẻ
+3. [Scan 02-01-2027 08.37] bấm Tùy chọn khác
+4. [Scan 02-01-2027 08.37] bấm Word
+5. [Scan 02-01-2027 08.37] bấm Tùy chọn khác
+6. [Scan 02-01-2027 08.37] bấm Tùy chọn khác
+7. [Scan 02-01-2027 08.37] bấm Đổi tên
+8. [Scan 02-01-2027 08.37] Quay lại
+9. [Gần đây] bấm Scan 02-01-2027 08.37
+10. [Gần đây] chạm đúp Tùy chọn khác
+11. [Quét Tài LiệuGiới thiệu & giấy] chạm đúp Giới thiệu & giấy phép
+12. [Quét Tài LiệuGiới thiệu & giấy] bấm Giới thiệu & giấy phép
+13. [Quét Tài LiệuGiới thiệu & giấy] chạm đúp Giới thiệu & giấy phép
+14. [Quét Tài LiệuPhiên bản 1.7.1 (] chạm đúp Giữ dữ liệu lâu dài
+15. [Quét Tài LiệuPhiên bản 1.7.1 (] Esc
+16. [Gần đây] bấm Tùy chọn tài liệu
+17. [Scan 02-01-2027 08.37Đổi tênCh] bấm Chia sẻ ảnh
+18. [Scan 02-01-2027 08.37Đổi tênCh] bấm Xoá
+19. [Xoá tài liệu?“Scan 02-01-2027 ] Esc
+20. [Gần đây] bấm Nhập ảnh
+21. [Gần đây] bấm Nhập ảnh
+  chọn 2 file
+22. [Đang nhập ảnh… (1/2)] Esc
+23. [Scan 02-01-2027 08.37] bấm Quay lại
+24. [Scan 02-01-2027 08.37] bấm So sánh với ảnh gốc (nhấn giữ)
+25. [Scan 02-01-2027 08.37] chạm đúp Bộ lọc
+26. [Scan 02-01-2027 08.37] bấm Xoá trang
+27. [Scan 02-01-2027 08.37] bấm Áp dụng cho tất cả trang
+28. [Scan 02-01-2027 08.37] bấm Kết hợp nhiều bộ lọc
+29. [Scan 02-01-2027 08.37] kéo trên trang
+30. [Scan 02-01-2027 08.37] bấm Xoá trang
+31. [Xoá trang này?HủyXoá] chạm đúp Hủy
+32. [Xoá trang này?HủyXoá] Esc
+33. [Scan 02-01-2027 08.37] chạm đúp Đóng bộ lọc
+34. [Scan 02-01-2027 08.37] bấm Tăng cường
+35. [Scan 02-01-2027 08.37] bấm Kết hợp nhiều bộ lọc
+36. [Scan 02-01-2027 08.37] bấm Làm sáng
+37. [Scan 02-01-2027 08.37] chạm đúp Kết hợp nhiều bộ lọc
+38. [Scan 02-01-2027 08.37] bấm Áp dụng cho tất cả trang
+39. [Scan 02-01-2027 08.37] bấm Hủy bộ lọc
+40. [Scan 02-01-2027 08.37] bấm Bộ lọc
+41. [Scan 02-01-2027 08.37] bấm Trang sau
+42. [Scan 02-01-2027 08.37] bấm Trang
+43. [Scan 02-01-2027 08.37] bấm Khảm
+44. [Đánh dấu] kéo trên trang
+45. [Đánh dấu] kéo trên trang
+46. [Đánh dấu] bấm Áp dụng
+47. [Scan 02-01-2027 08.37] kéo trên trang
+48. [Scan 02-01-2027 08.37] bấm Khảm
+49. [Đánh dấu] chạm đúp Thêm văn bản
+50. [Đánh dấu] bấm Brush
+51. [Đánh dấu] kéo trên trang
+52. [Đánh dấu] kéo trên trang
+53. [Đánh dấu] chạm đúp Hoàn tác
+54. [Đánh dấu] kéo trên trang
+55. [Đánh dấu] chạm đúp Áp dụng
+56. [Đánh dấu] bấm Thêm hình mờ
+57. [Đánh dấu] bấm Nét nhỏ
+58. [Đánh dấu] bấm Nét nhỏ
+59. [Đánh dấu] chạm đúp Hủy
+60. [Đánh dấu] bấm Hủy
+61. [Đánh dấu] chạm đúp Nét nhỏ
+62. [Đánh dấu] kéo trên trang
+63. [Đánh dấu] bấm Nét nhỏ
+64. [Đánh dấu] chạm đúp Hoàn tác
+65. [Đánh dấu] bấm Thêm văn bản
+66. [Thêm văn bảnHủyOK] bấm Hủy
+67. [Thêm văn bảnHủyOK] gõ tên
+68. [Thêm văn bảnHủyOK] gõ tên
+69. [Thêm văn bảnHủyOK] gõ tên
+70. [Thêm văn bảnHủyOK] bấm OK
+71. [Đánh dấu] bấm Thêm văn bản
+72. [Đánh dấu] bấm Brush
+73. [Đánh dấu] bấm Thêm văn bản
+74. [Đánh dấu] bấm Màu đen
+75. [Đánh dấu] chạm đúp Thêm hình mờ
+76. [Nội dung hình mờHủyOK] chạm đúp OK
+77. [Nội dung hình mờHủyOK] bấm OK
+78. [Nội dung hình mờHủyOK] bấm Hủy
+79. [Đánh dấu] kéo trên trang
+80. [Đánh dấu] chạm đúp Màu đen
+81. [Đánh dấu] kéo trên trang
+82. [Đánh dấu] bấm Brush
+83. [Đánh dấu] bấm Màu đỏ
+84. [Đánh dấu] bấm Khảm
+85. [Đánh dấu] bấm Brush
+86. [Đánh dấu] bấm Brush
+87. [Đánh dấu] chạm đúp Ký tên
+88. [Đánh dấu] bấm Mực xanh
+89. [Đánh dấu] bấm Đóng
+90. [Đánh dấu] kéo trên trang
+91. [Đánh dấu] chạm đúp Mực đen
+92. [Đánh dấu] bấm Mực đen
+93. [Đánh dấu] bấm Đóng
+94. [Đánh dấu] bấm Mực xanh
+95. [Đánh dấu] bấm Ký lại
+96. [Đánh dấu] kéo trên trang
+97. [Đánh dấu] bấm Lưu chữ ký
+98. [Đánh dấu] chạm đúp Mực đen
+99. [Đánh dấu] chạm đúp Mực đỏ
+100. [Đánh dấu] chạm đúp Mực đen
+101. [Đánh dấu] bấm Mực đen
+102. [Đánh dấu] bấm Ký lại
+103. [Đánh dấu] bấm Ký lại
+104. [Đánh dấu] bấm Mực xanh
+105. [Đánh dấu] bấm Mực đen
+106. [Đánh dấu] bấm Đóng
+107. [Đánh dấu] kéo trên trang
+108. [Đánh dấu] bấm Thêm hình mờ
+109. [Đánh dấu] bấm Áp dụng
+110. [Scan 02-01-2027 08.37] bấm Trang trước
+111. [Scan 02-01-2027 08.37] bấm So sánh với ảnh gốc (nhấn giữ)
+112. [Scan 02-01-2027 08.37] bấm Thêm hình mờ
+113. [Nội dung hình mờHủyOK] chạm đúp OK
+114. [Nội dung hình mờHủyOK] gõ tên
+115. [Nội dung hình mờHủyOK] bấm Hủy
+116. [Đánh dấu] bấm Màu xanh dương
+117. [Đánh dấu] bấm Màu vàng
+118. [Đánh dấu] kéo trên trang
+119. [Đánh dấu] chạm đúp Màu xanh dương
+120. [Đánh dấu] bấm Màu đen
+đóng [Đánh dấu] Hủy
+đóng [Scan 02-01-2027 08.37] Quay lại
+đóng [Bỏ tài liệu này?Các trang vừa ] Bỏ
