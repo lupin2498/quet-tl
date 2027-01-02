@@ -1,0 +1,1766 @@
+EvalWord: sửa chính tả bật (7096 âm tiết)
+wd_bangthap 1556x2200: 142 từ (+0 nhận dạng lại, 0 cụm chưa đọc, sửa chính tả 0) -> 20 dòng, 2 bảng (12 ô), 0 hộp chữ, 0 hình, 0 đường kẻ rời, nghiêng 0.00 độ, 543 ms
+wd_bangthap_blur 1556x2200: 142 từ (+0 nhận dạng lại, 0 cụm chưa đọc, sửa chính tả 0) -> 20 dòng, 2 bảng (12 ô), 0 hộp chữ, 0 hình, 0 đường kẻ rời, nghiêng 0.00 độ, 351 ms
+wd_bangthap_skew 1556x2200: 142 từ (+0 nhận dạng lại, 0 cụm chưa đọc, sửa chính tả 0) -> 20 dòng, 2 bảng (12 ô), 0 hộp chữ, 0 hình, 0 đường kẻ rời, nghiêng -0.50 độ, 319 ms
+wd_bieumau 1556x2200: 175 từ (+0 nhận dạng lại, 3 cụm chưa đọc, sửa chính tả 0) -> 70 dòng, 2 bảng (66 ô), 4 hộp chữ, 4 hình, 0 đường kẻ rời, nghiêng 0.00 độ, 214 ms
+wd_bieumau_blur 1556x2200: 175 từ (+0 nhận dạng lại, 3 cụm chưa đọc, sửa chính tả 0) -> 70 dòng, 2 bảng (66 ô), 4 hộp chữ, 4 hình, 0 đường kẻ rời, nghiêng 0.00 độ, 262 ms
+wd_bieumau_skew 1556x2200: 175 từ (+0 nhận dạng lại, 3 cụm chưa đọc, sửa chính tả 0) -> 70 dòng, 2 bảng (66 ô), 4 hộp chữ, 4 hình, 0 đường kẻ rời, nghiêng -0.50 độ, 199 ms
+wd_congvan 1556x2200: 279 từ (+0 nhận dạng lại, 0 cụm chưa đọc, sửa chính tả 0) -> 50 dòng, 1 bảng (32 ô), 0 hộp chữ, 1 hình, 1 đường kẻ rời, nghiêng 0.00 độ, 239 ms
+wd_congvan_blur 1556x2200: 279 từ (+0 nhận dạng lại, 0 cụm chưa đọc, sửa chính tả 0) -> 50 dòng, 1 bảng (32 ô), 0 hộp chữ, 1 hình, 1 đường kẻ rời, nghiêng 0.00 độ, 289 ms
+wd_congvan_ocr 1556x2200: 279 từ (+0 nhận dạng lại, 0 cụm chưa đọc, sửa chính tả 21) -> 50 dòng, 1 bảng (32 ô), 0 hộp chữ, 1 hình, 1 đường kẻ rời, nghiêng 0.00 độ, 202 ms
+wd_congvan_skew 1556x2200: 279 từ (+0 nhận dạng lại, 0 cụm chưa đọc, sửa chính tả 0) -> 50 dòng, 1 bảng (32 ô), 0 hộp chữ, 1 hình, 1 đường kẻ rời, nghiêng -0.50 độ, 199 ms
+wd_dondien 1556x2200: 90 từ (+6 nhận dạng lại, 2 cụm chưa đọc, sửa chính tả 0) -> 35 dòng, 1 bảng (20 ô), 0 hộp chữ, 0 hình, 0 đường kẻ rời, nghiêng 0.00 độ, 332 ms
+wd_dondien_blur 1556x2200: 90 từ (+6 nhận dạng lại, 2 cụm chưa đọc, sửa chính tả 0) -> 35 dòng, 1 bảng (20 ô), 0 hộp chữ, 0 hình, 0 đường kẻ rời, nghiêng 0.00 độ, 433 ms
+wd_dondien_lech 1556x2200: 90 từ (+6 nhận dạng lại, 2 cụm chưa đọc, sửa chính tả 0) -> 35 dòng, 1 bảng (20 ô), 0 hộp chữ, 0 hình, 0 đường kẻ rời, nghiêng 0.00 độ, 318 ms
+wd_dondien_skew 1556x2200: 90 từ (+6 nhận dạng lại, 1 cụm chưa đọc, sửa chính tả 0) -> 35 dòng, 1 bảng (20 ô), 0 hộp chữ, 0 hình, 0 đường kẻ rời, nghiêng -0.50 độ, 289 ms
+wd_ghichu 1556x2200: 53 từ (+25 nhận dạng lại, 4 cụm chưa đọc, sửa chính tả 0) -> 9 dòng, 0 bảng (0 ô), 0 hộp chữ, 0 hình, 0 đường kẻ rời, nghiêng 0.00 độ, 302 ms
+wd_ghichu_blur 1556x2200: 53 từ (+25 nhận dạng lại, 4 cụm chưa đọc, sửa chính tả 0) -> 9 dòng, 0 bảng (0 ô), 0 hộp chữ, 0 hình, 0 đường kẻ rời, nghiêng 0.00 độ, 387 ms
+wd_ghichu_skew 1556x2200: 53 từ (+25 nhận dạng lại, 4 cụm chưa đọc, sửa chính tả 0) -> 9 dòng, 0 bảng (0 ô), 0 hộp chữ, 0 hình, 0 đường kẻ rời, nghiêng -0.53 độ, 293 ms
+wd_hoadon 1556x2200: 69 từ (+36 nhận dạng lại, 10 cụm chưa đọc, sửa chính tả 0) -> 56 dòng, 1 bảng (72 ô), 0 hộp chữ, 1 hình, 0 đường kẻ rời, nghiêng 0.00 độ, 382 ms
+wd_hoadon_blur 1556x2200: 69 từ (+36 nhận dạng lại, 10 cụm chưa đọc, sửa chính tả 0) -> 56 dòng, 1 bảng (72 ô), 0 hộp chữ, 1 hình, 0 đường kẻ rời, nghiêng 0.00 độ, 408 ms
+wd_hoadon_gop 1556x2200: 99 từ (+0 nhận dạng lại, 0 cụm chưa đọc, sửa chính tả 0) -> 56 dòng, 1 bảng (72 ô), 0 hộp chữ, 1 hình, 0 đường kẻ rời, nghiêng 0.00 độ, 294 ms
+wd_hoadon_skew 1556x2200: 69 từ (+36 nhận dạng lại, 10 cụm chưa đọc, sửa chính tả 0) -> 56 dòng, 1 bảng (72 ô), 0 hộp chữ, 1 hình, 0 đường kẻ rời, nghiêng -0.50 độ, 283 ms
+wd_maychu 1556x2200: 355 từ (+0 nhận dạng lại, 0 cụm chưa đọc, sửa chính tả 0) -> 61 dòng, 2 bảng (33 ô), 0 hộp chữ, 0 hình, 0 đường kẻ rời, nghiêng 0.00 độ, 135 ms
+wd_maychu_blur 1556x2200: 355 từ (+0 nhận dạng lại, 0 cụm chưa đọc, sửa chính tả 0) -> 61 dòng, 2 bảng (33 ô), 0 hộp chữ, 0 hình, 0 đường kẻ rời, nghiêng 0.00 độ, 181 ms
+wd_maychu_skew 1556x2200: 355 từ (+0 nhận dạng lại, 0 cụm chưa đọc, sửa chính tả 0) -> 61 dòng, 2 bảng (33 ô), 0 hộp chữ, 0 hình, 0 đường kẻ rời, nghiêng -0.50 độ, 166 ms
+wd_ngang 2200x1556: 230 từ (+0 nhận dạng lại, 0 cụm chưa đọc, sửa chính tả 0) -> 102 dòng, 1 bảng (96 ô), 0 hộp chữ, 0 hình, 1 đường kẻ rời, nghiêng 0.00 độ, 155 ms
+wd_ngang_blur 2200x1556: 230 từ (+0 nhận dạng lại, 0 cụm chưa đọc, sửa chính tả 0) -> 102 dòng, 1 bảng (96 ô), 0 hộp chữ, 0 hình, 1 đường kẻ rời, nghiêng 0.00 độ, 181 ms
+wd_ngang_skew 2200x1556: 230 từ (+0 nhận dạng lại, 0 cụm chưa đọc, sửa chính tả 0) -> 102 dòng, 1 bảng (96 ô), 0 hộp chữ, 0 hình, 1 đường kẻ rời, nghiêng -0.50 độ, 145 ms
+wd_tungan 1556x2200: 318 từ (+0 nhận dạng lại, 0 cụm chưa đọc, sửa chính tả 0) -> 140 dòng, 3 bảng (126 ô), 0 hộp chữ, 0 hình, 0 đường kẻ rời, nghiêng 0.00 độ, 151 ms
+wd_tungan_blur 1556x2200: 318 từ (+0 nhận dạng lại, 0 cụm chưa đọc, sửa chính tả 0) -> 140 dòng, 3 bảng (126 ô), 0 hộp chữ, 0 hình, 0 đường kẻ rời, nghiêng 0.00 độ, 202 ms
+wd_tungan_dong 1556x2200: 318 từ (+0 nhận dạng lại, 0 cụm chưa đọc, sửa chính tả 0) -> 140 dòng, 3 bảng (126 ô), 0 hộp chữ, 0 hình, 0 đường kẻ rời, nghiêng 0.00 độ, 147 ms
+wd_tungan_skew 1556x2200: 318 từ (+0 nhận dạng lại, 0 cụm chưa đọc, sửa chính tả 0) -> 140 dòng, 3 bảng (126 ô), 0 hộp chữ, 0 hình, 0 đường kẻ rời, nghiêng -0.50 độ, 143 ms
+wd_vanban 1556x2200: 217 từ (+0 nhận dạng lại, 0 cụm chưa đọc, sửa chính tả 0) -> 19 dòng, 0 bảng (0 ô), 0 hộp chữ, 0 hình, 0 đường kẻ rời, nghiêng 0.00 độ, 139 ms
+wd_vanban_blur 1556x2200: 217 từ (+0 nhận dạng lại, 0 cụm chưa đọc, sửa chính tả 0) -> 19 dòng, 0 bảng (0 ô), 0 hộp chữ, 0 hình, 0 đường kẻ rời, nghiêng 0.00 độ, 166 ms
+wd_vanban_ocr 1556x2200: 217 từ (+0 nhận dạng lại, 0 cụm chưa đọc, sửa chính tả 15) -> 19 dòng, 0 bảng (0 ô), 0 hộp chữ, 0 hình, 0 đường kẻ rời, nghiêng 0.00 độ, 126 ms
+wd_vanban_skew 1556x2200: 217 từ (+0 nhận dạng lại, 0 cụm chưa đọc, sửa chính tả 0) -> 19 dòng, 0 bảng (0 ô), 0 hộp chữ, 0 hình, 0 đường kẻ rời, nghiêng -0.46 độ, 126 ms
+EvalWord: 35 trang, phân tích trung bình 248 ms/trang
+EvalWord: góc nghiêng ước lượng đúng 35/35 trang
+LibreOffice 26.2.7.3 620(Build:3)
+
+LiberationSerif-Regular.ttf: "Liberation Serif" "Regular"
+Pillow 13.0.0
+Trình dựng tính chiều cao hàng atLeast: như Word (cộng bề dày viền)
+PASS wd_bangthap: gói OOXML hợp lệ
+PASS wd_bangthap: bảng 1 có 3 cột x 2 hàng (các bảng trong file: [(3, 2), (2, 3)])
+PASS wd_bangthap: bảng 1 — ô gộp / viền đúng (6 ô)
+PASS wd_bangthap: bảng 1 — chữ trong từng ô đúng
+PASS wd_bangthap: bảng 1 — kiểu chữ trong ô đúng
+PASS wd_bangthap: bảng 2 có 2 cột x 3 hàng (các bảng trong file: [(3, 2), (2, 3)])
+PASS wd_bangthap: bảng 2 — ô gộp / viền đúng (6 ô)
+PASS wd_bangthap: bảng 2 — chữ trong từng ô đúng
+PASS wd_bangthap: bảng 2 — kiểu chữ trong ô đúng
+PASS wd_bangthap: mọi dòng chữ ngoài bảng có mặt (8 dòng)
+PASS wd_bangthap: kiểu chữ (đậm / nghiêng / cỡ) của 8 khúc chữ đúng
+PASS wd_bangthap: hình (con dấu / chữ ký) được nhúng: 0 (đáp án có 0)
+PASS wd_bangthap: không hình nào nằm trong bảng
+PASS wd_bangthap: một section đúng khổ 595 x 842 pt, portrait ([(11906, 16838, 'portrait')])
+PASS wd_bangthap: LibreOffice dựng được file Word
+PASS wd_bangthap: dựng lại đúng 1 trang (được 1)
+PASS wd_bangthap: không dòng nào đè lên dòng khác
+    wd_bangthap: lệch đầu dòng — ngang trung vị 0.42 pt, P95 0.82 pt; chân chữ trung vị 0.15 pt, P95 0.25 pt (20 dòng, 0 không dò được)
+PASS wd_bangthap: dò được vị trí của >= 90% số dòng sau khi dựng lại (20 / 20)
+PASS wd_bangthap: đầu dòng lệch ngang ít (trung vị 0.42 <= 1 pt, P95 0.82 <= 3 pt)
+PASS wd_bangthap: đường chân chữ lệch ít (trung vị 0.15 <= 1 pt, P95 0.25 <= 2,5 pt)
+PASS wd_bangthap_blur: gói OOXML hợp lệ
+PASS wd_bangthap_blur: bảng 1 có 3 cột x 2 hàng (các bảng trong file: [(3, 2), (2, 3)])
+PASS wd_bangthap_blur: bảng 1 — ô gộp / viền đúng (6 ô)
+PASS wd_bangthap_blur: bảng 1 — chữ trong từng ô đúng
+PASS wd_bangthap_blur: bảng 1 — kiểu chữ trong ô đúng
+PASS wd_bangthap_blur: bảng 2 có 2 cột x 3 hàng (các bảng trong file: [(3, 2), (2, 3)])
+PASS wd_bangthap_blur: bảng 2 — ô gộp / viền đúng (6 ô)
+PASS wd_bangthap_blur: bảng 2 — chữ trong từng ô đúng
+PASS wd_bangthap_blur: bảng 2 — kiểu chữ trong ô đúng
+PASS wd_bangthap_blur: mọi dòng chữ ngoài bảng có mặt (8 dòng)
+PASS wd_bangthap_blur: kiểu chữ (đậm / nghiêng / cỡ) của 8 khúc chữ đúng
+PASS wd_bangthap_blur: hình (con dấu / chữ ký) được nhúng: 0 (đáp án có 0)
+PASS wd_bangthap_blur: không hình nào nằm trong bảng
+PASS wd_bangthap_blur: một section đúng khổ 595 x 842 pt, portrait ([(11906, 16838, 'portrait')])
+PASS wd_bangthap_blur: LibreOffice dựng được file Word
+PASS wd_bangthap_blur: dựng lại đúng 1 trang (được 1)
+PASS wd_bangthap_blur: không dòng nào đè lên dòng khác
+    wd_bangthap_blur: lệch đầu dòng — ngang trung vị 0.52 pt, P95 0.92 pt; chân chữ trung vị 0.14 pt, P95 0.25 pt (20 dòng, 0 không dò được)
+PASS wd_bangthap_blur: dò được vị trí của >= 90% số dòng sau khi dựng lại (20 / 20)
+PASS wd_bangthap_blur: đầu dòng lệch ngang ít (trung vị 0.52 <= 1 pt, P95 0.92 <= 3 pt)
+PASS wd_bangthap_blur: đường chân chữ lệch ít (trung vị 0.14 <= 1 pt, P95 0.25 <= 2,5 pt)
+PASS wd_bangthap_skew: gói OOXML hợp lệ
+PASS wd_bangthap_skew: bảng 1 có 3 cột x 2 hàng (các bảng trong file: [(3, 2), (2, 3)])
+PASS wd_bangthap_skew: bảng 1 — ô gộp / viền đúng (6 ô)
+PASS wd_bangthap_skew: bảng 1 — chữ trong từng ô đúng
+PASS wd_bangthap_skew: bảng 1 — kiểu chữ trong ô đúng
+PASS wd_bangthap_skew: bảng 2 có 2 cột x 3 hàng (các bảng trong file: [(3, 2), (2, 3)])
+PASS wd_bangthap_skew: bảng 2 — ô gộp / viền đúng (6 ô)
+PASS wd_bangthap_skew: bảng 2 — chữ trong từng ô đúng
+PASS wd_bangthap_skew: bảng 2 — kiểu chữ trong ô đúng
+PASS wd_bangthap_skew: mọi dòng chữ ngoài bảng có mặt (8 dòng)
+PASS wd_bangthap_skew: kiểu chữ (đậm / nghiêng / cỡ) của 8 khúc chữ đúng
+PASS wd_bangthap_skew: hình (con dấu / chữ ký) được nhúng: 0 (đáp án có 0)
+PASS wd_bangthap_skew: không hình nào nằm trong bảng
+PASS wd_bangthap_skew: một section đúng khổ 595 x 842 pt, portrait ([(11906, 16838, 'portrait')])
+PASS wd_bangthap_skew: LibreOffice dựng được file Word
+PASS wd_bangthap_skew: dựng lại đúng 1 trang (được 1)
+PASS wd_bangthap_skew: không dòng nào đè lên dòng khác
+PASS wd_bieumau: gói OOXML hợp lệ
+PASS wd_bieumau: bảng 1 có 7 cột x 10 hàng (các bảng trong file: [(1, 1), (7, 10)])
+PASS wd_bieumau: bảng 1 — ô gộp / viền đúng (65 ô)
+PASS wd_bieumau: bảng 1 — chữ trong từng ô đúng
+PASS wd_bieumau: bảng 1 — kiểu chữ trong ô đúng
+PASS wd_bieumau: mọi dòng chữ ngoài bảng có mặt (11 dòng)
+PASS wd_bieumau: kiểu chữ (đậm / nghiêng / cỡ) của 20 khúc chữ đúng
+PASS wd_bieumau: hình (con dấu / chữ ký) được nhúng: 4 (đáp án có 1)
+PASS wd_bieumau: không hình nào nằm trong bảng
+PASS wd_bieumau: một section đúng khổ 595 x 842 pt, portrait ([(11906, 16838, 'portrait')])
+PASS wd_bieumau: LibreOffice dựng được file Word
+PASS wd_bieumau: dựng lại đúng 1 trang (được 1)
+PASS wd_bieumau: không dòng nào đè lên dòng khác
+    wd_bieumau: lệch đầu dòng — ngang trung vị 0.45 pt, P95 0.73 pt; chân chữ trung vị 0.17 pt, P95 0.52 pt (80 dòng, 0 không dò được)
+PASS wd_bieumau: dò được vị trí của >= 90% số dòng sau khi dựng lại (80 / 80)
+PASS wd_bieumau: đầu dòng lệch ngang ít (trung vị 0.45 <= 1 pt, P95 0.73 <= 3 pt)
+PASS wd_bieumau: đường chân chữ lệch ít (trung vị 0.17 <= 1 pt, P95 0.52 <= 2,5 pt)
+PASS wd_bieumau_blur: gói OOXML hợp lệ
+PASS wd_bieumau_blur: bảng 1 có 7 cột x 10 hàng (các bảng trong file: [(1, 1), (7, 10)])
+PASS wd_bieumau_blur: bảng 1 — ô gộp / viền đúng (65 ô)
+PASS wd_bieumau_blur: bảng 1 — chữ trong từng ô đúng
+PASS wd_bieumau_blur: bảng 1 — kiểu chữ trong ô đúng
+PASS wd_bieumau_blur: mọi dòng chữ ngoài bảng có mặt (11 dòng)
+PASS wd_bieumau_blur: kiểu chữ (đậm / nghiêng / cỡ) của 20 khúc chữ đúng
+PASS wd_bieumau_blur: hình (con dấu / chữ ký) được nhúng: 4 (đáp án có 1)
+PASS wd_bieumau_blur: không hình nào nằm trong bảng
+PASS wd_bieumau_blur: một section đúng khổ 595 x 842 pt, portrait ([(11906, 16838, 'portrait')])
+PASS wd_bieumau_blur: LibreOffice dựng được file Word
+PASS wd_bieumau_blur: dựng lại đúng 1 trang (được 1)
+PASS wd_bieumau_blur: không dòng nào đè lên dòng khác
+    wd_bieumau_blur: lệch đầu dòng — ngang trung vị 0.56 pt, P95 0.89 pt; chân chữ trung vị 0.16 pt, P95 0.38 pt (80 dòng, 0 không dò được)
+PASS wd_bieumau_blur: dò được vị trí của >= 90% số dòng sau khi dựng lại (80 / 80)
+PASS wd_bieumau_blur: đầu dòng lệch ngang ít (trung vị 0.56 <= 1 pt, P95 0.89 <= 3 pt)
+PASS wd_bieumau_blur: đường chân chữ lệch ít (trung vị 0.16 <= 1 pt, P95 0.38 <= 2,5 pt)
+PASS wd_bieumau_skew: gói OOXML hợp lệ
+PASS wd_bieumau_skew: bảng 1 có 7 cột x 10 hàng (các bảng trong file: [(1, 1), (7, 10)])
+PASS wd_bieumau_skew: bảng 1 — ô gộp / viền đúng (65 ô)
+PASS wd_bieumau_skew: bảng 1 — chữ trong từng ô đúng
+PASS wd_bieumau_skew: bảng 1 — kiểu chữ trong ô đúng
+PASS wd_bieumau_skew: mọi dòng chữ ngoài bảng có mặt (11 dòng)
+PASS wd_bieumau_skew: kiểu chữ (đậm / nghiêng / cỡ) của 20 khúc chữ đúng
+PASS wd_bieumau_skew: hình (con dấu / chữ ký) được nhúng: 4 (đáp án có 1)
+PASS wd_bieumau_skew: không hình nào nằm trong bảng
+PASS wd_bieumau_skew: một section đúng khổ 595 x 842 pt, portrait ([(11906, 16838, 'portrait')])
+PASS wd_bieumau_skew: LibreOffice dựng được file Word
+PASS wd_bieumau_skew: dựng lại đúng 1 trang (được 1)
+PASS wd_bieumau_skew: không dòng nào đè lên dòng khác
+PASS wd_congvan: gói OOXML hợp lệ
+PASS wd_congvan: bảng 1 có 5 cột x 7 hàng (các bảng trong file: [(5, 7)])
+PASS wd_congvan: bảng 1 — ô gộp / viền đúng (32 ô)
+PASS wd_congvan: bảng 1 — chữ trong từng ô đúng
+PASS wd_congvan: bảng 1 — kiểu chữ trong ô đúng
+PASS wd_congvan: mọi dòng chữ ngoài bảng có mặt (18 dòng)
+PASS wd_congvan: kiểu chữ (đậm / nghiêng / cỡ) của 23 khúc chữ đúng
+PASS wd_congvan: hình (con dấu / chữ ký) được nhúng: 1 (đáp án có 2)
+PASS wd_congvan: không hình nào nằm trong bảng
+PASS wd_congvan: một section đúng khổ 595 x 842 pt, portrait ([(11906, 16838, 'portrait')])
+PASS wd_congvan: LibreOffice dựng được file Word
+PASS wd_congvan: dựng lại đúng 1 trang (được 1)
+PASS wd_congvan: không dòng nào đè lên dòng khác
+    wd_congvan: lệch đầu dòng — ngang trung vị 0.32 pt, P95 0.83 pt; chân chữ trung vị 0.14 pt, P95 0.38 pt (55 dòng, 0 không dò được)
+PASS wd_congvan: dò được vị trí của >= 90% số dòng sau khi dựng lại (55 / 55)
+PASS wd_congvan: đầu dòng lệch ngang ít (trung vị 0.32 <= 1 pt, P95 0.83 <= 3 pt)
+PASS wd_congvan: đường chân chữ lệch ít (trung vị 0.14 <= 1 pt, P95 0.38 <= 2,5 pt)
+PASS wd_congvan_blur: gói OOXML hợp lệ
+PASS wd_congvan_blur: bảng 1 có 5 cột x 7 hàng (các bảng trong file: [(5, 7)])
+PASS wd_congvan_blur: bảng 1 — ô gộp / viền đúng (32 ô)
+PASS wd_congvan_blur: bảng 1 — chữ trong từng ô đúng
+PASS wd_congvan_blur: bảng 1 — kiểu chữ trong ô đúng
+PASS wd_congvan_blur: mọi dòng chữ ngoài bảng có mặt (18 dòng)
+PASS wd_congvan_blur: kiểu chữ (đậm / nghiêng / cỡ) của 23 khúc chữ đúng
+PASS wd_congvan_blur: hình (con dấu / chữ ký) được nhúng: 1 (đáp án có 2)
+PASS wd_congvan_blur: không hình nào nằm trong bảng
+PASS wd_congvan_blur: một section đúng khổ 595 x 842 pt, portrait ([(11906, 16838, 'portrait')])
+PASS wd_congvan_blur: LibreOffice dựng được file Word
+PASS wd_congvan_blur: dựng lại đúng 1 trang (được 1)
+PASS wd_congvan_blur: không dòng nào đè lên dòng khác
+    wd_congvan_blur: lệch đầu dòng — ngang trung vị 0.35 pt, P95 0.88 pt; chân chữ trung vị 0.11 pt, P95 0.33 pt (55 dòng, 0 không dò được)
+PASS wd_congvan_blur: dò được vị trí của >= 90% số dòng sau khi dựng lại (55 / 55)
+PASS wd_congvan_blur: đầu dòng lệch ngang ít (trung vị 0.35 <= 1 pt, P95 0.88 <= 3 pt)
+PASS wd_congvan_blur: đường chân chữ lệch ít (trung vị 0.11 <= 1 pt, P95 0.33 <= 2,5 pt)
+PASS wd_congvan_ocr: gói OOXML hợp lệ
+PASS wd_congvan_ocr: bảng 1 có 5 cột x 7 hàng (các bảng trong file: [(5, 7)])
+PASS wd_congvan_ocr: bảng 1 — ô gộp / viền đúng (32 ô)
+PASS wd_congvan_ocr: bảng 1 — chữ trong từng ô đúng
+PASS wd_congvan_ocr: bảng 1 — kiểu chữ trong ô đúng
+PASS wd_congvan_ocr: mọi dòng chữ ngoài bảng có mặt (18 dòng)
+PASS wd_congvan_ocr: kiểu chữ (đậm / nghiêng / cỡ) của 23 khúc chữ đúng
+PASS wd_congvan_ocr: hình (con dấu / chữ ký) được nhúng: 1 (đáp án có 2)
+PASS wd_congvan_ocr: không hình nào nằm trong bảng
+PASS wd_congvan_ocr: một section đúng khổ 595 x 842 pt, portrait ([(11906, 16838, 'portrait')])
+PASS wd_congvan_ocr: LibreOffice dựng được file Word
+PASS wd_congvan_ocr: dựng lại đúng 1 trang (được 1)
+PASS wd_congvan_ocr: không dòng nào đè lên dòng khác
+    wd_congvan_ocr: lệch đầu dòng — ngang trung vị 0.32 pt, P95 0.83 pt; chân chữ trung vị 0.14 pt, P95 0.38 pt (55 dòng, 0 không dò được)
+PASS wd_congvan_ocr: dò được vị trí của >= 90% số dòng sau khi dựng lại (55 / 55)
+PASS wd_congvan_ocr: đầu dòng lệch ngang ít (trung vị 0.32 <= 1 pt, P95 0.83 <= 3 pt)
+PASS wd_congvan_ocr: đường chân chữ lệch ít (trung vị 0.14 <= 1 pt, P95 0.38 <= 2,5 pt)
+PASS wd_congvan_skew: gói OOXML hợp lệ
+PASS wd_congvan_skew: bảng 1 có 5 cột x 7 hàng (các bảng trong file: [(5, 7)])
+PASS wd_congvan_skew: bảng 1 — ô gộp / viền đúng (32 ô)
+PASS wd_congvan_skew: bảng 1 — chữ trong từng ô đúng
+PASS wd_congvan_skew: bảng 1 — kiểu chữ trong ô đúng
+PASS wd_congvan_skew: mọi dòng chữ ngoài bảng có mặt (18 dòng)
+PASS wd_congvan_skew: kiểu chữ (đậm / nghiêng / cỡ) của 23 khúc chữ đúng
+PASS wd_congvan_skew: hình (con dấu / chữ ký) được nhúng: 1 (đáp án có 2)
+PASS wd_congvan_skew: không hình nào nằm trong bảng
+PASS wd_congvan_skew: một section đúng khổ 595 x 842 pt, portrait ([(11906, 16838, 'portrait')])
+PASS wd_congvan_skew: LibreOffice dựng được file Word
+PASS wd_congvan_skew: dựng lại đúng 1 trang (được 1)
+PASS wd_congvan_skew: không dòng nào đè lên dòng khác
+PASS wd_dondien: gói OOXML hợp lệ
+PASS wd_dondien: bảng 1 có 5 cột x 4 hàng (các bảng trong file: [(5, 4)])
+PASS wd_dondien: bảng 1 — ô gộp / viền đúng (20 ô)
+PASS wd_dondien: bảng 1 — chữ trong từng ô đúng
+PASS wd_dondien: bảng 1 — kiểu chữ trong ô đúng
+PASS wd_dondien: mọi dòng chữ ngoài bảng có mặt (15 dòng)
+PASS wd_dondien: kiểu chữ (đậm / nghiêng / cỡ) của 22 khúc chữ đúng
+PASS wd_dondien: hình (con dấu / chữ ký) được nhúng: 0 (đáp án có 0)
+PASS wd_dondien: không hình nào nằm trong bảng
+PASS wd_dondien: một section đúng khổ 595 x 842 pt, portrait ([(11906, 16838, 'portrait')])
+PASS wd_dondien: LibreOffice dựng được file Word
+PASS wd_dondien: dựng lại đúng 1 trang (được 1)
+PASS wd_dondien: không dòng nào đè lên dòng khác
+    wd_dondien: lệch đầu dòng — ngang trung vị 0.34 pt, P95 0.80 pt; chân chữ trung vị 0.18 pt, P95 0.40 pt (42 dòng, 0 không dò được)
+PASS wd_dondien: dò được vị trí của >= 90% số dòng sau khi dựng lại (42 / 42)
+PASS wd_dondien: đầu dòng lệch ngang ít (trung vị 0.34 <= 1 pt, P95 0.80 <= 3 pt)
+PASS wd_dondien: đường chân chữ lệch ít (trung vị 0.18 <= 1 pt, P95 0.40 <= 2,5 pt)
+PASS wd_dondien_blur: gói OOXML hợp lệ
+PASS wd_dondien_blur: bảng 1 có 5 cột x 4 hàng (các bảng trong file: [(5, 4)])
+PASS wd_dondien_blur: bảng 1 — ô gộp / viền đúng (20 ô)
+PASS wd_dondien_blur: bảng 1 — chữ trong từng ô đúng
+PASS wd_dondien_blur: bảng 1 — kiểu chữ trong ô đúng
+PASS wd_dondien_blur: mọi dòng chữ ngoài bảng có mặt (15 dòng)
+PASS wd_dondien_blur: kiểu chữ (đậm / nghiêng / cỡ) của 22 khúc chữ đúng
+PASS wd_dondien_blur: hình (con dấu / chữ ký) được nhúng: 0 (đáp án có 0)
+PASS wd_dondien_blur: không hình nào nằm trong bảng
+PASS wd_dondien_blur: một section đúng khổ 595 x 842 pt, portrait ([(11906, 16838, 'portrait')])
+PASS wd_dondien_blur: LibreOffice dựng được file Word
+PASS wd_dondien_blur: dựng lại đúng 1 trang (được 1)
+PASS wd_dondien_blur: không dòng nào đè lên dòng khác
+    wd_dondien_blur: lệch đầu dòng — ngang trung vị 0.38 pt, P95 1.15 pt; chân chữ trung vị 0.18 pt, P95 0.40 pt (42 dòng, 0 không dò được)
+PASS wd_dondien_blur: dò được vị trí của >= 90% số dòng sau khi dựng lại (42 / 42)
+PASS wd_dondien_blur: đầu dòng lệch ngang ít (trung vị 0.38 <= 1 pt, P95 1.15 <= 3 pt)
+PASS wd_dondien_blur: đường chân chữ lệch ít (trung vị 0.18 <= 1 pt, P95 0.40 <= 2,5 pt)
+PASS wd_dondien_lech: gói OOXML hợp lệ
+PASS wd_dondien_lech: bảng 1 có 5 cột x 4 hàng (các bảng trong file: [(5, 4)])
+PASS wd_dondien_lech: bảng 1 — ô gộp / viền đúng (20 ô)
+PASS wd_dondien_lech: bảng 1 — chữ trong từng ô đúng
+PASS wd_dondien_lech: bảng 1 — kiểu chữ trong ô đúng
+PASS wd_dondien_lech: mọi dòng chữ ngoài bảng có mặt (15 dòng)
+PASS wd_dondien_lech: kiểu chữ (đậm / nghiêng / cỡ) của 22 khúc chữ đúng
+PASS wd_dondien_lech: hình (con dấu / chữ ký) được nhúng: 0 (đáp án có 0)
+PASS wd_dondien_lech: không hình nào nằm trong bảng
+PASS wd_dondien_lech: một section đúng khổ 595 x 842 pt, portrait ([(11906, 16838, 'portrait')])
+PASS wd_dondien_lech: LibreOffice dựng được file Word
+PASS wd_dondien_lech: dựng lại đúng 1 trang (được 1)
+PASS wd_dondien_lech: không dòng nào đè lên dòng khác
+    wd_dondien_lech: lệch đầu dòng — ngang trung vị 0.34 pt, P95 0.80 pt; chân chữ trung vị 0.18 pt, P95 0.40 pt (42 dòng, 0 không dò được)
+PASS wd_dondien_lech: dò được vị trí của >= 90% số dòng sau khi dựng lại (42 / 42)
+PASS wd_dondien_lech: đầu dòng lệch ngang ít (trung vị 0.34 <= 1 pt, P95 0.80 <= 3 pt)
+PASS wd_dondien_lech: đường chân chữ lệch ít (trung vị 0.18 <= 1 pt, P95 0.40 <= 2,5 pt)
+PASS wd_dondien_skew: gói OOXML hợp lệ
+PASS wd_dondien_skew: bảng 1 có 5 cột x 4 hàng (các bảng trong file: [(5, 4)])
+PASS wd_dondien_skew: bảng 1 — ô gộp / viền đúng (20 ô)
+PASS wd_dondien_skew: bảng 1 — chữ trong từng ô đúng
+PASS wd_dondien_skew: bảng 1 — kiểu chữ trong ô đúng
+PASS wd_dondien_skew: mọi dòng chữ ngoài bảng có mặt (15 dòng)
+PASS wd_dondien_skew: kiểu chữ (đậm / nghiêng / cỡ) của 22 khúc chữ đúng
+PASS wd_dondien_skew: hình (con dấu / chữ ký) được nhúng: 0 (đáp án có 0)
+PASS wd_dondien_skew: không hình nào nằm trong bảng
+PASS wd_dondien_skew: một section đúng khổ 595 x 842 pt, portrait ([(11906, 16838, 'portrait')])
+PASS wd_dondien_skew: LibreOffice dựng được file Word
+PASS wd_dondien_skew: dựng lại đúng 1 trang (được 1)
+PASS wd_dondien_skew: không dòng nào đè lên dòng khác
+PASS wd_ghichu: gói OOXML hợp lệ
+PASS wd_ghichu: mọi dòng chữ ngoài bảng có mặt (9 dòng)
+PASS wd_ghichu: kiểu chữ (đậm / nghiêng / cỡ) của 5 khúc chữ đúng
+PASS wd_ghichu: hình (con dấu / chữ ký) được nhúng: 0 (đáp án có 0)
+PASS wd_ghichu: không hình nào nằm trong bảng
+PASS wd_ghichu: một section đúng khổ 595 x 842 pt, portrait ([(11906, 16838, 'portrait')])
+PASS wd_ghichu: LibreOffice dựng được file Word
+PASS wd_ghichu: dựng lại đúng 1 trang (được 1)
+PASS wd_ghichu: không dòng nào đè lên dòng khác
+    wd_ghichu: lệch đầu dòng — ngang trung vị 0.12 pt, P95 0.63 pt; chân chữ trung vị 0.18 pt, P95 0.56 pt (9 dòng, 0 không dò được)
+PASS wd_ghichu: dò được vị trí của >= 90% số dòng sau khi dựng lại (9 / 9)
+PASS wd_ghichu: đầu dòng lệch ngang ít (trung vị 0.12 <= 1 pt, P95 0.63 <= 3 pt)
+PASS wd_ghichu: đường chân chữ lệch ít (trung vị 0.18 <= 1 pt, P95 0.56 <= 2,5 pt)
+PASS wd_ghichu_blur: gói OOXML hợp lệ
+PASS wd_ghichu_blur: mọi dòng chữ ngoài bảng có mặt (9 dòng)
+PASS wd_ghichu_blur: kiểu chữ (đậm / nghiêng / cỡ) của 5 khúc chữ đúng
+PASS wd_ghichu_blur: hình (con dấu / chữ ký) được nhúng: 0 (đáp án có 0)
+PASS wd_ghichu_blur: không hình nào nằm trong bảng
+PASS wd_ghichu_blur: một section đúng khổ 595 x 842 pt, portrait ([(11906, 16838, 'portrait')])
+PASS wd_ghichu_blur: LibreOffice dựng được file Word
+PASS wd_ghichu_blur: dựng lại đúng 1 trang (được 1)
+PASS wd_ghichu_blur: không dòng nào đè lên dòng khác
+    wd_ghichu_blur: lệch đầu dòng — ngang trung vị 0.12 pt, P95 0.63 pt; chân chữ trung vị 0.18 pt, P95 0.56 pt (9 dòng, 0 không dò được)
+PASS wd_ghichu_blur: dò được vị trí của >= 90% số dòng sau khi dựng lại (9 / 9)
+PASS wd_ghichu_blur: đầu dòng lệch ngang ít (trung vị 0.12 <= 1 pt, P95 0.63 <= 3 pt)
+PASS wd_ghichu_blur: đường chân chữ lệch ít (trung vị 0.18 <= 1 pt, P95 0.56 <= 2,5 pt)
+PASS wd_ghichu_skew: gói OOXML hợp lệ
+PASS wd_ghichu_skew: mọi dòng chữ ngoài bảng có mặt (9 dòng)
+PASS wd_ghichu_skew: kiểu chữ (đậm / nghiêng / cỡ) của 5 khúc chữ đúng
+PASS wd_ghichu_skew: hình (con dấu / chữ ký) được nhúng: 0 (đáp án có 0)
+PASS wd_ghichu_skew: không hình nào nằm trong bảng
+PASS wd_ghichu_skew: một section đúng khổ 595 x 842 pt, portrait ([(11906, 16838, 'portrait')])
+PASS wd_ghichu_skew: LibreOffice dựng được file Word
+PASS wd_ghichu_skew: dựng lại đúng 1 trang (được 1)
+PASS wd_ghichu_skew: không dòng nào đè lên dòng khác
+PASS wd_hoadon: gói OOXML hợp lệ
+PASS wd_hoadon: bảng 1 có 6 cột x 12 hàng (các bảng trong file: [(6, 12)])
+PASS wd_hoadon: bảng 1 — ô gộp / viền đúng (72 ô)
+PASS wd_hoadon: bảng 1 — chữ trong từng ô đúng
+PASS wd_hoadon: bảng 1 — kiểu chữ trong ô đúng
+PASS wd_hoadon: mọi dòng chữ ngoài bảng có mặt (10 dòng)
+PASS wd_hoadon: kiểu chữ (đậm / nghiêng / cỡ) của 14 khúc chữ đúng
+PASS wd_hoadon: hình (con dấu / chữ ký) được nhúng: 1 (đáp án có 1)
+PASS wd_hoadon: không hình nào nằm trong bảng
+PASS wd_hoadon: một section đúng khổ 595 x 842 pt, portrait ([(11906, 16838, 'portrait')])
+PASS wd_hoadon: LibreOffice dựng được file Word
+PASS wd_hoadon: dựng lại đúng 1 trang (được 1)
+PASS wd_hoadon: không dòng nào đè lên dòng khác
+    wd_hoadon: lệch đầu dòng — ngang trung vị 0.37 pt, P95 1.88 pt; chân chữ trung vị 0.41 pt, P95 1.93 pt (64 dòng, 6 không dò được)
+PASS wd_hoadon: dò được vị trí của >= 90% số dòng sau khi dựng lại (64 / 70)
+PASS wd_hoadon: đầu dòng lệch ngang ít (trung vị 0.37 <= 1 pt, P95 1.88 <= 3 pt)
+PASS wd_hoadon: đường chân chữ lệch ít (trung vị 0.41 <= 1 pt, P95 1.93 <= 2,5 pt)
+PASS wd_hoadon_blur: gói OOXML hợp lệ
+PASS wd_hoadon_blur: bảng 1 có 6 cột x 12 hàng (các bảng trong file: [(6, 12)])
+PASS wd_hoadon_blur: bảng 1 — ô gộp / viền đúng (72 ô)
+PASS wd_hoadon_blur: bảng 1 — chữ trong từng ô đúng
+PASS wd_hoadon_blur: bảng 1 — kiểu chữ trong ô đúng
+PASS wd_hoadon_blur: mọi dòng chữ ngoài bảng có mặt (10 dòng)
+PASS wd_hoadon_blur: kiểu chữ (đậm / nghiêng / cỡ) của 14 khúc chữ đúng
+PASS wd_hoadon_blur: hình (con dấu / chữ ký) được nhúng: 1 (đáp án có 1)
+PASS wd_hoadon_blur: không hình nào nằm trong bảng
+PASS wd_hoadon_blur: một section đúng khổ 595 x 842 pt, portrait ([(11906, 16838, 'portrait')])
+PASS wd_hoadon_blur: LibreOffice dựng được file Word
+PASS wd_hoadon_blur: dựng lại đúng 1 trang (được 1)
+PASS wd_hoadon_blur: không dòng nào đè lên dòng khác
+    wd_hoadon_blur: lệch đầu dòng — ngang trung vị 0.42 pt, P95 1.93 pt; chân chữ trung vị 0.25 pt, P95 1.93 pt (64 dòng, 6 không dò được)
+PASS wd_hoadon_blur: dò được vị trí của >= 90% số dòng sau khi dựng lại (64 / 70)
+PASS wd_hoadon_blur: đầu dòng lệch ngang ít (trung vị 0.42 <= 1 pt, P95 1.93 <= 3 pt)
+PASS wd_hoadon_blur: đường chân chữ lệch ít (trung vị 0.25 <= 1 pt, P95 1.93 <= 2,5 pt)
+PASS wd_hoadon_gop: gói OOXML hợp lệ
+PASS wd_hoadon_gop: bảng 1 có 6 cột x 12 hàng (các bảng trong file: [(6, 12)])
+PASS wd_hoadon_gop: bảng 1 — ô gộp / viền đúng (72 ô)
+PASS wd_hoadon_gop: bảng 1 — chữ trong từng ô đúng
+INFO (lệch, không tính) wd_hoadon_gop: bảng 1 — kiểu chữ trong ô đúng (1 lệch): (1, 11) 'CỘNG:': đậm=False nghiêng=False cỡ=13.5, cần đậm=True nghiêng=False cỡ=13.0
+PASS wd_hoadon_gop: mọi dòng chữ ngoài bảng có mặt (10 dòng)
+INFO (lệch, không tính) wd_hoadon_gop: kiểu chữ (đậm / nghiêng / cỡ) của 14 khúc chữ đúng — 4 lệch: 'QUÁN CHÁO LÒNG MẪU': đậm=False nghiêng=False gạch chân=False cỡ=21.0, cần đậm=True nghiêng=False gạch chân=False cỡ=20.0; 'HÓA ĐƠN BÁN LẺ': đậm=False nghiêng=False gạch chân=False cỡ=21.0, cần đậm=True nghiêng=False gạch chân=False cỡ=22.0; 'NGƯỜI NHẬN HÀNG': đậm=False nghiêng=False gạch chân=False cỡ=12.5, cần đậm=True nghiêng=False gạch chân=False cỡ=12.0; 'NGƯỜI LẬP PHIẾU': đậm=False nghiêng=False gạch chân=False cỡ=12.5, cần đậm=True nghiêng=False gạch chân=False cỡ=12.0
+PASS wd_hoadon_gop: hình (con dấu / chữ ký) được nhúng: 1 (đáp án có 1)
+PASS wd_hoadon_gop: không hình nào nằm trong bảng
+PASS wd_hoadon_gop: một section đúng khổ 595 x 842 pt, portrait ([(11906, 16838, 'portrait')])
+PASS wd_hoadon_gop: LibreOffice dựng được file Word
+PASS wd_hoadon_gop: dựng lại đúng 1 trang (được 1)
+PASS wd_hoadon_gop: không dòng nào đè lên dòng khác
+    wd_hoadon_gop: lệch đầu dòng — ngang trung vị 0.41 pt, P95 2.41 pt; chân chữ trung vị 0.41 pt, P95 2.36 pt (65 dòng, 5 không dò được)
+PASS wd_hoadon_gop: dò được vị trí của >= 90% số dòng sau khi dựng lại (65 / 70)
+PASS wd_hoadon_gop: đầu dòng lệch ngang ít (trung vị 0.41 <= 1 pt, P95 2.41 <= 3 pt)
+PASS wd_hoadon_gop: đường chân chữ lệch ít (trung vị 0.41 <= 1 pt, P95 2.36 <= 2,5 pt)
+PASS wd_hoadon_skew: gói OOXML hợp lệ
+PASS wd_hoadon_skew: bảng 1 có 6 cột x 12 hàng (các bảng trong file: [(6, 12)])
+PASS wd_hoadon_skew: bảng 1 — ô gộp / viền đúng (72 ô)
+PASS wd_hoadon_skew: bảng 1 — chữ trong từng ô đúng
+PASS wd_hoadon_skew: bảng 1 — kiểu chữ trong ô đúng
+PASS wd_hoadon_skew: mọi dòng chữ ngoài bảng có mặt (10 dòng)
+PASS wd_hoadon_skew: kiểu chữ (đậm / nghiêng / cỡ) của 14 khúc chữ đúng
+PASS wd_hoadon_skew: hình (con dấu / chữ ký) được nhúng: 1 (đáp án có 1)
+PASS wd_hoadon_skew: không hình nào nằm trong bảng
+PASS wd_hoadon_skew: một section đúng khổ 595 x 842 pt, portrait ([(11906, 16838, 'portrait')])
+PASS wd_hoadon_skew: LibreOffice dựng được file Word
+PASS wd_hoadon_skew: dựng lại đúng 1 trang (được 1)
+PASS wd_hoadon_skew: không dòng nào đè lên dòng khác
+PASS wd_maychu: gói OOXML hợp lệ
+PASS wd_maychu: bảng 1 có 3 cột x 3 hàng (các bảng trong file: [(3, 3), (6, 4)])
+PASS wd_maychu: bảng 1 — ô gộp / viền đúng (9 ô)
+PASS wd_maychu: bảng 1 — chữ trong từng ô đúng
+PASS wd_maychu: bảng 1 — kiểu chữ trong ô đúng
+PASS wd_maychu: bảng 2 có 6 cột x 4 hàng (các bảng trong file: [(3, 3), (6, 4)])
+PASS wd_maychu: bảng 2 — ô gộp / viền đúng (24 ô)
+PASS wd_maychu: bảng 2 — chữ trong từng ô đúng
+PASS wd_maychu: bảng 2 — kiểu chữ trong ô đúng
+PASS wd_maychu: mọi dòng chữ ngoài bảng có mặt (24 dòng)
+PASS wd_maychu: kiểu chữ (đậm / nghiêng / cỡ) của 24 khúc chữ đúng
+PASS wd_maychu: hình (con dấu / chữ ký) được nhúng: 0 (đáp án có 0)
+PASS wd_maychu: không hình nào nằm trong bảng
+PASS wd_maychu: một section đúng khổ 595 x 842 pt, portrait ([(11906, 16838, 'portrait')])
+PASS wd_maychu: LibreOffice dựng được file Word
+PASS wd_maychu: dựng lại đúng 1 trang (được 1)
+PASS wd_maychu: không dòng nào đè lên dòng khác
+    wd_maychu: lệch đầu dòng — ngang trung vị 0.49 pt, P95 1.51 pt; chân chữ trung vị 0.18 pt, P95 0.43 pt (61 dòng, 0 không dò được)
+PASS wd_maychu: dò được vị trí của >= 90% số dòng sau khi dựng lại (61 / 61)
+PASS wd_maychu: đầu dòng lệch ngang ít (trung vị 0.49 <= 1 pt, P95 1.51 <= 3 pt)
+PASS wd_maychu: đường chân chữ lệch ít (trung vị 0.18 <= 1 pt, P95 0.43 <= 2,5 pt)
+PASS wd_maychu_blur: gói OOXML hợp lệ
+PASS wd_maychu_blur: bảng 1 có 3 cột x 3 hàng (các bảng trong file: [(3, 3), (6, 4)])
+PASS wd_maychu_blur: bảng 1 — ô gộp / viền đúng (9 ô)
+PASS wd_maychu_blur: bảng 1 — chữ trong từng ô đúng
+PASS wd_maychu_blur: bảng 1 — kiểu chữ trong ô đúng
+PASS wd_maychu_blur: bảng 2 có 6 cột x 4 hàng (các bảng trong file: [(3, 3), (6, 4)])
+PASS wd_maychu_blur: bảng 2 — ô gộp / viền đúng (24 ô)
+PASS wd_maychu_blur: bảng 2 — chữ trong từng ô đúng
+PASS wd_maychu_blur: bảng 2 — kiểu chữ trong ô đúng
+PASS wd_maychu_blur: mọi dòng chữ ngoài bảng có mặt (24 dòng)
+PASS wd_maychu_blur: kiểu chữ (đậm / nghiêng / cỡ) của 24 khúc chữ đúng
+PASS wd_maychu_blur: hình (con dấu / chữ ký) được nhúng: 0 (đáp án có 0)
+PASS wd_maychu_blur: không hình nào nằm trong bảng
+PASS wd_maychu_blur: một section đúng khổ 595 x 842 pt, portrait ([(11906, 16838, 'portrait')])
+PASS wd_maychu_blur: LibreOffice dựng được file Word
+PASS wd_maychu_blur: dựng lại đúng 1 trang (được 1)
+PASS wd_maychu_blur: không dòng nào đè lên dòng khác
+    wd_maychu_blur: lệch đầu dòng — ngang trung vị 0.54 pt, P95 1.56 pt; chân chữ trung vị 0.13 pt, P95 0.40 pt (61 dòng, 0 không dò được)
+PASS wd_maychu_blur: dò được vị trí của >= 90% số dòng sau khi dựng lại (61 / 61)
+PASS wd_maychu_blur: đầu dòng lệch ngang ít (trung vị 0.54 <= 1 pt, P95 1.56 <= 3 pt)
+PASS wd_maychu_blur: đường chân chữ lệch ít (trung vị 0.13 <= 1 pt, P95 0.40 <= 2,5 pt)
+PASS wd_maychu_skew: gói OOXML hợp lệ
+PASS wd_maychu_skew: bảng 1 có 3 cột x 3 hàng (các bảng trong file: [(3, 3), (6, 4)])
+PASS wd_maychu_skew: bảng 1 — ô gộp / viền đúng (9 ô)
+PASS wd_maychu_skew: bảng 1 — chữ trong từng ô đúng
+PASS wd_maychu_skew: bảng 1 — kiểu chữ trong ô đúng
+PASS wd_maychu_skew: bảng 2 có 6 cột x 4 hàng (các bảng trong file: [(3, 3), (6, 4)])
+PASS wd_maychu_skew: bảng 2 — ô gộp / viền đúng (24 ô)
+PASS wd_maychu_skew: bảng 2 — chữ trong từng ô đúng
+PASS wd_maychu_skew: bảng 2 — kiểu chữ trong ô đúng
+PASS wd_maychu_skew: mọi dòng chữ ngoài bảng có mặt (24 dòng)
+PASS wd_maychu_skew: kiểu chữ (đậm / nghiêng / cỡ) của 24 khúc chữ đúng
+PASS wd_maychu_skew: hình (con dấu / chữ ký) được nhúng: 0 (đáp án có 0)
+PASS wd_maychu_skew: không hình nào nằm trong bảng
+PASS wd_maychu_skew: một section đúng khổ 595 x 842 pt, portrait ([(11906, 16838, 'portrait')])
+PASS wd_maychu_skew: LibreOffice dựng được file Word
+PASS wd_maychu_skew: dựng lại đúng 1 trang (được 1)
+PASS wd_maychu_skew: không dòng nào đè lên dòng khác
+PASS wd_ngang: gói OOXML hợp lệ
+PASS wd_ngang: bảng 1 có 9 cột x 11 hàng (các bảng trong file: [(9, 11)])
+PASS wd_ngang: bảng 1 — ô gộp / viền đúng (96 ô)
+PASS wd_ngang: bảng 1 — chữ trong từng ô đúng
+PASS wd_ngang: bảng 1 — kiểu chữ trong ô đúng
+PASS wd_ngang: mọi dòng chữ ngoài bảng có mặt (10 dòng)
+PASS wd_ngang: kiểu chữ (đậm / nghiêng / cỡ) của 12 khúc chữ đúng
+PASS wd_ngang: hình (con dấu / chữ ký) được nhúng: 0 (đáp án có 0)
+PASS wd_ngang: không hình nào nằm trong bảng
+PASS wd_ngang: một section đúng khổ 842 x 595 pt, landscape ([(16838, 11906, 'landscape')])
+PASS wd_ngang: LibreOffice dựng được file Word
+PASS wd_ngang: dựng lại đúng 1 trang (được 1)
+PASS wd_ngang: không dòng nào đè lên dòng khác
+    wd_ngang: lệch đầu dòng — ngang trung vị 0.35 pt, P95 0.60 pt; chân chữ trung vị 0.16 pt, P95 0.41 pt (104 dòng, 0 không dò được)
+PASS wd_ngang: dò được vị trí của >= 90% số dòng sau khi dựng lại (104 / 104)
+PASS wd_ngang: đầu dòng lệch ngang ít (trung vị 0.35 <= 1 pt, P95 0.60 <= 3 pt)
+PASS wd_ngang: đường chân chữ lệch ít (trung vị 0.16 <= 1 pt, P95 0.41 <= 2,5 pt)
+PASS wd_ngang_blur: gói OOXML hợp lệ
+PASS wd_ngang_blur: bảng 1 có 9 cột x 11 hàng (các bảng trong file: [(9, 11)])
+PASS wd_ngang_blur: bảng 1 — ô gộp / viền đúng (96 ô)
+PASS wd_ngang_blur: bảng 1 — chữ trong từng ô đúng
+PASS wd_ngang_blur: bảng 1 — kiểu chữ trong ô đúng
+PASS wd_ngang_blur: mọi dòng chữ ngoài bảng có mặt (10 dòng)
+PASS wd_ngang_blur: kiểu chữ (đậm / nghiêng / cỡ) của 12 khúc chữ đúng
+PASS wd_ngang_blur: hình (con dấu / chữ ký) được nhúng: 0 (đáp án có 0)
+PASS wd_ngang_blur: không hình nào nằm trong bảng
+PASS wd_ngang_blur: một section đúng khổ 842 x 595 pt, landscape ([(16838, 11906, 'landscape')])
+PASS wd_ngang_blur: LibreOffice dựng được file Word
+PASS wd_ngang_blur: dựng lại đúng 1 trang (được 1)
+PASS wd_ngang_blur: không dòng nào đè lên dòng khác
+    wd_ngang_blur: lệch đầu dòng — ngang trung vị 0.45 pt, P95 0.70 pt; chân chữ trung vị 0.11 pt, P95 0.29 pt (104 dòng, 0 không dò được)
+PASS wd_ngang_blur: dò được vị trí của >= 90% số dòng sau khi dựng lại (104 / 104)
+PASS wd_ngang_blur: đầu dòng lệch ngang ít (trung vị 0.45 <= 1 pt, P95 0.70 <= 3 pt)
+PASS wd_ngang_blur: đường chân chữ lệch ít (trung vị 0.11 <= 1 pt, P95 0.29 <= 2,5 pt)
+PASS wd_ngang_skew: gói OOXML hợp lệ
+PASS wd_ngang_skew: bảng 1 có 9 cột x 11 hàng (các bảng trong file: [(9, 11)])
+PASS wd_ngang_skew: bảng 1 — ô gộp / viền đúng (96 ô)
+PASS wd_ngang_skew: bảng 1 — chữ trong từng ô đúng
+PASS wd_ngang_skew: bảng 1 — kiểu chữ trong ô đúng
+PASS wd_ngang_skew: mọi dòng chữ ngoài bảng có mặt (10 dòng)
+PASS wd_ngang_skew: kiểu chữ (đậm / nghiêng / cỡ) của 12 khúc chữ đúng
+PASS wd_ngang_skew: hình (con dấu / chữ ký) được nhúng: 0 (đáp án có 0)
+PASS wd_ngang_skew: không hình nào nằm trong bảng
+PASS wd_ngang_skew: một section đúng khổ 842 x 595 pt, landscape ([(16838, 11906, 'landscape')])
+PASS wd_ngang_skew: LibreOffice dựng được file Word
+PASS wd_ngang_skew: dựng lại đúng 1 trang (được 1)
+PASS wd_ngang_skew: không dòng nào đè lên dòng khác
+PASS wd_tungan: gói OOXML hợp lệ
+PASS wd_tungan: bảng 1 có 6 cột x 7 hàng (các bảng trong file: [(6, 7), (6, 7), (6, 7)])
+PASS wd_tungan: bảng 1 — ô gộp / viền đúng (42 ô)
+PASS wd_tungan: bảng 1 — chữ trong từng ô đúng
+PASS wd_tungan: bảng 1 — kiểu chữ trong ô đúng
+PASS wd_tungan: bảng 2 có 6 cột x 7 hàng (các bảng trong file: [(6, 7), (6, 7), (6, 7)])
+PASS wd_tungan: bảng 2 — ô gộp / viền đúng (42 ô)
+PASS wd_tungan: bảng 2 — chữ trong từng ô đúng
+PASS wd_tungan: bảng 2 — kiểu chữ trong ô đúng
+PASS wd_tungan: bảng 3 có 6 cột x 7 hàng (các bảng trong file: [(6, 7), (6, 7), (6, 7)])
+PASS wd_tungan: bảng 3 — ô gộp / viền đúng (42 ô)
+PASS wd_tungan: bảng 3 — chữ trong từng ô đúng
+PASS wd_tungan: bảng 3 — kiểu chữ trong ô đúng
+PASS wd_tungan: mọi dòng chữ ngoài bảng có mặt (14 dòng)
+PASS wd_tungan: kiểu chữ (đậm / nghiêng / cỡ) của 14 khúc chữ đúng
+PASS wd_tungan: hình (con dấu / chữ ký) được nhúng: 0 (đáp án có 0)
+PASS wd_tungan: không hình nào nằm trong bảng
+PASS wd_tungan: một section đúng khổ 595 x 842 pt, portrait ([(11906, 16838, 'portrait')])
+PASS wd_tungan: LibreOffice dựng được file Word
+PASS wd_tungan: dựng lại đúng 1 trang (được 1)
+PASS wd_tungan: không dòng nào đè lên dòng khác
+    wd_tungan: lệch đầu dòng — ngang trung vị 0.46 pt, P95 1.28 pt; chân chữ trung vị 0.32 pt, P95 0.61 pt (140 dòng, 0 không dò được)
+PASS wd_tungan: dò được vị trí của >= 90% số dòng sau khi dựng lại (140 / 140)
+PASS wd_tungan: đầu dòng lệch ngang ít (trung vị 0.46 <= 1 pt, P95 1.28 <= 3 pt)
+PASS wd_tungan: đường chân chữ lệch ít (trung vị 0.32 <= 1 pt, P95 0.61 <= 2,5 pt)
+PASS wd_tungan_blur: gói OOXML hợp lệ
+PASS wd_tungan_blur: bảng 1 có 6 cột x 7 hàng (các bảng trong file: [(6, 7), (6, 7), (6, 7)])
+PASS wd_tungan_blur: bảng 1 — ô gộp / viền đúng (42 ô)
+PASS wd_tungan_blur: bảng 1 — chữ trong từng ô đúng
+PASS wd_tungan_blur: bảng 1 — kiểu chữ trong ô đúng
+PASS wd_tungan_blur: bảng 2 có 6 cột x 7 hàng (các bảng trong file: [(6, 7), (6, 7), (6, 7)])
+PASS wd_tungan_blur: bảng 2 — ô gộp / viền đúng (42 ô)
+PASS wd_tungan_blur: bảng 2 — chữ trong từng ô đúng
+PASS wd_tungan_blur: bảng 2 — kiểu chữ trong ô đúng
+PASS wd_tungan_blur: bảng 3 có 6 cột x 7 hàng (các bảng trong file: [(6, 7), (6, 7), (6, 7)])
+PASS wd_tungan_blur: bảng 3 — ô gộp / viền đúng (42 ô)
+PASS wd_tungan_blur: bảng 3 — chữ trong từng ô đúng
+PASS wd_tungan_blur: bảng 3 — kiểu chữ trong ô đúng
+PASS wd_tungan_blur: mọi dòng chữ ngoài bảng có mặt (14 dòng)
+PASS wd_tungan_blur: kiểu chữ (đậm / nghiêng / cỡ) của 14 khúc chữ đúng
+PASS wd_tungan_blur: hình (con dấu / chữ ký) được nhúng: 0 (đáp án có 0)
+PASS wd_tungan_blur: không hình nào nằm trong bảng
+PASS wd_tungan_blur: một section đúng khổ 595 x 842 pt, portrait ([(11906, 16838, 'portrait')])
+PASS wd_tungan_blur: LibreOffice dựng được file Word
+PASS wd_tungan_blur: dựng lại đúng 1 trang (được 1)
+PASS wd_tungan_blur: không dòng nào đè lên dòng khác
+    wd_tungan_blur: lệch đầu dòng — ngang trung vị 0.43 pt, P95 1.22 pt; chân chữ trung vị 0.12 pt, P95 0.28 pt (140 dòng, 0 không dò được)
+PASS wd_tungan_blur: dò được vị trí của >= 90% số dòng sau khi dựng lại (140 / 140)
+PASS wd_tungan_blur: đầu dòng lệch ngang ít (trung vị 0.43 <= 1 pt, P95 1.22 <= 3 pt)
+PASS wd_tungan_blur: đường chân chữ lệch ít (trung vị 0.12 <= 1 pt, P95 0.28 <= 2,5 pt)
+PASS wd_tungan_dong: gói OOXML hợp lệ
+PASS wd_tungan_dong: bảng 1 có 6 cột x 7 hàng (các bảng trong file: [(6, 7), (6, 7), (6, 7)])
+PASS wd_tungan_dong: bảng 1 — ô gộp / viền đúng (42 ô)
+PASS wd_tungan_dong: bảng 1 — chữ trong từng ô đúng
+PASS wd_tungan_dong: bảng 1 — kiểu chữ trong ô đúng
+PASS wd_tungan_dong: bảng 2 có 6 cột x 7 hàng (các bảng trong file: [(6, 7), (6, 7), (6, 7)])
+PASS wd_tungan_dong: bảng 2 — ô gộp / viền đúng (42 ô)
+PASS wd_tungan_dong: bảng 2 — chữ trong từng ô đúng
+PASS wd_tungan_dong: bảng 2 — kiểu chữ trong ô đúng
+PASS wd_tungan_dong: bảng 3 có 6 cột x 7 hàng (các bảng trong file: [(6, 7), (6, 7), (6, 7)])
+PASS wd_tungan_dong: bảng 3 — ô gộp / viền đúng (42 ô)
+PASS wd_tungan_dong: bảng 3 — chữ trong từng ô đúng
+PASS wd_tungan_dong: bảng 3 — kiểu chữ trong ô đúng
+PASS wd_tungan_dong: mọi dòng chữ ngoài bảng có mặt (14 dòng)
+PASS wd_tungan_dong: kiểu chữ (đậm / nghiêng / cỡ) của 14 khúc chữ đúng
+PASS wd_tungan_dong: hình (con dấu / chữ ký) được nhúng: 0 (đáp án có 0)
+PASS wd_tungan_dong: không hình nào nằm trong bảng
+PASS wd_tungan_dong: một section đúng khổ 595 x 842 pt, portrait ([(11906, 16838, 'portrait')])
+PASS wd_tungan_dong: LibreOffice dựng được file Word
+PASS wd_tungan_dong: dựng lại đúng 1 trang (được 1)
+PASS wd_tungan_dong: không dòng nào đè lên dòng khác
+    wd_tungan_dong: lệch đầu dòng — ngang trung vị 0.46 pt, P95 1.28 pt; chân chữ trung vị 0.32 pt, P95 0.61 pt (140 dòng, 0 không dò được)
+PASS wd_tungan_dong: dò được vị trí của >= 90% số dòng sau khi dựng lại (140 / 140)
+PASS wd_tungan_dong: đầu dòng lệch ngang ít (trung vị 0.46 <= 1 pt, P95 1.28 <= 3 pt)
+PASS wd_tungan_dong: đường chân chữ lệch ít (trung vị 0.32 <= 1 pt, P95 0.61 <= 2,5 pt)
+PASS wd_tungan_skew: gói OOXML hợp lệ
+PASS wd_tungan_skew: bảng 1 có 6 cột x 7 hàng (các bảng trong file: [(6, 7), (6, 7), (6, 7)])
+PASS wd_tungan_skew: bảng 1 — ô gộp / viền đúng (42 ô)
+PASS wd_tungan_skew: bảng 1 — chữ trong từng ô đúng
+PASS wd_tungan_skew: bảng 1 — kiểu chữ trong ô đúng
+PASS wd_tungan_skew: bảng 2 có 6 cột x 7 hàng (các bảng trong file: [(6, 7), (6, 7), (6, 7)])
+PASS wd_tungan_skew: bảng 2 — ô gộp / viền đúng (42 ô)
+PASS wd_tungan_skew: bảng 2 — chữ trong từng ô đúng
+PASS wd_tungan_skew: bảng 2 — kiểu chữ trong ô đúng
+PASS wd_tungan_skew: bảng 3 có 6 cột x 7 hàng (các bảng trong file: [(6, 7), (6, 7), (6, 7)])
+PASS wd_tungan_skew: bảng 3 — ô gộp / viền đúng (42 ô)
+PASS wd_tungan_skew: bảng 3 — chữ trong từng ô đúng
+PASS wd_tungan_skew: bảng 3 — kiểu chữ trong ô đúng
+PASS wd_tungan_skew: mọi dòng chữ ngoài bảng có mặt (14 dòng)
+PASS wd_tungan_skew: kiểu chữ (đậm / nghiêng / cỡ) của 14 khúc chữ đúng
+PASS wd_tungan_skew: hình (con dấu / chữ ký) được nhúng: 0 (đáp án có 0)
+PASS wd_tungan_skew: không hình nào nằm trong bảng
+PASS wd_tungan_skew: một section đúng khổ 595 x 842 pt, portrait ([(11906, 16838, 'portrait')])
+PASS wd_tungan_skew: LibreOffice dựng được file Word
+PASS wd_tungan_skew: dựng lại đúng 1 trang (được 1)
+PASS wd_tungan_skew: không dòng nào đè lên dòng khác
+PASS wd_vanban: gói OOXML hợp lệ
+PASS wd_vanban: mọi dòng chữ ngoài bảng có mặt (19 dòng)
+PASS wd_vanban: kiểu chữ (đậm / nghiêng / cỡ) của 19 khúc chữ đúng
+PASS wd_vanban: hình (con dấu / chữ ký) được nhúng: 0 (đáp án có 0)
+PASS wd_vanban: không hình nào nằm trong bảng
+PASS wd_vanban: một section đúng khổ 595 x 842 pt, portrait ([(11906, 16838, 'portrait')])
+PASS wd_vanban: LibreOffice dựng được file Word
+PASS wd_vanban: dựng lại đúng 1 trang (được 1)
+PASS wd_vanban: không dòng nào đè lên dòng khác
+    wd_vanban: lệch đầu dòng — ngang trung vị 0.22 pt, P95 0.42 pt; chân chữ trung vị 0.24 pt, P95 0.33 pt (19 dòng, 0 không dò được)
+PASS wd_vanban: dò được vị trí của >= 90% số dòng sau khi dựng lại (19 / 19)
+PASS wd_vanban: đầu dòng lệch ngang ít (trung vị 0.22 <= 1 pt, P95 0.42 <= 3 pt)
+PASS wd_vanban: đường chân chữ lệch ít (trung vị 0.24 <= 1 pt, P95 0.33 <= 2,5 pt)
+PASS wd_vanban_blur: gói OOXML hợp lệ
+PASS wd_vanban_blur: mọi dòng chữ ngoài bảng có mặt (19 dòng)
+PASS wd_vanban_blur: kiểu chữ (đậm / nghiêng / cỡ) của 19 khúc chữ đúng
+PASS wd_vanban_blur: hình (con dấu / chữ ký) được nhúng: 0 (đáp án có 0)
+PASS wd_vanban_blur: không hình nào nằm trong bảng
+PASS wd_vanban_blur: một section đúng khổ 595 x 842 pt, portrait ([(11906, 16838, 'portrait')])
+PASS wd_vanban_blur: LibreOffice dựng được file Word
+PASS wd_vanban_blur: dựng lại đúng 1 trang (được 1)
+PASS wd_vanban_blur: không dòng nào đè lên dòng khác
+    wd_vanban_blur: lệch đầu dòng — ngang trung vị 0.22 pt, P95 0.42 pt; chân chữ trung vị 0.24 pt, P95 0.33 pt (19 dòng, 0 không dò được)
+PASS wd_vanban_blur: dò được vị trí của >= 90% số dòng sau khi dựng lại (19 / 19)
+PASS wd_vanban_blur: đầu dòng lệch ngang ít (trung vị 0.22 <= 1 pt, P95 0.42 <= 3 pt)
+PASS wd_vanban_blur: đường chân chữ lệch ít (trung vị 0.24 <= 1 pt, P95 0.33 <= 2,5 pt)
+PASS wd_vanban_ocr: gói OOXML hợp lệ
+PASS wd_vanban_ocr: mọi dòng chữ ngoài bảng có mặt (19 dòng)
+PASS wd_vanban_ocr: kiểu chữ (đậm / nghiêng / cỡ) của 19 khúc chữ đúng
+PASS wd_vanban_ocr: hình (con dấu / chữ ký) được nhúng: 0 (đáp án có 0)
+PASS wd_vanban_ocr: không hình nào nằm trong bảng
+PASS wd_vanban_ocr: một section đúng khổ 595 x 842 pt, portrait ([(11906, 16838, 'portrait')])
+PASS wd_vanban_ocr: LibreOffice dựng được file Word
+PASS wd_vanban_ocr: dựng lại đúng 1 trang (được 1)
+PASS wd_vanban_ocr: không dòng nào đè lên dòng khác
+    wd_vanban_ocr: lệch đầu dòng — ngang trung vị 0.22 pt, P95 0.42 pt; chân chữ trung vị 0.24 pt, P95 0.33 pt (19 dòng, 0 không dò được)
+PASS wd_vanban_ocr: dò được vị trí của >= 90% số dòng sau khi dựng lại (19 / 19)
+PASS wd_vanban_ocr: đầu dòng lệch ngang ít (trung vị 0.22 <= 1 pt, P95 0.42 <= 3 pt)
+PASS wd_vanban_ocr: đường chân chữ lệch ít (trung vị 0.24 <= 1 pt, P95 0.33 <= 2,5 pt)
+PASS wd_vanban_skew: gói OOXML hợp lệ
+PASS wd_vanban_skew: mọi dòng chữ ngoài bảng có mặt (19 dòng)
+PASS wd_vanban_skew: kiểu chữ (đậm / nghiêng / cỡ) của 19 khúc chữ đúng
+PASS wd_vanban_skew: hình (con dấu / chữ ký) được nhúng: 0 (đáp án có 0)
+PASS wd_vanban_skew: không hình nào nằm trong bảng
+PASS wd_vanban_skew: một section đúng khổ 595 x 842 pt, portrait ([(11906, 16838, 'portrait')])
+PASS wd_vanban_skew: LibreOffice dựng được file Word
+PASS wd_vanban_skew: dựng lại đúng 1 trang (được 1)
+PASS wd_vanban_skew: không dòng nào đè lên dòng khác
+PASS tat_ca: gói OOXML hợp lệ
+PASS tat_ca: 35 trang quét -> 35 section
+PASS tat_ca: LibreOffice dựng được
+PASS tat_ca: dựng lại đúng 35 trang (được 35)
+PASS có trang để kiểm tra (35)
+KẾT QUẢ KIỂM TRA WORD: 561 kiểm tra, 0 lỗi
+EvalWord: sửa chính tả bật (7096 âm tiết)
+wd_bangthap 1556x2200: 142 từ (+0 nhận dạng lại, 0 cụm chưa đọc, sửa chính tả 0) -> 20 dòng, 2 bảng (12 ô), 0 hộp chữ, 0 hình, 0 đường kẻ rời, nghiêng 0.00 độ, 443 ms
+wd_bangthap_blur 1556x2200: 142 từ (+0 nhận dạng lại, 0 cụm chưa đọc, sửa chính tả 0) -> 20 dòng, 2 bảng (12 ô), 0 hộp chữ, 0 hình, 0 đường kẻ rời, nghiêng 0.00 độ, 318 ms
+wd_bangthap_skew 1556x2200: 142 từ (+0 nhận dạng lại, 0 cụm chưa đọc, sửa chính tả 0) -> 20 dòng, 2 bảng (12 ô), 0 hộp chữ, 0 hình, 0 đường kẻ rời, nghiêng -0.50 độ, 311 ms
+wd_bieumau 1556x2200: 175 từ (+0 nhận dạng lại, 3 cụm chưa đọc, sửa chính tả 0) -> 70 dòng, 2 bảng (66 ô), 4 hộp chữ, 4 hình, 0 đường kẻ rời, nghiêng 0.00 độ, 335 ms
+wd_bieumau_blur 1556x2200: 175 từ (+0 nhận dạng lại, 3 cụm chưa đọc, sửa chính tả 0) -> 70 dòng, 2 bảng (66 ô), 4 hộp chữ, 4 hình, 0 đường kẻ rời, nghiêng 0.00 độ, 331 ms
+wd_bieumau_skew 1556x2200: 175 từ (+0 nhận dạng lại, 3 cụm chưa đọc, sửa chính tả 0) -> 70 dòng, 2 bảng (66 ô), 4 hộp chữ, 4 hình, 0 đường kẻ rời, nghiêng -0.50 độ, 245 ms
+wd_congvan 1556x2200: 279 từ (+0 nhận dạng lại, 0 cụm chưa đọc, sửa chính tả 0) -> 50 dòng, 1 bảng (32 ô), 0 hộp chữ, 1 hình, 1 đường kẻ rời, nghiêng 0.00 độ, 258 ms
+wd_congvan_blur 1556x2200: 279 từ (+0 nhận dạng lại, 0 cụm chưa đọc, sửa chính tả 0) -> 50 dòng, 1 bảng (32 ô), 0 hộp chữ, 1 hình, 1 đường kẻ rời, nghiêng 0.00 độ, 301 ms
+wd_congvan_ocr 1556x2200: 279 từ (+0 nhận dạng lại, 0 cụm chưa đọc, sửa chính tả 21) -> 50 dòng, 1 bảng (32 ô), 0 hộp chữ, 1 hình, 1 đường kẻ rời, nghiêng 0.00 độ, 274 ms
+wd_congvan_skew 1556x2200: 279 từ (+0 nhận dạng lại, 0 cụm chưa đọc, sửa chính tả 0) -> 50 dòng, 1 bảng (32 ô), 0 hộp chữ, 1 hình, 1 đường kẻ rời, nghiêng -0.50 độ, 262 ms
+wd_dondien 1556x2200: 90 từ (+6 nhận dạng lại, 2 cụm chưa đọc, sửa chính tả 0) -> 35 dòng, 1 bảng (20 ô), 0 hộp chữ, 0 hình, 0 đường kẻ rời, nghiêng 0.00 độ, 354 ms
+wd_dondien_blur 1556x2200: 90 từ (+6 nhận dạng lại, 2 cụm chưa đọc, sửa chính tả 0) -> 35 dòng, 1 bảng (20 ô), 0 hộp chữ, 0 hình, 0 đường kẻ rời, nghiêng 0.00 độ, 354 ms
+wd_dondien_lech 1556x2200: 90 từ (+6 nhận dạng lại, 2 cụm chưa đọc, sửa chính tả 0) -> 35 dòng, 1 bảng (20 ô), 0 hộp chữ, 0 hình, 0 đường kẻ rời, nghiêng 0.00 độ, 267 ms
+wd_dondien_skew 1556x2200: 90 từ (+6 nhận dạng lại, 1 cụm chưa đọc, sửa chính tả 0) -> 35 dòng, 1 bảng (20 ô), 0 hộp chữ, 0 hình, 0 đường kẻ rời, nghiêng -0.50 độ, 262 ms
+wd_ghichu 1556x2200: 53 từ (+25 nhận dạng lại, 4 cụm chưa đọc, sửa chính tả 0) -> 9 dòng, 0 bảng (0 ô), 0 hộp chữ, 0 hình, 0 đường kẻ rời, nghiêng 0.00 độ, 253 ms
+wd_ghichu_blur 1556x2200: 53 từ (+25 nhận dạng lại, 4 cụm chưa đọc, sửa chính tả 0) -> 9 dòng, 0 bảng (0 ô), 0 hộp chữ, 0 hình, 0 đường kẻ rời, nghiêng 0.00 độ, 346 ms
+wd_ghichu_skew 1556x2200: 53 từ (+25 nhận dạng lại, 4 cụm chưa đọc, sửa chính tả 0) -> 9 dòng, 0 bảng (0 ô), 0 hộp chữ, 0 hình, 0 đường kẻ rời, nghiêng -0.53 độ, 260 ms
+wd_hoadon 1556x2200: 69 từ (+36 nhận dạng lại, 10 cụm chưa đọc, sửa chính tả 0) -> 56 dòng, 1 bảng (72 ô), 0 hộp chữ, 1 hình, 0 đường kẻ rời, nghiêng 0.00 độ, 341 ms
+wd_hoadon_blur 1556x2200: 69 từ (+36 nhận dạng lại, 10 cụm chưa đọc, sửa chính tả 0) -> 56 dòng, 1 bảng (72 ô), 0 hộp chữ, 1 hình, 0 đường kẻ rời, nghiêng 0.00 độ, 405 ms
+wd_hoadon_gop 1556x2200: 99 từ (+0 nhận dạng lại, 0 cụm chưa đọc, sửa chính tả 0) -> 56 dòng, 1 bảng (72 ô), 0 hộp chữ, 1 hình, 0 đường kẻ rời, nghiêng 0.00 độ, 275 ms
+wd_hoadon_skew 1556x2200: 69 từ (+36 nhận dạng lại, 10 cụm chưa đọc, sửa chính tả 0) -> 56 dòng, 1 bảng (72 ô), 0 hộp chữ, 1 hình, 0 đường kẻ rời, nghiêng -0.50 độ, 279 ms
+wd_maychu 1556x2200: 355 từ (+0 nhận dạng lại, 0 cụm chưa đọc, sửa chính tả 0) -> 61 dòng, 2 bảng (33 ô), 0 hộp chữ, 0 hình, 0 đường kẻ rời, nghiêng 0.00 độ, 139 ms
+wd_maychu_blur 1556x2200: 355 từ (+0 nhận dạng lại, 0 cụm chưa đọc, sửa chính tả 0) -> 61 dòng, 2 bảng (33 ô), 0 hộp chữ, 0 hình, 0 đường kẻ rời, nghiêng 0.00 độ, 189 ms
+wd_maychu_skew 1556x2200: 355 từ (+0 nhận dạng lại, 0 cụm chưa đọc, sửa chính tả 0) -> 61 dòng, 2 bảng (33 ô), 0 hộp chữ, 0 hình, 0 đường kẻ rời, nghiêng -0.50 độ, 235 ms
+wd_ngang 2200x1556: 230 từ (+0 nhận dạng lại, 0 cụm chưa đọc, sửa chính tả 0) -> 102 dòng, 1 bảng (96 ô), 0 hộp chữ, 0 hình, 1 đường kẻ rời, nghiêng 0.00 độ, 204 ms
+wd_ngang_blur 2200x1556: 230 từ (+0 nhận dạng lại, 0 cụm chưa đọc, sửa chính tả 0) -> 102 dòng, 1 bảng (96 ô), 0 hộp chữ, 0 hình, 1 đường kẻ rời, nghiêng 0.00 độ, 235 ms
+wd_ngang_skew 2200x1556: 230 từ (+0 nhận dạng lại, 0 cụm chưa đọc, sửa chính tả 0) -> 102 dòng, 1 bảng (96 ô), 0 hộp chữ, 0 hình, 1 đường kẻ rời, nghiêng -0.50 độ, 175 ms
+wd_tungan 1556x2200: 318 từ (+0 nhận dạng lại, 0 cụm chưa đọc, sửa chính tả 0) -> 140 dòng, 3 bảng (126 ô), 0 hộp chữ, 0 hình, 0 đường kẻ rời, nghiêng 0.00 độ, 172 ms
+wd_tungan_blur 1556x2200: 318 từ (+0 nhận dạng lại, 0 cụm chưa đọc, sửa chính tả 0) -> 140 dòng, 3 bảng (126 ô), 0 hộp chữ, 0 hình, 0 đường kẻ rời, nghiêng 0.00 độ, 229 ms
+wd_tungan_dong 1556x2200: 318 từ (+0 nhận dạng lại, 0 cụm chưa đọc, sửa chính tả 0) -> 140 dòng, 3 bảng (126 ô), 0 hộp chữ, 0 hình, 0 đường kẻ rời, nghiêng 0.00 độ, 155 ms
+wd_tungan_skew 1556x2200: 318 từ (+0 nhận dạng lại, 0 cụm chưa đọc, sửa chính tả 0) -> 140 dòng, 3 bảng (126 ô), 0 hộp chữ, 0 hình, 0 đường kẻ rời, nghiêng -0.50 độ, 159 ms
+wd_vanban 1556x2200: 217 từ (+0 nhận dạng lại, 0 cụm chưa đọc, sửa chính tả 0) -> 19 dòng, 0 bảng (0 ô), 0 hộp chữ, 0 hình, 0 đường kẻ rời, nghiêng 0.00 độ, 138 ms
+wd_vanban_blur 1556x2200: 217 từ (+0 nhận dạng lại, 0 cụm chưa đọc, sửa chính tả 0) -> 19 dòng, 0 bảng (0 ô), 0 hộp chữ, 0 hình, 0 đường kẻ rời, nghiêng 0.00 độ, 171 ms
+wd_vanban_ocr 1556x2200: 217 từ (+0 nhận dạng lại, 0 cụm chưa đọc, sửa chính tả 15) -> 19 dòng, 0 bảng (0 ô), 0 hộp chữ, 0 hình, 0 đường kẻ rời, nghiêng 0.00 độ, 127 ms
+wd_vanban_skew 1556x2200: 217 từ (+0 nhận dạng lại, 0 cụm chưa đọc, sửa chính tả 0) -> 19 dòng, 0 bảng (0 ô), 0 hộp chữ, 0 hình, 0 đường kẻ rời, nghiêng -0.46 độ, 128 ms
+EvalWord: 35 trang, phân tích trung bình 255 ms/trang
+EvalWord: góc nghiêng ước lượng đúng 35/35 trang
+Trình dựng tính chiều cao hàng atLeast: như Word (cộng bề dày viền)
+PASS wd_bangthap: gói OOXML hợp lệ
+PASS wd_bangthap: bảng 1 có 3 cột x 2 hàng (các bảng trong file: [(3, 2), (2, 3)])
+PASS wd_bangthap: bảng 1 — ô gộp / viền đúng (6 ô)
+PASS wd_bangthap: bảng 1 — chữ trong từng ô đúng
+PASS wd_bangthap: bảng 1 — kiểu chữ trong ô đúng
+PASS wd_bangthap: bảng 2 có 2 cột x 3 hàng (các bảng trong file: [(3, 2), (2, 3)])
+PASS wd_bangthap: bảng 2 — ô gộp / viền đúng (6 ô)
+PASS wd_bangthap: bảng 2 — chữ trong từng ô đúng
+PASS wd_bangthap: bảng 2 — kiểu chữ trong ô đúng
+PASS wd_bangthap: mọi dòng chữ ngoài bảng có mặt (8 dòng)
+PASS wd_bangthap: kiểu chữ (đậm / nghiêng / cỡ) của 8 khúc chữ đúng
+PASS wd_bangthap: hình (con dấu / chữ ký) được nhúng: 0 (đáp án có 0)
+PASS wd_bangthap: không hình nào nằm trong bảng
+PASS wd_bangthap: một section đúng khổ 612 x 792 pt, portrait ([(12240, 15840, 'portrait')])
+PASS wd_bangthap: LibreOffice dựng được file Word
+PASS wd_bangthap: dựng lại đúng 1 trang (được 1)
+PASS wd_bangthap: không dòng nào đè lên dòng khác
+    wd_bangthap: lệch đầu dòng — ngang trung vị 0.32 pt, P95 0.82 pt; chân chữ trung vị 0.16 pt, P95 0.26 pt (20 dòng, 0 không dò được)
+PASS wd_bangthap: dò được vị trí của >= 90% số dòng sau khi dựng lại (20 / 20)
+PASS wd_bangthap: đầu dòng lệch ngang ít (trung vị 0.32 <= 1 pt, P95 0.82 <= 3 pt)
+PASS wd_bangthap: đường chân chữ lệch ít (trung vị 0.16 <= 1 pt, P95 0.26 <= 2,5 pt)
+PASS wd_bangthap_blur: gói OOXML hợp lệ
+PASS wd_bangthap_blur: bảng 1 có 3 cột x 2 hàng (các bảng trong file: [(3, 2), (2, 3)])
+PASS wd_bangthap_blur: bảng 1 — ô gộp / viền đúng (6 ô)
+PASS wd_bangthap_blur: bảng 1 — chữ trong từng ô đúng
+PASS wd_bangthap_blur: bảng 1 — kiểu chữ trong ô đúng
+PASS wd_bangthap_blur: bảng 2 có 2 cột x 3 hàng (các bảng trong file: [(3, 2), (2, 3)])
+PASS wd_bangthap_blur: bảng 2 — ô gộp / viền đúng (6 ô)
+PASS wd_bangthap_blur: bảng 2 — chữ trong từng ô đúng
+PASS wd_bangthap_blur: bảng 2 — kiểu chữ trong ô đúng
+PASS wd_bangthap_blur: mọi dòng chữ ngoài bảng có mặt (8 dòng)
+PASS wd_bangthap_blur: kiểu chữ (đậm / nghiêng / cỡ) của 8 khúc chữ đúng
+PASS wd_bangthap_blur: hình (con dấu / chữ ký) được nhúng: 0 (đáp án có 0)
+PASS wd_bangthap_blur: không hình nào nằm trong bảng
+PASS wd_bangthap_blur: một section đúng khổ 612 x 792 pt, portrait ([(12240, 15840, 'portrait')])
+PASS wd_bangthap_blur: LibreOffice dựng được file Word
+PASS wd_bangthap_blur: dựng lại đúng 1 trang (được 1)
+PASS wd_bangthap_blur: không dòng nào đè lên dòng khác
+    wd_bangthap_blur: lệch đầu dòng — ngang trung vị 0.52 pt, P95 1.12 pt; chân chữ trung vị 0.10 pt, P95 0.22 pt (20 dòng, 0 không dò được)
+PASS wd_bangthap_blur: dò được vị trí của >= 90% số dòng sau khi dựng lại (20 / 20)
+PASS wd_bangthap_blur: đầu dòng lệch ngang ít (trung vị 0.52 <= 1 pt, P95 1.12 <= 3 pt)
+PASS wd_bangthap_blur: đường chân chữ lệch ít (trung vị 0.10 <= 1 pt, P95 0.22 <= 2,5 pt)
+PASS wd_bangthap_skew: gói OOXML hợp lệ
+PASS wd_bangthap_skew: bảng 1 có 3 cột x 2 hàng (các bảng trong file: [(3, 2), (2, 3)])
+PASS wd_bangthap_skew: bảng 1 — ô gộp / viền đúng (6 ô)
+PASS wd_bangthap_skew: bảng 1 — chữ trong từng ô đúng
+PASS wd_bangthap_skew: bảng 1 — kiểu chữ trong ô đúng
+PASS wd_bangthap_skew: bảng 2 có 2 cột x 3 hàng (các bảng trong file: [(3, 2), (2, 3)])
+PASS wd_bangthap_skew: bảng 2 — ô gộp / viền đúng (6 ô)
+PASS wd_bangthap_skew: bảng 2 — chữ trong từng ô đúng
+PASS wd_bangthap_skew: bảng 2 — kiểu chữ trong ô đúng
+PASS wd_bangthap_skew: mọi dòng chữ ngoài bảng có mặt (8 dòng)
+PASS wd_bangthap_skew: kiểu chữ (đậm / nghiêng / cỡ) của 8 khúc chữ đúng
+PASS wd_bangthap_skew: hình (con dấu / chữ ký) được nhúng: 0 (đáp án có 0)
+PASS wd_bangthap_skew: không hình nào nằm trong bảng
+PASS wd_bangthap_skew: một section đúng khổ 612 x 792 pt, portrait ([(12240, 15840, 'portrait')])
+PASS wd_bangthap_skew: LibreOffice dựng được file Word
+PASS wd_bangthap_skew: dựng lại đúng 1 trang (được 1)
+PASS wd_bangthap_skew: không dòng nào đè lên dòng khác
+PASS wd_bieumau: gói OOXML hợp lệ
+PASS wd_bieumau: bảng 1 có 7 cột x 10 hàng (các bảng trong file: [(1, 1), (7, 10)])
+PASS wd_bieumau: bảng 1 — ô gộp / viền đúng (65 ô)
+PASS wd_bieumau: bảng 1 — chữ trong từng ô đúng
+PASS wd_bieumau: bảng 1 — kiểu chữ trong ô đúng
+PASS wd_bieumau: mọi dòng chữ ngoài bảng có mặt (11 dòng)
+PASS wd_bieumau: kiểu chữ (đậm / nghiêng / cỡ) của 20 khúc chữ đúng
+PASS wd_bieumau: hình (con dấu / chữ ký) được nhúng: 4 (đáp án có 1)
+PASS wd_bieumau: không hình nào nằm trong bảng
+PASS wd_bieumau: một section đúng khổ 612 x 792 pt, portrait ([(12240, 15840, 'portrait')])
+PASS wd_bieumau: LibreOffice dựng được file Word
+PASS wd_bieumau: dựng lại đúng 1 trang (được 1)
+PASS wd_bieumau: không dòng nào đè lên dòng khác
+    wd_bieumau: lệch đầu dòng — ngang trung vị 0.35 pt, P95 0.63 pt; chân chữ trung vị 0.09 pt, P95 0.29 pt (80 dòng, 0 không dò được)
+PASS wd_bieumau: dò được vị trí của >= 90% số dòng sau khi dựng lại (80 / 80)
+PASS wd_bieumau: đầu dòng lệch ngang ít (trung vị 0.35 <= 1 pt, P95 0.63 <= 3 pt)
+PASS wd_bieumau: đường chân chữ lệch ít (trung vị 0.09 <= 1 pt, P95 0.29 <= 2,5 pt)
+PASS wd_bieumau_blur: gói OOXML hợp lệ
+PASS wd_bieumau_blur: bảng 1 có 7 cột x 10 hàng (các bảng trong file: [(1, 1), (7, 10)])
+PASS wd_bieumau_blur: bảng 1 — ô gộp / viền đúng (65 ô)
+PASS wd_bieumau_blur: bảng 1 — chữ trong từng ô đúng
+PASS wd_bieumau_blur: bảng 1 — kiểu chữ trong ô đúng
+PASS wd_bieumau_blur: mọi dòng chữ ngoài bảng có mặt (11 dòng)
+PASS wd_bieumau_blur: kiểu chữ (đậm / nghiêng / cỡ) của 20 khúc chữ đúng
+PASS wd_bieumau_blur: hình (con dấu / chữ ký) được nhúng: 4 (đáp án có 1)
+PASS wd_bieumau_blur: không hình nào nằm trong bảng
+PASS wd_bieumau_blur: một section đúng khổ 612 x 792 pt, portrait ([(12240, 15840, 'portrait')])
+PASS wd_bieumau_blur: LibreOffice dựng được file Word
+PASS wd_bieumau_blur: dựng lại đúng 1 trang (được 1)
+PASS wd_bieumau_blur: không dòng nào đè lên dòng khác
+    wd_bieumau_blur: lệch đầu dòng — ngang trung vị 0.58 pt, P95 1.00 pt; chân chữ trung vị 0.13 pt, P95 0.29 pt (80 dòng, 0 không dò được)
+PASS wd_bieumau_blur: dò được vị trí của >= 90% số dòng sau khi dựng lại (80 / 80)
+PASS wd_bieumau_blur: đầu dòng lệch ngang ít (trung vị 0.58 <= 1 pt, P95 1.00 <= 3 pt)
+PASS wd_bieumau_blur: đường chân chữ lệch ít (trung vị 0.13 <= 1 pt, P95 0.29 <= 2,5 pt)
+PASS wd_bieumau_skew: gói OOXML hợp lệ
+PASS wd_bieumau_skew: bảng 1 có 7 cột x 10 hàng (các bảng trong file: [(1, 1), (7, 10)])
+PASS wd_bieumau_skew: bảng 1 — ô gộp / viền đúng (65 ô)
+PASS wd_bieumau_skew: bảng 1 — chữ trong từng ô đúng
+PASS wd_bieumau_skew: bảng 1 — kiểu chữ trong ô đúng
+PASS wd_bieumau_skew: mọi dòng chữ ngoài bảng có mặt (11 dòng)
+PASS wd_bieumau_skew: kiểu chữ (đậm / nghiêng / cỡ) của 20 khúc chữ đúng
+PASS wd_bieumau_skew: hình (con dấu / chữ ký) được nhúng: 4 (đáp án có 1)
+PASS wd_bieumau_skew: không hình nào nằm trong bảng
+PASS wd_bieumau_skew: một section đúng khổ 612 x 792 pt, portrait ([(12240, 15840, 'portrait')])
+PASS wd_bieumau_skew: LibreOffice dựng được file Word
+PASS wd_bieumau_skew: dựng lại đúng 1 trang (được 1)
+PASS wd_bieumau_skew: không dòng nào đè lên dòng khác
+PASS wd_congvan: gói OOXML hợp lệ
+PASS wd_congvan: bảng 1 có 5 cột x 7 hàng (các bảng trong file: [(5, 7)])
+PASS wd_congvan: bảng 1 — ô gộp / viền đúng (32 ô)
+PASS wd_congvan: bảng 1 — chữ trong từng ô đúng
+PASS wd_congvan: bảng 1 — kiểu chữ trong ô đúng
+PASS wd_congvan: mọi dòng chữ ngoài bảng có mặt (18 dòng)
+PASS wd_congvan: kiểu chữ (đậm / nghiêng / cỡ) của 23 khúc chữ đúng
+PASS wd_congvan: hình (con dấu / chữ ký) được nhúng: 1 (đáp án có 2)
+PASS wd_congvan: không hình nào nằm trong bảng
+PASS wd_congvan: một section đúng khổ 612 x 792 pt, portrait ([(12240, 15840, 'portrait')])
+PASS wd_congvan: LibreOffice dựng được file Word
+PASS wd_congvan: dựng lại đúng 1 trang (được 1)
+PASS wd_congvan: không dòng nào đè lên dòng khác
+    wd_congvan: lệch đầu dòng — ngang trung vị 0.33 pt, P95 0.73 pt; chân chữ trung vị 0.13 pt, P95 0.29 pt (55 dòng, 0 không dò được)
+PASS wd_congvan: dò được vị trí của >= 90% số dòng sau khi dựng lại (55 / 55)
+PASS wd_congvan: đầu dòng lệch ngang ít (trung vị 0.33 <= 1 pt, P95 0.73 <= 3 pt)
+PASS wd_congvan: đường chân chữ lệch ít (trung vị 0.13 <= 1 pt, P95 0.29 <= 2,5 pt)
+PASS wd_congvan_blur: gói OOXML hợp lệ
+PASS wd_congvan_blur: bảng 1 có 5 cột x 7 hàng (các bảng trong file: [(5, 7)])
+PASS wd_congvan_blur: bảng 1 — ô gộp / viền đúng (32 ô)
+PASS wd_congvan_blur: bảng 1 — chữ trong từng ô đúng
+PASS wd_congvan_blur: bảng 1 — kiểu chữ trong ô đúng
+PASS wd_congvan_blur: mọi dòng chữ ngoài bảng có mặt (18 dòng)
+PASS wd_congvan_blur: kiểu chữ (đậm / nghiêng / cỡ) của 23 khúc chữ đúng
+PASS wd_congvan_blur: hình (con dấu / chữ ký) được nhúng: 1 (đáp án có 2)
+PASS wd_congvan_blur: không hình nào nằm trong bảng
+PASS wd_congvan_blur: một section đúng khổ 612 x 792 pt, portrait ([(12240, 15840, 'portrait')])
+PASS wd_congvan_blur: LibreOffice dựng được file Word
+PASS wd_congvan_blur: dựng lại đúng 1 trang (được 1)
+PASS wd_congvan_blur: không dòng nào đè lên dòng khác
+    wd_congvan_blur: lệch đầu dòng — ngang trung vị 0.47 pt, P95 0.88 pt; chân chữ trung vị 0.12 pt, P95 0.29 pt (55 dòng, 0 không dò được)
+PASS wd_congvan_blur: dò được vị trí của >= 90% số dòng sau khi dựng lại (55 / 55)
+PASS wd_congvan_blur: đầu dòng lệch ngang ít (trung vị 0.47 <= 1 pt, P95 0.88 <= 3 pt)
+PASS wd_congvan_blur: đường chân chữ lệch ít (trung vị 0.12 <= 1 pt, P95 0.29 <= 2,5 pt)
+PASS wd_congvan_ocr: gói OOXML hợp lệ
+PASS wd_congvan_ocr: bảng 1 có 5 cột x 7 hàng (các bảng trong file: [(5, 7)])
+PASS wd_congvan_ocr: bảng 1 — ô gộp / viền đúng (32 ô)
+PASS wd_congvan_ocr: bảng 1 — chữ trong từng ô đúng
+PASS wd_congvan_ocr: bảng 1 — kiểu chữ trong ô đúng
+PASS wd_congvan_ocr: mọi dòng chữ ngoài bảng có mặt (18 dòng)
+PASS wd_congvan_ocr: kiểu chữ (đậm / nghiêng / cỡ) của 23 khúc chữ đúng
+PASS wd_congvan_ocr: hình (con dấu / chữ ký) được nhúng: 1 (đáp án có 2)
+PASS wd_congvan_ocr: không hình nào nằm trong bảng
+PASS wd_congvan_ocr: một section đúng khổ 612 x 792 pt, portrait ([(12240, 15840, 'portrait')])
+PASS wd_congvan_ocr: LibreOffice dựng được file Word
+PASS wd_congvan_ocr: dựng lại đúng 1 trang (được 1)
+PASS wd_congvan_ocr: không dòng nào đè lên dòng khác
+    wd_congvan_ocr: lệch đầu dòng — ngang trung vị 0.33 pt, P95 0.73 pt; chân chữ trung vị 0.13 pt, P95 0.29 pt (55 dòng, 0 không dò được)
+PASS wd_congvan_ocr: dò được vị trí của >= 90% số dòng sau khi dựng lại (55 / 55)
+PASS wd_congvan_ocr: đầu dòng lệch ngang ít (trung vị 0.33 <= 1 pt, P95 0.73 <= 3 pt)
+PASS wd_congvan_ocr: đường chân chữ lệch ít (trung vị 0.13 <= 1 pt, P95 0.29 <= 2,5 pt)
+PASS wd_congvan_skew: gói OOXML hợp lệ
+PASS wd_congvan_skew: bảng 1 có 5 cột x 7 hàng (các bảng trong file: [(5, 7)])
+PASS wd_congvan_skew: bảng 1 — ô gộp / viền đúng (32 ô)
+PASS wd_congvan_skew: bảng 1 — chữ trong từng ô đúng
+PASS wd_congvan_skew: bảng 1 — kiểu chữ trong ô đúng
+PASS wd_congvan_skew: mọi dòng chữ ngoài bảng có mặt (18 dòng)
+PASS wd_congvan_skew: kiểu chữ (đậm / nghiêng / cỡ) của 23 khúc chữ đúng
+PASS wd_congvan_skew: hình (con dấu / chữ ký) được nhúng: 1 (đáp án có 2)
+PASS wd_congvan_skew: không hình nào nằm trong bảng
+PASS wd_congvan_skew: một section đúng khổ 612 x 792 pt, portrait ([(12240, 15840, 'portrait')])
+PASS wd_congvan_skew: LibreOffice dựng được file Word
+PASS wd_congvan_skew: dựng lại đúng 1 trang (được 1)
+PASS wd_congvan_skew: không dòng nào đè lên dòng khác
+PASS wd_dondien: gói OOXML hợp lệ
+PASS wd_dondien: bảng 1 có 5 cột x 4 hàng (các bảng trong file: [(5, 4)])
+PASS wd_dondien: bảng 1 — ô gộp / viền đúng (20 ô)
+PASS wd_dondien: bảng 1 — chữ trong từng ô đúng
+PASS wd_dondien: bảng 1 — kiểu chữ trong ô đúng
+PASS wd_dondien: mọi dòng chữ ngoài bảng có mặt (15 dòng)
+PASS wd_dondien: kiểu chữ (đậm / nghiêng / cỡ) của 22 khúc chữ đúng
+PASS wd_dondien: hình (con dấu / chữ ký) được nhúng: 0 (đáp án có 0)
+PASS wd_dondien: không hình nào nằm trong bảng
+PASS wd_dondien: một section đúng khổ 612 x 792 pt, portrait ([(12240, 15840, 'portrait')])
+PASS wd_dondien: LibreOffice dựng được file Word
+PASS wd_dondien: dựng lại đúng 1 trang (được 1)
+PASS wd_dondien: không dòng nào đè lên dòng khác
+    wd_dondien: lệch đầu dòng — ngang trung vị 0.17 pt, P95 0.67 pt; chân chữ trung vị 0.13 pt, P95 0.31 pt (42 dòng, 0 không dò được)
+PASS wd_dondien: dò được vị trí của >= 90% số dòng sau khi dựng lại (42 / 42)
+PASS wd_dondien: đầu dòng lệch ngang ít (trung vị 0.17 <= 1 pt, P95 0.67 <= 3 pt)
+PASS wd_dondien: đường chân chữ lệch ít (trung vị 0.13 <= 1 pt, P95 0.31 <= 2,5 pt)
+PASS wd_dondien_blur: gói OOXML hợp lệ
+PASS wd_dondien_blur: bảng 1 có 5 cột x 4 hàng (các bảng trong file: [(5, 4)])
+PASS wd_dondien_blur: bảng 1 — ô gộp / viền đúng (20 ô)
+PASS wd_dondien_blur: bảng 1 — chữ trong từng ô đúng
+PASS wd_dondien_blur: bảng 1 — kiểu chữ trong ô đúng
+PASS wd_dondien_blur: mọi dòng chữ ngoài bảng có mặt (15 dòng)
+PASS wd_dondien_blur: kiểu chữ (đậm / nghiêng / cỡ) của 22 khúc chữ đúng
+PASS wd_dondien_blur: hình (con dấu / chữ ký) được nhúng: 0 (đáp án có 0)
+PASS wd_dondien_blur: không hình nào nằm trong bảng
+PASS wd_dondien_blur: một section đúng khổ 612 x 792 pt, portrait ([(12240, 15840, 'portrait')])
+PASS wd_dondien_blur: LibreOffice dựng được file Word
+PASS wd_dondien_blur: dựng lại đúng 1 trang (được 1)
+PASS wd_dondien_blur: không dòng nào đè lên dòng khác
+    wd_dondien_blur: lệch đầu dòng — ngang trung vị 0.17 pt, P95 1.05 pt; chân chữ trung vị 0.10 pt, P95 0.31 pt (42 dòng, 0 không dò được)
+PASS wd_dondien_blur: dò được vị trí của >= 90% số dòng sau khi dựng lại (42 / 42)
+PASS wd_dondien_blur: đầu dòng lệch ngang ít (trung vị 0.17 <= 1 pt, P95 1.05 <= 3 pt)
+PASS wd_dondien_blur: đường chân chữ lệch ít (trung vị 0.10 <= 1 pt, P95 0.31 <= 2,5 pt)
+PASS wd_dondien_lech: gói OOXML hợp lệ
+PASS wd_dondien_lech: bảng 1 có 5 cột x 4 hàng (các bảng trong file: [(5, 4)])
+PASS wd_dondien_lech: bảng 1 — ô gộp / viền đúng (20 ô)
+PASS wd_dondien_lech: bảng 1 — chữ trong từng ô đúng
+PASS wd_dondien_lech: bảng 1 — kiểu chữ trong ô đúng
+PASS wd_dondien_lech: mọi dòng chữ ngoài bảng có mặt (15 dòng)
+PASS wd_dondien_lech: kiểu chữ (đậm / nghiêng / cỡ) của 22 khúc chữ đúng
+PASS wd_dondien_lech: hình (con dấu / chữ ký) được nhúng: 0 (đáp án có 0)
+PASS wd_dondien_lech: không hình nào nằm trong bảng
+PASS wd_dondien_lech: một section đúng khổ 612 x 792 pt, portrait ([(12240, 15840, 'portrait')])
+PASS wd_dondien_lech: LibreOffice dựng được file Word
+PASS wd_dondien_lech: dựng lại đúng 1 trang (được 1)
+PASS wd_dondien_lech: không dòng nào đè lên dòng khác
+    wd_dondien_lech: lệch đầu dòng — ngang trung vị 0.17 pt, P95 0.67 pt; chân chữ trung vị 0.13 pt, P95 0.31 pt (42 dòng, 0 không dò được)
+PASS wd_dondien_lech: dò được vị trí của >= 90% số dòng sau khi dựng lại (42 / 42)
+PASS wd_dondien_lech: đầu dòng lệch ngang ít (trung vị 0.17 <= 1 pt, P95 0.67 <= 3 pt)
+PASS wd_dondien_lech: đường chân chữ lệch ít (trung vị 0.13 <= 1 pt, P95 0.31 <= 2,5 pt)
+PASS wd_dondien_skew: gói OOXML hợp lệ
+PASS wd_dondien_skew: bảng 1 có 5 cột x 4 hàng (các bảng trong file: [(5, 4)])
+PASS wd_dondien_skew: bảng 1 — ô gộp / viền đúng (20 ô)
+PASS wd_dondien_skew: bảng 1 — chữ trong từng ô đúng
+PASS wd_dondien_skew: bảng 1 — kiểu chữ trong ô đúng
+PASS wd_dondien_skew: mọi dòng chữ ngoài bảng có mặt (15 dòng)
+PASS wd_dondien_skew: kiểu chữ (đậm / nghiêng / cỡ) của 22 khúc chữ đúng
+PASS wd_dondien_skew: hình (con dấu / chữ ký) được nhúng: 0 (đáp án có 0)
+PASS wd_dondien_skew: không hình nào nằm trong bảng
+PASS wd_dondien_skew: một section đúng khổ 612 x 792 pt, portrait ([(12240, 15840, 'portrait')])
+PASS wd_dondien_skew: LibreOffice dựng được file Word
+PASS wd_dondien_skew: dựng lại đúng 1 trang (được 1)
+PASS wd_dondien_skew: không dòng nào đè lên dòng khác
+PASS wd_ghichu: gói OOXML hợp lệ
+PASS wd_ghichu: mọi dòng chữ ngoài bảng có mặt (9 dòng)
+PASS wd_ghichu: kiểu chữ (đậm / nghiêng / cỡ) của 5 khúc chữ đúng
+PASS wd_ghichu: hình (con dấu / chữ ký) được nhúng: 0 (đáp án có 0)
+PASS wd_ghichu: không hình nào nằm trong bảng
+PASS wd_ghichu: một section đúng khổ 612 x 792 pt, portrait ([(12240, 15840, 'portrait')])
+PASS wd_ghichu: LibreOffice dựng được file Word
+PASS wd_ghichu: dựng lại đúng 1 trang (được 1)
+PASS wd_ghichu: không dòng nào đè lên dòng khác
+    wd_ghichu: lệch đầu dòng — ngang trung vị 0.13 pt, P95 0.58 pt; chân chữ trung vị 0.14 pt, P95 0.58 pt (9 dòng, 0 không dò được)
+PASS wd_ghichu: dò được vị trí của >= 90% số dòng sau khi dựng lại (9 / 9)
+PASS wd_ghichu: đầu dòng lệch ngang ít (trung vị 0.13 <= 1 pt, P95 0.58 <= 3 pt)
+PASS wd_ghichu: đường chân chữ lệch ít (trung vị 0.14 <= 1 pt, P95 0.58 <= 2,5 pt)
+PASS wd_ghichu_blur: gói OOXML hợp lệ
+PASS wd_ghichu_blur: mọi dòng chữ ngoài bảng có mặt (9 dòng)
+PASS wd_ghichu_blur: kiểu chữ (đậm / nghiêng / cỡ) của 5 khúc chữ đúng
+PASS wd_ghichu_blur: hình (con dấu / chữ ký) được nhúng: 0 (đáp án có 0)
+PASS wd_ghichu_blur: không hình nào nằm trong bảng
+PASS wd_ghichu_blur: một section đúng khổ 612 x 792 pt, portrait ([(12240, 15840, 'portrait')])
+PASS wd_ghichu_blur: LibreOffice dựng được file Word
+PASS wd_ghichu_blur: dựng lại đúng 1 trang (được 1)
+PASS wd_ghichu_blur: không dòng nào đè lên dòng khác
+    wd_ghichu_blur: lệch đầu dòng — ngang trung vị 0.13 pt, P95 0.58 pt; chân chữ trung vị 0.14 pt, P95 0.58 pt (9 dòng, 0 không dò được)
+PASS wd_ghichu_blur: dò được vị trí của >= 90% số dòng sau khi dựng lại (9 / 9)
+PASS wd_ghichu_blur: đầu dòng lệch ngang ít (trung vị 0.13 <= 1 pt, P95 0.58 <= 3 pt)
+PASS wd_ghichu_blur: đường chân chữ lệch ít (trung vị 0.14 <= 1 pt, P95 0.58 <= 2,5 pt)
+PASS wd_ghichu_skew: gói OOXML hợp lệ
+PASS wd_ghichu_skew: mọi dòng chữ ngoài bảng có mặt (9 dòng)
+PASS wd_ghichu_skew: kiểu chữ (đậm / nghiêng / cỡ) của 5 khúc chữ đúng
+PASS wd_ghichu_skew: hình (con dấu / chữ ký) được nhúng: 0 (đáp án có 0)
+PASS wd_ghichu_skew: không hình nào nằm trong bảng
+PASS wd_ghichu_skew: một section đúng khổ 612 x 792 pt, portrait ([(12240, 15840, 'portrait')])
+PASS wd_ghichu_skew: LibreOffice dựng được file Word
+PASS wd_ghichu_skew: dựng lại đúng 1 trang (được 1)
+PASS wd_ghichu_skew: không dòng nào đè lên dòng khác
+PASS wd_hoadon: gói OOXML hợp lệ
+PASS wd_hoadon: bảng 1 có 6 cột x 12 hàng (các bảng trong file: [(6, 12)])
+PASS wd_hoadon: bảng 1 — ô gộp / viền đúng (72 ô)
+PASS wd_hoadon: bảng 1 — chữ trong từng ô đúng
+PASS wd_hoadon: bảng 1 — kiểu chữ trong ô đúng
+PASS wd_hoadon: mọi dòng chữ ngoài bảng có mặt (10 dòng)
+PASS wd_hoadon: kiểu chữ (đậm / nghiêng / cỡ) của 14 khúc chữ đúng
+PASS wd_hoadon: hình (con dấu / chữ ký) được nhúng: 1 (đáp án có 1)
+PASS wd_hoadon: không hình nào nằm trong bảng
+PASS wd_hoadon: một section đúng khổ 612 x 792 pt, portrait ([(12240, 15840, 'portrait')])
+PASS wd_hoadon: LibreOffice dựng được file Word
+PASS wd_hoadon: dựng lại đúng 1 trang (được 1)
+PASS wd_hoadon: không dòng nào đè lên dòng khác
+    wd_hoadon: lệch đầu dòng — ngang trung vị 0.32 pt, P95 0.99 pt; chân chữ trung vị 0.26 pt, P95 1.81 pt (64 dòng, 6 không dò được)
+PASS wd_hoadon: dò được vị trí của >= 90% số dòng sau khi dựng lại (64 / 70)
+PASS wd_hoadon: đầu dòng lệch ngang ít (trung vị 0.32 <= 1 pt, P95 0.99 <= 3 pt)
+PASS wd_hoadon: đường chân chữ lệch ít (trung vị 0.26 <= 1 pt, P95 1.81 <= 2,5 pt)
+PASS wd_hoadon_blur: gói OOXML hợp lệ
+PASS wd_hoadon_blur: bảng 1 có 6 cột x 12 hàng (các bảng trong file: [(6, 12)])
+PASS wd_hoadon_blur: bảng 1 — ô gộp / viền đúng (72 ô)
+PASS wd_hoadon_blur: bảng 1 — chữ trong từng ô đúng
+PASS wd_hoadon_blur: bảng 1 — kiểu chữ trong ô đúng
+PASS wd_hoadon_blur: mọi dòng chữ ngoài bảng có mặt (10 dòng)
+PASS wd_hoadon_blur: kiểu chữ (đậm / nghiêng / cỡ) của 14 khúc chữ đúng
+PASS wd_hoadon_blur: hình (con dấu / chữ ký) được nhúng: 1 (đáp án có 1)
+PASS wd_hoadon_blur: không hình nào nằm trong bảng
+PASS wd_hoadon_blur: một section đúng khổ 612 x 792 pt, portrait ([(12240, 15840, 'portrait')])
+PASS wd_hoadon_blur: LibreOffice dựng được file Word
+PASS wd_hoadon_blur: dựng lại đúng 1 trang (được 1)
+PASS wd_hoadon_blur: không dòng nào đè lên dòng khác
+    wd_hoadon_blur: lệch đầu dòng — ngang trung vị 0.37 pt, P95 1.32 pt; chân chữ trung vị 0.23 pt, P95 1.81 pt (64 dòng, 6 không dò được)
+PASS wd_hoadon_blur: dò được vị trí của >= 90% số dòng sau khi dựng lại (64 / 70)
+PASS wd_hoadon_blur: đầu dòng lệch ngang ít (trung vị 0.37 <= 1 pt, P95 1.32 <= 3 pt)
+PASS wd_hoadon_blur: đường chân chữ lệch ít (trung vị 0.23 <= 1 pt, P95 1.81 <= 2,5 pt)
+PASS wd_hoadon_gop: gói OOXML hợp lệ
+PASS wd_hoadon_gop: bảng 1 có 6 cột x 12 hàng (các bảng trong file: [(6, 12)])
+PASS wd_hoadon_gop: bảng 1 — ô gộp / viền đúng (72 ô)
+PASS wd_hoadon_gop: bảng 1 — chữ trong từng ô đúng
+INFO (lệch, không tính) wd_hoadon_gop: bảng 1 — kiểu chữ trong ô đúng (1 lệch): (1, 11) 'CỘNG:': đậm=False nghiêng=False cỡ=13.0, cần đậm=True nghiêng=False cỡ=12.2
+PASS wd_hoadon_gop: mọi dòng chữ ngoài bảng có mặt (10 dòng)
+INFO (lệch, không tính) wd_hoadon_gop: kiểu chữ (đậm / nghiêng / cỡ) của 14 khúc chữ đúng — 4 lệch: 'QUÁN CHÁO LÒNG MẪU': đậm=False nghiêng=False gạch chân=False cỡ=19.5, cần đậm=True nghiêng=False gạch chân=False cỡ=18.8; 'HÓA ĐƠN BÁN LẺ': đậm=False nghiêng=False gạch chân=False cỡ=21.5, cần đậm=True nghiêng=False gạch chân=False cỡ=20.7; 'NGƯỜI NHẬN HÀNG': đậm=False nghiêng=False gạch chân=False cỡ=12.0, cần đậm=True nghiêng=False gạch chân=False cỡ=11.3; 'NGƯỜI LẬP PHIẾU': đậm=False nghiêng=False gạch chân=False cỡ=12.0, cần đậm=True nghiêng=False gạch chân=False cỡ=11.3
+PASS wd_hoadon_gop: hình (con dấu / chữ ký) được nhúng: 1 (đáp án có 1)
+PASS wd_hoadon_gop: không hình nào nằm trong bảng
+PASS wd_hoadon_gop: một section đúng khổ 612 x 792 pt, portrait ([(12240, 15840, 'portrait')])
+PASS wd_hoadon_gop: LibreOffice dựng được file Word
+PASS wd_hoadon_gop: dựng lại đúng 1 trang (được 1)
+PASS wd_hoadon_gop: không dòng nào đè lên dòng khác
+    wd_hoadon_gop: lệch đầu dòng — ngang trung vị 0.33 pt, P95 2.06 pt; chân chữ trung vị 0.26 pt, P95 2.11 pt (65 dòng, 5 không dò được)
+PASS wd_hoadon_gop: dò được vị trí của >= 90% số dòng sau khi dựng lại (65 / 70)
+PASS wd_hoadon_gop: đầu dòng lệch ngang ít (trung vị 0.33 <= 1 pt, P95 2.06 <= 3 pt)
+PASS wd_hoadon_gop: đường chân chữ lệch ít (trung vị 0.26 <= 1 pt, P95 2.11 <= 2,5 pt)
+PASS wd_hoadon_skew: gói OOXML hợp lệ
+PASS wd_hoadon_skew: bảng 1 có 6 cột x 12 hàng (các bảng trong file: [(6, 12)])
+PASS wd_hoadon_skew: bảng 1 — ô gộp / viền đúng (72 ô)
+PASS wd_hoadon_skew: bảng 1 — chữ trong từng ô đúng
+PASS wd_hoadon_skew: bảng 1 — kiểu chữ trong ô đúng
+PASS wd_hoadon_skew: mọi dòng chữ ngoài bảng có mặt (10 dòng)
+PASS wd_hoadon_skew: kiểu chữ (đậm / nghiêng / cỡ) của 14 khúc chữ đúng — 1 lệch: 'HÓA ĐƠN BÁN LẺ': đậm=True nghiêng=False gạch chân=False cỡ=19.0, cần đậm=True nghiêng=False gạch chân=False cỡ=20.7
+PASS wd_hoadon_skew: hình (con dấu / chữ ký) được nhúng: 1 (đáp án có 1)
+PASS wd_hoadon_skew: không hình nào nằm trong bảng
+PASS wd_hoadon_skew: một section đúng khổ 612 x 792 pt, portrait ([(12240, 15840, 'portrait')])
+PASS wd_hoadon_skew: LibreOffice dựng được file Word
+PASS wd_hoadon_skew: dựng lại đúng 1 trang (được 1)
+PASS wd_hoadon_skew: không dòng nào đè lên dòng khác
+PASS wd_maychu: gói OOXML hợp lệ
+PASS wd_maychu: bảng 1 có 3 cột x 3 hàng (các bảng trong file: [(3, 3), (6, 4)])
+PASS wd_maychu: bảng 1 — ô gộp / viền đúng (9 ô)
+PASS wd_maychu: bảng 1 — chữ trong từng ô đúng
+PASS wd_maychu: bảng 1 — kiểu chữ trong ô đúng
+PASS wd_maychu: bảng 2 có 6 cột x 4 hàng (các bảng trong file: [(3, 3), (6, 4)])
+PASS wd_maychu: bảng 2 — ô gộp / viền đúng (24 ô)
+PASS wd_maychu: bảng 2 — chữ trong từng ô đúng
+PASS wd_maychu: bảng 2 — kiểu chữ trong ô đúng
+PASS wd_maychu: mọi dòng chữ ngoài bảng có mặt (24 dòng)
+PASS wd_maychu: kiểu chữ (đậm / nghiêng / cỡ) của 24 khúc chữ đúng
+PASS wd_maychu: hình (con dấu / chữ ký) được nhúng: 0 (đáp án có 0)
+PASS wd_maychu: không hình nào nằm trong bảng
+PASS wd_maychu: một section đúng khổ 612 x 792 pt, portrait ([(12240, 15840, 'portrait')])
+PASS wd_maychu: LibreOffice dựng được file Word
+PASS wd_maychu: dựng lại đúng 1 trang (được 1)
+PASS wd_maychu: không dòng nào đè lên dòng khác
+    wd_maychu: lệch đầu dòng — ngang trung vị 0.44 pt, P95 1.36 pt; chân chữ trung vị 0.14 pt, P95 0.39 pt (60 dòng, 1 không dò được)
+PASS wd_maychu: dò được vị trí của >= 90% số dòng sau khi dựng lại (60 / 61)
+PASS wd_maychu: đầu dòng lệch ngang ít (trung vị 0.44 <= 1 pt, P95 1.36 <= 3 pt)
+PASS wd_maychu: đường chân chữ lệch ít (trung vị 0.14 <= 1 pt, P95 0.39 <= 2,5 pt)
+PASS wd_maychu_blur: gói OOXML hợp lệ
+PASS wd_maychu_blur: bảng 1 có 3 cột x 3 hàng (các bảng trong file: [(3, 3), (6, 4)])
+PASS wd_maychu_blur: bảng 1 — ô gộp / viền đúng (9 ô)
+PASS wd_maychu_blur: bảng 1 — chữ trong từng ô đúng
+PASS wd_maychu_blur: bảng 1 — kiểu chữ trong ô đúng
+PASS wd_maychu_blur: bảng 2 có 6 cột x 4 hàng (các bảng trong file: [(3, 3), (6, 4)])
+PASS wd_maychu_blur: bảng 2 — ô gộp / viền đúng (24 ô)
+PASS wd_maychu_blur: bảng 2 — chữ trong từng ô đúng
+PASS wd_maychu_blur: bảng 2 — kiểu chữ trong ô đúng
+PASS wd_maychu_blur: mọi dòng chữ ngoài bảng có mặt (24 dòng)
+PASS wd_maychu_blur: kiểu chữ (đậm / nghiêng / cỡ) của 24 khúc chữ đúng
+PASS wd_maychu_blur: hình (con dấu / chữ ký) được nhúng: 0 (đáp án có 0)
+PASS wd_maychu_blur: không hình nào nằm trong bảng
+PASS wd_maychu_blur: một section đúng khổ 612 x 792 pt, portrait ([(12240, 15840, 'portrait')])
+PASS wd_maychu_blur: LibreOffice dựng được file Word
+PASS wd_maychu_blur: dựng lại đúng 1 trang (được 1)
+PASS wd_maychu_blur: không dòng nào đè lên dòng khác
+    wd_maychu_blur: lệch đầu dòng — ngang trung vị 0.51 pt, P95 1.36 pt; chân chữ trung vị 0.11 pt, P95 0.31 pt (61 dòng, 0 không dò được)
+PASS wd_maychu_blur: dò được vị trí của >= 90% số dòng sau khi dựng lại (61 / 61)
+PASS wd_maychu_blur: đầu dòng lệch ngang ít (trung vị 0.51 <= 1 pt, P95 1.36 <= 3 pt)
+PASS wd_maychu_blur: đường chân chữ lệch ít (trung vị 0.11 <= 1 pt, P95 0.31 <= 2,5 pt)
+PASS wd_maychu_skew: gói OOXML hợp lệ
+PASS wd_maychu_skew: bảng 1 có 3 cột x 3 hàng (các bảng trong file: [(3, 3), (6, 4)])
+PASS wd_maychu_skew: bảng 1 — ô gộp / viền đúng (9 ô)
+PASS wd_maychu_skew: bảng 1 — chữ trong từng ô đúng
+PASS wd_maychu_skew: bảng 1 — kiểu chữ trong ô đúng
+PASS wd_maychu_skew: bảng 2 có 6 cột x 4 hàng (các bảng trong file: [(3, 3), (6, 4)])
+PASS wd_maychu_skew: bảng 2 — ô gộp / viền đúng (24 ô)
+PASS wd_maychu_skew: bảng 2 — chữ trong từng ô đúng
+PASS wd_maychu_skew: bảng 2 — kiểu chữ trong ô đúng
+PASS wd_maychu_skew: mọi dòng chữ ngoài bảng có mặt (24 dòng)
+PASS wd_maychu_skew: kiểu chữ (đậm / nghiêng / cỡ) của 24 khúc chữ đúng
+PASS wd_maychu_skew: hình (con dấu / chữ ký) được nhúng: 0 (đáp án có 0)
+PASS wd_maychu_skew: không hình nào nằm trong bảng
+PASS wd_maychu_skew: một section đúng khổ 612 x 792 pt, portrait ([(12240, 15840, 'portrait')])
+PASS wd_maychu_skew: LibreOffice dựng được file Word
+PASS wd_maychu_skew: dựng lại đúng 1 trang (được 1)
+PASS wd_maychu_skew: không dòng nào đè lên dòng khác
+PASS wd_ngang: gói OOXML hợp lệ
+PASS wd_ngang: bảng 1 có 9 cột x 11 hàng (các bảng trong file: [(9, 11)])
+PASS wd_ngang: bảng 1 — ô gộp / viền đúng (96 ô)
+PASS wd_ngang: bảng 1 — chữ trong từng ô đúng
+PASS wd_ngang: bảng 1 — kiểu chữ trong ô đúng
+PASS wd_ngang: mọi dòng chữ ngoài bảng có mặt (10 dòng)
+PASS wd_ngang: kiểu chữ (đậm / nghiêng / cỡ) của 12 khúc chữ đúng
+PASS wd_ngang: hình (con dấu / chữ ký) được nhúng: 0 (đáp án có 0)
+PASS wd_ngang: không hình nào nằm trong bảng
+PASS wd_ngang: một section đúng khổ 792 x 612 pt, landscape ([(15840, 12240, 'landscape')])
+PASS wd_ngang: LibreOffice dựng được file Word
+PASS wd_ngang: dựng lại đúng 1 trang (được 1)
+PASS wd_ngang: không dòng nào đè lên dòng khác
+    wd_ngang: lệch đầu dòng — ngang trung vị 0.42 pt, P95 0.71 pt; chân chữ trung vị 0.10 pt, P95 0.27 pt (104 dòng, 0 không dò được)
+PASS wd_ngang: dò được vị trí của >= 90% số dòng sau khi dựng lại (104 / 104)
+PASS wd_ngang: đầu dòng lệch ngang ít (trung vị 0.42 <= 1 pt, P95 0.71 <= 3 pt)
+PASS wd_ngang: đường chân chữ lệch ít (trung vị 0.10 <= 1 pt, P95 0.27 <= 2,5 pt)
+PASS wd_ngang_blur: gói OOXML hợp lệ
+PASS wd_ngang_blur: bảng 1 có 9 cột x 11 hàng (các bảng trong file: [(9, 11)])
+PASS wd_ngang_blur: bảng 1 — ô gộp / viền đúng (96 ô)
+PASS wd_ngang_blur: bảng 1 — chữ trong từng ô đúng
+PASS wd_ngang_blur: bảng 1 — kiểu chữ trong ô đúng
+PASS wd_ngang_blur: mọi dòng chữ ngoài bảng có mặt (10 dòng)
+PASS wd_ngang_blur: kiểu chữ (đậm / nghiêng / cỡ) của 12 khúc chữ đúng
+PASS wd_ngang_blur: hình (con dấu / chữ ký) được nhúng: 0 (đáp án có 0)
+PASS wd_ngang_blur: không hình nào nằm trong bảng
+PASS wd_ngang_blur: một section đúng khổ 792 x 612 pt, landscape ([(15840, 12240, 'landscape')])
+PASS wd_ngang_blur: LibreOffice dựng được file Word
+PASS wd_ngang_blur: dựng lại đúng 1 trang (được 1)
+PASS wd_ngang_blur: không dòng nào đè lên dòng khác
+    wd_ngang_blur: lệch đầu dòng — ngang trung vị 0.45 pt, P95 0.75 pt; chân chữ trung vị 0.10 pt, P95 0.27 pt (104 dòng, 0 không dò được)
+PASS wd_ngang_blur: dò được vị trí của >= 90% số dòng sau khi dựng lại (104 / 104)
+PASS wd_ngang_blur: đầu dòng lệch ngang ít (trung vị 0.45 <= 1 pt, P95 0.75 <= 3 pt)
+PASS wd_ngang_blur: đường chân chữ lệch ít (trung vị 0.10 <= 1 pt, P95 0.27 <= 2,5 pt)
+PASS wd_ngang_skew: gói OOXML hợp lệ
+PASS wd_ngang_skew: bảng 1 có 9 cột x 11 hàng (các bảng trong file: [(9, 11)])
+PASS wd_ngang_skew: bảng 1 — ô gộp / viền đúng (96 ô)
+PASS wd_ngang_skew: bảng 1 — chữ trong từng ô đúng
+PASS wd_ngang_skew: bảng 1 — kiểu chữ trong ô đúng
+PASS wd_ngang_skew: mọi dòng chữ ngoài bảng có mặt (10 dòng)
+PASS wd_ngang_skew: kiểu chữ (đậm / nghiêng / cỡ) của 12 khúc chữ đúng
+PASS wd_ngang_skew: hình (con dấu / chữ ký) được nhúng: 0 (đáp án có 0)
+PASS wd_ngang_skew: không hình nào nằm trong bảng
+PASS wd_ngang_skew: một section đúng khổ 792 x 612 pt, landscape ([(15840, 12240, 'landscape')])
+PASS wd_ngang_skew: LibreOffice dựng được file Word
+PASS wd_ngang_skew: dựng lại đúng 1 trang (được 1)
+PASS wd_ngang_skew: không dòng nào đè lên dòng khác
+PASS wd_tungan: gói OOXML hợp lệ
+PASS wd_tungan: bảng 1 có 6 cột x 7 hàng (các bảng trong file: [(6, 7), (6, 7), (6, 7)])
+PASS wd_tungan: bảng 1 — ô gộp / viền đúng (42 ô)
+PASS wd_tungan: bảng 1 — chữ trong từng ô đúng
+PASS wd_tungan: bảng 1 — kiểu chữ trong ô đúng
+PASS wd_tungan: bảng 2 có 6 cột x 7 hàng (các bảng trong file: [(6, 7), (6, 7), (6, 7)])
+PASS wd_tungan: bảng 2 — ô gộp / viền đúng (42 ô)
+PASS wd_tungan: bảng 2 — chữ trong từng ô đúng
+PASS wd_tungan: bảng 2 — kiểu chữ trong ô đúng
+PASS wd_tungan: bảng 3 có 6 cột x 7 hàng (các bảng trong file: [(6, 7), (6, 7), (6, 7)])
+PASS wd_tungan: bảng 3 — ô gộp / viền đúng (42 ô)
+PASS wd_tungan: bảng 3 — chữ trong từng ô đúng
+PASS wd_tungan: bảng 3 — kiểu chữ trong ô đúng
+PASS wd_tungan: mọi dòng chữ ngoài bảng có mặt (14 dòng)
+PASS wd_tungan: kiểu chữ (đậm / nghiêng / cỡ) của 14 khúc chữ đúng
+PASS wd_tungan: hình (con dấu / chữ ký) được nhúng: 0 (đáp án có 0)
+PASS wd_tungan: không hình nào nằm trong bảng
+PASS wd_tungan: một section đúng khổ 612 x 792 pt, portrait ([(12240, 15840, 'portrait')])
+PASS wd_tungan: LibreOffice dựng được file Word
+PASS wd_tungan: dựng lại đúng 1 trang (được 1)
+PASS wd_tungan: không dòng nào đè lên dòng khác
+    wd_tungan: lệch đầu dòng — ngang trung vị 0.46 pt, P95 1.35 pt; chân chữ trung vị 0.11 pt, P95 0.27 pt (140 dòng, 0 không dò được)
+PASS wd_tungan: dò được vị trí của >= 90% số dòng sau khi dựng lại (140 / 140)
+PASS wd_tungan: đầu dòng lệch ngang ít (trung vị 0.46 <= 1 pt, P95 1.35 <= 3 pt)
+PASS wd_tungan: đường chân chữ lệch ít (trung vị 0.11 <= 1 pt, P95 0.27 <= 2,5 pt)
+PASS wd_tungan_blur: gói OOXML hợp lệ
+PASS wd_tungan_blur: bảng 1 có 6 cột x 7 hàng (các bảng trong file: [(6, 7), (6, 7), (6, 7)])
+PASS wd_tungan_blur: bảng 1 — ô gộp / viền đúng (42 ô)
+PASS wd_tungan_blur: bảng 1 — chữ trong từng ô đúng
+PASS wd_tungan_blur: bảng 1 — kiểu chữ trong ô đúng
+PASS wd_tungan_blur: bảng 2 có 6 cột x 7 hàng (các bảng trong file: [(6, 7), (6, 7), (6, 7)])
+PASS wd_tungan_blur: bảng 2 — ô gộp / viền đúng (42 ô)
+PASS wd_tungan_blur: bảng 2 — chữ trong từng ô đúng
+PASS wd_tungan_blur: bảng 2 — kiểu chữ trong ô đúng
+PASS wd_tungan_blur: bảng 3 có 6 cột x 7 hàng (các bảng trong file: [(6, 7), (6, 7), (6, 7)])
+PASS wd_tungan_blur: bảng 3 — ô gộp / viền đúng (42 ô)
+PASS wd_tungan_blur: bảng 3 — chữ trong từng ô đúng
+PASS wd_tungan_blur: bảng 3 — kiểu chữ trong ô đúng
+PASS wd_tungan_blur: mọi dòng chữ ngoài bảng có mặt (14 dòng)
+PASS wd_tungan_blur: kiểu chữ (đậm / nghiêng / cỡ) của 14 khúc chữ đúng
+PASS wd_tungan_blur: hình (con dấu / chữ ký) được nhúng: 0 (đáp án có 0)
+PASS wd_tungan_blur: không hình nào nằm trong bảng
+PASS wd_tungan_blur: một section đúng khổ 612 x 792 pt, portrait ([(12240, 15840, 'portrait')])
+PASS wd_tungan_blur: LibreOffice dựng được file Word
+PASS wd_tungan_blur: dựng lại đúng 1 trang (được 1)
+PASS wd_tungan_blur: không dòng nào đè lên dòng khác
+    wd_tungan_blur: lệch đầu dòng — ngang trung vị 0.45 pt, P95 1.22 pt; chân chữ trung vị 0.08 pt, P95 0.21 pt (140 dòng, 0 không dò được)
+PASS wd_tungan_blur: dò được vị trí của >= 90% số dòng sau khi dựng lại (140 / 140)
+PASS wd_tungan_blur: đầu dòng lệch ngang ít (trung vị 0.45 <= 1 pt, P95 1.22 <= 3 pt)
+PASS wd_tungan_blur: đường chân chữ lệch ít (trung vị 0.08 <= 1 pt, P95 0.21 <= 2,5 pt)
+PASS wd_tungan_dong: gói OOXML hợp lệ
+PASS wd_tungan_dong: bảng 1 có 6 cột x 7 hàng (các bảng trong file: [(6, 7), (6, 7), (6, 7)])
+PASS wd_tungan_dong: bảng 1 — ô gộp / viền đúng (42 ô)
+PASS wd_tungan_dong: bảng 1 — chữ trong từng ô đúng
+PASS wd_tungan_dong: bảng 1 — kiểu chữ trong ô đúng
+PASS wd_tungan_dong: bảng 2 có 6 cột x 7 hàng (các bảng trong file: [(6, 7), (6, 7), (6, 7)])
+PASS wd_tungan_dong: bảng 2 — ô gộp / viền đúng (42 ô)
+PASS wd_tungan_dong: bảng 2 — chữ trong từng ô đúng
+PASS wd_tungan_dong: bảng 2 — kiểu chữ trong ô đúng
+PASS wd_tungan_dong: bảng 3 có 6 cột x 7 hàng (các bảng trong file: [(6, 7), (6, 7), (6, 7)])
+PASS wd_tungan_dong: bảng 3 — ô gộp / viền đúng (42 ô)
+PASS wd_tungan_dong: bảng 3 — chữ trong từng ô đúng
+PASS wd_tungan_dong: bảng 3 — kiểu chữ trong ô đúng
+PASS wd_tungan_dong: mọi dòng chữ ngoài bảng có mặt (14 dòng)
+PASS wd_tungan_dong: kiểu chữ (đậm / nghiêng / cỡ) của 14 khúc chữ đúng
+PASS wd_tungan_dong: hình (con dấu / chữ ký) được nhúng: 0 (đáp án có 0)
+PASS wd_tungan_dong: không hình nào nằm trong bảng
+PASS wd_tungan_dong: một section đúng khổ 612 x 792 pt, portrait ([(12240, 15840, 'portrait')])
+PASS wd_tungan_dong: LibreOffice dựng được file Word
+PASS wd_tungan_dong: dựng lại đúng 1 trang (được 1)
+PASS wd_tungan_dong: không dòng nào đè lên dòng khác
+    wd_tungan_dong: lệch đầu dòng — ngang trung vị 0.46 pt, P95 1.35 pt; chân chữ trung vị 0.11 pt, P95 0.27 pt (140 dòng, 0 không dò được)
+PASS wd_tungan_dong: dò được vị trí của >= 90% số dòng sau khi dựng lại (140 / 140)
+PASS wd_tungan_dong: đầu dòng lệch ngang ít (trung vị 0.46 <= 1 pt, P95 1.35 <= 3 pt)
+PASS wd_tungan_dong: đường chân chữ lệch ít (trung vị 0.11 <= 1 pt, P95 0.27 <= 2,5 pt)
+PASS wd_tungan_skew: gói OOXML hợp lệ
+PASS wd_tungan_skew: bảng 1 có 6 cột x 7 hàng (các bảng trong file: [(6, 7), (6, 7), (6, 7)])
+PASS wd_tungan_skew: bảng 1 — ô gộp / viền đúng (42 ô)
+PASS wd_tungan_skew: bảng 1 — chữ trong từng ô đúng
+PASS wd_tungan_skew: bảng 1 — kiểu chữ trong ô đúng
+PASS wd_tungan_skew: bảng 2 có 6 cột x 7 hàng (các bảng trong file: [(6, 7), (6, 7), (6, 7)])
+PASS wd_tungan_skew: bảng 2 — ô gộp / viền đúng (42 ô)
+PASS wd_tungan_skew: bảng 2 — chữ trong từng ô đúng
+PASS wd_tungan_skew: bảng 2 — kiểu chữ trong ô đúng
+PASS wd_tungan_skew: bảng 3 có 6 cột x 7 hàng (các bảng trong file: [(6, 7), (6, 7), (6, 7)])
+PASS wd_tungan_skew: bảng 3 — ô gộp / viền đúng (42 ô)
+PASS wd_tungan_skew: bảng 3 — chữ trong từng ô đúng
+PASS wd_tungan_skew: bảng 3 — kiểu chữ trong ô đúng
+PASS wd_tungan_skew: mọi dòng chữ ngoài bảng có mặt (14 dòng)
+PASS wd_tungan_skew: kiểu chữ (đậm / nghiêng / cỡ) của 14 khúc chữ đúng
+PASS wd_tungan_skew: hình (con dấu / chữ ký) được nhúng: 0 (đáp án có 0)
+PASS wd_tungan_skew: không hình nào nằm trong bảng
+PASS wd_tungan_skew: một section đúng khổ 612 x 792 pt, portrait ([(12240, 15840, 'portrait')])
+PASS wd_tungan_skew: LibreOffice dựng được file Word
+PASS wd_tungan_skew: dựng lại đúng 1 trang (được 1)
+PASS wd_tungan_skew: không dòng nào đè lên dòng khác
+PASS wd_vanban: gói OOXML hợp lệ
+PASS wd_vanban: mọi dòng chữ ngoài bảng có mặt (19 dòng)
+PASS wd_vanban: kiểu chữ (đậm / nghiêng / cỡ) của 19 khúc chữ đúng
+PASS wd_vanban: hình (con dấu / chữ ký) được nhúng: 0 (đáp án có 0)
+PASS wd_vanban: không hình nào nằm trong bảng
+PASS wd_vanban: một section đúng khổ 612 x 792 pt, portrait ([(12240, 15840, 'portrait')])
+PASS wd_vanban: LibreOffice dựng được file Word
+PASS wd_vanban: dựng lại đúng 1 trang (được 1)
+PASS wd_vanban: không dòng nào đè lên dòng khác
+    wd_vanban: lệch đầu dòng — ngang trung vị 0.20 pt, P95 0.40 pt; chân chữ trung vị 0.18 pt, P95 0.27 pt (19 dòng, 0 không dò được)
+PASS wd_vanban: dò được vị trí của >= 90% số dòng sau khi dựng lại (19 / 19)
+PASS wd_vanban: đầu dòng lệch ngang ít (trung vị 0.20 <= 1 pt, P95 0.40 <= 3 pt)
+PASS wd_vanban: đường chân chữ lệch ít (trung vị 0.18 <= 1 pt, P95 0.27 <= 2,5 pt)
+PASS wd_vanban_blur: gói OOXML hợp lệ
+PASS wd_vanban_blur: mọi dòng chữ ngoài bảng có mặt (19 dòng)
+PASS wd_vanban_blur: kiểu chữ (đậm / nghiêng / cỡ) của 19 khúc chữ đúng
+PASS wd_vanban_blur: hình (con dấu / chữ ký) được nhúng: 0 (đáp án có 0)
+PASS wd_vanban_blur: không hình nào nằm trong bảng
+PASS wd_vanban_blur: một section đúng khổ 612 x 792 pt, portrait ([(12240, 15840, 'portrait')])
+PASS wd_vanban_blur: LibreOffice dựng được file Word
+PASS wd_vanban_blur: dựng lại đúng 1 trang (được 1)
+PASS wd_vanban_blur: không dòng nào đè lên dòng khác
+    wd_vanban_blur: lệch đầu dòng — ngang trung vị 0.20 pt, P95 0.40 pt; chân chữ trung vị 0.18 pt, P95 0.27 pt (19 dòng, 0 không dò được)
+PASS wd_vanban_blur: dò được vị trí của >= 90% số dòng sau khi dựng lại (19 / 19)
+PASS wd_vanban_blur: đầu dòng lệch ngang ít (trung vị 0.20 <= 1 pt, P95 0.40 <= 3 pt)
+PASS wd_vanban_blur: đường chân chữ lệch ít (trung vị 0.18 <= 1 pt, P95 0.27 <= 2,5 pt)
+PASS wd_vanban_ocr: gói OOXML hợp lệ
+PASS wd_vanban_ocr: mọi dòng chữ ngoài bảng có mặt (19 dòng)
+PASS wd_vanban_ocr: kiểu chữ (đậm / nghiêng / cỡ) của 19 khúc chữ đúng
+PASS wd_vanban_ocr: hình (con dấu / chữ ký) được nhúng: 0 (đáp án có 0)
+PASS wd_vanban_ocr: không hình nào nằm trong bảng
+PASS wd_vanban_ocr: một section đúng khổ 612 x 792 pt, portrait ([(12240, 15840, 'portrait')])
+PASS wd_vanban_ocr: LibreOffice dựng được file Word
+PASS wd_vanban_ocr: dựng lại đúng 1 trang (được 1)
+PASS wd_vanban_ocr: không dòng nào đè lên dòng khác
+    wd_vanban_ocr: lệch đầu dòng — ngang trung vị 0.20 pt, P95 0.40 pt; chân chữ trung vị 0.18 pt, P95 0.27 pt (19 dòng, 0 không dò được)
+PASS wd_vanban_ocr: dò được vị trí của >= 90% số dòng sau khi dựng lại (19 / 19)
+PASS wd_vanban_ocr: đầu dòng lệch ngang ít (trung vị 0.20 <= 1 pt, P95 0.40 <= 3 pt)
+PASS wd_vanban_ocr: đường chân chữ lệch ít (trung vị 0.18 <= 1 pt, P95 0.27 <= 2,5 pt)
+PASS wd_vanban_skew: gói OOXML hợp lệ
+PASS wd_vanban_skew: mọi dòng chữ ngoài bảng có mặt (19 dòng)
+PASS wd_vanban_skew: kiểu chữ (đậm / nghiêng / cỡ) của 19 khúc chữ đúng
+PASS wd_vanban_skew: hình (con dấu / chữ ký) được nhúng: 0 (đáp án có 0)
+PASS wd_vanban_skew: không hình nào nằm trong bảng
+PASS wd_vanban_skew: một section đúng khổ 612 x 792 pt, portrait ([(12240, 15840, 'portrait')])
+PASS wd_vanban_skew: LibreOffice dựng được file Word
+PASS wd_vanban_skew: dựng lại đúng 1 trang (được 1)
+PASS wd_vanban_skew: không dòng nào đè lên dòng khác
+PASS tat_ca: gói OOXML hợp lệ
+PASS tat_ca: 35 trang quét -> 35 section
+PASS tat_ca: LibreOffice dựng được
+PASS tat_ca: dựng lại đúng 35 trang (được 35)
+PASS có trang để kiểm tra (35)
+KẾT QUẢ KIỂM TRA WORD: 561 kiểm tra, 0 lỗi
+EvalWord: sửa chính tả bật (7096 âm tiết)
+wd_bangthap 1061x1500: 142 từ (+0 nhận dạng lại, 0 cụm chưa đọc, sửa chính tả 0) -> 20 dòng, 2 bảng (12 ô), 0 hộp chữ, 0 hình, 0 đường kẻ rời, nghiêng 0.00 độ, 319 ms
+wd_bangthap_blur 1061x1500: 142 từ (+0 nhận dạng lại, 0 cụm chưa đọc, sửa chính tả 0) -> 20 dòng, 2 bảng (12 ô), 0 hộp chữ, 0 hình, 0 đường kẻ rời, nghiêng 0.00 độ, 214 ms
+wd_bangthap_skew 1061x1500: 142 từ (+0 nhận dạng lại, 0 cụm chưa đọc, sửa chính tả 0) -> 20 dòng, 2 bảng (12 ô), 0 hộp chữ, 0 hình, 0 đường kẻ rời, nghiêng -0.50 độ, 147 ms
+wd_bieumau 1061x1500: 175 từ (+0 nhận dạng lại, 3 cụm chưa đọc, sửa chính tả 0) -> 70 dòng, 2 bảng (66 ô), 4 hộp chữ, 4 hình, 0 đường kẻ rời, nghiêng 0.00 độ, 179 ms
+wd_bieumau_blur 1061x1500: 175 từ (+0 nhận dạng lại, 3 cụm chưa đọc, sửa chính tả 0) -> 70 dòng, 2 bảng (66 ô), 4 hộp chữ, 4 hình, 0 đường kẻ rời, nghiêng 0.00 độ, 189 ms
+wd_bieumau_skew 1061x1500: 175 từ (+0 nhận dạng lại, 3 cụm chưa đọc, sửa chính tả 0) -> 70 dòng, 2 bảng (66 ô), 4 hộp chữ, 4 hình, 0 đường kẻ rời, nghiêng -0.50 độ, 114 ms
+wd_congvan 1061x1500: 279 từ (+0 nhận dạng lại, 0 cụm chưa đọc, sửa chính tả 0) -> 50 dòng, 1 bảng (32 ô), 0 hộp chữ, 1 hình, 1 đường kẻ rời, nghiêng 0.00 độ, 138 ms
+wd_congvan_blur 1061x1500: 279 từ (+0 nhận dạng lại, 0 cụm chưa đọc, sửa chính tả 0) -> 50 dòng, 1 bảng (32 ô), 0 hộp chữ, 1 hình, 1 đường kẻ rời, nghiêng 0.00 độ, 114 ms
+wd_congvan_ocr 1061x1500: 279 từ (+0 nhận dạng lại, 0 cụm chưa đọc, sửa chính tả 21) -> 50 dòng, 1 bảng (32 ô), 0 hộp chữ, 1 hình, 1 đường kẻ rời, nghiêng 0.00 độ, 101 ms
+wd_congvan_skew 1061x1500: 279 từ (+0 nhận dạng lại, 0 cụm chưa đọc, sửa chính tả 0) -> 50 dòng, 1 bảng (32 ô), 0 hộp chữ, 1 hình, 1 đường kẻ rời, nghiêng -0.50 độ, 104 ms
+wd_dondien 1061x1500: 90 từ (+6 nhận dạng lại, 2 cụm chưa đọc, sửa chính tả 0) -> 35 dòng, 1 bảng (20 ô), 0 hộp chữ, 0 hình, 0 đường kẻ rời, nghiêng 0.00 độ, 215 ms
+wd_dondien_blur 1061x1500: 90 từ (+6 nhận dạng lại, 2 cụm chưa đọc, sửa chính tả 0) -> 35 dòng, 1 bảng (20 ô), 0 hộp chữ, 0 hình, 0 đường kẻ rời, nghiêng 0.00 độ, 262 ms
+wd_dondien_lech 1061x1500: 90 từ (+6 nhận dạng lại, 2 cụm chưa đọc, sửa chính tả 0) -> 35 dòng, 1 bảng (20 ô), 0 hộp chữ, 0 hình, 0 đường kẻ rời, nghiêng 0.00 độ, 194 ms
+wd_dondien_skew 1061x1500: 90 từ (+6 nhận dạng lại, 1 cụm chưa đọc, sửa chính tả 0) -> 35 dòng, 1 bảng (20 ô), 0 hộp chữ, 0 hình, 0 đường kẻ rời, nghiêng -0.50 độ, 188 ms
+wd_ghichu 1061x1500: 53 từ (+25 nhận dạng lại, 4 cụm chưa đọc, sửa chính tả 0) -> 9 dòng, 0 bảng (0 ô), 0 hộp chữ, 0 hình, 0 đường kẻ rời, nghiêng 0.00 độ, 160 ms
+wd_ghichu_blur 1061x1500: 53 từ (+25 nhận dạng lại, 4 cụm chưa đọc, sửa chính tả 0) -> 9 dòng, 0 bảng (0 ô), 0 hộp chữ, 0 hình, 0 đường kẻ rời, nghiêng 0.00 độ, 224 ms
+wd_ghichu_skew 1061x1500: 53 từ (+25 nhận dạng lại, 4 cụm chưa đọc, sửa chính tả 0) -> 9 dòng, 0 bảng (0 ô), 0 hộp chữ, 0 hình, 0 đường kẻ rời, nghiêng -0.57 độ, 155 ms
+wd_hoadon 1061x1500: 69 từ (+36 nhận dạng lại, 10 cụm chưa đọc, sửa chính tả 0) -> 56 dòng, 1 bảng (72 ô), 0 hộp chữ, 1 hình, 0 đường kẻ rời, nghiêng 0.00 độ, 204 ms
+wd_hoadon_blur 1061x1500: 69 từ (+36 nhận dạng lại, 12 cụm chưa đọc, sửa chính tả 0) -> 56 dòng, 1 bảng (72 ô), 0 hộp chữ, 1 hình, 0 đường kẻ rời, nghiêng 0.00 độ, 213 ms
+wd_hoadon_gop 1061x1500: 99 từ (+0 nhận dạng lại, 0 cụm chưa đọc, sửa chính tả 0) -> 56 dòng, 1 bảng (72 ô), 0 hộp chữ, 1 hình, 0 đường kẻ rời, nghiêng 0.00 độ, 179 ms
+wd_hoadon_skew 1061x1500: 69 từ (+36 nhận dạng lại, 10 cụm chưa đọc, sửa chính tả 0) -> 56 dòng, 1 bảng (72 ô), 0 hộp chữ, 1 hình, 0 đường kẻ rời, nghiêng -0.50 độ, 177 ms
+wd_maychu 1061x1500: 355 từ (+0 nhận dạng lại, 0 cụm chưa đọc, sửa chính tả 0) -> 61 dòng, 2 bảng (33 ô), 0 hộp chữ, 0 hình, 0 đường kẻ rời, nghiêng 0.00 độ, 104 ms
+wd_maychu_blur 1061x1500: 355 từ (+0 nhận dạng lại, 0 cụm chưa đọc, sửa chính tả 0) -> 61 dòng, 2 bảng (33 ô), 0 hộp chữ, 0 hình, 0 đường kẻ rời, nghiêng 0.00 độ, 135 ms
+wd_maychu_skew 1061x1500: 355 từ (+0 nhận dạng lại, 0 cụm chưa đọc, sửa chính tả 0) -> 61 dòng, 2 bảng (33 ô), 0 hộp chữ, 0 hình, 0 đường kẻ rời, nghiêng -0.50 độ, 104 ms
+wd_ngang 1500x1061: 230 từ (+0 nhận dạng lại, 0 cụm chưa đọc, sửa chính tả 0) -> 102 dòng, 1 bảng (96 ô), 0 hộp chữ, 0 hình, 1 đường kẻ rời, nghiêng 0.00 độ, 94 ms
+wd_ngang_blur 1500x1061: 230 từ (+0 nhận dạng lại, 0 cụm chưa đọc, sửa chính tả 0) -> 102 dòng, 1 bảng (96 ô), 0 hộp chữ, 0 hình, 1 đường kẻ rời, nghiêng 0.00 độ, 137 ms
+wd_ngang_skew 1500x1061: 230 từ (+0 nhận dạng lại, 0 cụm chưa đọc, sửa chính tả 0) -> 102 dòng, 1 bảng (96 ô), 0 hộp chữ, 0 hình, 1 đường kẻ rời, nghiêng -0.50 độ, 95 ms
+wd_tungan 1061x1500: 318 từ (+0 nhận dạng lại, 0 cụm chưa đọc, sửa chính tả 0) -> 140 dòng, 3 bảng (126 ô), 0 hộp chữ, 0 hình, 0 đường kẻ rời, nghiêng 0.00 độ, 100 ms
+wd_tungan_blur 1061x1500: 318 từ (+0 nhận dạng lại, 0 cụm chưa đọc, sửa chính tả 0) -> 140 dòng, 3 bảng (126 ô), 0 hộp chữ, 0 hình, 0 đường kẻ rời, nghiêng 0.00 độ, 135 ms
+wd_tungan_dong 1061x1500: 318 từ (+0 nhận dạng lại, 0 cụm chưa đọc, sửa chính tả 0) -> 140 dòng, 3 bảng (126 ô), 0 hộp chữ, 0 hình, 0 đường kẻ rời, nghiêng 0.00 độ, 106 ms
+wd_tungan_skew 1061x1500: 318 từ (+0 nhận dạng lại, 0 cụm chưa đọc, sửa chính tả 0) -> 140 dòng, 3 bảng (126 ô), 0 hộp chữ, 0 hình, 0 đường kẻ rời, nghiêng -0.50 độ, 106 ms
+wd_vanban 1061x1500: 217 từ (+0 nhận dạng lại, 0 cụm chưa đọc, sửa chính tả 0) -> 19 dòng, 0 bảng (0 ô), 0 hộp chữ, 0 hình, 0 đường kẻ rời, nghiêng 0.00 độ, 95 ms
+wd_vanban_blur 1061x1500: 217 từ (+0 nhận dạng lại, 0 cụm chưa đọc, sửa chính tả 0) -> 19 dòng, 0 bảng (0 ô), 0 hộp chữ, 0 hình, 0 đường kẻ rời, nghiêng 0.00 độ, 108 ms
+wd_vanban_ocr 1061x1500: 217 từ (+0 nhận dạng lại, 0 cụm chưa đọc, sửa chính tả 15) -> 19 dòng, 0 bảng (0 ô), 0 hộp chữ, 0 hình, 0 đường kẻ rời, nghiêng 0.00 độ, 93 ms
+wd_vanban_skew 1061x1500: 217 từ (+0 nhận dạng lại, 0 cụm chưa đọc, sửa chính tả 0) -> 19 dòng, 0 bảng (0 ô), 0 hộp chữ, 0 hình, 0 đường kẻ rời, nghiêng -0.48 độ, 85 ms
+EvalWord: 35 trang, phân tích trung bình 151 ms/trang
+EvalWord: góc nghiêng ước lượng đúng 35/35 trang
+INFO wd_hoadon_gop: bảng 1 — kiểu chữ trong ô đúng
+INFO wd_hoadon_gop: kiểu chữ (đậm / nghiêng / cỡ) của 14 khúc chữ đúng
+KẾT QUẢ KIỂM TRA WORD: 379 kiểm tra, 0 lỗi
+EvalWord: sửa chính tả bật (7096 âm tiết)
+wd_bangthap 1697x2400: 142 từ (+0 nhận dạng lại, 0 cụm chưa đọc, sửa chính tả 0) -> 20 dòng, 2 bảng (12 ô), 0 hộp chữ, 0 hình, 0 đường kẻ rời, nghiêng 0.00 độ, 487 ms
+wd_bangthap_blur 1697x2400: 142 từ (+0 nhận dạng lại, 0 cụm chưa đọc, sửa chính tả 0) -> 20 dòng, 2 bảng (12 ô), 0 hộp chữ, 0 hình, 0 đường kẻ rời, nghiêng 0.00 độ, 441 ms
+wd_bangthap_skew 1697x2400: 142 từ (+0 nhận dạng lại, 0 cụm chưa đọc, sửa chính tả 0) -> 20 dòng, 2 bảng (12 ô), 0 hộp chữ, 0 hình, 0 đường kẻ rời, nghiêng -0.50 độ, 310 ms
+wd_bieumau 1697x2400: 175 từ (+0 nhận dạng lại, 3 cụm chưa đọc, sửa chính tả 0) -> 70 dòng, 2 bảng (66 ô), 4 hộp chữ, 4 hình, 0 đường kẻ rời, nghiêng 0.00 độ, 340 ms
+wd_bieumau_blur 1697x2400: 175 từ (+0 nhận dạng lại, 3 cụm chưa đọc, sửa chính tả 0) -> 70 dòng, 2 bảng (66 ô), 4 hộp chữ, 4 hình, 0 đường kẻ rời, nghiêng 0.00 độ, 321 ms
+wd_bieumau_skew 1697x2400: 175 từ (+0 nhận dạng lại, 3 cụm chưa đọc, sửa chính tả 0) -> 70 dòng, 2 bảng (66 ô), 4 hộp chữ, 4 hình, 0 đường kẻ rời, nghiêng -0.50 độ, 214 ms
+wd_congvan 1697x2400: 279 từ (+0 nhận dạng lại, 0 cụm chưa đọc, sửa chính tả 0) -> 50 dòng, 1 bảng (32 ô), 0 hộp chữ, 1 hình, 1 đường kẻ rời, nghiêng 0.00 độ, 278 ms
+wd_congvan_blur 1697x2400: 279 từ (+0 nhận dạng lại, 0 cụm chưa đọc, sửa chính tả 0) -> 50 dòng, 1 bảng (32 ô), 0 hộp chữ, 1 hình, 1 đường kẻ rời, nghiêng 0.00 độ, 303 ms
+wd_congvan_ocr 1697x2400: 279 từ (+0 nhận dạng lại, 0 cụm chưa đọc, sửa chính tả 21) -> 50 dòng, 1 bảng (32 ô), 0 hộp chữ, 1 hình, 1 đường kẻ rời, nghiêng 0.00 độ, 200 ms
+wd_congvan_skew 1697x2400: 279 từ (+0 nhận dạng lại, 0 cụm chưa đọc, sửa chính tả 0) -> 50 dòng, 1 bảng (32 ô), 0 hộp chữ, 1 hình, 1 đường kẻ rời, nghiêng -0.50 độ, 191 ms
+wd_dondien 1697x2400: 90 từ (+6 nhận dạng lại, 2 cụm chưa đọc, sửa chính tả 0) -> 35 dòng, 1 bảng (20 ô), 0 hộp chữ, 0 hình, 0 đường kẻ rời, nghiêng 0.00 độ, 332 ms
+wd_dondien_blur 1697x2400: 90 từ (+6 nhận dạng lại, 2 cụm chưa đọc, sửa chính tả 0) -> 35 dòng, 1 bảng (20 ô), 0 hộp chữ, 0 hình, 0 đường kẻ rời, nghiêng 0.00 độ, 408 ms
+wd_dondien_lech 1697x2400: 90 từ (+6 nhận dạng lại, 2 cụm chưa đọc, sửa chính tả 0) -> 35 dòng, 1 bảng (20 ô), 0 hộp chữ, 0 hình, 0 đường kẻ rời, nghiêng 0.00 độ, 329 ms
+wd_dondien_skew 1697x2400: 90 từ (+6 nhận dạng lại, 2 cụm chưa đọc, sửa chính tả 0) -> 35 dòng, 1 bảng (20 ô), 0 hộp chữ, 0 hình, 0 đường kẻ rời, nghiêng -0.50 độ, 322 ms
+wd_ghichu 1697x2400: 53 từ (+25 nhận dạng lại, 4 cụm chưa đọc, sửa chính tả 0) -> 9 dòng, 0 bảng (0 ô), 0 hộp chữ, 0 hình, 0 đường kẻ rời, nghiêng 0.00 độ, 284 ms
+wd_ghichu_blur 1697x2400: 53 từ (+25 nhận dạng lại, 4 cụm chưa đọc, sửa chính tả 0) -> 9 dòng, 0 bảng (0 ô), 0 hộp chữ, 0 hình, 0 đường kẻ rời, nghiêng 0.00 độ, 381 ms
+wd_ghichu_skew 1697x2400: 53 từ (+25 nhận dạng lại, 4 cụm chưa đọc, sửa chính tả 0) -> 9 dòng, 0 bảng (0 ô), 0 hộp chữ, 0 hình, 0 đường kẻ rời, nghiêng -0.50 độ, 286 ms
+wd_hoadon 1697x2400: 69 từ (+36 nhận dạng lại, 10 cụm chưa đọc, sửa chính tả 0) -> 56 dòng, 1 bảng (72 ô), 0 hộp chữ, 1 hình, 0 đường kẻ rời, nghiêng 0.00 độ, 359 ms
+wd_hoadon_blur 1697x2400: 69 từ (+36 nhận dạng lại, 10 cụm chưa đọc, sửa chính tả 0) -> 56 dòng, 1 bảng (72 ô), 0 hộp chữ, 1 hình, 0 đường kẻ rời, nghiêng 0.00 độ, 396 ms
+wd_hoadon_gop 1697x2400: 99 từ (+0 nhận dạng lại, 0 cụm chưa đọc, sửa chính tả 0) -> 56 dòng, 1 bảng (72 ô), 0 hộp chữ, 1 hình, 0 đường kẻ rời, nghiêng 0.00 độ, 302 ms
+wd_hoadon_skew 1697x2400: 69 từ (+36 nhận dạng lại, 10 cụm chưa đọc, sửa chính tả 0) -> 56 dòng, 1 bảng (72 ô), 0 hộp chữ, 1 hình, 0 đường kẻ rời, nghiêng -0.50 độ, 300 ms
+wd_maychu 1697x2400: 355 từ (+0 nhận dạng lại, 0 cụm chưa đọc, sửa chính tả 0) -> 61 dòng, 2 bảng (33 ô), 0 hộp chữ, 0 hình, 0 đường kẻ rời, nghiêng 0.00 độ, 158 ms
+wd_maychu_blur 1697x2400: 355 từ (+0 nhận dạng lại, 0 cụm chưa đọc, sửa chính tả 0) -> 61 dòng, 2 bảng (33 ô), 0 hộp chữ, 0 hình, 0 đường kẻ rời, nghiêng 0.00 độ, 199 ms
+wd_maychu_skew 1697x2400: 355 từ (+0 nhận dạng lại, 0 cụm chưa đọc, sửa chính tả 0) -> 61 dòng, 2 bảng (33 ô), 0 hộp chữ, 0 hình, 0 đường kẻ rời, nghiêng -0.50 độ, 155 ms
+wd_ngang 2400x1697: 230 từ (+0 nhận dạng lại, 0 cụm chưa đọc, sửa chính tả 0) -> 102 dòng, 1 bảng (96 ô), 0 hộp chữ, 0 hình, 1 đường kẻ rời, nghiêng 0.00 độ, 148 ms
+wd_ngang_blur 2400x1697: 230 từ (+0 nhận dạng lại, 0 cụm chưa đọc, sửa chính tả 0) -> 102 dòng, 1 bảng (96 ô), 0 hộp chữ, 0 hình, 1 đường kẻ rời, nghiêng 0.00 độ, 194 ms
+wd_ngang_skew 2400x1697: 230 từ (+0 nhận dạng lại, 0 cụm chưa đọc, sửa chính tả 0) -> 102 dòng, 1 bảng (96 ô), 0 hộp chữ, 0 hình, 1 đường kẻ rời, nghiêng -0.50 độ, 152 ms
+wd_tungan 1697x2400: 318 từ (+0 nhận dạng lại, 0 cụm chưa đọc, sửa chính tả 0) -> 140 dòng, 3 bảng (126 ô), 0 hộp chữ, 0 hình, 0 đường kẻ rời, nghiêng 0.00 độ, 149 ms
+wd_tungan_blur 1697x2400: 318 từ (+0 nhận dạng lại, 0 cụm chưa đọc, sửa chính tả 0) -> 140 dòng, 3 bảng (126 ô), 0 hộp chữ, 0 hình, 0 đường kẻ rời, nghiêng 0.00 độ, 190 ms
+wd_tungan_dong 1697x2400: 318 từ (+0 nhận dạng lại, 0 cụm chưa đọc, sửa chính tả 0) -> 140 dòng, 3 bảng (126 ô), 0 hộp chữ, 0 hình, 0 đường kẻ rời, nghiêng 0.00 độ, 145 ms
+wd_tungan_skew 1697x2400: 318 từ (+0 nhận dạng lại, 0 cụm chưa đọc, sửa chính tả 0) -> 140 dòng, 3 bảng (126 ô), 0 hộp chữ, 0 hình, 0 đường kẻ rời, nghiêng -0.50 độ, 156 ms
+wd_vanban 1697x2400: 217 từ (+0 nhận dạng lại, 0 cụm chưa đọc, sửa chính tả 0) -> 19 dòng, 0 bảng (0 ô), 0 hộp chữ, 0 hình, 0 đường kẻ rời, nghiêng 0.00 độ, 163 ms
+wd_vanban_blur 1697x2400: 217 từ (+0 nhận dạng lại, 0 cụm chưa đọc, sửa chính tả 0) -> 19 dòng, 0 bảng (0 ô), 0 hộp chữ, 0 hình, 0 đường kẻ rời, nghiêng 0.00 độ, 198 ms
+wd_vanban_ocr 1697x2400: 217 từ (+0 nhận dạng lại, 0 cụm chưa đọc, sửa chính tả 15) -> 19 dòng, 0 bảng (0 ô), 0 hộp chữ, 0 hình, 0 đường kẻ rời, nghiêng 0.00 độ, 152 ms
+wd_vanban_skew 1697x2400: 217 từ (+0 nhận dạng lại, 0 cụm chưa đọc, sửa chính tả 0) -> 19 dòng, 0 bảng (0 ô), 0 hộp chữ, 0 hình, 0 đường kẻ rời, nghiêng -0.45 độ, 170 ms
+EvalWord: 35 trang, phân tích trung bình 260 ms/trang
+EvalWord: góc nghiêng ước lượng đúng 35/35 trang
+INFO (lệch, không tính) wd_hoadon_gop: bảng 1 — kiểu chữ trong ô đúng (1 lệch): (1, 11) 'CỘNG:': đậm=False nghiêng=False cỡ=14.0, cần đậm=True nghiêng=False cỡ=13.0
+INFO (lệch, không tính) wd_hoadon_gop: kiểu chữ (đậm / nghiêng / cỡ) của 14 khúc chữ đúng — 5 lệch: 'QUÁN CHÁO LÒNG MẪU': đậm=False nghiêng=False gạch chân=False cỡ=21.0, cần đậm=True nghiêng=False gạch chân=False cỡ=20.0; 'HÓA ĐƠN BÁN LẺ': đậm=False nghiêng=False gạch chân=False cỡ=21.0, cần đậm=True nghiêng=False gạch chân=False cỡ=22.0; 'Tên khách hàng:': đậm=False nghiêng=False gạch chân=False cỡ=14.0, cần đậm=False nghiêng=False gạch chân=False cỡ=13.0; 'NGƯỜI NHẬN HÀNG': đậm=False nghiêng=False gạch chân=False cỡ=13.0, cần đậm=True nghiêng=False gạch chân=False cỡ=12.0
+KẾT QUẢ KIỂM TRA WORD: 379 kiểm tra, 0 lỗi
+EvalWord: sửa chính tả bật (7096 âm tiết)
+wd_bangthap 778x1100: 142 từ (+0 nhận dạng lại, 0 cụm chưa đọc, sửa chính tả 0) -> 20 dòng, 2 bảng (12 ô), 0 hộp chữ, 0 hình, 0 đường kẻ rời, nghiêng 0.00 độ, 340 ms
+wd_bangthap_blur 778x1100: 142 từ (+0 nhận dạng lại, 0 cụm chưa đọc, sửa chính tả 0) -> 20 dòng, 2 bảng (12 ô), 0 hộp chữ, 0 hình, 0 đường kẻ rời, nghiêng 0.00 độ, 356 ms
+wd_bangthap_skew 778x1100: 142 từ (+0 nhận dạng lại, 0 cụm chưa đọc, sửa chính tả 0) -> 20 dòng, 2 bảng (12 ô), 0 hộp chữ, 0 hình, 0 đường kẻ rời, nghiêng -0.50 độ, 141 ms
+wd_bieumau 778x1100: 175 từ (+0 nhận dạng lại, 3 cụm chưa đọc, sửa chính tả 0) -> 70 dòng, 2 bảng (66 ô), 4 hộp chữ, 4 hình, 0 đường kẻ rời, nghiêng 0.00 độ, 186 ms
+wd_bieumau_blur 778x1100: 175 từ (+0 nhận dạng lại, 3 cụm chưa đọc, sửa chính tả 0) -> 70 dòng, 2 bảng (66 ô), 4 hộp chữ, 4 hình, 0 đường kẻ rời, nghiêng 0.00 độ, 167 ms
+wd_bieumau_skew 778x1100: 175 từ (+0 nhận dạng lại, 3 cụm chưa đọc, sửa chính tả 0) -> 70 dòng, 2 bảng (66 ô), 4 hộp chữ, 4 hình, 0 đường kẻ rời, nghiêng -0.50 độ, 141 ms
+wd_congvan 778x1100: 279 từ (+0 nhận dạng lại, 0 cụm chưa đọc, sửa chính tả 0) -> 50 dòng, 1 bảng (32 ô), 0 hộp chữ, 1 hình, 1 đường kẻ rời, nghiêng 0.00 độ, 117 ms
+wd_congvan_blur 778x1100: 279 từ (+0 nhận dạng lại, 0 cụm chưa đọc, sửa chính tả 0) -> 50 dòng, 1 bảng (32 ô), 0 hộp chữ, 1 hình, 1 đường kẻ rời, nghiêng 0.00 độ, 159 ms
+wd_congvan_ocr 778x1100: 279 từ (+0 nhận dạng lại, 0 cụm chưa đọc, sửa chính tả 21) -> 50 dòng, 1 bảng (32 ô), 0 hộp chữ, 1 hình, 1 đường kẻ rời, nghiêng 0.00 độ, 155 ms
+wd_congvan_skew 778x1100: 279 từ (+0 nhận dạng lại, 0 cụm chưa đọc, sửa chính tả 0) -> 50 dòng, 1 bảng (32 ô), 0 hộp chữ, 1 hình, 1 đường kẻ rời, nghiêng -0.50 độ, 150 ms
+wd_dondien 778x1100: 90 từ (+6 nhận dạng lại, 2 cụm chưa đọc, sửa chính tả 0) -> 35 dòng, 1 bảng (20 ô), 0 hộp chữ, 0 hình, 0 đường kẻ rời, nghiêng 0.00 độ, 171 ms
+wd_dondien_blur 778x1100: 90 từ (+6 nhận dạng lại, 2 cụm chưa đọc, sửa chính tả 0) -> 35 dòng, 1 bảng (20 ô), 0 hộp chữ, 0 hình, 1 đường kẻ rời, nghiêng 0.00 độ, 176 ms
+wd_dondien_lech 778x1100: 90 từ (+6 nhận dạng lại, 2 cụm chưa đọc, sửa chính tả 0) -> 35 dòng, 1 bảng (20 ô), 0 hộp chữ, 0 hình, 0 đường kẻ rời, nghiêng 0.00 độ, 139 ms
+wd_dondien_skew 778x1100: 90 từ (+6 nhận dạng lại, 1 cụm chưa đọc, sửa chính tả 0) -> 35 dòng, 1 bảng (20 ô), 0 hộp chữ, 0 hình, 0 đường kẻ rời, nghiêng -0.50 độ, 152 ms
+wd_ghichu 778x1100: 53 từ (+25 nhận dạng lại, 4 cụm chưa đọc, sửa chính tả 0) -> 9 dòng, 0 bảng (0 ô), 0 hộp chữ, 0 hình, 0 đường kẻ rời, nghiêng 0.00 độ, 116 ms
+wd_ghichu_blur 778x1100: 53 từ (+25 nhận dạng lại, 4 cụm chưa đọc, sửa chính tả 0) -> 9 dòng, 0 bảng (0 ô), 0 hộp chữ, 0 hình, 0 đường kẻ rời, nghiêng 0.00 độ, 194 ms
+wd_ghichu_skew 778x1100: 53 từ (+25 nhận dạng lại, 4 cụm chưa đọc, sửa chính tả 0) -> 9 dòng, 0 bảng (0 ô), 0 hộp chữ, 0 hình, 0 đường kẻ rời, nghiêng -0.49 độ, 193 ms
+wd_hoadon 778x1100: 69 từ (+36 nhận dạng lại, 13 cụm chưa đọc, sửa chính tả 0) -> 56 dòng, 1 bảng (72 ô), 0 hộp chữ, 1 hình, 0 đường kẻ rời, nghiêng 0.00 độ, 243 ms
+wd_hoadon_blur 778x1100: 69 từ (+36 nhận dạng lại, 13 cụm chưa đọc, sửa chính tả 0) -> 56 dòng, 1 bảng (72 ô), 0 hộp chữ, 1 hình, 0 đường kẻ rời, nghiêng 0.00 độ, 252 ms
+wd_hoadon_gop 778x1100: 99 từ (+0 nhận dạng lại, 0 cụm chưa đọc, sửa chính tả 0) -> 56 dòng, 1 bảng (72 ô), 0 hộp chữ, 1 hình, 0 đường kẻ rời, nghiêng 0.00 độ, 172 ms
+wd_hoadon_skew 778x1100: 69 từ (+36 nhận dạng lại, 13 cụm chưa đọc, sửa chính tả 0) -> 56 dòng, 1 bảng (72 ô), 0 hộp chữ, 1 hình, 0 đường kẻ rời, nghiêng -0.50 độ, 225 ms
+wd_maychu 778x1100: 355 từ (+0 nhận dạng lại, 0 cụm chưa đọc, sửa chính tả 0) -> 61 dòng, 2 bảng (33 ô), 0 hộp chữ, 0 hình, 0 đường kẻ rời, nghiêng 0.00 độ, 98 ms
+wd_maychu_blur 778x1100: 355 từ (+0 nhận dạng lại, 0 cụm chưa đọc, sửa chính tả 0) -> 61 dòng, 2 bảng (33 ô), 0 hộp chữ, 0 hình, 0 đường kẻ rời, nghiêng 0.00 độ, 121 ms
+wd_maychu_skew 778x1100: 355 từ (+0 nhận dạng lại, 0 cụm chưa đọc, sửa chính tả 0) -> 61 dòng, 2 bảng (33 ô), 0 hộp chữ, 0 hình, 0 đường kẻ rời, nghiêng -0.50 độ, 107 ms
+wd_ngang 1100x778: 230 từ (+0 nhận dạng lại, 0 cụm chưa đọc, sửa chính tả 0) -> 102 dòng, 1 bảng (96 ô), 0 hộp chữ, 0 hình, 1 đường kẻ rời, nghiêng 0.00 độ, 94 ms
+wd_ngang_blur 1100x778: 230 từ (+0 nhận dạng lại, 0 cụm chưa đọc, sửa chính tả 0) -> 102 dòng, 1 bảng (96 ô), 0 hộp chữ, 0 hình, 1 đường kẻ rời, nghiêng 0.00 độ, 113 ms
+wd_ngang_skew 1100x778: 230 từ (+0 nhận dạng lại, 0 cụm chưa đọc, sửa chính tả 0) -> 102 dòng, 1 bảng (96 ô), 0 hộp chữ, 0 hình, 1 đường kẻ rời, nghiêng -0.50 độ, 96 ms
+wd_tungan 778x1100: 318 từ (+0 nhận dạng lại, 0 cụm chưa đọc, sửa chính tả 0) -> 140 dòng, 3 bảng (126 ô), 0 hộp chữ, 0 hình, 0 đường kẻ rời, nghiêng 0.00 độ, 97 ms
+wd_tungan_blur 778x1100: 318 từ (+0 nhận dạng lại, 0 cụm chưa đọc, sửa chính tả 0) -> 140 dòng, 3 bảng (126 ô), 0 hộp chữ, 0 hình, 0 đường kẻ rời, nghiêng 0.00 độ, 120 ms
+wd_tungan_dong 778x1100: 318 từ (+0 nhận dạng lại, 0 cụm chưa đọc, sửa chính tả 0) -> 140 dòng, 3 bảng (126 ô), 0 hộp chữ, 0 hình, 0 đường kẻ rời, nghiêng 0.00 độ, 95 ms
+wd_tungan_skew 778x1100: 318 từ (+0 nhận dạng lại, 0 cụm chưa đọc, sửa chính tả 0) -> 140 dòng, 3 bảng (126 ô), 0 hộp chữ, 0 hình, 0 đường kẻ rời, nghiêng -0.50 độ, 101 ms
+wd_vanban 778x1100: 217 từ (+0 nhận dạng lại, 0 cụm chưa đọc, sửa chính tả 0) -> 19 dòng, 0 bảng (0 ô), 0 hộp chữ, 0 hình, 0 đường kẻ rời, nghiêng 0.00 độ, 83 ms
+wd_vanban_blur 778x1100: 217 từ (+0 nhận dạng lại, 0 cụm chưa đọc, sửa chính tả 0) -> 19 dòng, 0 bảng (0 ô), 0 hộp chữ, 0 hình, 0 đường kẻ rời, nghiêng 0.00 độ, 104 ms
+wd_vanban_ocr 778x1100: 217 từ (+0 nhận dạng lại, 0 cụm chưa đọc, sửa chính tả 15) -> 19 dòng, 0 bảng (0 ô), 0 hộp chữ, 0 hình, 0 đường kẻ rời, nghiêng 0.00 độ, 84 ms
+wd_vanban_skew 778x1100: 217 từ (+0 nhận dạng lại, 0 cụm chưa đọc, sửa chính tả 0) -> 19 dòng, 0 bảng (0 ô), 0 hộp chữ, 0 hình, 0 đường kẻ rời, nghiêng -0.47 độ, 80 ms
+EvalWord: 35 trang, phân tích trung bình 152 ms/trang
+EvalWord: góc nghiêng ước lượng đúng 35/35 trang
+PASS wd_bangthap: gói OOXML hợp lệ
+PASS wd_bangthap: bảng 1 có 3 cột x 2 hàng (các bảng trong file: [(3, 2), (2, 3)])
+PASS wd_bangthap: bảng 1 — ô gộp / viền đúng (6 ô)
+PASS wd_bangthap: bảng 1 — chữ trong từng ô đúng
+INFO (lệch, không tính) wd_bangthap: bảng 1 — kiểu chữ trong ô đúng (3 lệch): (0, 0) 'Họ và tên': đậm=False nghiêng=False cỡ=10.0, cần đậm=True nghiêng=False cỡ=10.0; (1, 0) 'Ngày sinh': đậm=False nghiêng=False cỡ=10.0, cần đậm=True nghiêng=False cỡ=10.0; (2, 0) 'Quê quán': đậm=False nghiêng=False cỡ=10.5, cần đậm=True nghiêng=False cỡ=10.0
+PASS wd_bangthap: bảng 2 có 2 cột x 3 hàng (các bảng trong file: [(3, 2), (2, 3)])
+PASS wd_bangthap: bảng 2 — ô gộp / viền đúng (6 ô)
+PASS wd_bangthap: bảng 2 — chữ trong từng ô đúng
+INFO wd_bangthap: bảng 2 — kiểu chữ trong ô đúng
+PASS wd_bangthap: mọi dòng chữ ngoài bảng có mặt (8 dòng)
+INFO wd_bangthap: kiểu chữ (đậm / nghiêng / cỡ) của 8 khúc chữ đúng
+PASS wd_bangthap: hình (con dấu / chữ ký) được nhúng: 0 (đáp án có 0)
+PASS wd_bangthap: không hình nào nằm trong bảng
+PASS wd_bangthap: một section đúng khổ 595 x 842 pt, portrait ([(11906, 16838, 'portrait')])
+PASS wd_bangthap_blur: gói OOXML hợp lệ
+PASS wd_bangthap_blur: bảng 1 có 3 cột x 2 hàng (các bảng trong file: [(3, 2), (2, 3)])
+PASS wd_bangthap_blur: bảng 1 — ô gộp / viền đúng (6 ô)
+PASS wd_bangthap_blur: bảng 1 — chữ trong từng ô đúng
+INFO wd_bangthap_blur: bảng 1 — kiểu chữ trong ô đúng (2 lệch): (0, 0) 'Họ và tên': đậm=False nghiêng=False cỡ=10.0, cần đậm=True nghiêng=False cỡ=10.0; (1, 0) 'Ngày sinh': đậm=False nghiêng=False cỡ=10.0, cần đậm=True nghiêng=False cỡ=10.0
+PASS wd_bangthap_blur: bảng 2 có 2 cột x 3 hàng (các bảng trong file: [(3, 2), (2, 3)])
+PASS wd_bangthap_blur: bảng 2 — ô gộp / viền đúng (6 ô)
+PASS wd_bangthap_blur: bảng 2 — chữ trong từng ô đúng
+INFO wd_bangthap_blur: bảng 2 — kiểu chữ trong ô đúng
+PASS wd_bangthap_blur: mọi dòng chữ ngoài bảng có mặt (8 dòng)
+INFO wd_bangthap_blur: kiểu chữ (đậm / nghiêng / cỡ) của 8 khúc chữ đúng
+PASS wd_bangthap_blur: hình (con dấu / chữ ký) được nhúng: 0 (đáp án có 0)
+PASS wd_bangthap_blur: không hình nào nằm trong bảng
+PASS wd_bangthap_blur: một section đúng khổ 595 x 842 pt, portrait ([(11906, 16838, 'portrait')])
+PASS wd_bangthap_skew: gói OOXML hợp lệ
+PASS wd_bangthap_skew: bảng 1 có 3 cột x 2 hàng (các bảng trong file: [(3, 2), (2, 3)])
+PASS wd_bangthap_skew: bảng 1 — ô gộp / viền đúng (6 ô)
+PASS wd_bangthap_skew: bảng 1 — chữ trong từng ô đúng
+INFO (lệch, không tính) wd_bangthap_skew: bảng 1 — kiểu chữ trong ô đúng (3 lệch): (0, 0) 'Họ và tên': đậm=False nghiêng=False cỡ=10.5, cần đậm=True nghiêng=False cỡ=10.0; (1, 0) 'Ngày sinh': đậm=False nghiêng=False cỡ=10.0, cần đậm=True nghiêng=False cỡ=10.0; (2, 0) 'Quê quán': đậm=False nghiêng=False cỡ=10.5, cần đậm=True nghiêng=False cỡ=10.0
+PASS wd_bangthap_skew: bảng 2 có 2 cột x 3 hàng (các bảng trong file: [(3, 2), (2, 3)])
+PASS wd_bangthap_skew: bảng 2 — ô gộp / viền đúng (6 ô)
+PASS wd_bangthap_skew: bảng 2 — chữ trong từng ô đúng
+INFO wd_bangthap_skew: bảng 2 — kiểu chữ trong ô đúng (1 lệch): (1, 1) 'Ngân hàng Mẫu': đậm=True nghiêng=False cỡ=10.5, cần đậm=False nghiêng=False cỡ=11.0
+PASS wd_bangthap_skew: mọi dòng chữ ngoài bảng có mặt (8 dòng)
+INFO wd_bangthap_skew: kiểu chữ (đậm / nghiêng / cỡ) của 8 khúc chữ đúng
+PASS wd_bangthap_skew: hình (con dấu / chữ ký) được nhúng: 0 (đáp án có 0)
+PASS wd_bangthap_skew: không hình nào nằm trong bảng
+PASS wd_bangthap_skew: một section đúng khổ 595 x 842 pt, portrait ([(11906, 16838, 'portrait')])
+PASS wd_bieumau: gói OOXML hợp lệ
+PASS wd_bieumau: bảng 1 có 7 cột x 10 hàng (các bảng trong file: [(1, 1), (7, 10)])
+PASS wd_bieumau: bảng 1 — ô gộp / viền đúng (65 ô)
+PASS wd_bieumau: bảng 1 — chữ trong từng ô đúng
+INFO wd_bieumau: bảng 1 — kiểu chữ trong ô đúng
+PASS wd_bieumau: mọi dòng chữ ngoài bảng có mặt (11 dòng)
+INFO wd_bieumau: kiểu chữ (đậm / nghiêng / cỡ) của 20 khúc chữ đúng
+PASS wd_bieumau: hình (con dấu / chữ ký) được nhúng: 4 (đáp án có 1)
+PASS wd_bieumau: không hình nào nằm trong bảng
+PASS wd_bieumau: một section đúng khổ 595 x 842 pt, portrait ([(11906, 16838, 'portrait')])
+PASS wd_bieumau_blur: gói OOXML hợp lệ
+PASS wd_bieumau_blur: bảng 1 có 7 cột x 10 hàng (các bảng trong file: [(1, 1), (7, 10)])
+PASS wd_bieumau_blur: bảng 1 — ô gộp / viền đúng (65 ô)
+PASS wd_bieumau_blur: bảng 1 — chữ trong từng ô đúng
+INFO wd_bieumau_blur: bảng 1 — kiểu chữ trong ô đúng
+PASS wd_bieumau_blur: mọi dòng chữ ngoài bảng có mặt (11 dòng)
+INFO (lệch, không tính) wd_bieumau_blur: kiểu chữ (đậm / nghiêng / cỡ) của 20 khúc chữ đúng — 4 lệch: '(Dùng cho các bộ phận thuộc kh': đậm=False nghiêng=False gạch chân=False cỡ=12.0, cần đậm=False nghiêng=True gạch chân=False cỡ=12.0; 'Giá trị tính bằng nghìn đồng. ': đậm=False nghiêng=False gạch chân=False cỡ=12.0, cần đậm=False nghiêng=True gạch chân=False cỡ=12.0; '(Ký, họ tên)': đậm=False nghiêng=False gạch chân=False cỡ=10.5, cần đậm=False nghiêng=True gạch chân=False cỡ=11.0; '(Ký, họ tên)': đậm=False nghiêng=False gạch chân=False cỡ=10.5, cần đậm=False nghiêng=True gạch chân=False cỡ=11.0
+PASS wd_bieumau_blur: hình (con dấu / chữ ký) được nhúng: 4 (đáp án có 1)
+PASS wd_bieumau_blur: không hình nào nằm trong bảng
+PASS wd_bieumau_blur: một section đúng khổ 595 x 842 pt, portrait ([(11906, 16838, 'portrait')])
+PASS wd_bieumau_skew: gói OOXML hợp lệ
+PASS wd_bieumau_skew: bảng 1 có 7 cột x 10 hàng (các bảng trong file: [(1, 1), (7, 10)])
+PASS wd_bieumau_skew: bảng 1 — ô gộp / viền đúng (65 ô)
+PASS wd_bieumau_skew: bảng 1 — chữ trong từng ô đúng
+INFO wd_bieumau_skew: bảng 1 — kiểu chữ trong ô đúng
+PASS wd_bieumau_skew: mọi dòng chữ ngoài bảng có mặt (11 dòng)
+INFO wd_bieumau_skew: kiểu chữ (đậm / nghiêng / cỡ) của 20 khúc chữ đúng — 1 lệch: '(Ký, họ tên)': đậm=False nghiêng=False gạch chân=False cỡ=11.0, cần đậm=False nghiêng=True gạch chân=False cỡ=11.0
+PASS wd_bieumau_skew: hình (con dấu / chữ ký) được nhúng: 4 (đáp án có 1)
+PASS wd_bieumau_skew: không hình nào nằm trong bảng
+PASS wd_bieumau_skew: một section đúng khổ 595 x 842 pt, portrait ([(11906, 16838, 'portrait')])
+PASS wd_congvan: gói OOXML hợp lệ
+PASS wd_congvan: bảng 1 có 5 cột x 7 hàng (các bảng trong file: [(5, 7)])
+PASS wd_congvan: bảng 1 — ô gộp / viền đúng (32 ô)
+PASS wd_congvan: bảng 1 — chữ trong từng ô đúng
+INFO wd_congvan: bảng 1 — kiểu chữ trong ô đúng
+PASS wd_congvan: mọi dòng chữ ngoài bảng có mặt (18 dòng)
+INFO (lệch, không tính) wd_congvan: kiểu chữ (đậm / nghiêng / cỡ) của 23 khúc chữ đúng — 1 lệch: '(Ký, ghi rõ họ tên và đóng dấu': đậm=False nghiêng=True gạch chân=False cỡ=13.0, cần đậm=False nghiêng=True gạch chân=False cỡ=12.0
+PASS wd_congvan: hình (con dấu / chữ ký) được nhúng: 1 (đáp án có 2)
+PASS wd_congvan: không hình nào nằm trong bảng
+PASS wd_congvan: một section đúng khổ 595 x 842 pt, portrait ([(11906, 16838, 'portrait')])
+PASS wd_congvan_blur: gói OOXML hợp lệ
+PASS wd_congvan_blur: bảng 1 có 5 cột x 7 hàng (các bảng trong file: [(5, 7)])
+PASS wd_congvan_blur: bảng 1 — ô gộp / viền đúng (32 ô)
+PASS wd_congvan_blur: bảng 1 — chữ trong từng ô đúng
+INFO wd_congvan_blur: bảng 1 — kiểu chữ trong ô đúng
+PASS wd_congvan_blur: mọi dòng chữ ngoài bảng có mặt (18 dòng)
+INFO wd_congvan_blur: kiểu chữ (đậm / nghiêng / cỡ) của 23 khúc chữ đúng — 2 lệch: '(Ký, ghi rõ họ tên và đóng dấu': đậm=False nghiêng=False gạch chân=False cỡ=12.5, cần đậm=False nghiêng=True gạch chân=False cỡ=12.0; '- Lưu: VT, HC.': đậm=False nghiêng=False gạch chân=False cỡ=10.0, cần đậm=False nghiêng=False gạch chân=False cỡ=11.0
+PASS wd_congvan_blur: hình (con dấu / chữ ký) được nhúng: 1 (đáp án có 2)
+PASS wd_congvan_blur: không hình nào nằm trong bảng
+PASS wd_congvan_blur: một section đúng khổ 595 x 842 pt, portrait ([(11906, 16838, 'portrait')])
+PASS wd_congvan_ocr: gói OOXML hợp lệ
+PASS wd_congvan_ocr: bảng 1 có 5 cột x 7 hàng (các bảng trong file: [(5, 7)])
+PASS wd_congvan_ocr: bảng 1 — ô gộp / viền đúng (32 ô)
+PASS wd_congvan_ocr: bảng 1 — chữ trong từng ô đúng
+INFO wd_congvan_ocr: bảng 1 — kiểu chữ trong ô đúng
+PASS wd_congvan_ocr: mọi dòng chữ ngoài bảng có mặt (18 dòng)
+INFO (lệch, không tính) wd_congvan_ocr: kiểu chữ (đậm / nghiêng / cỡ) của 23 khúc chữ đúng — 1 lệch: '(Ký, ghi rõ họ tên và đóng dấu': đậm=False nghiêng=True gạch chân=False cỡ=13.0, cần đậm=False nghiêng=True gạch chân=False cỡ=12.0
+PASS wd_congvan_ocr: hình (con dấu / chữ ký) được nhúng: 1 (đáp án có 2)
+PASS wd_congvan_ocr: không hình nào nằm trong bảng
+PASS wd_congvan_ocr: một section đúng khổ 595 x 842 pt, portrait ([(11906, 16838, 'portrait')])
+PASS wd_congvan_skew: gói OOXML hợp lệ
+PASS wd_congvan_skew: bảng 1 có 5 cột x 7 hàng (các bảng trong file: [(5, 7)])
+PASS wd_congvan_skew: bảng 1 — ô gộp / viền đúng (32 ô)
+PASS wd_congvan_skew: bảng 1 — chữ trong từng ô đúng
+INFO wd_congvan_skew: bảng 1 — kiểu chữ trong ô đúng
+PASS wd_congvan_skew: mọi dòng chữ ngoài bảng có mặt (18 dòng)
+INFO wd_congvan_skew: kiểu chữ (đậm / nghiêng / cỡ) của 23 khúc chữ đúng — 1 lệch: '(Ký, ghi rõ họ tên và đóng dấu': đậm=False nghiêng=True gạch chân=False cỡ=13.0, cần đậm=False nghiêng=True gạch chân=False cỡ=12.0
+PASS wd_congvan_skew: hình (con dấu / chữ ký) được nhúng: 1 (đáp án có 2)
+PASS wd_congvan_skew: không hình nào nằm trong bảng
+PASS wd_congvan_skew: một section đúng khổ 595 x 842 pt, portrait ([(11906, 16838, 'portrait')])
+PASS wd_dondien: gói OOXML hợp lệ
+PASS wd_dondien: bảng 1 có 5 cột x 4 hàng (các bảng trong file: [(5, 4)])
+PASS wd_dondien: bảng 1 — ô gộp / viền đúng (20 ô)
+PASS wd_dondien: bảng 1 — chữ trong từng ô đúng
+INFO wd_dondien: bảng 1 — kiểu chữ trong ô đúng
+PASS wd_dondien: mọi dòng chữ ngoài bảng có mặt (15 dòng)
+INFO wd_dondien: kiểu chữ (đậm / nghiêng / cỡ) của 22 khúc chữ đúng
+PASS wd_dondien: hình (con dấu / chữ ký) được nhúng: 0 (đáp án có 0)
+PASS wd_dondien: không hình nào nằm trong bảng
+PASS wd_dondien: một section đúng khổ 595 x 842 pt, portrait ([(11906, 16838, 'portrait')])
+PASS wd_dondien_blur: gói OOXML hợp lệ
+PASS wd_dondien_blur: bảng 1 có 5 cột x 4 hàng (các bảng trong file: [(5, 4)])
+PASS wd_dondien_blur: bảng 1 — ô gộp / viền đúng (20 ô)
+PASS wd_dondien_blur: bảng 1 — chữ trong từng ô đúng
+INFO wd_dondien_blur: bảng 1 — kiểu chữ trong ô đúng
+PASS wd_dondien_blur: mọi dòng chữ ngoài bảng có mặt (15 dòng)
+INFO (lệch, không tính) wd_dondien_blur: kiểu chữ (đậm / nghiêng / cỡ) của 22 khúc chữ đúng — 5 lệch: 'Kính gửi:': đậm=False nghiêng=False gạch chân=False cỡ=13.0, cần đậm=False nghiêng=False gạch chân=True cỡ=13.0; 'Lưu': đậm=False nghiêng=False gạch chân=False cỡ=13.0, cần đậm=False nghiêng=False gạch chân=True cỡ=13.0; 'TỔNG': đậm=True nghiêng=False gạch chân=False cỡ=13.0, cần đậm=True nghiêng=False gạch chân=True cỡ=13.0; '2026': đậm=False nghiêng=False gạch chân=False cỡ=13.0, cần đậm=False nghiêng=False gạch chân=True cỡ=13.0
+PASS wd_dondien_blur: hình (con dấu / chữ ký) được nhúng: 0 (đáp án có 0)
+PASS wd_dondien_blur: không hình nào nằm trong bảng
+PASS wd_dondien_blur: một section đúng khổ 595 x 842 pt, portrait ([(11906, 16838, 'portrait')])
+PASS wd_dondien_lech: gói OOXML hợp lệ
+PASS wd_dondien_lech: bảng 1 có 5 cột x 4 hàng (các bảng trong file: [(5, 4)])
+PASS wd_dondien_lech: bảng 1 — ô gộp / viền đúng (20 ô)
+PASS wd_dondien_lech: bảng 1 — chữ trong từng ô đúng
+INFO wd_dondien_lech: bảng 1 — kiểu chữ trong ô đúng
+PASS wd_dondien_lech: mọi dòng chữ ngoài bảng có mặt (15 dòng)
+INFO wd_dondien_lech: kiểu chữ (đậm / nghiêng / cỡ) của 22 khúc chữ đúng
+PASS wd_dondien_lech: hình (con dấu / chữ ký) được nhúng: 0 (đáp án có 0)
+PASS wd_dondien_lech: không hình nào nằm trong bảng
+PASS wd_dondien_lech: một section đúng khổ 595 x 842 pt, portrait ([(11906, 16838, 'portrait')])
+PASS wd_dondien_skew: gói OOXML hợp lệ
+PASS wd_dondien_skew: bảng 1 có 5 cột x 4 hàng (các bảng trong file: [(5, 4)])
+PASS wd_dondien_skew: bảng 1 — ô gộp / viền đúng (20 ô)
+PASS wd_dondien_skew: bảng 1 — chữ trong từng ô đúng
+INFO wd_dondien_skew: bảng 1 — kiểu chữ trong ô đúng
+PASS wd_dondien_skew: mọi dòng chữ ngoài bảng có mặt (15 dòng)
+INFO (lệch, không tính) wd_dondien_skew: kiểu chữ (đậm / nghiêng / cỡ) của 22 khúc chữ đúng — 5 lệch: 'Lưu': đậm=False nghiêng=False gạch chân=False cỡ=13.0, cần đậm=False nghiêng=False gạch chân=True cỡ=13.0; 'TỔNG': đậm=True nghiêng=False gạch chân=False cỡ=13.0, cần đậm=True nghiêng=False gạch chân=True cỡ=13.0; '2026': đậm=False nghiêng=False gạch chân=False cỡ=13.0, cần đậm=False nghiêng=False gạch chân=True cỡ=13.0; 'quy': đậm=False nghiêng=False gạch chân=False cỡ=13.0, cần đậm=False nghiêng=False gạch chân=True cỡ=13.0
+PASS wd_dondien_skew: hình (con dấu / chữ ký) được nhúng: 0 (đáp án có 0)
+PASS wd_dondien_skew: không hình nào nằm trong bảng
+PASS wd_dondien_skew: một section đúng khổ 595 x 842 pt, portrait ([(11906, 16838, 'portrait')])
+PASS wd_ghichu: gói OOXML hợp lệ
+PASS wd_ghichu: mọi dòng chữ ngoài bảng có mặt (9 dòng)
+INFO wd_ghichu: kiểu chữ (đậm / nghiêng / cỡ) của 5 khúc chữ đúng
+PASS wd_ghichu: hình (con dấu / chữ ký) được nhúng: 0 (đáp án có 0)
+PASS wd_ghichu: không hình nào nằm trong bảng
+PASS wd_ghichu: một section đúng khổ 595 x 842 pt, portrait ([(11906, 16838, 'portrait')])
+PASS wd_ghichu_blur: gói OOXML hợp lệ
+PASS wd_ghichu_blur: mọi dòng chữ ngoài bảng có mặt (9 dòng)
+INFO wd_ghichu_blur: kiểu chữ (đậm / nghiêng / cỡ) của 5 khúc chữ đúng
+PASS wd_ghichu_blur: hình (con dấu / chữ ký) được nhúng: 0 (đáp án có 0)
+PASS wd_ghichu_blur: không hình nào nằm trong bảng
+PASS wd_ghichu_blur: một section đúng khổ 595 x 842 pt, portrait ([(11906, 16838, 'portrait')])
+PASS wd_ghichu_skew: gói OOXML hợp lệ
+PASS wd_ghichu_skew: mọi dòng chữ ngoài bảng có mặt (9 dòng)
+INFO wd_ghichu_skew: kiểu chữ (đậm / nghiêng / cỡ) của 5 khúc chữ đúng
+PASS wd_ghichu_skew: hình (con dấu / chữ ký) được nhúng: 0 (đáp án có 0)
+PASS wd_ghichu_skew: không hình nào nằm trong bảng
+PASS wd_ghichu_skew: một section đúng khổ 595 x 842 pt, portrait ([(11906, 16838, 'portrait')])
+PASS wd_hoadon: gói OOXML hợp lệ
+PASS wd_hoadon: bảng 1 có 6 cột x 12 hàng (các bảng trong file: [(6, 12)])
+PASS wd_hoadon: bảng 1 — ô gộp / viền đúng (72 ô)
+PASS wd_hoadon: bảng 1 — chữ trong từng ô đúng
+INFO wd_hoadon: bảng 1 — kiểu chữ trong ô đúng
+PASS wd_hoadon: mọi dòng chữ ngoài bảng có mặt (10 dòng)
+INFO wd_hoadon: kiểu chữ (đậm / nghiêng / cỡ) của 14 khúc chữ đúng
+PASS wd_hoadon: hình (con dấu / chữ ký) được nhúng: 1 (đáp án có 1)
+PASS wd_hoadon: không hình nào nằm trong bảng
+PASS wd_hoadon: một section đúng khổ 595 x 842 pt, portrait ([(11906, 16838, 'portrait')])
+PASS wd_hoadon_blur: gói OOXML hợp lệ
+PASS wd_hoadon_blur: bảng 1 có 6 cột x 12 hàng (các bảng trong file: [(6, 12)])
+PASS wd_hoadon_blur: bảng 1 — ô gộp / viền đúng (72 ô)
+PASS wd_hoadon_blur: bảng 1 — chữ trong từng ô đúng
+INFO wd_hoadon_blur: bảng 1 — kiểu chữ trong ô đúng
+PASS wd_hoadon_blur: mọi dòng chữ ngoài bảng có mặt (10 dòng)
+INFO (lệch, không tính) wd_hoadon_blur: kiểu chữ (đậm / nghiêng / cỡ) của 14 khúc chữ đúng — 5 lệch: 'HÓA ĐƠN BÁN LẺ': đậm=True nghiêng=False gạch chân=False cỡ=20.0, cần đậm=True nghiêng=False gạch chân=False cỡ=22.0; 'Số:': đậm=False nghiêng=False gạch chân=False cỡ=13.0, cần đậm=False nghiêng=True gạch chân=False cỡ=13.0; 'Ngày': đậm=False nghiêng=False gạch chân=False cỡ=13.0, cần đậm=False nghiêng=True gạch chân=False cỡ=13.0; 'tháng': đậm=False nghiêng=False gạch chân=False cỡ=13.0, cần đậm=False nghiêng=True gạch chân=False cỡ=13.0
+PASS wd_hoadon_blur: hình (con dấu / chữ ký) được nhúng: 1 (đáp án có 1)
+PASS wd_hoadon_blur: không hình nào nằm trong bảng
+PASS wd_hoadon_blur: một section đúng khổ 595 x 842 pt, portrait ([(11906, 16838, 'portrait')])
+PASS wd_hoadon_gop: gói OOXML hợp lệ
+PASS wd_hoadon_gop: bảng 1 có 6 cột x 12 hàng (các bảng trong file: [(6, 12)])
+PASS wd_hoadon_gop: bảng 1 — ô gộp / viền đúng (72 ô)
+PASS wd_hoadon_gop: bảng 1 — chữ trong từng ô đúng
+INFO (lệch, không tính) wd_hoadon_gop: bảng 1 — kiểu chữ trong ô đúng (2 lệch): (0, 0) 'Số TT': đậm=False nghiêng=False cỡ=13.5, cần đậm=False nghiêng=False cỡ=12.0; (3, 0) 'Số lượng': đậm=False nghiêng=False cỡ=13.5, cần đậm=False nghiêng=False cỡ=12.0
+PASS wd_hoadon_gop: mọi dòng chữ ngoài bảng có mặt (10 dòng)
+INFO wd_hoadon_gop: kiểu chữ (đậm / nghiêng / cỡ) của 14 khúc chữ đúng
+PASS wd_hoadon_gop: hình (con dấu / chữ ký) được nhúng: 1 (đáp án có 1)
+PASS wd_hoadon_gop: không hình nào nằm trong bảng
+PASS wd_hoadon_gop: một section đúng khổ 595 x 842 pt, portrait ([(11906, 16838, 'portrait')])
+PASS wd_hoadon_skew: gói OOXML hợp lệ
+PASS wd_hoadon_skew: bảng 1 có 6 cột x 12 hàng (các bảng trong file: [(6, 12)])
+PASS wd_hoadon_skew: bảng 1 — ô gộp / viền đúng (72 ô)
+PASS wd_hoadon_skew: bảng 1 — chữ trong từng ô đúng
+INFO wd_hoadon_skew: bảng 1 — kiểu chữ trong ô đúng
+PASS wd_hoadon_skew: mọi dòng chữ ngoài bảng có mặt (10 dòng)
+INFO wd_hoadon_skew: kiểu chữ (đậm / nghiêng / cỡ) của 14 khúc chữ đúng
+PASS wd_hoadon_skew: hình (con dấu / chữ ký) được nhúng: 1 (đáp án có 1)
+PASS wd_hoadon_skew: không hình nào nằm trong bảng
+PASS wd_hoadon_skew: một section đúng khổ 595 x 842 pt, portrait ([(11906, 16838, 'portrait')])
+PASS wd_maychu: gói OOXML hợp lệ
+PASS wd_maychu: bảng 1 có 3 cột x 3 hàng (các bảng trong file: [(3, 3), (6, 4)])
+PASS wd_maychu: bảng 1 — ô gộp / viền đúng (9 ô)
+PASS wd_maychu: bảng 1 — chữ trong từng ô đúng
+INFO wd_maychu: bảng 1 — kiểu chữ trong ô đúng
+PASS wd_maychu: bảng 2 có 6 cột x 4 hàng (các bảng trong file: [(3, 3), (6, 4)])
+PASS wd_maychu: bảng 2 — ô gộp / viền đúng (24 ô)
+PASS wd_maychu: bảng 2 — chữ trong từng ô đúng
+INFO wd_maychu: bảng 2 — kiểu chữ trong ô đúng
+PASS wd_maychu: mọi dòng chữ ngoài bảng có mặt (24 dòng)
+INFO wd_maychu: kiểu chữ (đậm / nghiêng / cỡ) của 24 khúc chữ đúng
+PASS wd_maychu: hình (con dấu / chữ ký) được nhúng: 0 (đáp án có 0)
+PASS wd_maychu: không hình nào nằm trong bảng
+PASS wd_maychu: một section đúng khổ 595 x 842 pt, portrait ([(11906, 16838, 'portrait')])
+PASS wd_maychu_blur: gói OOXML hợp lệ
+PASS wd_maychu_blur: bảng 1 có 3 cột x 3 hàng (các bảng trong file: [(3, 3), (6, 4)])
+PASS wd_maychu_blur: bảng 1 — ô gộp / viền đúng (9 ô)
+PASS wd_maychu_blur: bảng 1 — chữ trong từng ô đúng
+INFO wd_maychu_blur: bảng 1 — kiểu chữ trong ô đúng
+PASS wd_maychu_blur: bảng 2 có 6 cột x 4 hàng (các bảng trong file: [(3, 3), (6, 4)])
+PASS wd_maychu_blur: bảng 2 — ô gộp / viền đúng (24 ô)
+PASS wd_maychu_blur: bảng 2 — chữ trong từng ô đúng
+INFO wd_maychu_blur: bảng 2 — kiểu chữ trong ô đúng (1 lệch): (2, 2) 'VÂN': đậm=False nghiêng=True cỡ=12.5, cần đậm=False nghiêng=False cỡ=12.0
+PASS wd_maychu_blur: mọi dòng chữ ngoài bảng có mặt (24 dòng)
+INFO wd_maychu_blur: kiểu chữ (đậm / nghiêng / cỡ) của 24 khúc chữ đúng
+PASS wd_maychu_blur: hình (con dấu / chữ ký) được nhúng: 0 (đáp án có 0)
+PASS wd_maychu_blur: không hình nào nằm trong bảng
+PASS wd_maychu_blur: một section đúng khổ 595 x 842 pt, portrait ([(11906, 16838, 'portrait')])
+PASS wd_maychu_skew: gói OOXML hợp lệ
+PASS wd_maychu_skew: bảng 1 có 3 cột x 3 hàng (các bảng trong file: [(3, 3), (6, 4)])
+PASS wd_maychu_skew: bảng 1 — ô gộp / viền đúng (9 ô)
+PASS wd_maychu_skew: bảng 1 — chữ trong từng ô đúng
+INFO wd_maychu_skew: bảng 1 — kiểu chữ trong ô đúng
+PASS wd_maychu_skew: bảng 2 có 6 cột x 4 hàng (các bảng trong file: [(3, 3), (6, 4)])
+PASS wd_maychu_skew: bảng 2 — ô gộp / viền đúng (24 ô)
+PASS wd_maychu_skew: bảng 2 — chữ trong từng ô đúng
+INFO wd_maychu_skew: bảng 2 — kiểu chữ trong ô đúng (2 lệch): (4, 2) 'NĂM': đậm=True nghiêng=False cỡ=11.5, cần đậm=False nghiêng=False cỡ=12.0; (5, 3) 'BỘ': đậm=True nghiêng=False cỡ=12.5, cần đậm=False nghiêng=False cỡ=12.0
+PASS wd_maychu_skew: mọi dòng chữ ngoài bảng có mặt (24 dòng)
+INFO wd_maychu_skew: kiểu chữ (đậm / nghiêng / cỡ) của 24 khúc chữ đúng
+PASS wd_maychu_skew: hình (con dấu / chữ ký) được nhúng: 0 (đáp án có 0)
+PASS wd_maychu_skew: không hình nào nằm trong bảng
+PASS wd_maychu_skew: một section đúng khổ 595 x 842 pt, portrait ([(11906, 16838, 'portrait')])
+PASS wd_ngang: gói OOXML hợp lệ
+PASS wd_ngang: bảng 1 có 9 cột x 11 hàng (các bảng trong file: [(9, 11)])
+PASS wd_ngang: bảng 1 — ô gộp / viền đúng (96 ô)
+PASS wd_ngang: bảng 1 — chữ trong từng ô đúng
+INFO wd_ngang: bảng 1 — kiểu chữ trong ô đúng
+PASS wd_ngang: mọi dòng chữ ngoài bảng có mặt (10 dòng)
+INFO wd_ngang: kiểu chữ (đậm / nghiêng / cỡ) của 12 khúc chữ đúng
+PASS wd_ngang: hình (con dấu / chữ ký) được nhúng: 0 (đáp án có 0)
+PASS wd_ngang: không hình nào nằm trong bảng
+PASS wd_ngang: một section đúng khổ 842 x 595 pt, landscape ([(16838, 11906, 'landscape')])
+PASS wd_ngang_blur: gói OOXML hợp lệ
+PASS wd_ngang_blur: bảng 1 có 9 cột x 11 hàng (các bảng trong file: [(9, 11)])
+PASS wd_ngang_blur: bảng 1 — ô gộp / viền đúng (96 ô)
+PASS wd_ngang_blur: bảng 1 — chữ trong từng ô đúng
+INFO wd_ngang_blur: bảng 1 — kiểu chữ trong ô đúng
+PASS wd_ngang_blur: mọi dòng chữ ngoài bảng có mặt (10 dòng)
+INFO (lệch, không tính) wd_ngang_blur: kiểu chữ (đậm / nghiêng / cỡ) của 12 khúc chữ đúng — 3 lệch: '(Kèm theo Công văn số 128/CV-T': đậm=False nghiêng=False gạch chân=False cỡ=11.5, cần đậm=False nghiêng=True gạch chân=False cỡ=12.0; 'Nơi nhận:': đậm=False nghiêng=True gạch chân=False cỡ=11.5, cần đậm=True nghiêng=True gạch chân=False cỡ=11.0; '- Lưu: VT, HC.': đậm=False nghiêng=False gạch chân=False cỡ=10.0, cần đậm=False nghiêng=False gạch chân=False cỡ=11.0
+PASS wd_ngang_blur: hình (con dấu / chữ ký) được nhúng: 0 (đáp án có 0)
+PASS wd_ngang_blur: không hình nào nằm trong bảng
+PASS wd_ngang_blur: một section đúng khổ 842 x 595 pt, landscape ([(16838, 11906, 'landscape')])
+PASS wd_ngang_skew: gói OOXML hợp lệ
+PASS wd_ngang_skew: bảng 1 có 9 cột x 11 hàng (các bảng trong file: [(9, 11)])
+PASS wd_ngang_skew: bảng 1 — ô gộp / viền đúng (96 ô)
+PASS wd_ngang_skew: bảng 1 — chữ trong từng ô đúng
+INFO wd_ngang_skew: bảng 1 — kiểu chữ trong ô đúng
+PASS wd_ngang_skew: mọi dòng chữ ngoài bảng có mặt (10 dòng)
+INFO wd_ngang_skew: kiểu chữ (đậm / nghiêng / cỡ) của 12 khúc chữ đúng
+PASS wd_ngang_skew: hình (con dấu / chữ ký) được nhúng: 0 (đáp án có 0)
+PASS wd_ngang_skew: không hình nào nằm trong bảng
+PASS wd_ngang_skew: một section đúng khổ 842 x 595 pt, landscape ([(16838, 11906, 'landscape')])
+PASS wd_tungan: gói OOXML hợp lệ
+PASS wd_tungan: bảng 1 có 6 cột x 7 hàng (các bảng trong file: [(6, 7), (6, 7), (6, 7)])
+PASS wd_tungan: bảng 1 — ô gộp / viền đúng (42 ô)
+PASS wd_tungan: bảng 1 — chữ trong từng ô đúng
+INFO (lệch, không tính) wd_tungan: bảng 1 — kiểu chữ trong ô đúng (1 lệch): (3, 3) 'các': đậm=True nghiêng=False cỡ=13.0, cần đậm=False nghiêng=False cỡ=11.0
+PASS wd_tungan: bảng 2 có 6 cột x 7 hàng (các bảng trong file: [(6, 7), (6, 7), (6, 7)])
+PASS wd_tungan: bảng 2 — ô gộp / viền đúng (42 ô)
+PASS wd_tungan: bảng 2 — chữ trong từng ô đúng
+INFO (lệch, không tính) wd_tungan: bảng 2 — kiểu chữ trong ô đúng (1 lệch): (1, 6) 'Ông': đậm=True nghiêng=False cỡ=13.0, cần đậm=False nghiêng=False cỡ=12.0
+PASS wd_tungan: bảng 3 có 6 cột x 7 hàng (các bảng trong file: [(6, 7), (6, 7), (6, 7)])
+PASS wd_tungan: bảng 3 — ô gộp / viền đúng (42 ô)
+PASS wd_tungan: bảng 3 — chữ trong từng ô đúng
+INFO (lệch, không tính) wd_tungan: bảng 3 — kiểu chữ trong ô đúng (2 lệch): (3, 2) 'sĩ': đậm=True nghiêng=False cỡ=13.0, cần đậm=False nghiêng=False cỡ=13.0; (3, 4) 'sẽ': đậm=True nghiêng=False cỡ=13.0, cần đậm=False nghiêng=False cỡ=13.0
+PASS wd_tungan: mọi dòng chữ ngoài bảng có mặt (14 dòng)
+INFO wd_tungan: kiểu chữ (đậm / nghiêng / cỡ) của 14 khúc chữ đúng
+PASS wd_tungan: hình (con dấu / chữ ký) được nhúng: 0 (đáp án có 0)
+PASS wd_tungan: không hình nào nằm trong bảng
+PASS wd_tungan: một section đúng khổ 595 x 842 pt, portrait ([(11906, 16838, 'portrait')])
+PASS wd_tungan_blur: gói OOXML hợp lệ
+PASS wd_tungan_blur: bảng 1 có 6 cột x 7 hàng (các bảng trong file: [(6, 7), (6, 7), (6, 7)])
+PASS wd_tungan_blur: bảng 1 — ô gộp / viền đúng (42 ô)
+PASS wd_tungan_blur: bảng 1 — chữ trong từng ô đúng
+INFO (lệch, không tính) wd_tungan_blur: bảng 1 — kiểu chữ trong ô đúng (5 lệch): (4, 1) 'DỄ': đậm=True nghiêng=False cỡ=13.0, cần đậm=False nghiêng=False cỡ=11.0; (3, 3) 'các': đậm=True nghiêng=False cỡ=13.0, cần đậm=False nghiêng=False cỡ=11.0; (3, 4) 'sẽ': đậm=True nghiêng=False cỡ=13.0, cần đậm=False nghiêng=False cỡ=11.0; (5, 4) 'về': đậm=True nghiêng=False cỡ=13.0, cần đậm=False nghiêng=False cỡ=11.0
+PASS wd_tungan_blur: bảng 2 có 6 cột x 7 hàng (các bảng trong file: [(6, 7), (6, 7), (6, 7)])
+PASS wd_tungan_blur: bảng 2 — ô gộp / viền đúng (42 ô)
+PASS wd_tungan_blur: bảng 2 — chữ trong từng ô đúng
+INFO wd_tungan_blur: bảng 2 — kiểu chữ trong ô đúng (1 lệch): (3, 4) 'sẽ': đậm=True nghiêng=False cỡ=13.0, cần đậm=False nghiêng=False cỡ=12.0
+PASS wd_tungan_blur: bảng 3 có 6 cột x 7 hàng (các bảng trong file: [(6, 7), (6, 7), (6, 7)])
+PASS wd_tungan_blur: bảng 3 — ô gộp / viền đúng (42 ô)
+PASS wd_tungan_blur: bảng 3 — chữ trong từng ô đúng
+INFO wd_tungan_blur: bảng 3 — kiểu chữ trong ô đúng (2 lệch): (3, 2) 'sĩ': đậm=True nghiêng=False cỡ=13.0, cần đậm=False nghiêng=False cỡ=13.0; (3, 4) 'sẽ': đậm=True nghiêng=False cỡ=13.0, cần đậm=False nghiêng=False cỡ=13.0
+PASS wd_tungan_blur: mọi dòng chữ ngoài bảng có mặt (14 dòng)
+INFO wd_tungan_blur: kiểu chữ (đậm / nghiêng / cỡ) của 14 khúc chữ đúng
+PASS wd_tungan_blur: hình (con dấu / chữ ký) được nhúng: 0 (đáp án có 0)
+PASS wd_tungan_blur: không hình nào nằm trong bảng
+PASS wd_tungan_blur: một section đúng khổ 595 x 842 pt, portrait ([(11906, 16838, 'portrait')])
+PASS wd_tungan_dong: gói OOXML hợp lệ
+PASS wd_tungan_dong: bảng 1 có 6 cột x 7 hàng (các bảng trong file: [(6, 7), (6, 7), (6, 7)])
+PASS wd_tungan_dong: bảng 1 — ô gộp / viền đúng (42 ô)
+PASS wd_tungan_dong: bảng 1 — chữ trong từng ô đúng
+INFO (lệch, không tính) wd_tungan_dong: bảng 1 — kiểu chữ trong ô đúng (1 lệch): (3, 3) 'các': đậm=True nghiêng=False cỡ=13.0, cần đậm=False nghiêng=False cỡ=11.0
+PASS wd_tungan_dong: bảng 2 có 6 cột x 7 hàng (các bảng trong file: [(6, 7), (6, 7), (6, 7)])
+PASS wd_tungan_dong: bảng 2 — ô gộp / viền đúng (42 ô)
+PASS wd_tungan_dong: bảng 2 — chữ trong từng ô đúng
+INFO (lệch, không tính) wd_tungan_dong: bảng 2 — kiểu chữ trong ô đúng (1 lệch): (1, 6) 'Ông': đậm=True nghiêng=False cỡ=13.0, cần đậm=False nghiêng=False cỡ=12.0
+PASS wd_tungan_dong: bảng 3 có 6 cột x 7 hàng (các bảng trong file: [(6, 7), (6, 7), (6, 7)])
+PASS wd_tungan_dong: bảng 3 — ô gộp / viền đúng (42 ô)
+PASS wd_tungan_dong: bảng 3 — chữ trong từng ô đúng
+INFO (lệch, không tính) wd_tungan_dong: bảng 3 — kiểu chữ trong ô đúng (2 lệch): (3, 2) 'sĩ': đậm=True nghiêng=False cỡ=13.0, cần đậm=False nghiêng=False cỡ=13.0; (3, 4) 'sẽ': đậm=True nghiêng=False cỡ=13.0, cần đậm=False nghiêng=False cỡ=13.0
+PASS wd_tungan_dong: mọi dòng chữ ngoài bảng có mặt (14 dòng)
+INFO wd_tungan_dong: kiểu chữ (đậm / nghiêng / cỡ) của 14 khúc chữ đúng
+PASS wd_tungan_dong: hình (con dấu / chữ ký) được nhúng: 0 (đáp án có 0)
+PASS wd_tungan_dong: không hình nào nằm trong bảng
+PASS wd_tungan_dong: một section đúng khổ 595 x 842 pt, portrait ([(11906, 16838, 'portrait')])
+PASS wd_tungan_skew: gói OOXML hợp lệ
+PASS wd_tungan_skew: bảng 1 có 6 cột x 7 hàng (các bảng trong file: [(6, 7), (6, 7), (6, 7)])
+PASS wd_tungan_skew: bảng 1 — ô gộp / viền đúng (42 ô)
+PASS wd_tungan_skew: bảng 1 — chữ trong từng ô đúng
+INFO wd_tungan_skew: bảng 1 — kiểu chữ trong ô đúng (2 lệch): (4, 1) 'DỄ': đậm=True nghiêng=False cỡ=13.0, cần đậm=False nghiêng=False cỡ=11.0; (1, 6) 'Ông': đậm=True nghiêng=False cỡ=13.0, cần đậm=False nghiêng=False cỡ=11.0
+PASS wd_tungan_skew: bảng 2 có 6 cột x 7 hàng (các bảng trong file: [(6, 7), (6, 7), (6, 7)])
+PASS wd_tungan_skew: bảng 2 — ô gộp / viền đúng (42 ô)
+PASS wd_tungan_skew: bảng 2 — chữ trong từng ô đúng
+INFO wd_tungan_skew: bảng 2 — kiểu chữ trong ô đúng (1 lệch): (1, 6) 'Ông': đậm=True nghiêng=False cỡ=13.0, cần đậm=False nghiêng=False cỡ=12.0
+PASS wd_tungan_skew: bảng 3 có 6 cột x 7 hàng (các bảng trong file: [(6, 7), (6, 7), (6, 7)])
+PASS wd_tungan_skew: bảng 3 — ô gộp / viền đúng (42 ô)
+PASS wd_tungan_skew: bảng 3 — chữ trong từng ô đúng
+INFO wd_tungan_skew: bảng 3 — kiểu chữ trong ô đúng (1 lệch): (5, 6) 'Ổn': đậm=True nghiêng=False cỡ=13.0, cần đậm=False nghiêng=False cỡ=13.0
+PASS wd_tungan_skew: mọi dòng chữ ngoài bảng có mặt (14 dòng)
+INFO wd_tungan_skew: kiểu chữ (đậm / nghiêng / cỡ) của 14 khúc chữ đúng
+PASS wd_tungan_skew: hình (con dấu / chữ ký) được nhúng: 0 (đáp án có 0)
+PASS wd_tungan_skew: không hình nào nằm trong bảng
+PASS wd_tungan_skew: một section đúng khổ 595 x 842 pt, portrait ([(11906, 16838, 'portrait')])
+PASS wd_vanban: gói OOXML hợp lệ
+PASS wd_vanban: mọi dòng chữ ngoài bảng có mặt (19 dòng)
+INFO wd_vanban: kiểu chữ (đậm / nghiêng / cỡ) của 19 khúc chữ đúng
+PASS wd_vanban: hình (con dấu / chữ ký) được nhúng: 0 (đáp án có 0)
+PASS wd_vanban: không hình nào nằm trong bảng
+PASS wd_vanban: một section đúng khổ 595 x 842 pt, portrait ([(11906, 16838, 'portrait')])
+PASS wd_vanban_blur: gói OOXML hợp lệ
+PASS wd_vanban_blur: mọi dòng chữ ngoài bảng có mặt (19 dòng)
+INFO wd_vanban_blur: kiểu chữ (đậm / nghiêng / cỡ) của 19 khúc chữ đúng — 1 lệch: '(Ban hành kèm theo Quyết định ': đậm=False nghiêng=False gạch chân=False cỡ=12.0, cần đậm=False nghiêng=True gạch chân=False cỡ=12.0
+PASS wd_vanban_blur: hình (con dấu / chữ ký) được nhúng: 0 (đáp án có 0)
+PASS wd_vanban_blur: không hình nào nằm trong bảng
+PASS wd_vanban_blur: một section đúng khổ 595 x 842 pt, portrait ([(11906, 16838, 'portrait')])
+PASS wd_vanban_ocr: gói OOXML hợp lệ
+PASS wd_vanban_ocr: mọi dòng chữ ngoài bảng có mặt (19 dòng)
+INFO wd_vanban_ocr: kiểu chữ (đậm / nghiêng / cỡ) của 19 khúc chữ đúng
+PASS wd_vanban_ocr: hình (con dấu / chữ ký) được nhúng: 0 (đáp án có 0)
+PASS wd_vanban_ocr: không hình nào nằm trong bảng
+PASS wd_vanban_ocr: một section đúng khổ 595 x 842 pt, portrait ([(11906, 16838, 'portrait')])
+PASS wd_vanban_skew: gói OOXML hợp lệ
+PASS wd_vanban_skew: mọi dòng chữ ngoài bảng có mặt (19 dòng)
+INFO wd_vanban_skew: kiểu chữ (đậm / nghiêng / cỡ) của 19 khúc chữ đúng
+PASS wd_vanban_skew: hình (con dấu / chữ ký) được nhúng: 0 (đáp án có 0)
+PASS wd_vanban_skew: không hình nào nằm trong bảng
+PASS wd_vanban_skew: một section đúng khổ 595 x 842 pt, portrait ([(11906, 16838, 'portrait')])
+PASS tat_ca: gói OOXML hợp lệ
+PASS tat_ca: 35 trang quét -> 35 section
+PASS có trang để kiểm tra (35)
+KẾT QUẢ KIỂM TRA WORD: 304 kiểm tra, 0 lỗi
+Java (sửa chính tả): 107 trang, 1358 dòng, 364 dòng có sửa, 0 dòng sửa lại vẫn đổi, 440 ms
+Java (Word): 0 trang x 3 khổ giấy, phân tích 0 ms, cắt hình 0 ms, document.xml 0 ms
+Sửa chính tả /home/runner/work/_temp/spell-out/spell.txt: 231 dòng giữ nguyên + 23 dòng phải sửa, 0 dòng lệch đáp án
+KẾT QUẢ KIỂM TRA SỬA CHÍNH TẢ: ĐẠT

@@ -1,0 +1,456 @@
+wv_bluebody  650 ms  18 dòng, 0 kẻ ngang, 0 kẻ dọc, dịch tối đa 11.0  | lệch hàng 8.32/19.69 -> 0.71/1.83
+PASS wv_bluebody: không nhận nhầm là trang xoay ngang
+PASS wv_bluebody: xoay 90 độ vẫn nhận đúng hướng dòng chữ
+PASS wv_bluebody: xoay 90 độ — dịch chuyển tương đương (11.3 so với 11.0)
+PASS wv_bluebody: phát hiện trang cong vênh
+PASS wv_bluebody: dòng chữ / kẻ ngang thẳng lại (lệch TB 8.32 -> 0.71)
+PASS wv_bluebody: không còn đoạn cong lớn (lệch max 19.69 -> 1.83)
+            nền bẩn 0.00% (vùng nếp/vân tay 0.00% / 0 điểm), giữ lõi nét 100.0%, đỏ 0->0, xanh 23905->23404
+PASS wv_bluebody: nền giấy sạch (0.00% điểm bẩn)
+PASS wv_bluebody: giữ nét chữ / đường kẻ (100.0%)
+PASS wv_bluebody: giữ chữ ký bút xanh (23905 -> 23404)
+wv_faint     332 ms  9 dòng, 0 kẻ ngang, 0 kẻ dọc, dịch tối đa 8.8  | lệch hàng 7.97/15.43 -> 1.07/3.90
+PASS wv_faint: không nhận nhầm là trang xoay ngang
+PASS wv_faint: xoay 90 độ vẫn nhận đúng hướng dòng chữ
+PASS wv_faint: xoay 90 độ — dịch chuyển tương đương (9.0 so với 8.8)
+PASS wv_faint: phát hiện trang cong vênh
+PASS wv_faint: dòng chữ / kẻ ngang thẳng lại (lệch TB 7.97 -> 1.07)
+PASS wv_faint: không còn đoạn cong lớn (lệch max 15.43 -> 3.90)
+            nền bẩn 0.00% (vùng nếp/vân tay 0.00% / 0 điểm), giữ lõi nét 100.0%
+PASS wv_faint: nền giấy sạch (0.00% điểm bẩn)
+            chữ in mờ / bút chì: mất 0.00% so với Thần kỳ (0/1763 điểm)
+PASS wv_faint: chữ in mờ / bút chì còn như bộ lọc Thần kỳ (mất 0.00% trên 1763 điểm)
+PASS wv_faint: giữ nét chữ / đường kẻ (100.0%)
+wv_flat_faint  272 ms  không nắn  | lệch hàng 0.00/0.00 -> 0.00/0.00
+PASS wv_flat_faint: không nhận nhầm là trang xoay ngang
+PASS wv_flat_faint: xoay 90 độ trang phẳng không bị nắn méo (0.0)
+PASS wv_flat_faint: trang phẳng không bị nắn méo (dịch tối đa 0.0)
+PASS wv_flat_faint: hàng vẫn thẳng (0.00)
+            nền bẩn 0.00% (vùng nếp/vân tay 0.00% / 0 điểm), giữ lõi nét 100.0%
+PASS wv_flat_faint: nền giấy sạch (0.00% điểm bẩn)
+            chữ in mờ / bút chì: mất 0.00% so với Thần kỳ (0/4904 điểm)
+PASS wv_flat_faint: chữ in mờ / bút chì còn như bộ lọc Thần kỳ (mất 0.00% trên 4904 điểm)
+PASS wv_flat_faint: giữ nét chữ / đường kẻ (100.0%)
+wv_flat_fold  396 ms  không nắn  | lệch hàng 0.00/0.00 -> 0.00/0.00
+PASS wv_flat_fold: không nhận nhầm là trang xoay ngang
+PASS wv_flat_fold: xoay 90 độ trang phẳng không bị nắn méo (0.0)
+PASS wv_flat_fold: trang phẳng không bị nắn méo (dịch tối đa 0.0)
+PASS wv_flat_fold: hàng vẫn thẳng (0.00)
+            lệch cột (vùng bảng) 0.00/0.00 -> 0.00/0.00
+            nền bẩn 0.00% (vùng nếp/vân tay 0.00% / 9089 điểm), giữ lõi nét 100.0%
+PASS wv_flat_fold: nền giấy sạch (0.00% điểm bẩn)
+            đường kẻ bảng liền: thấp nhất 100.0% ()
+PASS wv_flat_fold: đường kẻ bảng còn liền (thấp nhất 100.0%, )
+PASS wv_flat_fold: không còn vệt nếp gấp giữa các chữ (0.00% / 5606 điểm)
+PASS wv_flat_fold: hết vệt nếp gấp / vân tay (0.00%)
+PASS wv_flat_fold: giữ nét chữ / đường kẻ (100.0%)
+wv_flat_form  218 ms  không nắn  | lệch hàng 0.00/0.00 -> 0.00/0.00
+PASS wv_flat_form: không nhận nhầm là trang xoay ngang
+PASS wv_flat_form: xoay 90 độ trang biểu mẫu phẳng không bị nắn méo (2.7, giới hạn 4.3)
+PASS wv_flat_form: trang phẳng không bị nắn méo (dịch tối đa 0.0)
+PASS wv_flat_form: hàng vẫn thẳng (0.00)
+            nền bẩn 0.00% (vùng nếp/vân tay 0.00% / 0 điểm), giữ lõi nét 100.0%
+PASS wv_flat_form: nền giấy sạch (0.00% điểm bẩn)
+PASS wv_flat_form: giữ nét chữ / đường kẻ (100.0%)
+wv_flat_stamp  295 ms  không nắn  | lệch hàng 0.00/0.00 -> 0.00/0.00
+PASS wv_flat_stamp: không nhận nhầm là trang xoay ngang
+PASS wv_flat_stamp: xoay 90 độ trang phẳng không bị nắn méo (0.0)
+PASS wv_flat_stamp: trang phẳng không bị nắn méo (dịch tối đa 0.0)
+PASS wv_flat_stamp: hàng vẫn thẳng (0.00)
+            lệch cột (vùng bảng) 0.00/0.00 -> 0.00/0.00
+            nền bẩn 0.00% (vùng nếp/vân tay 0.00% / 0 điểm), giữ lõi nét 100.0%, đỏ 2877->2877, xanh 0->0
+PASS wv_flat_stamp: nền giấy sạch (0.00% điểm bẩn)
+            đường kẻ bảng liền: thấp nhất 100.0% ()
+PASS wv_flat_stamp: đường kẻ bảng còn liền (thấp nhất 100.0%, )
+PASS wv_flat_stamp: giữ nét chữ / đường kẻ (100.0%)
+PASS wv_flat_stamp: giữ con dấu đỏ (2877 -> 2877)
+wv_foldtable  389 ms  36 dòng, 16 kẻ ngang, 6 kẻ dọc, dịch tối đa 8.8  | lệch hàng 6.82/13.74 -> 0.56/2.59
+PASS wv_foldtable: không nhận nhầm là trang xoay ngang
+PASS wv_foldtable: xoay 90 độ vẫn nhận đúng hướng dòng chữ
+PASS wv_foldtable: xoay 90 độ — dịch chuyển tương đương (8.9 so với 8.8)
+PASS wv_foldtable: phát hiện trang cong vênh
+PASS wv_foldtable: dòng chữ / kẻ ngang thẳng lại (lệch TB 6.82 -> 0.56)
+PASS wv_foldtable: không còn đoạn cong lớn (lệch max 13.74 -> 2.59)
+            lệch cột (vùng bảng) 4.11/4.44 -> 0.41/1.21
+PASS wv_foldtable: đường kẻ dọc thẳng lại (lệch TB 4.11 -> 0.41)
+            nền bẩn 0.00% (vùng nếp/vân tay 0.00% / 9046 điểm), giữ lõi nét 100.0%
+PASS wv_foldtable: nền giấy sạch (0.00% điểm bẩn)
+            đường kẻ bảng liền: thấp nhất 99.8% (dọc x=486)
+PASS wv_foldtable: đường kẻ bảng còn liền (thấp nhất 99.8%, dọc x=486)
+PASS wv_foldtable: không còn vệt nếp gấp giữa các chữ (0.00% / 5561 điểm)
+PASS wv_foldtable: hết vệt nếp gấp / vân tay (0.00%)
+PASS wv_foldtable: giữ nét chữ / đường kẻ (100.0%)
+wv_formblue  284 ms  18 dòng, 0 kẻ ngang, 0 kẻ dọc, dịch tối đa 11.3  | lệch hàng 7.27/19.31 -> 0.95/2.59
+PASS wv_formblue: không nhận nhầm là trang xoay ngang
+PASS wv_formblue: xoay 90 độ vẫn nhận đúng hướng dòng chữ
+PASS wv_formblue: xoay 90 độ — dịch chuyển tương đương (12.5 so với 11.3)
+PASS wv_formblue: phát hiện trang cong vênh
+PASS wv_formblue: dòng chữ / kẻ ngang thẳng lại (lệch TB 7.27 -> 0.95)
+PASS wv_formblue: không còn đoạn cong lớn (lệch max 19.31 -> 2.59)
+            nền bẩn 0.00% (vùng nếp/vân tay 0.00% / 0 điểm), giữ lõi nét 100.0%, đỏ 0->0, xanh 15569->15354
+PASS wv_formblue: nền giấy sạch (0.00% điểm bẩn)
+PASS wv_formblue: giữ nét chữ / đường kẻ (100.0%)
+PASS wv_formblue: giữ chữ ký bút xanh (15569 -> 15354)
+wv_formline  385 ms  30 dòng, 0 kẻ ngang, 0 kẻ dọc, dịch tối đa 13.5  | lệch hàng 7.82/19.93 -> 2.04/3.76
+PASS wv_formline: không nhận nhầm là trang xoay ngang
+PASS wv_formline: xoay 90 độ vẫn nhận đúng hướng dòng chữ
+PASS wv_formline: xoay 90 độ — dịch chuyển tương đương (13.2 so với 13.5)
+PASS wv_formline: phát hiện trang cong vênh
+PASS wv_formline: dòng chữ / kẻ ngang thẳng lại (lệch TB 7.82 -> 2.04)
+PASS wv_formline: không còn đoạn cong lớn (lệch max 19.93 -> 3.76)
+            nền bẩn 0.00% (vùng nếp/vân tay 0.00% / 17021 điểm), giữ lõi nét 100.0%, đỏ 0->0, xanh 10249->10128
+PASS wv_formline: nền giấy sạch (0.00% điểm bẩn)
+            đường kẻ bảng liền: thấp nhất 99.6% (ngang y=673)
+PASS wv_formline: đường kẻ bảng còn liền (thấp nhất 99.6%, ngang y=673)
+PASS wv_formline: không còn vệt nếp gấp giữa các chữ (0.00% / 5118 điểm)
+PASS wv_formline: hết vệt nếp gấp / vân tay (0.00%)
+PASS wv_formline: giữ nét chữ / đường kẻ (100.0%)
+PASS wv_formline: giữ chữ ký bút xanh (10249 -> 10128)
+wv_notebook  417 ms  24 dòng, 0 kẻ ngang, 0 kẻ dọc, dịch tối đa 8.4  | lệch hàng 7.27/13.60 -> 0.64/2.48
+PASS wv_notebook: không nhận nhầm là trang xoay ngang
+PASS wv_notebook: xoay 90 độ vẫn nhận đúng hướng dòng chữ
+PASS wv_notebook: xoay 90 độ — dịch chuyển tương đương (8.4 so với 8.4)
+PASS wv_notebook: phát hiện trang cong vênh
+PASS wv_notebook: dòng chữ / kẻ ngang thẳng lại (lệch TB 7.27 -> 0.64)
+PASS wv_notebook: không còn đoạn cong lớn (lệch max 13.60 -> 2.48)
+            nền bẩn 0.00% (vùng nếp/vân tay 0.00% / 0 điểm), giữ lõi nét 100.0%, đỏ 992->982, xanh 28914->28399
+PASS wv_notebook: nền giấy sạch (0.00% điểm bẩn)
+PASS wv_notebook: giữ nét chữ / đường kẻ (100.0%)
+PASS wv_notebook: giữ con dấu đỏ (992 -> 982)
+PASS wv_notebook: giữ chữ ký bút xanh (28914 -> 28399)
+            dòng kẻ in sẵn của giấy vở còn lại (vùng không có chữ): 0/32
+PASS wv_notebook: không giữ lại dòng kẻ in sẵn của giấy vở (0/32 dòng)
+wv_slanttable  421 ms  37 dòng, 16 kẻ ngang, 5 kẻ dọc, dịch tối đa 17.6  | lệch hàng 18.41/25.85 -> 0.78/2.96
+PASS wv_slanttable: không nhận nhầm là trang xoay ngang
+PASS wv_slanttable: xoay 90 độ vẫn nhận đúng hướng dòng chữ
+PASS wv_slanttable: xoay 90 độ — dịch chuyển tương đương (17.4 so với 17.6)
+PASS wv_slanttable: phát hiện trang cong vênh
+PASS wv_slanttable: dòng chữ / kẻ ngang thẳng lại (lệch TB 18.41 -> 0.78)
+PASS wv_slanttable: không còn đoạn cong lớn (lệch max 25.85 -> 2.96)
+            lệch cột (vùng bảng) 1.06/2.10 -> 0.56/1.81
+PASS wv_slanttable: đường kẻ dọc thẳng lại (lệch TB 1.06 -> 0.56)
+            nền bẩn 0.00% (vùng nếp/vân tay 0.00% / 0 điểm), giữ lõi nét 100.0%
+PASS wv_slanttable: nền giấy sạch (0.00% điểm bẩn)
+            đường kẻ bảng liền: thấp nhất 99.8% (dọc x=371)
+PASS wv_slanttable: đường kẻ bảng còn liền (thấp nhất 99.8%, dọc x=371)
+PASS wv_slanttable: giữ nét chữ / đường kẻ (100.0%)
+wv_stampover  258 ms  32 dòng, 12 kẻ ngang, 6 kẻ dọc, dịch tối đa 7.1  | lệch hàng 6.25/11.54 -> 0.42/0.99
+PASS wv_stampover: không nhận nhầm là trang xoay ngang
+PASS wv_stampover: xoay 90 độ vẫn nhận đúng hướng dòng chữ
+PASS wv_stampover: xoay 90 độ — dịch chuyển tương đương (7.2 so với 7.1)
+PASS wv_stampover: phát hiện trang cong vênh
+PASS wv_stampover: dòng chữ / kẻ ngang thẳng lại (lệch TB 6.25 -> 0.42)
+PASS wv_stampover: không còn đoạn cong lớn (lệch max 11.54 -> 0.99)
+            lệch cột (vùng bảng) 2.56/3.20 -> 0.43/0.99
+PASS wv_stampover: đường kẻ dọc thẳng lại (lệch TB 2.56 -> 0.43)
+            nền bẩn 0.00% (vùng nếp/vân tay 0.00% / 0 điểm), giữ lõi nét 100.0%, đỏ 2901->2899, xanh 0->0
+PASS wv_stampover: nền giấy sạch (0.00% điểm bẩn)
+            đường kẻ bảng liền: thấp nhất 100.0% ()
+PASS wv_stampover: đường kẻ bảng còn liền (thấp nhất 100.0%, )
+PASS wv_stampover: giữ nét chữ / đường kẻ (100.0%)
+PASS wv_stampover: giữ con dấu đỏ (2901 -> 2899)
+Tổng thời gian 4317 ms. 113/113 kiểm tra đạt
+wv_bluebody 1039 ms  18 dòng, 0 kẻ ngang, 0 kẻ dọc, dịch tối đa 16.0  | lệch hàng 10.29/27.80 -> 0.85/1.84
+PASS wv_bluebody: không nhận nhầm là trang xoay ngang
+PASS wv_bluebody: xoay 90 độ vẫn nhận đúng hướng dòng chữ
+PASS wv_bluebody: xoay 90 độ — dịch chuyển tương đương (16.0 so với 16.0)
+PASS wv_bluebody: phát hiện trang cong vênh
+PASS wv_bluebody: dòng chữ / kẻ ngang thẳng lại (lệch TB 10.29 -> 0.85)
+PASS wv_bluebody: không còn đoạn cong lớn (lệch max 27.80 -> 1.84)
+            nền bẩn 0.00% (vùng nếp/vân tay 0.00% / 0 điểm), giữ lõi nét 100.0%, đỏ 0->0, xanh 52302->52008
+PASS wv_bluebody: nền giấy sạch (0.00% điểm bẩn)
+PASS wv_bluebody: giữ nét chữ / đường kẻ (100.0%)
+PASS wv_bluebody: giữ chữ ký bút xanh (52302 -> 52008)
+wv_faint     451 ms  9 dòng, 0 kẻ ngang, 0 kẻ dọc, dịch tối đa 13.0  | lệch hàng 10.13/21.94 -> 1.30/3.66
+PASS wv_faint: không nhận nhầm là trang xoay ngang
+PASS wv_faint: xoay 90 độ vẫn nhận đúng hướng dòng chữ
+PASS wv_faint: xoay 90 độ — dịch chuyển tương đương (12.5 so với 13.0)
+PASS wv_faint: phát hiện trang cong vênh
+PASS wv_faint: dòng chữ / kẻ ngang thẳng lại (lệch TB 10.13 -> 1.30)
+PASS wv_faint: không còn đoạn cong lớn (lệch max 21.94 -> 3.66)
+            nền bẩn 0.00% (vùng nếp/vân tay 0.00% / 0 điểm), giữ lõi nét 100.0%
+PASS wv_faint: nền giấy sạch (0.00% điểm bẩn)
+            chữ in mờ / bút chì: mất 0.00% so với Thần kỳ (0/4072 điểm)
+PASS wv_faint: chữ in mờ / bút chì còn như bộ lọc Thần kỳ (mất 0.00% trên 4072 điểm)
+PASS wv_faint: giữ nét chữ / đường kẻ (100.0%)
+wv_flat_faint  413 ms  không nắn  | lệch hàng 0.00/0.00 -> 0.00/0.00
+PASS wv_flat_faint: không nhận nhầm là trang xoay ngang
+PASS wv_flat_faint: xoay 90 độ trang phẳng không bị nắn méo (0.0)
+PASS wv_flat_faint: trang phẳng không bị nắn méo (dịch tối đa 0.0)
+PASS wv_flat_faint: hàng vẫn thẳng (0.00)
+            nền bẩn 0.00% (vùng nếp/vân tay 0.00% / 0 điểm), giữ lõi nét 100.0%
+PASS wv_flat_faint: nền giấy sạch (0.00% điểm bẩn)
+            chữ in mờ / bút chì: mất 0.00% so với Thần kỳ (0/7100 điểm)
+PASS wv_flat_faint: chữ in mờ / bút chì còn như bộ lọc Thần kỳ (mất 0.00% trên 7100 điểm)
+PASS wv_flat_faint: giữ nét chữ / đường kẻ (100.0%)
+wv_flat_fold  661 ms  không nắn  | lệch hàng 0.00/0.00 -> 0.00/0.00
+PASS wv_flat_fold: không nhận nhầm là trang xoay ngang
+PASS wv_flat_fold: xoay 90 độ trang phẳng không bị nắn méo (0.0)
+PASS wv_flat_fold: trang phẳng không bị nắn méo (dịch tối đa 0.0)
+PASS wv_flat_fold: hàng vẫn thẳng (0.00)
+            lệch cột (vùng bảng) 0.00/0.00 -> 0.00/0.00
+            nền bẩn 0.00% (vùng nếp/vân tay 0.00% / 14881 điểm), giữ lõi nét 100.0%
+PASS wv_flat_fold: nền giấy sạch (0.00% điểm bẩn)
+            đường kẻ bảng liền: thấp nhất 100.0% ()
+PASS wv_flat_fold: đường kẻ bảng còn liền (thấp nhất 100.0%, )
+PASS wv_flat_fold: không còn vệt nếp gấp giữa các chữ (0.00% / 5625 điểm)
+PASS wv_flat_fold: hết vệt nếp gấp / vân tay (0.00%)
+PASS wv_flat_fold: giữ nét chữ / đường kẻ (100.0%)
+wv_flat_form  340 ms  không nắn  | lệch hàng 0.00/0.00 -> 0.00/0.00
+PASS wv_flat_form: không nhận nhầm là trang xoay ngang
+PASS wv_flat_form: xoay 90 độ trang biểu mẫu phẳng không bị nắn méo (3.9, giới hạn 6.0)
+PASS wv_flat_form: trang phẳng không bị nắn méo (dịch tối đa 0.0)
+PASS wv_flat_form: hàng vẫn thẳng (0.00)
+            nền bẩn 0.00% (vùng nếp/vân tay 0.00% / 0 điểm), giữ lõi nét 100.0%
+PASS wv_flat_form: nền giấy sạch (0.00% điểm bẩn)
+PASS wv_flat_form: giữ nét chữ / đường kẻ (100.0%)
+wv_flat_stamp  427 ms  không nắn  | lệch hàng 0.00/0.00 -> 0.00/0.00
+PASS wv_flat_stamp: không nhận nhầm là trang xoay ngang
+PASS wv_flat_stamp: xoay 90 độ trang phẳng không bị nắn méo (0.0)
+PASS wv_flat_stamp: trang phẳng không bị nắn méo (dịch tối đa 0.0)
+PASS wv_flat_stamp: hàng vẫn thẳng (0.00)
+            lệch cột (vùng bảng) 0.00/0.00 -> 0.00/0.00
+            nền bẩn 0.00% (vùng nếp/vân tay 0.00% / 0 điểm), giữ lõi nét 100.0%, đỏ 5460->5460, xanh 0->0
+PASS wv_flat_stamp: nền giấy sạch (0.00% điểm bẩn)
+            đường kẻ bảng liền: thấp nhất 100.0% ()
+PASS wv_flat_stamp: đường kẻ bảng còn liền (thấp nhất 100.0%, )
+PASS wv_flat_stamp: giữ nét chữ / đường kẻ (100.0%)
+PASS wv_flat_stamp: giữ con dấu đỏ (5460 -> 5460)
+wv_foldtable  557 ms  36 dòng, 16 kẻ ngang, 6 kẻ dọc, dịch tối đa 11.9  | lệch hàng 8.88/19.42 -> 0.82/4.44
+PASS wv_foldtable: không nhận nhầm là trang xoay ngang
+PASS wv_foldtable: xoay 90 độ vẫn nhận đúng hướng dòng chữ
+PASS wv_foldtable: xoay 90 độ — dịch chuyển tương đương (12.1 so với 11.9)
+PASS wv_foldtable: phát hiện trang cong vênh
+PASS wv_foldtable: dòng chữ / kẻ ngang thẳng lại (lệch TB 8.88 -> 0.82)
+PASS wv_foldtable: không còn đoạn cong lớn (lệch max 19.42 -> 4.44)
+            lệch cột (vùng bảng) 5.83/6.27 -> 0.55/1.67
+PASS wv_foldtable: đường kẻ dọc thẳng lại (lệch TB 5.83 -> 0.55)
+            nền bẩn 0.00% (vùng nếp/vân tay 0.00% / 14873 điểm), giữ lõi nét 100.0%
+PASS wv_foldtable: nền giấy sạch (0.00% điểm bẩn)
+            đường kẻ bảng liền: thấp nhất 99.8% (ngang y=356)
+PASS wv_foldtable: đường kẻ bảng còn liền (thấp nhất 99.8%, ngang y=356)
+PASS wv_foldtable: không còn vệt nếp gấp giữa các chữ (0.02% / 5635 điểm)
+PASS wv_foldtable: hết vệt nếp gấp / vân tay (0.00%)
+PASS wv_foldtable: giữ nét chữ / đường kẻ (100.0%)
+wv_formblue  368 ms  20 dòng, 0 kẻ ngang, 0 kẻ dọc, dịch tối đa 15.0  | lệch hàng 9.36/21.38 -> 1.10/3.40
+PASS wv_formblue: không nhận nhầm là trang xoay ngang
+PASS wv_formblue: xoay 90 độ vẫn nhận đúng hướng dòng chữ
+PASS wv_formblue: xoay 90 độ — dịch chuyển tương đương (16.8 so với 15.0)
+PASS wv_formblue: phát hiện trang cong vênh
+PASS wv_formblue: dòng chữ / kẻ ngang thẳng lại (lệch TB 9.36 -> 1.10)
+PASS wv_formblue: không còn đoạn cong lớn (lệch max 21.38 -> 3.40)
+            nền bẩn 0.00% (vùng nếp/vân tay 0.00% / 0 điểm), giữ lõi nét 100.0%, đỏ 0->0, xanh 27772->27593
+PASS wv_formblue: nền giấy sạch (0.00% điểm bẩn)
+PASS wv_formblue: giữ nét chữ / đường kẻ (100.0%)
+PASS wv_formblue: giữ chữ ký bút xanh (27772 -> 27593)
+wv_formline  426 ms  19 dòng, 0 kẻ ngang, 0 kẻ dọc, dịch tối đa 16.7  | lệch hàng 10.23/26.77 -> 2.30/8.19
+PASS wv_formline: không nhận nhầm là trang xoay ngang
+PASS wv_formline: xoay 90 độ vẫn nhận đúng hướng dòng chữ
+PASS wv_formline: xoay 90 độ — dịch chuyển tương đương (16.9 so với 16.7)
+PASS wv_formline: phát hiện trang cong vênh
+PASS wv_formline: dòng chữ / kẻ ngang thẳng lại (lệch TB 10.23 -> 2.30)
+PASS wv_formline: không còn đoạn cong lớn (lệch max 26.77 -> 8.19)
+            nền bẩn 0.01% (vùng nếp/vân tay 0.00% / 26260 điểm), giữ lõi nét 100.0%, đỏ 0->0, xanh 18306->18178
+PASS wv_formline: nền giấy sạch (0.01% điểm bẩn)
+            đường kẻ bảng liền: thấp nhất 99.6% (ngang y=619)
+PASS wv_formline: đường kẻ bảng còn liền (thấp nhất 99.6%, ngang y=619)
+PASS wv_formline: không còn vệt nếp gấp giữa các chữ (0.00% / 5127 điểm)
+PASS wv_formline: hết vệt nếp gấp / vân tay (0.00%)
+PASS wv_formline: giữ nét chữ / đường kẻ (100.0%)
+PASS wv_formline: giữ chữ ký bút xanh (18306 -> 18178)
+wv_notebook  538 ms  24 dòng, 0 kẻ ngang, 0 kẻ dọc, dịch tối đa 12.2  | lệch hàng 9.09/19.14 -> 1.00/2.45
+PASS wv_notebook: không nhận nhầm là trang xoay ngang
+PASS wv_notebook: xoay 90 độ vẫn nhận đúng hướng dòng chữ
+PASS wv_notebook: xoay 90 độ — dịch chuyển tương đương (11.8 so với 12.2)
+PASS wv_notebook: phát hiện trang cong vênh
+PASS wv_notebook: dòng chữ / kẻ ngang thẳng lại (lệch TB 9.09 -> 1.00)
+PASS wv_notebook: không còn đoạn cong lớn (lệch max 19.14 -> 2.45)
+            nền bẩn 0.00% (vùng nếp/vân tay 0.00% / 0 điểm), giữ lõi nét 100.0%, đỏ 2780->2754, xanh 64397->64022
+PASS wv_notebook: nền giấy sạch (0.00% điểm bẩn)
+PASS wv_notebook: giữ nét chữ / đường kẻ (100.0%)
+PASS wv_notebook: giữ con dấu đỏ (2780 -> 2754)
+PASS wv_notebook: giữ chữ ký bút xanh (64397 -> 64022)
+            dòng kẻ in sẵn của giấy vở còn lại (vùng không có chữ): 0/32
+PASS wv_notebook: không giữ lại dòng kẻ in sẵn của giấy vở (0/32 dòng)
+wv_slanttable  431 ms  38 dòng, 16 kẻ ngang, 6 kẻ dọc, dịch tối đa 24.8  | lệch hàng 25.15/36.99 -> 0.57/2.82
+PASS wv_slanttable: không nhận nhầm là trang xoay ngang
+PASS wv_slanttable: xoay 90 độ vẫn nhận đúng hướng dòng chữ
+PASS wv_slanttable: xoay 90 độ — dịch chuyển tương đương (25.6 so với 24.8)
+PASS wv_slanttable: phát hiện trang cong vênh
+PASS wv_slanttable: dòng chữ / kẻ ngang thẳng lại (lệch TB 25.15 -> 0.57)
+PASS wv_slanttable: không còn đoạn cong lớn (lệch max 36.99 -> 2.82)
+            lệch cột (vùng bảng) 1.50/3.14 -> 0.16/0.38
+PASS wv_slanttable: đường kẻ dọc thẳng lại (lệch TB 1.50 -> 0.16)
+            nền bẩn 0.00% (vùng nếp/vân tay 0.00% / 0 điểm), giữ lõi nét 100.0%
+PASS wv_slanttable: nền giấy sạch (0.00% điểm bẩn)
+            đường kẻ bảng liền: thấp nhất 100.0% ()
+PASS wv_slanttable: đường kẻ bảng còn liền (thấp nhất 100.0%, )
+PASS wv_slanttable: giữ nét chữ / đường kẻ (100.0%)
+wv_stampover  403 ms  33 dòng, 12 kẻ ngang, 6 kẻ dọc, dịch tối đa 9.8  | lệch hàng 8.31/16.20 -> 0.45/1.78
+PASS wv_stampover: không nhận nhầm là trang xoay ngang
+PASS wv_stampover: xoay 90 độ vẫn nhận đúng hướng dòng chữ
+PASS wv_stampover: xoay 90 độ — dịch chuyển tương đương (10.0 so với 9.8)
+PASS wv_stampover: phát hiện trang cong vênh
+PASS wv_stampover: dòng chữ / kẻ ngang thẳng lại (lệch TB 8.31 -> 0.45)
+PASS wv_stampover: không còn đoạn cong lớn (lệch max 16.20 -> 1.78)
+            lệch cột (vùng bảng) 3.66/4.66 -> 0.48/1.34
+PASS wv_stampover: đường kẻ dọc thẳng lại (lệch TB 3.66 -> 0.48)
+            nền bẩn 0.00% (vùng nếp/vân tay 0.00% / 0 điểm), giữ lõi nét 100.0%, đỏ 5460->5439, xanh 0->0
+PASS wv_stampover: nền giấy sạch (0.00% điểm bẩn)
+            đường kẻ bảng liền: thấp nhất 100.0% ()
+PASS wv_stampover: đường kẻ bảng còn liền (thấp nhất 100.0%, )
+PASS wv_stampover: giữ nét chữ / đường kẻ (100.0%)
+PASS wv_stampover: giữ con dấu đỏ (5460 -> 5439)
+Tổng thời gian 6054 ms. 113/113 kiểm tra đạt
+wv_bluebody 1217 ms  18 dòng, 0 kẻ ngang, 0 kẻ dọc, dịch tối đa 22.2  | lệch hàng 13.39/39.83 -> 1.39/4.47
+PASS wv_bluebody: không nhận nhầm là trang xoay ngang
+PASS wv_bluebody: xoay 90 độ vẫn nhận đúng hướng dòng chữ
+PASS wv_bluebody: xoay 90 độ — dịch chuyển tương đương (21.6 so với 22.2)
+PASS wv_bluebody: phát hiện trang cong vênh
+PASS wv_bluebody: dòng chữ / kẻ ngang thẳng lại (lệch TB 13.39 -> 1.39)
+PASS wv_bluebody: không còn đoạn cong lớn (lệch max 39.83 -> 4.47)
+            nền bẩn 0.00% (vùng nếp/vân tay 0.00% / 0 điểm), giữ lõi nét 100.0%, đỏ 0->0, xanh 108292->107995
+PASS wv_bluebody: nền giấy sạch (0.00% điểm bẩn)
+PASS wv_bluebody: giữ nét chữ / đường kẻ (100.0%)
+PASS wv_bluebody: giữ chữ ký bút xanh (108292 -> 107995)
+wv_faint     943 ms  9 dòng, 0 kẻ ngang, 0 kẻ dọc, dịch tối đa 18.2  | lệch hàng 13.13/31.46 -> 1.88/5.20
+PASS wv_faint: không nhận nhầm là trang xoay ngang
+PASS wv_faint: xoay 90 độ vẫn nhận đúng hướng dòng chữ
+PASS wv_faint: xoay 90 độ — dịch chuyển tương đương (16.9 so với 18.2)
+PASS wv_faint: phát hiện trang cong vênh
+PASS wv_faint: dòng chữ / kẻ ngang thẳng lại (lệch TB 13.13 -> 1.88)
+PASS wv_faint: không còn đoạn cong lớn (lệch max 31.46 -> 5.20)
+            nền bẩn 0.00% (vùng nếp/vân tay 0.00% / 0 điểm), giữ lõi nét 100.0%
+PASS wv_faint: nền giấy sạch (0.00% điểm bẩn)
+            chữ in mờ / bút chì: mất 0.00% so với Thần kỳ (0/12103 điểm)
+PASS wv_faint: chữ in mờ / bút chì còn như bộ lọc Thần kỳ (mất 0.00% trên 12103 điểm)
+PASS wv_faint: giữ nét chữ / đường kẻ (100.0%)
+wv_flat_faint  417 ms  không nắn  | lệch hàng 0.00/0.00 -> 0.00/0.00
+PASS wv_flat_faint: không nhận nhầm là trang xoay ngang
+PASS wv_flat_faint: xoay 90 độ trang phẳng không bị nắn méo (0.0)
+PASS wv_flat_faint: trang phẳng không bị nắn méo (dịch tối đa 0.0)
+PASS wv_flat_faint: hàng vẫn thẳng (0.00)
+            nền bẩn 0.00% (vùng nếp/vân tay 0.00% / 0 điểm), giữ lõi nét 100.0%
+PASS wv_flat_faint: nền giấy sạch (0.00% điểm bẩn)
+            chữ in mờ / bút chì: mất 0.00% so với Thần kỳ (0/17048 điểm)
+PASS wv_flat_faint: chữ in mờ / bút chì còn như bộ lọc Thần kỳ (mất 0.00% trên 17048 điểm)
+PASS wv_flat_faint: giữ nét chữ / đường kẻ (100.0%)
+wv_flat_fold  877 ms  không nắn  | lệch hàng 0.00/0.00 -> 0.00/0.00
+PASS wv_flat_fold: không nhận nhầm là trang xoay ngang
+PASS wv_flat_fold: xoay 90 độ trang phẳng không bị nắn méo (0.0)
+PASS wv_flat_fold: trang phẳng không bị nắn méo (dịch tối đa 0.0)
+PASS wv_flat_fold: hàng vẫn thẳng (0.00)
+            lệch cột (vùng bảng) 0.00/0.00 -> 0.00/0.00
+            nền bẩn 0.00% (vùng nếp/vân tay 0.00% / 22995 điểm), giữ lõi nét 100.0%
+PASS wv_flat_fold: nền giấy sạch (0.00% điểm bẩn)
+            đường kẻ bảng liền: thấp nhất 100.0% ()
+PASS wv_flat_fold: đường kẻ bảng còn liền (thấp nhất 100.0%, )
+PASS wv_flat_fold: không còn vệt nếp gấp giữa các chữ (0.00% / 5722 điểm)
+PASS wv_flat_fold: hết vệt nếp gấp / vân tay (0.00%)
+PASS wv_flat_fold: giữ nét chữ / đường kẻ (100.0%)
+wv_flat_form  436 ms  không nắn  | lệch hàng 0.00/0.00 -> 0.00/0.00
+PASS wv_flat_form: không nhận nhầm là trang xoay ngang
+PASS wv_flat_form: xoay 90 độ trang biểu mẫu phẳng không bị nắn méo (5.1, giới hạn 8.6)
+PASS wv_flat_form: trang phẳng không bị nắn méo (dịch tối đa 0.0)
+PASS wv_flat_form: hàng vẫn thẳng (0.00)
+            nền bẩn 0.00% (vùng nếp/vân tay 0.00% / 0 điểm), giữ lõi nét 100.0%
+PASS wv_flat_form: nền giấy sạch (0.00% điểm bẩn)
+PASS wv_flat_form: giữ nét chữ / đường kẻ (100.0%)
+wv_flat_stamp  626 ms  không nắn  | lệch hàng 0.00/0.00 -> 0.00/0.00
+PASS wv_flat_stamp: không nhận nhầm là trang xoay ngang
+PASS wv_flat_stamp: xoay 90 độ trang phẳng không bị nắn méo (0.0)
+PASS wv_flat_stamp: trang phẳng không bị nắn méo (dịch tối đa 0.0)
+PASS wv_flat_stamp: hàng vẫn thẳng (0.00)
+            lệch cột (vùng bảng) 0.00/0.00 -> 0.00/0.00
+            nền bẩn 0.00% (vùng nếp/vân tay 0.00% / 0 điểm), giữ lõi nét 100.0%, đỏ 10747->10747, xanh 0->0
+PASS wv_flat_stamp: nền giấy sạch (0.00% điểm bẩn)
+            đường kẻ bảng liền: thấp nhất 100.0% ()
+PASS wv_flat_stamp: đường kẻ bảng còn liền (thấp nhất 100.0%, )
+PASS wv_flat_stamp: giữ nét chữ / đường kẻ (100.0%)
+PASS wv_flat_stamp: giữ con dấu đỏ (10747 -> 10747)
+wv_foldtable  823 ms  36 dòng, 16 kẻ ngang, 6 kẻ dọc, dịch tối đa 17.6  | lệch hàng 11.51/27.89 -> 1.11/4.22
+PASS wv_foldtable: không nhận nhầm là trang xoay ngang
+PASS wv_foldtable: xoay 90 độ vẫn nhận đúng hướng dòng chữ
+PASS wv_foldtable: xoay 90 độ — dịch chuyển tương đương (18.0 so với 17.6)
+PASS wv_foldtable: phát hiện trang cong vênh
+PASS wv_foldtable: dòng chữ / kẻ ngang thẳng lại (lệch TB 11.51 -> 1.11)
+PASS wv_foldtable: không còn đoạn cong lớn (lệch max 27.89 -> 4.22)
+            lệch cột (vùng bảng) 8.27/8.97 -> 0.99/2.70
+PASS wv_foldtable: đường kẻ dọc thẳng lại (lệch TB 8.27 -> 0.99)
+            nền bẩn 0.00% (vùng nếp/vân tay 0.00% / 22918 điểm), giữ lõi nét 100.0%
+PASS wv_foldtable: nền giấy sạch (0.00% điểm bẩn)
+            đường kẻ bảng liền: thấp nhất 99.9% (ngang y=1011)
+PASS wv_foldtable: đường kẻ bảng còn liền (thấp nhất 99.9%, ngang y=1011)
+PASS wv_foldtable: không còn vệt nếp gấp giữa các chữ (0.00% / 5725 điểm)
+PASS wv_foldtable: hết vệt nếp gấp / vân tay (0.00%)
+PASS wv_foldtable: giữ nét chữ / đường kẻ (100.0%)
+wv_formblue  613 ms  18 dòng, 0 kẻ ngang, 0 kẻ dọc, dịch tối đa 21.9  | lệch hàng 12.34/30.46 -> 1.66/5.04
+PASS wv_formblue: không nhận nhầm là trang xoay ngang
+PASS wv_formblue: xoay 90 độ vẫn nhận đúng hướng dòng chữ
+PASS wv_formblue: xoay 90 độ — dịch chuyển tương đương (22.8 so với 21.9)
+PASS wv_formblue: phát hiện trang cong vênh
+PASS wv_formblue: dòng chữ / kẻ ngang thẳng lại (lệch TB 12.34 -> 1.66)
+PASS wv_formblue: không còn đoạn cong lớn (lệch max 30.46 -> 5.04)
+            nền bẩn 0.00% (vùng nếp/vân tay 0.00% / 0 điểm), giữ lõi nét 100.0%, đỏ 0->0, xanh 56488->56321
+PASS wv_formblue: nền giấy sạch (0.00% điểm bẩn)
+PASS wv_formblue: giữ nét chữ / đường kẻ (100.0%)
+PASS wv_formblue: giữ chữ ký bút xanh (56488 -> 56321)
+wv_formline  656 ms  17 dòng, 0 kẻ ngang, 0 kẻ dọc, dịch tối đa 24.0  | lệch hàng 13.52/34.92 -> 2.92/11.15
+PASS wv_formline: không nhận nhầm là trang xoay ngang
+PASS wv_formline: xoay 90 độ vẫn nhận đúng hướng dòng chữ
+PASS wv_formline: xoay 90 độ — dịch chuyển tương đương (24.2 so với 24.0)
+PASS wv_formline: phát hiện trang cong vênh
+PASS wv_formline: dòng chữ / kẻ ngang thẳng lại (lệch TB 13.52 -> 2.92)
+PASS wv_formline: không còn đoạn cong lớn (lệch max 34.92 -> 11.15)
+            nền bẩn 0.02% (vùng nếp/vân tay 0.01% / 39197 điểm), giữ lõi nét 100.0%, đỏ 0->0, xanh 37476->37366
+PASS wv_formline: nền giấy sạch (0.02% điểm bẩn)
+            đường kẻ bảng liền: thấp nhất 99.1% (ngang y=698)
+PASS wv_formline: đường kẻ bảng còn liền (thấp nhất 99.1%, ngang y=698)
+PASS wv_formline: không còn vệt nếp gấp giữa các chữ (0.00% / 6101 điểm)
+PASS wv_formline: hết vệt nếp gấp / vân tay (0.01%)
+PASS wv_formline: giữ nét chữ / đường kẻ (100.0%)
+PASS wv_formline: giữ chữ ký bút xanh (37476 -> 37366)
+wv_notebook  704 ms  24 dòng, 0 kẻ ngang, 0 kẻ dọc, dịch tối đa 17.3  | lệch hàng 11.65/27.34 -> 1.42/4.20
+PASS wv_notebook: không nhận nhầm là trang xoay ngang
+PASS wv_notebook: xoay 90 độ vẫn nhận đúng hướng dòng chữ
+PASS wv_notebook: xoay 90 độ — dịch chuyển tương đương (16.6 so với 17.3)
+PASS wv_notebook: phát hiện trang cong vênh
+PASS wv_notebook: dòng chữ / kẻ ngang thẳng lại (lệch TB 11.65 -> 1.42)
+PASS wv_notebook: không còn đoạn cong lớn (lệch max 27.34 -> 4.20)
+            nền bẩn 0.00% (vùng nếp/vân tay 0.00% / 0 điểm), giữ lõi nét 100.0%, đỏ 5974->5883, xanh 131100->130648
+PASS wv_notebook: nền giấy sạch (0.00% điểm bẩn)
+PASS wv_notebook: giữ nét chữ / đường kẻ (100.0%)
+PASS wv_notebook: giữ con dấu đỏ (5974 -> 5883)
+PASS wv_notebook: giữ chữ ký bút xanh (131100 -> 130648)
+            dòng kẻ in sẵn của giấy vở còn lại (vùng không có chữ): 0/32
+PASS wv_notebook: không giữ lại dòng kẻ in sẵn của giấy vở (0/32 dòng)
+wv_slanttable  729 ms  38 dòng, 16 kẻ ngang, 6 kẻ dọc, dịch tối đa 35.5  | lệch hàng 34.33/54.10 -> 0.91/3.01
+PASS wv_slanttable: không nhận nhầm là trang xoay ngang
+PASS wv_slanttable: xoay 90 độ vẫn nhận đúng hướng dòng chữ
+PASS wv_slanttable: xoay 90 độ — dịch chuyển tương đương (36.2 so với 35.5)
+PASS wv_slanttable: phát hiện trang cong vênh
+PASS wv_slanttable: dòng chữ / kẻ ngang thẳng lại (lệch TB 34.33 -> 0.91)
+PASS wv_slanttable: không còn đoạn cong lớn (lệch max 54.10 -> 3.01)
+            lệch cột (vùng bảng) 2.15/4.53 -> 0.53/1.06
+PASS wv_slanttable: đường kẻ dọc thẳng lại (lệch TB 2.15 -> 0.53)
+            nền bẩn 0.00% (vùng nếp/vân tay 0.00% / 0 điểm), giữ lõi nét 100.0%
+PASS wv_slanttable: nền giấy sạch (0.00% điểm bẩn)
+            đường kẻ bảng liền: thấp nhất 100.0% ()
+PASS wv_slanttable: đường kẻ bảng còn liền (thấp nhất 100.0%, )
+PASS wv_slanttable: giữ nét chữ / đường kẻ (100.0%)
+wv_stampover  594 ms  31 dòng, 12 kẻ ngang, 6 kẻ dọc, dịch tối đa 14.2  | lệch hàng 11.07/23.38 -> 0.79/2.92
+PASS wv_stampover: không nhận nhầm là trang xoay ngang
+PASS wv_stampover: xoay 90 độ vẫn nhận đúng hướng dòng chữ
+PASS wv_stampover: xoay 90 độ — dịch chuyển tương đương (14.0 so với 14.2)
+PASS wv_stampover: phát hiện trang cong vênh
+PASS wv_stampover: dòng chữ / kẻ ngang thẳng lại (lệch TB 11.07 -> 0.79)
+PASS wv_stampover: không còn đoạn cong lớn (lệch max 23.38 -> 2.92)
+            lệch cột (vùng bảng) 5.31/6.65 -> 0.76/2.00
+PASS wv_stampover: đường kẻ dọc thẳng lại (lệch TB 5.31 -> 0.76)
+            nền bẩn 0.00% (vùng nếp/vân tay 0.00% / 0 điểm), giữ lõi nét 100.0%, đỏ 10679->10678, xanh 0->0
+PASS wv_stampover: nền giấy sạch (0.00% điểm bẩn)
+            đường kẻ bảng liền: thấp nhất 99.9% (ngang y=822)
+PASS wv_stampover: đường kẻ bảng còn liền (thấp nhất 99.9%, ngang y=822)
+PASS wv_stampover: giữ nét chữ / đường kẻ (100.0%)
+PASS wv_stampover: giữ con dấu đỏ (10679 -> 10678)
+Tổng thời gian 8635 ms. 113/113 kiểm tra đạt

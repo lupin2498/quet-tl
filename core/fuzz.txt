@@ -1,0 +1,14 @@
+DocDetector: xong (2730 ms)
+   tứ giác tổng hợp: 60/60 đúng (sai số <1.2% đường chéo), tệ nhất 0.0010
+DocDetector trên tứ giác tổng hợp: xong (1372 ms)
+Geom: xong
+Enhancer: xong
+Retouch: xong
+   trang mấp mô tổng hợp: 10/10 có nắn (6 trang so với dewarp = false), dịch tối đa 57.3; nhận ra xoay ngang 3 trang (dòng chữ dọc: 3/3)
+Flatten (Làm phẳng): xong (10775 ms)
+   VietSpell: trang 12000 từ 85 ms
+VietSpell (sửa chính tả): xong (482 ms)
+   Word: trang chữ giả: 612 dòng, 23 bảng, 372 hình, 5 trang khử nghiêng
+DocLayout + DocxWriter (Word): xong (7183 ms)
+PdfWriter: xong
+KẾT QUẢ FUZZ: 163448 kiểm tra, 0 lỗi
