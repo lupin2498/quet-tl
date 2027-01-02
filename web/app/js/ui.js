@@ -98,27 +98,53 @@ let lastAction = 0;
 /** Khoảng tối thiểu giữa hai lần bấm nút (chạm đúp không được mở hai hộp thoại / chạy hai lần một việc). */
 const TAP_GUARD_MS = 350;
 let blockUntil = 0;
+/** Số lớp vừa đổi (hộp thoại / màn hình mở, đóng) mà trình duyệt chưa vẽ xong: người dùng còn nhìn thấy lớp cũ. */
+let unseen = 0;
+
+/**
+ * LÚC người dùng chạm theo đồng hồ của sự kiện, không phải lúc trang xử lý tới nó: máy đang bận thì cú chạm nằm chờ cả nửa
+ * giây, tính theo giờ xử lý thì bộ chặn đã hết hạn.
+ */
+function tapTime(ev) {
+  const now = performance.now();
+  const at = ev ? ev.timeStamp : now;
+  return at > now - 10000 && at < now ? at : now;
+}
+
+/** Cú chạm bắt đầu trước khi lớp hiện giờ hiện xong (+ khoảng chặn): thật ra thuộc về lớp vừa đóng / lớp bên dưới. */
+function strayTap(ev) {
+  return unseen > 0 || tapTime(ev) < blockUntil;
+}
 
 /** Bọc hàm xử lý bấm nút: bỏ lần bấm thứ hai tới quá sát lần trước, và mọi lần bấm khi giao diện đang bị khoá. */
 export function guard(fn) {
   if (!fn) return null;
   return function guarded(ev) {
-    const now = performance.now();
-    if (now < blockUntil || now - lastAction < TAP_GUARD_MS) return;
-    lastAction = now;
+    if (strayTap(ev) || tapTime(ev) - lastAction < TAP_GUARD_MS) return;
+    lastAction = performance.now();
     fn.call(this, ev);
   };
 }
 
 /** Nút bấm lúc này có được nhận không (kiểm thử tự động chờ điều này thay vì ngủ một khoảng cố định). */
 export function tapReady() {
-  const now = performance.now();
-  return now >= blockUntil && now - lastAction >= TAP_GUARD_MS;
+  return !strayTap(null) && performance.now() - lastAction >= TAP_GUARD_MS;
 }
 
-/** Bỏ mọi lần bấm trong ms mili giây tới (vừa hiện hộp thoại / vừa đổi màn hình: cú chạm đúp không rơi vào nút mới). */
-export function blockTaps(ms = TAP_GUARD_MS) {
-  blockUntil = Math.max(blockUntil, performance.now() + ms);
+/**
+ * Lớp trên cùng vừa đổi (hộp thoại / màn hình mở hoặc đóng): bỏ mọi cú chạm cho tới TAP_GUARD_MS sau khi lớp mới được VẼ
+ * xong — lần thứ hai của một lần chạm đúp không được rơi vào thứ vừa hiện ra đúng chỗ đó.
+ */
+export function blockTaps() {
+  const block = () => {
+    blockUntil = performance.now() + TAP_GUARD_MS;
+  };
+  block();
+  unseen++;
+  nextFrame().then(() => {
+    unseen--;
+    block();
+  });
 }
 
 // ---------------------------------------------------------------- thiết bị
@@ -294,6 +320,42 @@ for (const type of ['click', 'pointerup', 'keydown']) {
     gesture();
   }, true);
 }
+
+/**
+ * Bỏ cả cử chỉ (bấm, kéo, nhả, click) của cú chạm đi lạc — xem strayTap. Chặn ở đây, trước mọi phần tử, vì không chỉ nút
+ * bấm: chạm đúp "Ở lại" trong Xóa thông minh thì lần sau rơi đúng vào trang và xoá thêm một chấm.
+ */
+const strays = new Set();
+let strayClick = false;
+const swallow = (ev) => {
+  ev.stopImmediatePropagation();
+  ev.preventDefault();
+};
+window.addEventListener('pointerdown', (ev) => {
+  strayClick = false;
+  if (!strayTap(ev)) {
+    strays.delete(ev.pointerId);
+    return;
+  }
+  strays.add(ev.pointerId);
+  swallow(ev);
+}, true);
+for (const type of ['pointermove', 'pointerup', 'pointercancel']) {
+  window.addEventListener(type, (ev) => {
+    if (!strays.has(ev.pointerId)) return;
+    if (type !== 'pointermove') {
+      strays.delete(ev.pointerId);
+      strayClick = type === 'pointerup';
+    }
+    swallow(ev);
+  }, true);
+}
+window.addEventListener('click', (ev) => {
+  // detail = 0: bấm bằng bàn phím hoặc lệnh click() của mã, không phải cú chạm
+  if (!strayClick || !ev.detail) return;
+  strayClick = false;
+  swallow(ev);
+}, true);
 
 /** Vị trí hiện tại trong các mục lịch sử của ứng dụng: 0 = mục gốc (trang chủ), k = mục thứ k đã đẩy vào. */
 function histDepth() {
@@ -572,9 +634,11 @@ function syncModals() {
 }
 
 document.addEventListener('keydown', (ev) => {
-  if (ev.key !== 'Escape' || !modals.length) return;
+  if (ev.key !== 'Escape') return;
+  const top = topScreen();
+  if (modals.length) modals[modals.length - 1].escape();
+  else if (!top || !top.onEscape || !top.onEscape()) return;
   ev.preventDefault();
-  modals[modals.length - 1].escape();
 });
 
 /**
@@ -594,8 +658,9 @@ export function modal(build, opts = {}) {
   };
   const me = {
     layer,
-    /** Phím Esc: như chạm ra ngoài hộp thoại. */
+    /** Phím Esc: như chạm ra ngoài hộp thoại; hộp thoại chờ có nút Huỷ thì là Huỷ. */
     escape() {
+      if (opts.onEscape) opts.onEscape();
       if (!dismissable) return;
       if (opts.onDismiss) opts.onDismiss();
       api.close();
@@ -608,6 +673,7 @@ export function modal(build, opts = {}) {
     const i = modals.indexOf(me);
     if (i >= 0) modals.splice(i, 1);
     syncModals();
+    blockTaps();
     if (!fromBack) removeBack(entry);
     if (prevFocus && prevFocus.focus && prevFocus.isConnected) {
       try {
@@ -629,8 +695,6 @@ export function modal(build, opts = {}) {
   layer.addEventListener('pointerdown', (ev) => {
     if (ev.target === layer && dismissable) {
       ev.preventDefault();
-      // cú chạm thứ hai của một lần chạm đúp vào nút mở hộp thoại rơi ra ngoài hộp: không được đóng hộp thoại vừa hiện
-      if (performance.now() < blockUntil) return;
       if (opts.onDismiss) opts.onDismiss();
       api.close();
     }
@@ -650,7 +714,7 @@ export function modal(build, opts = {}) {
     box.focus({ preventScroll: true });
   } catch (e) { /* bỏ qua */ }
   pushBack(entry);
-  // bộ chặn chạm đúp tính từ lúc hộp thoại hiện XONG: cú chạm thứ hai của một lần chạm đúp không bấm vào mục trong hộp thoại
+  // cú chạm thứ hai của lần chạm đúp mở ra hộp thoại này không được bấm vào mục trong hộp, cũng không được đóng nó (rơi ra ngoài)
   blockTaps();
   api.el = box;
   return api;
@@ -785,7 +849,7 @@ export function progress(text, opts = {}) {
   };
   const m = modal(() => h('div.dialog', { role: 'alertdialog', 'aria-modal': 'true', 'aria-label': 'Đang xử lý', 'aria-busy': 'true' },
     h('div.progress', h('div.spinner'), label),
-    opts.onCancel ? h('div.buttons', button('Huỷ', 'text', cancel)) : null), { dismissable: false });
+    opts.onCancel ? h('div.buttons', button('Huỷ', 'text', cancel)) : null), { dismissable: false, onEscape: opts.onCancel ? cancel : null });
   if (opts.onCancel) {
     // Quay lại = Huỷ
     const entry = backStack[backStack.length - 1];
@@ -835,7 +899,7 @@ export function setRoot(el) {
 
 /**
  * Đưa một màn hình lên trên cùng. Màn hình là đối tượng {el, onShow?(), onHide?(), onBack?() -> false để từ chối,
- * onDestroy?()}. Màn hình đầu tiên (trang chủ) không có mục "Quay lại".
+ * onDestroy?(), onEscape?() -> true khi đã dùng phím Esc}. Màn hình đầu tiên (trang chủ) không có mục "Quay lại".
  */
 export function pushScreen(screen) {
   const prev = screens[screens.length - 1];

@@ -2,7 +2,7 @@
 // hình mờ. Đánh dấu vẽ SAU bộ lọc nên nền là ảnh đã qua bộ lọc đầy đủ như ảnh kết quả (Processor.markupBase); toạ độ
 // chuẩn hoá theo ảnh đã nắn phẳng (chưa xoay), trang hiển thị xoay theo góc của trang.
 import {
-  h, clear, svgEl, iconButton, toolButton, button, toast, confirm, prompt, pushScreen, closeScreen, goBack, confirmDiscard, msg,
+  h, clear, svgEl, iconButton, toolButton, button, toast, confirm, prompt, pushScreen, closeScreen, goBack, confirmDiscard, blockTaps, msg,
 } from '../ui.js';
 import * as Store from '../store.js';
 import * as Processor from '../processor.js';
@@ -622,11 +622,31 @@ export function openMarkup(doc, page, startTool, opts = {}) {
     let paths = [];
     let cur = null;
     let ink = INKS[0];
-    let bounds = null;
+    /** Ngón / bút đang ký (null: không có). Đa chạm: bỏ qua các ngón khác — lòng bàn tay tì vào khung khi đang ký. */
     let pid = null;
-    const grow = (x, y) => {
-      if (!bounds) bounds = [x, y, x, y];
-      else bounds = [Math.min(bounds[0], x), Math.min(bounds[1], y), Math.max(bounds[2], x), Math.max(bounds[3], y)];
+    /** Ngón đang ký chưa rời chỗ đặt xuống (mới có một chấm): có thể là lòng bàn tay tì xuống trước khi ký. */
+    let still = false;
+    /** Chỗ đặt xuống của từng ngón đang chạm. */
+    const downs = new Map();
+    const begin = (id, p) => {
+      pid = id;
+      still = true;
+      try {
+        pad.setPointerCapture(id);
+      } catch (e) { /* con trỏ đã nhả */ }
+      cur = { ink, pts: [...p] };
+      paths.push(cur);
+    };
+    /** Khung bao mọi nét ký [trái, trên, phải, dưới]; null khi chưa ký gì. */
+    const extent = () => {
+      let b = null;
+      for (const { pts } of paths) {
+        for (let i = 0; i < pts.length; i += 2) {
+          const x = pts[i], y = pts[i + 1];
+          b = b ? [Math.min(b[0], x), Math.min(b[1], y), Math.max(b[2], x), Math.max(b[3], y)] : [x, y, x, y];
+        }
+      }
+      return b;
     };
     /** Vẽ một nét: làm mượt bằng đường cong bậc hai qua trung điểm. */
     const trace = (ctx, p) => {
@@ -673,19 +693,24 @@ export function openMarkup(doc, page, startTool, opts = {}) {
     pad.addEventListener('pointerdown', (ev) => {
       // cùng con trỏ bấm lại khi nét trước chưa kết thúc = lần nhả trước không tới (nhả ngoài cửa sổ trình duyệt…): nét cũ
       // coi như xong — không thì khung ký không nhận nét nào nữa
-      if (pid != null && ev.pointerId !== pid) return;
       ev.preventDefault();
-      pid = ev.pointerId;
-      try {
-        pad.setPointerCapture(pid);
-      } catch (e) { /* con trỏ đã nhả */ }
-      const [x, y] = local(ev);
-      cur = { ink, pts: [x, y] };
-      paths.push(cur);
-      grow(x, y);
+      downs.set(ev.pointerId, local(ev));
+      if (pid != null && ev.pointerId !== pid) return;
+      begin(ev.pointerId, local(ev));
       paint();
     });
     pad.addEventListener('pointermove', (ev) => {
+      if (pid != null && still) {
+        const from = downs.get(ev.pointerId), at = local(ev);
+        if (from && Math.hypot(at[0] - from[0], at[1] - from[1]) > 6) {
+          if (ev.pointerId !== pid && cur) {
+            // lòng bàn tay tì xuống trước rồi nằm yên, ngón chạm sau di chuyển: ngón sau mới là ngón ký — bỏ chấm của lòng bàn tay
+            paths.pop();
+            begin(ev.pointerId, from);
+          }
+          still = false;
+        }
+      }
       if (ev.pointerId !== pid || !cur) return;
       // chuột đã nhả nút mà sự kiện nhả không tới: kết thúc nét, không vẽ theo con trỏ
       if (ev.pointerType === 'mouse' && ev.buttons === 0) {
@@ -695,22 +720,18 @@ export function openMarkup(doc, page, startTool, opts = {}) {
       ev.preventDefault();
       const evs = ev.getCoalescedEvents ? ev.getCoalescedEvents() : [];
       for (const e of evs.length ? evs : [ev]) {
-        const [x, y] = local(e);
-        cur.pts.push(x, y);
-        grow(x, y);
+        cur.pts.push(...local(e));
       }
       paint();
     });
     const end = (ev) => {
+      downs.delete(ev.pointerId);
       if (ev.pointerId !== pid) return;
       if (cur && ev.type === 'pointerup') {
         // chỗ nhấc tay cũng thuộc nét ký (ký nhanh thì nó cách xa điểm di chuyển cuối cùng)
         const [x, y] = local(ev);
         const n = cur.pts.length;
-        if (x !== cur.pts[n - 2] || y !== cur.pts[n - 1]) {
-          cur.pts.push(x, y);
-          grow(x, y);
-        }
+        if (x !== cur.pts[n - 2] || y !== cur.pts[n - 1]) cur.pts.push(x, y);
       }
       pid = null;
       cur = null;
@@ -723,12 +744,13 @@ export function openMarkup(doc, page, startTool, opts = {}) {
     const reset = () => {
       paths = [];
       cur = null;
-      bounds = null;
+      pid = null;
       paint();
     };
     /** Ảnh PNG nền trong suốt cắt sát nét ký; null nếu chưa ký gì đáng kể. */
     const exportPng = async () => {
-      if (!bounds || !paths.length) return null;
+      const bounds = extent();
+      if (!bounds) return null;
       const padding = STROKE * 1.5;
       const l = Math.max(0, bounds[0] - padding), t = Math.max(0, bounds[1] - padding);
       const r = Math.min(pad.clientWidth, bounds[2] + padding), b = Math.min(pad.clientHeight, bounds[3] + padding);
@@ -778,11 +800,13 @@ export function openMarkup(doc, page, startTool, opts = {}) {
     padLayer.reset();
     padLayer.el.hidden = false;
     padLayer.paint();
+    blockTaps();
   }
 
   function closePad() {
     padOpen = false;
     padLayer.el.hidden = true;
+    blockTaps();
   }
 
   async function savePad() {
@@ -854,6 +878,12 @@ export function openMarkup(doc, page, startTool, opts = {}) {
         return false;
       }
       return json() === opened || confirmDiscard(screen, 'Những gì vừa đánh dấu sẽ không được lưu.');
+    },
+    /** Phím Esc đóng khung ký tên (nó không phải hộp thoại của ui.js). */
+    onEscape() {
+      if (!padOpen) return false;
+      closePad();
+      return true;
     },
     onDestroy() {
       destroyed = true;

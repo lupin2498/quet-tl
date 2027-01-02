@@ -220,6 +220,7 @@ step('Chỉnh vùng cắt bằng tay (kéo góc / cạnh, kính lúp, tắt bậ
   const a = await dbg();
   // kéo góc trên trái vào trong 40 x 30 điểm màn hình: kính lúp hiện khi đang kéo
   const [x0, y0] = a.pts[0];
+  await s.tapReady();
   await page.mouse.move(x0, y0);
   await page.mouse.down();
   await page.mouse.move(x0 + 20, y0 + 15, { steps: 4 });
@@ -257,6 +258,7 @@ step('Chỉnh vùng cắt bằng tay (kéo góc / cạnh, kính lúp, tắt bậ
     }
   });
   // (góc dưới phải đang ở góc ảnh: kéo vào trong 20 điểm vẫn là hình lồi)
+  await s.tapReady();
   await page.mouse.move(e.pts[2][0], e.pts[2][1]);
   await page.mouse.down();
   await page.mouse.move(e.pts[2][0] - 20, e.pts[2][1] - 20, { steps: 3 });
@@ -384,6 +386,7 @@ step('Công cụ chỉnh sửa (lọc, kết hợp bộ lọc, xoay, so sánh, c
   const srcBefore = await img.getAttribute('src');
   const pill = page.getByRole('button', { name: 'So sánh với ảnh gốc (nhấn giữ)' });
   const pb = await pill.boundingBox();
+  await s.tapReady();
   await page.mouse.move(pb.x + pb.width / 2, pb.y + pb.height / 2);
   await page.mouse.down();
   await page.waitForFunction((old) => {
@@ -941,7 +944,9 @@ step('Chuyển sang Word (2 trang có bảng: nhận dạng chữ trên máy, b�
       await t.shot(s, 'word_progress');
     }
     const t0 = Date.now();
-    await s.tap('Huỷ', { scope: wait });
+    // lúc đầu bấm nút Huỷ, giữa chừng dùng phím Esc
+    if (phase === 'đầu') await s.tap('Huỷ', { scope: wait });
+    else await page.keyboard.press('Escape');
     await s.toast('Đã huỷ chuyển sang Word', 8000).catch(() => {
       throw new Fail('Huỷ lúc ' + phase + ' chừng: hộp thoại chờ không đóng (treo ở "Đang huỷ…")');
     });
@@ -1329,6 +1334,7 @@ step('Xóa thông minh (Bút, Hình chữ nhật, Thần kỳ, Xóa văn bản, 
   // So sánh: nhấn giữ thấy trang chưa xoá (con dấu hiện lại), nhả ra về ảnh đã xoá
   const pill = sc.getByRole('button', { name: 'So sánh với ảnh chưa xóa (nhấn giữ)' });
   const pb = await pill.boundingBox();
+  await s.tapReady();
   await page.mouse.move(pb.x + pb.width / 2, pb.y + pb.height / 2);
   await page.mouse.down();
   await page.waitForFunction(() => {

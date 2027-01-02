@@ -6,12 +6,18 @@ import { deflateSync } from 'node:zlib';
 import { check, jpegSize, readDocx } from './lib.mjs';
 import { step } from './steps.mjs';
 
+/** Ứng dụng bỏ mọi cú chạm tới trong ~0,35 giây sau khi màn hình / hộp thoại vừa đổi (chặn chạm đúp): chờ hết quãng đó. */
+const touchable = (loc) => loc.evaluate(async () => {
+  for (let i = 0; i < 500 && !window.__qtl.tapReady(); i++) await new Promise((done) => setTimeout(done, 20));
+});
+
 /**
  * Một cử chỉ bằng con trỏ giả (chạy được trên cả ba trình duyệt): bấm ở điểm đầu, di chuyển qua các điểm giữa và NHẢ ở điểm
  * cuối — không có sự kiện di chuyển nào tới điểm cuối, như khi kéo nhanh rồi nhấc ngón tay trước khung hình kế tiếp.
  * (page.mouse.up() của Playwright luôn nhả đúng chỗ của lần di chuyển cuối nên không thử được việc này.)
  */
 async function flick(loc, pts) {
+  await touchable(loc);
   await loc.evaluate((el, ps) => {
     const fire = (type, p, buttons) => el.dispatchEvent(new PointerEvent(type, {
       bubbles: true, cancelable: true, composed: true, pointerId: 91, pointerType: 'touch', isPrimary: true,
@@ -125,6 +131,7 @@ step('Nhấc tay ở chỗ khác điểm di chuyển cuối (bút xoá, khung ch
  * Dùng cho lòng bàn tay tì lên khung ký, ngón thứ hai chạm giữa lúc kéo, bút cảm ứng, sự kiện di chuyển bị gộp.
  */
 async function fingers(loc, seq) {
+  await touchable(loc);
   await loc.evaluate((el, list) => {
     for (const [type, id, p, kind, merged] of list) {
       const init = {
@@ -201,6 +208,18 @@ step('Ngón thứ hai chạm giữa lúc kéo mục: mục trở về chỗ cũ,
   } else {
     t.note('trình duyệt không tạo được sự kiện gộp: không thử phần điểm gộp');
   }
+  // lòng bàn tay tì xuống TRƯỚC rồi nằm yên, ngón chạm sau mới là ngón ký: nét có đủ, không có chấm ở chỗ lòng bàn tay
+  await s.tap(page.locator('.pad-layer').getByRole('button', { name: 'Ký lại' }));
+  await fingers(pad, [
+    ['down', 92, B(0.85, 0.6)], ['down', 91, B(0.1, 0.25)], ['move', 92, [B(0.85, 0.6)[0] + 2, B(0.85, 0.6)[1] + 1]],
+    ['move', 91, B(0.3, 0.25)], ['move', 91, B(0.5, 0.25)], ['up', 91, B(0.5, 0.25)],
+    // nét thứ hai trong lúc lòng bàn tay vẫn tì trên khung
+    ['down', 93, B(0.1, 0.45)], ['move', 93, B(0.3, 0.45)], ['move', 93, B(0.5, 0.45)], ['up', 93, B(0.5, 0.45)],
+    ['up', 92, B(0.85, 0.6)],
+  ]);
+  ink = await padInk(s, pad, 0, 0, 1, 0.7);
+  ok(ink && ink[0] < 0.12 && ink[1] < 0.27 && ink[2] > 0.47 && ink[3] > 0.43, 'Lòng bàn tay tì xuống trước thì ngón ký bị bỏ qua: mực ở ' + JSON.stringify(ink));
+  ok(ink && ink[2] < 0.6 && ink[3] < 0.5, 'Khung ký còn chấm của lòng bàn tay: mực ở ' + JSON.stringify(ink));
   await s.tap(page.locator('.pad-layer').getByRole('button', { name: 'Lưu chữ ký' }));
   await page.locator('.pad-layer').waitFor({ state: 'hidden', timeout: 10000 });
   await page.waitForFunction(() => window.__qtl.topScreen().debug.marks().length === 1, null, { timeout: 10000 });
@@ -250,7 +269,10 @@ step('Ngón thứ hai chạm giữa lúc kéo mục: mục trở về chỗ cũ,
 function gather() {
   const bad = [];
   const ok = (cond, msg) => {
-    if (!cond) bad.push(msg);
+    if (!cond) {
+      bad.push(msg);
+      console.log('     sai: ' + msg); // in ngay: bước có thể gãy ở chỗ khác trước khi tới ok.done()
+    }
     return !!cond;
   };
   ok.done = () => check(!bad.length, bad.join('; '));
@@ -832,6 +854,7 @@ step('Lõi xử lý ảnh chết giữa lúc Xóa thông minh: các nét đã xo
   await kill();
   const pill = page.locator('.corner.br .pill').last();
   const bx = await pill.boundingBox();
+  await s.tapReady();
   await page.mouse.move(bx.x + bx.width / 2, bx.y + bx.height / 2);
   await page.mouse.down();
   let seen = false;
@@ -904,6 +927,7 @@ step('Khung ký tên trên máy chậm: bấm Lưu hai lần chỉ thêm một c
     };
   });
   const th = await page.locator('.sign-thumb').first().boundingBox();
+  await s.tapReady();
   await page.mouse.move(th.x + th.width / 2, th.y + th.height / 2);
   await page.mouse.down();
   await s.waitDialog('Xoá chữ ký đã lưu này?');
@@ -1739,6 +1763,100 @@ function a11y(page) {
     return [...new Set(out)];
   });
 }
+
+step('Cú chạm thứ hai của lần chạm đúp quanh hộp thoại: không rơi xuống trang bên dưới, không bấm vào hộp thoại vừa hiện dù máy bận', async (t) => {
+  const s = await t.open();
+  const page = s.page;
+  const ok = gather();
+  await s.importToEditor([t.img('edit_page.jpg')]);
+  /** Chạm đúp thật (hai cú bấm sát nhau) vào giữa một nút. */
+  const twice = async (button) => {
+    await s.tapReady();
+    const b = await button.boundingBox();
+    const at = [b.x + b.width / 2, b.y + b.height / 2];
+    await page.mouse.click(...at);
+    await page.mouse.click(...at);
+  };
+  // hộp thoại đóng ở lần chạm đầu: lần sau rơi đúng vào trang đang sửa
+  await s.tap('Xóa thông minh');
+  await s.screen('Xóa thông minh');
+  await s.editReady();
+  let P = await s.mapper();
+  const ops = () => page.evaluate(() => window.__qtl.topScreen().debug.ops.length);
+  await s.drag([P(0.25, 0.3), P(0.5, 0.32)]);
+  await s.editReady();
+  check((await ops()) === 1, 'nét vẽ của phép thử không được ghi');
+  await s.tap('Hủy');
+  await twice((await s.waitDialog('Bỏ các thay đổi?')).getByRole('button', { name: 'Ở lại', exact: true }));
+  await s.noDialog();
+  await s.editReady();
+  ok((await ops()) === 1, 'chạm đúp "Ở lại" xoá thêm một chấm trên trang (' + (await ops()) + ' thao tác)');
+  await s.discard();
+  await s.screen('Chỉnh sửa');
+  await s.idle();
+  // khung ký tên đóng ở lần chạm đầu: lần sau không để lại dấu trên trang
+  await s.tap('Brush');
+  await s.screen('Đánh dấu');
+  await s.editReady();
+  const marks = () => page.evaluate(() => window.__qtl.topScreen().debug.marks().length);
+  await s.tap('Ký tên');
+  await twice(page.locator('.pad-layer').getByRole('button', { name: 'Đóng', exact: true }));
+  await page.locator('.pad-layer').waitFor({ state: 'hidden', timeout: 10000 });
+  await s.editReady();
+  ok((await marks()) === 0 && (await s.top()) === 'Đánh dấu', 'chạm đúp "Đóng" của khung ký: ' + (await marks()) + ' mục đánh dấu, đang ở "' + (await s.top()) + '"');
+  // phím Esc: đóng khung ký, không rời màn hình Đánh dấu
+  await s.tap('Ký tên');
+  await page.locator('.pad-layer').waitFor({ state: 'visible', timeout: 10000 });
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(200);
+  if (!ok(!(await page.locator('.pad-layer').isVisible()), 'phím Esc không đóng khung ký tên')) {
+    await s.tap(page.locator('.pad-layer').getByRole('button', { name: 'Đóng', exact: true }));
+  }
+  ok((await s.top()) === 'Đánh dấu', 'phím Esc ở khung ký tên rời luôn màn hình Đánh dấu');
+  // vẽ bình thường ngay sau đó vẫn nhận
+  await s.tap('Brush');
+  P = await s.mapper();
+  await s.drag([P(0.25, 0.5), P(0.6, 0.56)]);
+  ok((await marks()) === 1, 'nét vẽ sau khi khung ký đóng không được ghi');
+
+  // máy bận: hộp thoại mở xong thì trang đứng 0,6 giây; cú chạm thứ hai (chạm 0,15 giây sau cú đầu) tới sau quãng đó
+  for (const [what, inside] of [['mục của thực đơn vừa hiện', true], ['chỗ trống ngoài thực đơn', false]]) {
+    await s.tapReady();
+    const r = await page.evaluate(async (hit) => {
+      const ui = await import(new URL('js/ui.js', document.baseURI).href);
+      const tap = (x, y, stamp) => {
+        for (const type of ['pointerdown', 'pointerup', 'click']) {
+          const el = document.elementFromPoint(x, y);
+          const e = new (type === 'click' ? MouseEvent : PointerEvent)(type, {
+            bubbles: true, cancelable: true, composed: true, clientX: x, clientY: y, detail: type === 'click' ? 1 : 0, pointerId: 91, pointerType: 'touch',
+          });
+          if (stamp) Object.defineProperty(e, 'timeStamp', { value: stamp });
+          el.dispatchEvent(e);
+        }
+      };
+      const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+      ui.gesture();
+      let got = null;
+      const t0 = performance.now();
+      ui.menu('Thử chạm đúp', [{ label: 'Một' }, { label: 'Hai' }]).then((i) => { got = i; });
+      while (performance.now() - t0 < 600);
+      const b = [...document.querySelectorAll('.modal-layer button.item')].pop().getBoundingClientRect();
+      const at = hit ? [b.left + b.width / 2, b.top + b.height / 2] : [6, 6];
+      tap(at[0], at[1], t0 + 150);
+      await wait(300);
+      const late = got;
+      await wait(500);
+      if (got === null) tap(b.left + b.width / 2, b.top + b.height / 2, 0);
+      await wait(100);
+      return { late, got };
+    }, inside);
+    ok(r.late === null, 'máy bận: cú chạm thứ hai bấm trúng ' + what + ' (kết quả ' + r.late + ')');
+    ok(r.got === 1 || r.late !== null, 'máy bận: chạm lại vào mục của thực đơn thì không nhận (kết quả ' + r.got + ')');
+    await s.noDialog();
+  }
+  await s.discard();
+  ok.done();
+});
 
 step('Xóa thông minh, Đánh dấu: chưa sửa gì thì ✕ / Quay lại ra ngay; đã sửa thì hỏi trước, "Ở lại" giữ nguyên, "Bỏ thay đổi" không đổi trang', async (t) => {
   const s = await t.open();

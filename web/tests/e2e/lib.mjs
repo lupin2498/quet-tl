@@ -284,6 +284,7 @@ export class Session {
 
   /** Kéo chuột qua các điểm (toạ độ màn hình). */
   async drag(points, steps = 6) {
+    await this.tapReady();
     const m = this.page.mouse;
     await m.move(points[0][0], points[0][1]);
     await m.down();
@@ -296,6 +297,7 @@ export class Session {
    * mỗi khung là mảng điểm [[x, y], ...] (mỗi phần tử một ngón, cùng thứ tự ở mọi khung).
    */
   async touch(frames, stepMs = 16) {
+    await this.tapReady();
     if (!this.cdp) this.cdp = await this.ctx.newCDPSession(this.page);
     const pts = (f) => f.map(([x, y], id) => ({ x: Math.round(x), y: Math.round(y), id, radiusX: 4, radiusY: 4, force: 1 }));
     await this.cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: pts(frames[0]) });
