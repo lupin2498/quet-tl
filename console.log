@@ -1,0 +1,538 @@
+2027-01-02 08:21:13.247 QuetTaiLieu[9764:32404] [SELFTEST] Quét Tài Liệu 1.7.1 (9) — iOS 26.2, iPhone
+2027-01-02 08:21:13.439 QuetTaiLieu[9764:32404] [SELFTEST] ảnh màn hình: 01_home_empty.png (HomeViewController)
+2027-01-02 08:21:13.544 QuetTaiLieu[9764:32404] [SELFTEST] -- thuật toán tìm mép trên ảnh tổng hợp
+2027-01-02 08:21:16.003 QuetTaiLieu[9764:32404] [SELFTEST]    PASS doc_1_wood err=0.0005 (1.0px) 87ms nguồn=docdetector | DocDetector err=0.0005 điểm=0.661 biên=0 44ms | Vision err=0.1779 tin cậy=0.00
+2027-01-02 08:21:16.004 QuetTaiLieu[9764:32404] [SELFTEST]    PASS doc_2_dark err=0.0005 (1.0px) 56ms nguồn=docdetector | DocDetector err=0.0005 điểm=0.848 biên=0 49ms | Vision err=0.5119 tin cậy=0.97
+2027-01-02 08:21:16.005 QuetTaiLieu[9764:32404] [SELFTEST]    PASS doc_3_gray err=0.0005 (1.0px) 63ms nguồn=docdetector | DocDetector err=0.0005 điểm=0.803 biên=0 32ms | Vision err=0.5164 tin cậy=0.83
+2027-01-02 08:21:16.005 QuetTaiLieu[9764:32404] [SELFTEST]    PASS doc_4_beige err=0.0005 (1.0px) 47ms nguồn=docdetector | DocDetector err=0.0005 điểm=0.797 biên=0 38ms | Vision err=0.4628 tin cậy=0.99
+2027-01-02 08:21:16.006 QuetTaiLieu[9764:32404] [SELFTEST]    PASS doc_5_blue err=0.0005 (0.9px) 40ms nguồn=docdetector | DocDetector err=0.0005 điểm=0.813 biên=0 33ms | Vision err=0.5275 tin cậy=0.95
+2027-01-02 08:21:16.006 QuetTaiLieu[9764:32404] [SELFTEST]    PASS doc_6_clutter err=0.0005 (1.0px) 73ms nguồn=docdetector | DocDetector err=0.0005 điểm=0.834 biên=0 73ms | Vision err=0.5463 tin cậy=0.99
+2027-01-02 08:21:16.007 QuetTaiLieu[9764:32404] [SELFTEST] PASS DocDetector (Swift) trùng bản Java: 6/6 ảnh sai số <1% đường chéo
+2027-01-02 08:21:16.008 QuetTaiLieu[9764:32404] [SELFTEST] PASS tìm mép (DocDetector + Vision) 6/6 ảnh sai số <1% đường chéo
+2027-01-02 08:21:16.177 QuetTaiLieu[9764:32404] [SELFTEST] -- dựng tài liệu + PDF
+2027-01-02 08:21:16.731 QuetTaiLieu[9764:32404] [SELFTEST] PASS nắn phẳng với góc thật: 804x1137, tỷ lệ 0.707
+2027-01-02 08:21:16.734 QuetTaiLieu[9764:32404] [SELFTEST] PASS nội dung sau nắn phẳng: góc sáng 215, 137 điểm chữ
+2027-01-02 08:21:16.814 QuetTaiLieu[9764:32404] [SELFTEST]    doc_1_wood: 1200x1600 góc=(225,287) (971,276) (1016,1412) (213,1424)
+2027-01-02 08:21:16.884 QuetTaiLieu[9764:32404] [SELFTEST]    doc_2_dark: 1200x1600 góc=(218,191) (968,232) (945,1412) (113,1367)
+2027-01-02 08:21:16.988 QuetTaiLieu[9764:32404] [SELFTEST]    doc_6_clutter: 1200x1600 góc=(125,280) (902,141) (1123,1283) (313,1428)
+2027-01-02 08:21:18.862 QuetTaiLieu[9764:32404] [SELFTEST] PASS dựng 3 trang
+2027-01-02 08:21:18.873 QuetTaiLieu[9764:32404] [SELFTEST] PASS trang 1: 804x1137, tỷ lệ 0.707 (bản Java: 0.707)
+2027-01-02 08:21:18.881 QuetTaiLieu[9764:32404] [SELFTEST] PASS trang 2: 834x1252, tỷ lệ 0.666 (bản Java: 0.666)
+2027-01-02 08:21:18.889 QuetTaiLieu[9764:32404] [SELFTEST] PASS trang 3: 822x1163, tỷ lệ 0.707 (bản Java: 0.707)
+2027-01-02 08:21:19.158 QuetTaiLieu[9764:32404] [SELFTEST] PASS PDF 3 trang: 562 KB, 3 trang, ghi theo luồng trùng bản trong bộ nhớ
+2027-01-02 08:21:34.852 QuetTaiLieu[9764:32404] [SELFTEST] PASS Word 3 trang: 31 KB, 14 phần (XML hợp lệ), 3 trang, 3 bảng, 6 hình, 15658 ms
+2027-01-02 08:21:34.892 QuetTaiLieu[9764:32404] [SELFTEST]    Word 3 trang: 477 từ (+0 từ nhận dạng lại), 217 dòng trên 3/3 trang, 6 hình; khớp 10/10 cụm từ mẫu; tiếng Việt: true
+2027-01-02 08:21:34.894 QuetTaiLieu[9764:32404] [SELFTEST] PASS Word 3 trang: chữ đọc đúng (10/10 cụm từ mẫu), 3/3 trang có chữ, bảng thành bảng Word (3)
+2027-01-02 08:21:39.396 QuetTaiLieu[9764:32404] [SELFTEST]    Word hoá đơn: 106 từ (+0 từ nhận dạng lại), bảng lớn nhất 12 hàng x 6 cột, 2 hình, chữ viết tay trong ô 14/14, 3649 ms
+2027-01-02 08:21:39.398 QuetTaiLieu[9764:32404] [SELFTEST] PASS Word hoá đơn: bảng kẻ đỏ thành bảng Word 12 hàng x 6 cột (cần >= 11 x 6)
+2027-01-02 08:21:39.406 QuetTaiLieu[9764:32404] [SELFTEST] PASS Word hoá đơn: 2 hình (chỉ logo, không ảnh thay cho bảng / chữ viết tay)
+2027-01-02 08:21:39.409 QuetTaiLieu[9764:32404] [SELFTEST] PASS Word hoá đơn: chữ viết tay thành chữ trong ô (14/14: heo, cai, tho, phan, chao, 25.000, 50.000, 10.000, 20.000, 40.000, 80.000, 30.000, 60.000, 210.000)
+2027-01-02 08:21:45.357 QuetTaiLieu[9764:32404] [SELFTEST]    Word hoá đơn (lượt 2): 71 từ (+34 từ nhận dạng lại), bảng lớn nhất 12 hàng x 6 cột, 1 hình, chữ viết tay trong ô 14/14, 5930 ms
+2027-01-02 08:21:45.359 QuetTaiLieu[9764:32404] [SELFTEST] PASS Word hoá đơn (lượt 2): chạy lượt nhận dạng lại (34 từ)
+2027-01-02 08:21:45.359 QuetTaiLieu[9764:32404] [SELFTEST] PASS Word hoá đơn (lượt 2): bảng kẻ đỏ thành bảng Word 12 hàng x 6 cột (cần >= 11 x 6)
+2027-01-02 08:21:45.360 QuetTaiLieu[9764:32404] [SELFTEST] PASS Word hoá đơn (lượt 2): 1 hình (chỉ logo, không ảnh thay cho bảng / chữ viết tay)
+2027-01-02 08:21:45.360 QuetTaiLieu[9764:32404] [SELFTEST] PASS Word hoá đơn (lượt 2): chữ viết tay thành chữ trong ô (14/14: heo, cai, tho, phan, chao, 25.000, 50.000, 10.000, 20.000, 40.000, 80.000, 30.000, 60.000, 210.000)
+2027-01-02 08:21:53.787 QuetTaiLieu[9764:32404] [SELFTEST]    Word trang lớn: ảnh kết quả dài 2909, ảnh nhận dạng dài 2909, 159 từ, bảng lớn nhất 13 hàng x 5 cột, khớp 9/10 cụm từ mẫu, 5875 ms
+2027-01-02 08:21:53.789 QuetTaiLieu[9764:32404] [SELFTEST] PASS Word trang lớn: nhận dạng lỗi một lần thì thử lại, trang vẫn có chữ
+2027-01-02 08:21:53.790 QuetTaiLieu[9764:32404] [SELFTEST] PASS Word trang lớn: ảnh kết quả đủ lớn để đo (2909 điểm ảnh, cần > 2700)
+2027-01-02 08:21:53.791 QuetTaiLieu[9764:32404] [SELFTEST] PASS Word trang lớn: nhận dạng chữ trên ảnh trang đầy đủ (2909 điểm ảnh; ảnh phân tích 2400)
+2027-01-02 08:21:53.791 QuetTaiLieu[9764:32404] [SELFTEST] PASS Word trang lớn: bảng đúng lưới sau khi quy khung từ về ảnh phân tích (13 hàng x 5 cột, cần 13 x 5)
+2027-01-02 08:21:53.791 QuetTaiLieu[9764:32404] [SELFTEST] PASS Word trang lớn: chữ đọc đúng (9/10 cụm từ mẫu)
+2027-01-02 08:21:54.422 QuetTaiLieu[9764:32404] [SELFTEST] -- tải lại danh sách
+2027-01-02 08:21:56.018 QuetTaiLieu[9764:32404] [SELFTEST] ảnh màn hình: 02_home_list.png (HomeViewController)
+2027-01-02 08:21:56.124 QuetTaiLieu[9764:32404] [SELFTEST] -- mở tài liệu
+2027-01-02 08:21:57.920 QuetTaiLieu[9764:32404] [SELFTEST] ảnh màn hình: 03_document.png (DocumentViewController)
+2027-01-02 08:21:58.024 QuetTaiLieu[9764:32404] [SELFTEST] -- mở trình chỉnh sửa
+2027-01-02 08:21:59.714 QuetTaiLieu[9764:32404] [SELFTEST] ảnh màn hình: 04_editor.png (EditorViewController)
+2027-01-02 08:21:59.821 QuetTaiLieu[9764:32404] [SELFTEST] -- phóng to trang 2,5 lần
+2027-01-02 08:21:59.823 QuetTaiLieu[9764:32404] [SELFTEST] PASS trình chỉnh sửa mở ở mức vừa khung
+2027-01-02 08:22:01.248 QuetTaiLieu[9764:32404] [SELFTEST] ảnh màn hình: 04b_editor_zoom.png (EditorViewController)
+2027-01-02 08:22:01.355 QuetTaiLieu[9764:32404] [SELFTEST] -- kiểm tra phóng to
+2027-01-02 08:22:01.357 QuetTaiLieu[9764:32404] [SELFTEST] PASS phóng to trang: mức 2,5× (2.5)
+2027-01-02 08:22:01.358 QuetTaiLieu[9764:32404] [SELFTEST] PASS phóng to: ảnh trang rộng hơn khung (925 / 402)
+2027-01-02 08:22:01.665 QuetTaiLieu[9764:32404] [SELFTEST] -- mở bảng lọc
+2027-01-02 08:22:01.688 QuetTaiLieu[9764:32404] The behavior of the UICollectionViewFlowLayout is not defined because:
+2027-01-02 08:22:01.689 QuetTaiLieu[9764:32404] the item height must be less than the height of the UICollectionView minus the section insets top and bottom values, minus the content insets top and bottom values.
+2027-01-02 08:22:01.715 QuetTaiLieu[9764:32404] The relevant UICollectionViewFlowLayout instance is <UICollectionViewFlowLayout: 0x1011e2340>, and it is attached to <UICollectionView: 0x101976000; frame = (0 108; 402 402); clipsToBounds = YES; gestureRecognizers = <NSArray: 0x600000ce9560>; animations = { bounds.size=<CABasicAnimation: 0x60000033f0a0>; position=<CABasicAnimation: 0x60000033e360>; }; backgroundColor = UIExtendedGrayColorSpace 0 0; layer = <CALayer: 0x600000d02a90>; contentOffset: {0, 0}; contentSize: {1206, 592}; adjustedContentInset: {0, 0, 0, 0}; layout: <UICollectionViewFlowLayout: 0x1011e2340>; dataSource: <QuetTaiLieu.EditorViewController: 0x101894000>>.
+2027-01-02 08:22:01.716 QuetTaiLieu[9764:32404] Make a symbolic breakpoint at UICollectionViewFlowLayoutBreakForInvalidSizes to catch this in the debugger.
+2027-01-02 08:22:03.886 QuetTaiLieu[9764:32404] [SELFTEST] ảnh màn hình: 05_filters.png (EditorViewController)
+2027-01-02 08:22:03.989 QuetTaiLieu[9764:32404] [SELFTEST] -- kiểm tra giữ mức phóng khi mở bảng lọc
+2027-01-02 08:22:03.991 QuetTaiLieu[9764:32404] [SELFTEST] PASS mở bảng lọc: vẫn phóng 2,5× (2.5)
+2027-01-02 08:22:04.294 QuetTaiLieu[9764:32404] [SELFTEST] -- lọc Đen trắng
+2027-01-02 08:22:05.716 QuetTaiLieu[9764:32404] [SELFTEST] ảnh màn hình: 06_filter_bw.png (EditorViewController)
+2027-01-02 08:22:05.823 QuetTaiLieu[9764:32404] [SELFTEST] -- kiểm tra bộ lọc
+2027-01-02 08:22:05.824 QuetTaiLieu[9764:32404] [SELFTEST] PASS trang 1 dùng bộ lọc Đen trắng
+2027-01-02 08:22:05.824 QuetTaiLieu[9764:32404] [SELFTEST] PASS đổi bộ lọc khi đang phóng to: vẫn phóng 2,5× (2.5)
+2027-01-02 08:22:06.140 QuetTaiLieu[9764:32404] [SELFTEST] -- giữ So sánh khi đang phóng
+2027-01-02 08:22:07.212 QuetTaiLieu[9764:32404] [SELFTEST] ảnh màn hình: 06b_zoom_compare.png (EditorViewController)
+2027-01-02 08:22:07.317 QuetTaiLieu[9764:32404] [SELFTEST] -- thả So sánh, về vừa khung
+2027-01-02 08:22:08.145 QuetTaiLieu[9764:32404] [SELFTEST] -- kiểm tra về vừa khung
+2027-01-02 08:22:08.146 QuetTaiLieu[9764:32404] [SELFTEST] PASS về vừa khung: mức 1× (1.0)
+2027-01-02 08:22:08.146 QuetTaiLieu[9764:32404] [SELFTEST] PASS về vừa khung: ảnh trang nằm trong khung (370 / 402)
+2027-01-02 08:22:08.462 QuetTaiLieu[9764:32404] [SELFTEST] -- xoay trái
+2027-01-02 08:22:09.870 QuetTaiLieu[9764:32404] [SELFTEST] ảnh màn hình: 07_rotated.png (EditorViewController)
+2027-01-02 08:22:09.977 QuetTaiLieu[9764:32404] [SELFTEST] -- kiểm tra xoay
+2027-01-02 08:22:09.978 QuetTaiLieu[9764:32404] [SELFTEST] PASS trang 1 xoay 270°
+2027-01-02 08:22:10.279 QuetTaiLieu[9764:32404] [SELFTEST] -- đóng bảng lọc + mở màn hình cắt
+2027-01-02 08:22:12.164 QuetTaiLieu[9764:32404] [SELFTEST] ảnh màn hình: 08_crop_edit.png (CropViewController)
+2027-01-02 08:22:12.268 QuetTaiLieu[9764:32404] [SELFTEST] -- tắt Tự động cắt
+2027-01-02 08:22:13.683 QuetTaiLieu[9764:32404] [SELFTEST] ảnh màn hình: 08b_crop_auto_off.png (CropViewController)
+2027-01-02 08:22:13.791 QuetTaiLieu[9764:32404] [SELFTEST] -- kiểm tra tắt
+2027-01-02 08:22:13.793 QuetTaiLieu[9764:32404] [SELFTEST] PASS Tự động cắt: tắt -> khung toàn ảnh
+2027-01-02 08:22:14.108 QuetTaiLieu[9764:32404] [SELFTEST] -- bật lại Tự động cắt
+2027-01-02 08:22:15.233 QuetTaiLieu[9764:32404] [SELFTEST] -- kéo góc trên-trái
+2027-01-02 08:22:16.374 QuetTaiLieu[9764:32404] [SELFTEST] ảnh màn hình: 08c_crop_drag_loupe.png (CropViewController)
+2027-01-02 08:22:16.477 QuetTaiLieu[9764:32404] [SELFTEST] -- kiểm tra kéo tay
+2027-01-02 08:22:16.478 QuetTaiLieu[9764:32404] [SELFTEST] PASS kéo tay cầm -> tự tắt Tự động cắt
+2027-01-02 08:22:16.791 QuetTaiLieu[9764:32404] [SELFTEST] -- xác nhận vùng cắt
+2027-01-02 08:22:18.690 QuetTaiLieu[9764:32404] [SELFTEST] ảnh màn hình: 09_editor_after_crop.png (EditorViewController)
+2027-01-02 08:22:18.797 QuetTaiLieu[9764:32404] [SELFTEST] -- giữ So sánh
+2027-01-02 08:22:19.872 QuetTaiLieu[9764:32404] [SELFTEST] ảnh màn hình: 09b_compare.png (EditorViewController)
+2027-01-02 08:22:19.973 QuetTaiLieu[9764:32404] [SELFTEST] -- thả So sánh
+2027-01-02 08:22:20.285 QuetTaiLieu[9764:32404] [SELFTEST] -- sang trang 2
+2027-01-02 08:22:22.073 QuetTaiLieu[9764:32404] [SELFTEST] ảnh màn hình: 10_editor_page2.png (EditorViewController)
+2027-01-02 08:22:22.176 QuetTaiLieu[9764:32404] [SELFTEST] -- chụp lại trang 2
+2027-01-02 08:22:24.003 QuetTaiLieu[9764:32404] [SELFTEST] ảnh màn hình: 10b_camera_retake.png (CameraViewController)
+2027-01-02 08:22:24.108 QuetTaiLieu[9764:32404] [SELFTEST] -- chụp (chụp lại)
+2027-01-02 08:22:25.438 QuetTaiLieu[9764:32404] [SELFTEST] -- Tiếp tục (chụp lại)
+2027-01-02 08:22:28.577 QuetTaiLieu[9764:32404] [SELFTEST] ảnh màn hình: 10c_after_retake.png (EditorViewController)
+2027-01-02 08:22:28.684 QuetTaiLieu[9764:32404] [SELFTEST] -- kiểm tra chụp lại
+2027-01-02 08:22:28.686 QuetTaiLieu[9764:32404] [SELFTEST] PASS chụp lại thay ảnh trang 2, vẫn 3 trang
+2027-01-02 08:22:29.001 QuetTaiLieu[9764:32404] [SELFTEST] -- lưu tài liệu
+2027-01-02 08:22:30.593 QuetTaiLieu[9764:32404] [SELFTEST] ảnh màn hình: 11_document_after_edit.png (DocumentViewController)
+2027-01-02 08:22:30.699 QuetTaiLieu[9764:32404] [SELFTEST] -- Thêm trang
+2027-01-02 08:22:32.024 QuetTaiLieu[9764:32404] [SELFTEST] -- chụp (thêm trang)
+2027-01-02 08:22:33.358 QuetTaiLieu[9764:32404] [SELFTEST] -- Tiếp tục (thêm trang)
+2027-01-02 08:22:35.501 QuetTaiLieu[9764:32404] [SELFTEST] ảnh màn hình: 11b_editor_add_page.png (EditorViewController)
+2027-01-02 08:22:35.607 QuetTaiLieu[9764:32404] [SELFTEST] -- lưu (thêm trang)
+2027-01-02 08:22:37.432 QuetTaiLieu[9764:32404] [SELFTEST] ảnh màn hình: 11c_document_4_pages.png (DocumentViewController)
+2027-01-02 08:22:37.539 QuetTaiLieu[9764:32404] [SELFTEST] -- kiểm tra thêm trang
+2027-01-02 08:22:37.540 QuetTaiLieu[9764:32404] [SELFTEST] PASS Thêm trang: tài liệu có 4 trang
+2027-01-02 08:22:37.844 QuetTaiLieu[9764:32404] [SELFTEST] -- kiểm tra PDF sau chỉnh sửa
+2027-01-02 08:22:38.119 QuetTaiLieu[9764:32404] [SELFTEST] PASS PDF 4 trang: 783 KB, 4 trang, ghi theo luồng trùng bản trong bộ nhớ
+2027-01-02 08:22:38.434 QuetTaiLieu[9764:32404] [SELFTEST] -- chia sẻ PDF
+2027-01-02 08:22:44.259 QuetTaiLieu[9764:32404] [SELFTEST] ảnh màn hình: 12_share_pdf.png (UIActivityViewController)
+2027-01-02 08:22:44.368 QuetTaiLieu[9764:32404] [SELFTEST] -- đóng bảng chia sẻ
+2027-01-02 08:22:44.370 QuetTaiLieu[9764:32404] [SELFTEST] PASS chia sẻ PDF: bảng chia sẻ hiện ra sau khi tạo file ở luồng nền
+2027-01-02 08:22:45.698 QuetTaiLieu[9764:32404] [SELFTEST] -- chuyển sang Word rồi huỷ
+2027-01-02 08:22:45.711 QuetTaiLieu[9764:32404] [SELFTEST] PASS chuyển sang Word: bắt đầu chạy ở luồng nền
+2027-01-02 08:22:49.916 QuetTaiLieu[9764:32404] [SELFTEST] -- kiểm tra sau khi huỷ
+2027-01-02 08:22:49.919 QuetTaiLieu[9764:32404] [SELFTEST] PASS huỷ chuyển sang Word: không bật bảng chia sẻ
+2027-01-02 08:22:50.232 QuetTaiLieu[9764:32404] [SELFTEST] -- chia sẻ Word
+2027-01-02 08:22:51.423 QuetTaiLieu[9764:32404] [SELFTEST] ảnh màn hình: 12b_word_progress.png (DocumentViewController)
+2027-01-02 08:23:15.944 QuetTaiLieu[9764:32404] [SELFTEST] ảnh màn hình: 12c_share_word.png (UIActivityViewController)
+2027-01-02 08:23:16.046 QuetTaiLieu[9764:32404] [SELFTEST] -- đóng bảng chia sẻ (Word)
+2027-01-02 08:23:16.048 QuetTaiLieu[9764:32404] [SELFTEST] PASS chia sẻ Word: bảng chia sẻ hiện ra sau khi chuyển đổi ở luồng nền
+2027-01-02 08:23:17.380 QuetTaiLieu[9764:32404] [SELFTEST] -- về màn hình chính
+2027-01-02 08:23:18.531 QuetTaiLieu[9764:32404] [SELFTEST] -- mở máy ảnh (Đơn)
+2027-01-02 08:23:20.877 QuetTaiLieu[9764:32404] [SELFTEST] ảnh màn hình: 13_camera_single.png (CameraViewController)
+2027-01-02 08:23:20.982 QuetTaiLieu[9764:32404] [SELFTEST] -- chụp
+2027-01-02 08:23:23.170 QuetTaiLieu[9764:32404] [SELFTEST] ảnh màn hình: 14_crop_capture.png (CropViewController)
+2027-01-02 08:23:23.277 QuetTaiLieu[9764:32404] [SELFTEST] -- Tiếp tục
+2027-01-02 08:23:25.626 QuetTaiLieu[9764:32404] [SELFTEST] ảnh màn hình: 15_editor_from_camera.png (EditorViewController)
+2027-01-02 08:23:25.732 QuetTaiLieu[9764:32404] [SELFTEST] -- lưu
+2027-01-02 08:23:27.550 QuetTaiLieu[9764:32404] [SELFTEST] ảnh màn hình: 16_document_new.png (DocumentViewController)
+2027-01-02 08:23:27.656 QuetTaiLieu[9764:32404] [SELFTEST] -- kiểm tra tài liệu mới
+2027-01-02 08:23:27.661 QuetTaiLieu[9764:32404] [SELFTEST] PASS tài liệu chụp Đơn có 1 trang
+2027-01-02 08:23:27.662 QuetTaiLieu[9764:32404] [SELFTEST] PASS tài liệu chụp Đơn đã lưu
+2027-01-02 08:23:27.969 QuetTaiLieu[9764:32404] [SELFTEST] -- về màn hình chính
+2027-01-02 08:23:29.120 QuetTaiLieu[9764:32404] [SELFTEST] -- mở máy ảnh (Hàng loạt)
+2027-01-02 08:23:30.958 QuetTaiLieu[9764:32404] [SELFTEST] -- chụp 1
+2027-01-02 08:23:32.321 QuetTaiLieu[9764:32404] [SELFTEST] -- Tiếp tục 1
+2027-01-02 08:23:33.842 QuetTaiLieu[9764:32404] [SELFTEST] ảnh màn hình: 17_camera_batch_1.png (CameraViewController)
+2027-01-02 08:23:33.947 QuetTaiLieu[9764:32404] [SELFTEST] -- chụp 2
+2027-01-02 08:23:35.272 QuetTaiLieu[9764:32404] [SELFTEST] -- Tiếp tục 2
+2027-01-02 08:23:36.791 QuetTaiLieu[9764:32404] [SELFTEST] ảnh màn hình: 18_camera_batch_2.png (CameraViewController)
+2027-01-02 08:23:36.897 QuetTaiLieu[9764:32404] [SELFTEST] -- xem các trang đã chụp
+2027-01-02 08:23:40.187 QuetTaiLieu[9764:32404] [SELFTEST] ảnh màn hình: 19_editor_batch.png (EditorViewController)
+2027-01-02 08:23:40.291 QuetTaiLieu[9764:32404] [SELFTEST] -- lưu
+2027-01-02 08:23:42.078 QuetTaiLieu[9764:32404] [SELFTEST] ảnh màn hình: 20_document_batch.png (DocumentViewController)
+2027-01-02 08:23:42.184 QuetTaiLieu[9764:32404] [SELFTEST] -- kiểm tra tài liệu hàng loạt
+2027-01-02 08:23:42.186 QuetTaiLieu[9764:32404] [SELFTEST] PASS tài liệu Hàng loạt có 2 trang
+2027-01-02 08:23:42.466 QuetTaiLieu[9764:32404] [SELFTEST] PASS PDF 2 trang: 382 KB, 2 trang, ghi theo luồng trùng bản trong bộ nhớ
+2027-01-02 08:23:42.781 QuetTaiLieu[9764:32404] [SELFTEST] -- chọn khổ giấy PDF
+2027-01-02 08:23:44.620 QuetTaiLieu[9764:32404] [SELFTEST] ảnh màn hình: 21_pdf_size.png (UIAlertController)
+2027-01-02 08:23:44.724 QuetTaiLieu[9764:32404] [SELFTEST] -- đóng
+2027-01-02 08:23:45.635 QuetTaiLieu[9764:32404] [SELFTEST] -- về màn hình chính
+2027-01-02 08:23:46.995 QuetTaiLieu[9764:32404] [SELFTEST] -- nhập 1 ảnh
+2027-01-02 08:23:49.036 QuetTaiLieu[9764:32404] [SELFTEST] ảnh màn hình: 22_import_crop.png (CropViewController)
+2027-01-02 08:23:49.143 QuetTaiLieu[9764:32404] [SELFTEST] -- Xong (nhập ảnh)
+2027-01-02 08:23:52.077 QuetTaiLieu[9764:32404] [SELFTEST] ảnh màn hình: 23_import_editor.png (EditorViewController)
+2027-01-02 08:23:52.181 QuetTaiLieu[9764:32404] [SELFTEST] -- lưu (nhập ảnh)
+2027-01-02 08:23:53.515 QuetTaiLieu[9764:32404] [SELFTEST] ảnh màn hình: 24_import_document.png (DocumentViewController)
+2027-01-02 08:23:53.617 QuetTaiLieu[9764:32404] [SELFTEST] -- về màn hình chính
+2027-01-02 08:23:54.749 QuetTaiLieu[9764:32404] [SELFTEST] -- nhập nhiều ảnh
+2027-01-02 08:23:58.661 QuetTaiLieu[9764:32404] [SELFTEST] ảnh màn hình: 25_import_multi_editor.png (EditorViewController)
+2027-01-02 08:23:58.769 QuetTaiLieu[9764:32404] [SELFTEST] -- kiểm tra nhập nhiều ảnh
+2027-01-02 08:23:58.770 QuetTaiLieu[9764:32404] [SELFTEST] PASS nhập nhiều ảnh: 3 trang
+2027-01-02 08:23:59.084 QuetTaiLieu[9764:32404] [SELFTEST] -- lưu (nhập nhiều ảnh)
+2027-01-02 08:24:00.617 QuetTaiLieu[9764:32404] [SELFTEST] ảnh màn hình: 26_import_multi_document.png (DocumentViewController)
+2027-01-02 08:24:00.724 QuetTaiLieu[9764:32404] [SELFTEST] -- về màn hình chính
+2027-01-02 08:24:01.876 QuetTaiLieu[9764:32404] [SELFTEST] -- mở tài liệu 2 trang
+2027-01-02 08:24:02.191 QuetTaiLieu[9764:32404] [SELFTEST] -- đổi tên
+2027-01-02 08:24:03.363 QuetTaiLieu[9764:32404] [SELFTEST] ảnh màn hình: 28_renamed.png (DocumentViewController)
+2027-01-02 08:24:03.470 QuetTaiLieu[9764:32404] [SELFTEST] -- kiểm tra đổi tên
+2027-01-02 08:24:03.472 QuetTaiLieu[9764:32404] [SELFTEST] PASS đổi tên được lưu
+2027-01-02 08:24:03.784 QuetTaiLieu[9764:32404] [SELFTEST] -- mở trình chỉnh sửa để xoá trang
+2027-01-02 08:24:04.099 QuetTaiLieu[9764:32404] [SELFTEST] -- xoá trang 1
+2027-01-02 08:24:05.765 QuetTaiLieu[9764:32404] [SELFTEST] ảnh màn hình: 29_page_deleted.png (EditorViewController)
+2027-01-02 08:24:05.878 QuetTaiLieu[9764:32404] [SELFTEST] -- kiểm tra xoá trang
+2027-01-02 08:24:05.880 QuetTaiLieu[9764:32404] [SELFTEST] PASS xoá trang: còn 1 trang
+2027-01-02 08:24:06.822 QuetTaiLieu[9764:32404] [SELFTEST] -- xoá tài liệu
+2027-01-02 08:24:07.138 QuetTaiLieu[9764:32404] [SELFTEST] -- tải lại
+2027-01-02 08:24:08.717 QuetTaiLieu[9764:32404] [SELFTEST] ảnh màn hình: 30_home_final.png (HomeViewController)
+2027-01-02 08:24:08.824 QuetTaiLieu[9764:32404] [SELFTEST] -- kiểm tra danh sách
+2027-01-02 08:24:08.826 QuetTaiLieu[9764:32404] [SELFTEST] PASS xoá tài liệu: còn 4 tài liệu (4)
+2027-01-02 08:24:09.139 QuetTaiLieu[9764:32404] [SELFTEST] -- nhập 12 ảnh lớn
+2027-01-02 08:24:34.716 QuetTaiLieu[9764:32404] [SELFTEST] -- thời gian xử lý
+2027-01-02 08:24:34.720 QuetTaiLieu[9764:32404] [SELFTEST]    nhập + xử lý 12 ảnh 12 MP: 25.6s
+2027-01-02 08:24:36.207 QuetTaiLieu[9764:32404] [SELFTEST] ảnh màn hình: 31_stress_editor.png (EditorViewController)
+2027-01-02 08:24:36.315 QuetTaiLieu[9764:32404] [SELFTEST] -- lưu (12 ảnh)
+2027-01-02 08:24:37.939 QuetTaiLieu[9764:32404] [SELFTEST] ảnh màn hình: 32_stress_document.png (DocumentViewController)
+2027-01-02 08:24:38.045 QuetTaiLieu[9764:32404] [SELFTEST] -- kiểm tra 12 trang
+2027-01-02 08:24:38.047 QuetTaiLieu[9764:32404] [SELFTEST] PASS nhập 12 ảnh lớn: tài liệu 12 trang
+2027-01-02 08:24:38.487 QuetTaiLieu[9764:32404] [SELFTEST] PASS PDF 12 trang: 6897 KB, 12 trang, ghi theo luồng trùng bản trong bộ nhớ
+2027-01-02 08:24:38.790 QuetTaiLieu[9764:32404] [SELFTEST] -- về màn hình chính
+2027-01-02 08:24:39.932 QuetTaiLieu[9764:32404] [SELFTEST] -- kiểm tra danh sách cuối
+2027-01-02 08:24:39.934 QuetTaiLieu[9764:32404] [SELFTEST] PASS danh sách cuối: 5 tài liệu (5)
+2027-01-02 08:24:40.238 QuetTaiLieu[9764:32404] [SELFTEST] -- nhập ảnh có ngón tay + chữ viết tay
+2027-01-02 08:24:41.822 QuetTaiLieu[9764:32404] [SELFTEST] -- Xong (ảnh chỉnh sửa)
+2027-01-02 08:24:44.784 QuetTaiLieu[9764:32404] [SELFTEST] ảnh màn hình: 40_finger_banner.png (EditorViewController)
+2027-01-02 08:24:44.891 QuetTaiLieu[9764:32404] [SELFTEST] -- kiểm tra dải công cụ
+2027-01-02 08:24:44.905 QuetTaiLieu[9764:32404] [SELFTEST] PASS dải công cụ: bốn công cụ đầu hiện trọn (mép phải nút thứ tư 280 / thấy được 322), nút đủ rộng cho nhãn (Cắt 60, Bên trái 60, Bộ lọc 60, Xóa thông minh 100, Chụp lại 60, Ký tên 60, Thêm văn bản 91, Brush 60, Khảm 60, Thêm hình mờ 92, Cắt dán 60, Tiêu đề trang 87)
+2027-01-02 08:24:45.209 QuetTaiLieu[9764:32404] [SELFTEST] -- kiểm tra lời nhắc ngón tay
+2027-01-02 08:24:45.214 QuetTaiLieu[9764:32404] [SELFTEST] PASS phát hiện ngón tay giữ giấy trên ảnh thử (finger=Optional(1))
+2027-01-02 08:24:45.215 QuetTaiLieu[9764:32404] [SELFTEST] PASS hiện lời nhắc 'Phát hiện ngón tay'
+2027-01-02 08:24:45.619 QuetTaiLieu[9764:32404] [SELFTEST] -- Gỡ bỏ
+2027-01-02 08:24:47.248 QuetTaiLieu[9764:32404] [SELFTEST] ảnh màn hình: 41_finger_removed.png (EditorViewController)
+2027-01-02 08:24:47.355 QuetTaiLieu[9764:32404] [SELFTEST] -- kiểm tra gỡ ngón tay
+2027-01-02 08:24:47.356 QuetTaiLieu[9764:32404] [SELFTEST] PASS Gỡ bỏ -> bộ lọc Thần kỳ, lời nhắc ẩn
+2027-01-02 08:24:47.372 QuetTaiLieu[9764:32404] [SELFTEST] PASS Thần kỳ gỡ ngón tay (màu da 0.9939 -> 0.0000)
+2027-01-02 08:24:47.382 QuetTaiLieu[9764:32404] [SELFTEST] PASS Thần kỳ giữ chữ in (0.2023 -> 0.1977)
+2027-01-02 08:24:47.692 QuetTaiLieu[9764:32404] [SELFTEST] -- mở bảng lọc
+2027-01-02 08:24:47.695 QuetTaiLieu[9764:32404] The behavior of the UICollectionViewFlowLayout is not defined because:
+2027-01-02 08:24:47.695 QuetTaiLieu[9764:32404] the item height must be less than the height of the UICollectionView minus the section insets top and bottom values, minus the content insets top and bottom values.
+2027-01-02 08:24:47.697 QuetTaiLieu[9764:32404] The relevant UICollectionViewFlowLayout instance is <UICollectionViewFlowLayout: 0x10135b6a0>, and it is attached to <UICollectionView: 0x1021bfa00; frame = (0 108; 402 402); clipsToBounds = YES; gestureRecognizers = <NSArray: 0x600000d14c60>; animations = { bounds.size=<CABasicAnimation: 0x6000002f5040>; position=<CABasicAnimation: 0x6000002f60c0>; }; backgroundColor = UIExtendedGrayColorSpace 0 0; layer = <CALayer: 0x600000ce2b20>; contentOffset: {0, 0}; contentSize: {402, 592}; adjustedContentInset: {0, 0, 0, 0}; layout: <UICollectionViewFlowLayout: 0x10135b6a0>; dataSource: <QuetTaiLieu.EditorViewController: 0x10208f000>>.
+2027-01-02 08:24:47.697 QuetTaiLieu[9764:32404] Make a symbolic breakpoint at UICollectionViewFlowLayoutBreakForInvalidSizes to catch this in the debugger.
+2027-01-02 08:24:49.781 QuetTaiLieu[9764:32404] [SELFTEST] ảnh màn hình: 42_filters_new.png (EditorViewController)
+2027-01-02 08:24:49.883 QuetTaiLieu[9764:32404] [SELFTEST] -- Khử nhiễu
+2027-01-02 08:24:51.024 QuetTaiLieu[9764:32404] [SELFTEST] ảnh màn hình: 42b_filter_denoise.png (EditorViewController)
+2027-01-02 08:24:51.127 QuetTaiLieu[9764:32404] [SELFTEST] -- Không bóng
+2027-01-02 08:24:52.258 QuetTaiLieu[9764:32404] [SELFTEST] ảnh màn hình: 42c_filter_noshadow.png (EditorViewController)
+2027-01-02 08:24:52.365 QuetTaiLieu[9764:32404] [SELFTEST] -- Ko viết tay
+2027-01-02 08:24:53.477 QuetTaiLieu[9764:32404] [SELFTEST] ảnh màn hình: 42d_filter_nohand.png (EditorViewController)
+2027-01-02 08:24:53.582 QuetTaiLieu[9764:32404] [SELFTEST] -- kiểm tra Ko viết tay
+2027-01-02 08:24:53.608 QuetTaiLieu[9764:32404] [SELFTEST] PASS Ko viết tay xoá nét bút xanh (0.0603 -> 0.0000)
+2027-01-02 08:24:53.610 QuetTaiLieu[9764:32404] [SELFTEST] PASS Ko viết tay giữ con dấu đỏ (0.1646)
+2027-01-02 08:24:53.912 QuetTaiLieu[9764:32404] [SELFTEST] -- ✓ giữ bộ lọc
+2027-01-02 08:24:54.854 QuetTaiLieu[9764:32404] [SELFTEST] -- lời nhắc hiện lại rồi tắt hẳn
+2027-01-02 08:24:54.855 QuetTaiLieu[9764:32404] [SELFTEST] PASS bỏ bộ lọc Thần kỳ -> lời nhắc ngón tay hiện lại
+2027-01-02 08:24:54.857 QuetTaiLieu[9764:32404] [SELFTEST] PASS ✕ tắt lời nhắc cho trang này
+2027-01-02 08:24:55.171 QuetTaiLieu[9764:32404] [SELFTEST] -- mở bảng lọc + Đen trắng
+2027-01-02 08:24:55.176 QuetTaiLieu[9764:32404] The behavior of the UICollectionViewFlowLayout is not defined because:
+2027-01-02 08:24:55.176 QuetTaiLieu[9764:32404] the item height must be less than the height of the UICollectionView minus the section insets top and bottom values, minus the content insets top and bottom values.
+2027-01-02 08:24:55.176 QuetTaiLieu[9764:32404] The relevant UICollectionViewFlowLayout instance is <UICollectionViewFlowLayout: 0x10135b6a0>, and it is attached to <UICollectionView: 0x1021bfa00; frame = (0 108; 402 402); clipsToBounds = YES; gestureRecognizers = <NSArray: 0x600000d14c60>; animations = { bounds.size=<CABasicAnimation: 0x600000395540>; position=<CABasicAnimation: 0x600000397160>; }; backgroundColor = UIExtendedGrayColorSpace 0 0; layer = <CALayer: 0x600000ce2b20>; contentOffset: {0, 0}; contentSize: {402, 592}; adjustedContentInset: {0, 0, 0, 0}; layout: <UICollectionViewFlowLayout: 0x10135b6a0>; dataSource: <QuetTaiLieu.EditorViewController: 0x10208f000>>.
+2027-01-02 08:24:55.176 QuetTaiLieu[9764:32404] Make a symbolic breakpoint at UICollectionViewFlowLayoutBreakForInvalidSizes to catch this in the debugger.
+2027-01-02 08:24:55.479 QuetTaiLieu[9764:32404] [SELFTEST] -- ✕ trả lại bộ lọc cũ
+2027-01-02 08:24:55.797 QuetTaiLieu[9764:32404] [SELFTEST] -- kiểm tra ✕
+2027-01-02 08:24:55.798 QuetTaiLieu[9764:32404] [SELFTEST] PASS ✕ ở bảng lọc trả lại bộ lọc lúc mở bảng
+2027-01-02 08:24:56.113 QuetTaiLieu[9764:32404] [SELFTEST] -- về bộ lọc Tăng cường
+2027-01-02 08:24:56.116 QuetTaiLieu[9764:32404] The behavior of the UICollectionViewFlowLayout is not defined because:
+2027-01-02 08:24:56.116 QuetTaiLieu[9764:32404] the item height must be less than the height of the UICollectionView minus the section insets top and bottom values, minus the content insets top and bottom values.
+2027-01-02 08:24:56.117 QuetTaiLieu[9764:32404] The relevant UICollectionViewFlowLayout instance is <UICollectionViewFlowLayout: 0x10135b6a0>, and it is attached to <UICollectionView: 0x1021bfa00; frame = (0 108; 402 402); clipsToBounds = YES; gestureRecognizers = <NSArray: 0x600000d14c60>; animations = { bounds.size=<CABasicAnimation: 0x6000002f4100>; position=<CABasicAnimation: 0x6000002f60a0>; }; backgroundColor = UIExtendedGrayColorSpace 0 0; layer = <CALayer: 0x600000ce2b20>; contentOffset: {0, 0}; contentSize: {402, 592}; adjustedContentInset: {0, 0, 0, 0}; layout: <UICollectionViewFlowLayout: 0x10135b6a0>; dataSource: <QuetTaiLieu.EditorViewController: 0x10208f000>>.
+2027-01-02 08:24:56.117 QuetTaiLieu[9764:32404] Make a symbolic breakpoint at UICollectionViewFlowLayoutBreakForInvalidSizes to catch this in the debugger.
+2027-01-02 08:24:56.430 QuetTaiLieu[9764:32404] [SELFTEST] -- mở Xóa thông minh
+2027-01-02 08:24:57.945 QuetTaiLieu[9764:32404] [SELFTEST] ảnh màn hình: 43_erase_open.png (EraseViewController)
+2027-01-02 08:24:58.047 QuetTaiLieu[9764:32404] [SELFTEST] -- kiểm tra hàng công cụ Xóa thông minh
+2027-01-02 08:24:58.048 QuetTaiLieu[9764:32404] [SELFTEST] PASS Xóa thông minh: hàng công cụ nằm trọn bề ngang, nhãn không bị cắt (Bút 68, Hình chữ nhật 102, Thần kỳ 70, Viết tay 68, Xóa văn bản 93; hàng 402 / màn hình 402)
+2027-01-02 08:24:58.364 QuetTaiLieu[9764:32404] [SELFTEST] -- Bút: tô lên dòng NGƯỜI LẬP
+2027-01-02 08:24:58.668 QuetTaiLieu[9764:32404] [SELFTEST] -- Hình chữ nhật quanh con dấu
+2027-01-02 08:24:59.610 QuetTaiLieu[9764:32404] [SELFTEST] ảnh màn hình: 43b_erase_pen_rect.png (EraseViewController)
+2027-01-02 08:24:59.715 QuetTaiLieu[9764:32404] [SELFTEST] -- Thần kỳ: tô sơ qua nét bút xanh
+2027-01-02 08:25:00.030 QuetTaiLieu[9764:32404] [SELFTEST] -- Xóa văn bản trong bảng
+2027-01-02 08:25:00.336 QuetTaiLieu[9764:32404] [SELFTEST] -- Viết tay
+2027-01-02 08:25:01.354 QuetTaiLieu[9764:32404] [SELFTEST] ảnh màn hình: 43c_erase_all.png (EraseViewController)
+2027-01-02 08:25:01.457 QuetTaiLieu[9764:32404] [SELFTEST] -- hoàn tác
+2027-01-02 08:25:01.766 QuetTaiLieu[9764:32404] [SELFTEST] -- kiểm tra hoàn tác + làm lại
+2027-01-02 08:25:01.768 QuetTaiLieu[9764:32404] [SELFTEST] PASS hoàn tác bỏ thao tác cuối (4)
+2027-01-02 08:25:02.323 QuetTaiLieu[9764:32404] [SELFTEST] -- giữ So sánh
+2027-01-02 08:25:03.310 QuetTaiLieu[9764:32404] [SELFTEST] ảnh màn hình: 43d_erase_compare.png (EraseViewController)
+2027-01-02 08:25:03.417 QuetTaiLieu[9764:32404] [SELFTEST] -- thả So sánh + ✓
+2027-01-02 08:25:03.418 QuetTaiLieu[9764:32404] [SELFTEST] PASS 5 thao tác xoá theo thứ tự ([0, 1, 2, 3, 4])
+2027-01-02 08:25:05.585 QuetTaiLieu[9764:32404] [SELFTEST] ảnh màn hình: 44_erase_applied.png (EditorViewController)
+2027-01-02 08:25:05.688 QuetTaiLieu[9764:32404] [SELFTEST] -- kiểm tra ảnh sau Xóa thông minh
+2027-01-02 08:25:05.689 QuetTaiLieu[9764:32404] [SELFTEST] PASS trang lưu 5 thao tác xoá
+2027-01-02 08:25:05.708 QuetTaiLieu[9764:32404] [SELFTEST] PASS xoá chữ 'NGƯỜI LẬP' (Bút): 0.2023 -> 0.0000
+2027-01-02 08:25:05.724 QuetTaiLieu[9764:32404] [SELFTEST] PASS xoá con dấu (Hình chữ nhật): 0.1915 -> 0.0000
+2027-01-02 08:25:05.736 QuetTaiLieu[9764:32404] [SELFTEST] PASS xoá nét bút xanh dưới (Thần kỳ): 0.0603 -> 0.0000
+2027-01-02 08:25:05.748 QuetTaiLieu[9764:32404] [SELFTEST] PASS xoá chữ trong bảng (Xóa văn bản): 0.1984 -> 0.0000
+2027-01-02 08:25:05.759 QuetTaiLieu[9764:32404] [SELFTEST] PASS xoá nét bút xanh trên (Viết tay): 0.1022 -> 0.0000
+2027-01-02 08:25:05.773 QuetTaiLieu[9764:32404] [SELFTEST] PASS Xóa văn bản giữ đường kẻ bảng (0.1346)
+2027-01-02 08:25:06.076 QuetTaiLieu[9764:32404] [SELFTEST] -- mở Đánh dấu (Brush)
+2027-01-02 08:25:07.469 QuetTaiLieu[9764:32404] [SELFTEST] -- kiểm tra hàng công cụ Đánh dấu
+2027-01-02 08:25:07.471 QuetTaiLieu[9764:32404] [SELFTEST] PASS Đánh dấu: hàng công cụ nằm trọn bề ngang, nhãn không bị cắt (Ký tên 66, Thêm văn bản 101, Brush 66, Khảm 66, Thêm hình mờ 102; hàng 402 / màn hình 402)
+2027-01-02 08:25:07.785 QuetTaiLieu[9764:32404] [SELFTEST] -- Brush đen + đỏ
+2027-01-02 08:25:08.102 QuetTaiLieu[9764:32404] [SELFTEST] -- Khảm
+2027-01-02 08:25:09.021 QuetTaiLieu[9764:32404] [SELFTEST] ảnh màn hình: 45_markup_brush_mosaic.png (MarkupViewController)
+2027-01-02 08:25:09.126 QuetTaiLieu[9764:32404] [SELFTEST] -- Thêm văn bản + hình mờ
+2027-01-02 08:25:10.114 QuetTaiLieu[9764:32404] [SELFTEST] ảnh màn hình: 45b_markup_text_watermark.png (MarkupViewController)
+2027-01-02 08:25:10.221 QuetTaiLieu[9764:32404] [SELFTEST] -- Ký tên: mở bảng ký
+2027-01-02 08:25:11.142 QuetTaiLieu[9764:32404] [SELFTEST] -- ký
+2027-01-02 08:25:12.100 QuetTaiLieu[9764:32404] [SELFTEST] ảnh màn hình: 45c_sign_pad.png (MarkupViewController)
+2027-01-02 08:25:12.202 QuetTaiLieu[9764:32404] [SELFTEST] -- Lưu chữ ký
+2027-01-02 08:25:13.364 QuetTaiLieu[9764:32404] [SELFTEST] ảnh màn hình: 45d_sign_placed.png (MarkupViewController)
+2027-01-02 08:25:13.476 QuetTaiLieu[9764:32404] [SELFTEST] -- kiểm tra chữ ký + kéo
+2027-01-02 08:25:13.476 QuetTaiLieu[9764:32404] [SELFTEST] PASS lưu chữ ký: bảng ký đóng, có 6 đánh dấu (6)
+2027-01-02 08:25:13.477 QuetTaiLieu[9764:32404] [SELFTEST] PASS chữ ký được lưu vào thư viện
+2027-01-02 08:25:14.372 QuetTaiLieu[9764:32404] [SELFTEST] ảnh màn hình: 45e_sign_moved.png (MarkupViewController)
+2027-01-02 08:25:14.478 QuetTaiLieu[9764:32404] [SELFTEST] -- kiểm tra kéo + hoàn tác / làm lại
+2027-01-02 08:25:14.479 QuetTaiLieu[9764:32404] [SELFTEST] PASS kéo chữ ký tới vị trí mới (0.72, 0.9)
+2027-01-02 08:25:14.482 QuetTaiLieu[9764:32404] [SELFTEST] PASS hoàn tác trả chữ ký về chỗ cũ
+2027-01-02 08:25:14.485 QuetTaiLieu[9764:32404] [SELFTEST] PASS 6 đánh dấu theo thứ tự ([0, 0, 1, 2, 4, 3])
+2027-01-02 08:25:16.382 QuetTaiLieu[9764:32404] [SELFTEST] ảnh màn hình: 46_markup_applied.png (EditorViewController)
+2027-01-02 08:25:16.489 QuetTaiLieu[9764:32404] [SELFTEST] -- kiểm tra ảnh sau Đánh dấu
+2027-01-02 08:25:16.491 QuetTaiLieu[9764:32404] [SELFTEST] PASS trang lưu 6 đánh dấu
+2027-01-02 08:25:16.492 QuetTaiLieu[9764:32404] [SELFTEST] PASS file chữ ký nằm trong thư mục tài liệu
+2027-01-02 08:25:16.510 QuetTaiLieu[9764:32404] [SELFTEST] PASS ảnh kết quả có nét brush đỏ (1.0000)
+2027-01-02 08:25:16.813 QuetTaiLieu[9764:32404] [SELFTEST] -- Tiêu đề trang
+2027-01-02 08:25:18.683 QuetTaiLieu[9764:32404] [SELFTEST] ảnh màn hình: 48_header.png (EditorViewController)
+2027-01-02 08:25:18.788 QuetTaiLieu[9764:32404] [SELFTEST] -- kiểm tra tiêu đề trang
+2027-01-02 08:25:18.789 QuetTaiLieu[9764:32404] [SELFTEST] PASS tiêu đề trang được điền số trang (BB_2026
+1/1)
+2027-01-02 08:25:18.801 QuetTaiLieu[9764:32404] [SELFTEST] PASS ảnh kết quả có dòng tiêu đề ở lề trên (0.0000 -> 0.0488)
+2027-01-02 08:25:19.107 QuetTaiLieu[9764:32404] [SELFTEST] -- mở màn hình cắt
+2027-01-02 08:25:20.458 QuetTaiLieu[9764:32404] [SELFTEST] -- tắt Tự động cắt
+2027-01-02 08:25:21.611 QuetTaiLieu[9764:32404] [SELFTEST] -- Xong (cắt lại)
+2027-01-02 08:25:24.030 QuetTaiLieu[9764:32404] [SELFTEST] ảnh màn hình: 47_markup_recrop.png (EditorViewController)
+2027-01-02 08:25:24.137 QuetTaiLieu[9764:32404] [SELFTEST] -- kiểm tra cắt lại
+2027-01-02 08:25:24.140 QuetTaiLieu[9764:32404] [SELFTEST] PASS cắt lại: đánh dấu đi theo vùng cắt mới (còn 6)
+2027-01-02 08:25:24.143 QuetTaiLieu[9764:32404] [SELFTEST] PASS cắt lại: vẫn còn 5 thao tác xoá
+2027-01-02 08:25:24.717 QuetTaiLieu[9764:32404] [SELFTEST] -- Ký tên trên trang đã xoay
+2027-01-02 08:25:26.111 QuetTaiLieu[9764:32404] [SELFTEST] -- chọn chữ ký trong thư viện
+2027-01-02 08:25:26.112 QuetTaiLieu[9764:32404] [SELFTEST] PASS đã có chữ ký trong thư viện -> không tự mở bảng ký
+2027-01-02 08:25:27.062 QuetTaiLieu[9764:32404] [SELFTEST] ảnh màn hình: 47b_sign_rotated.png (MarkupViewController)
+2027-01-02 08:25:27.169 QuetTaiLieu[9764:32404] [SELFTEST] -- ✓ (chữ ký thứ hai)
+2027-01-02 08:25:27.169 QuetTaiLieu[9764:32404] [SELFTEST] PASS chữ ký trên trang đã xoay nằm thẳng theo chiều hiển thị (góc 90)
+2027-01-02 08:25:27.745 QuetTaiLieu[9764:32404] [SELFTEST] -- Cắt dán 4 trang mỗi tờ
+2027-01-02 08:25:30.796 QuetTaiLieu[9764:32404] [SELFTEST] ảnh màn hình: 49_collage.png (DocumentViewController)
+2027-01-02 08:25:30.902 QuetTaiLieu[9764:32404] [SELFTEST] -- kiểm tra tài liệu ghép
+2027-01-02 08:25:30.903 QuetTaiLieu[9764:32404] [SELFTEST] PASS tờ ghép là A4 dọc 2480x3508 (2480x3508)
+2027-01-02 08:25:30.904 QuetTaiLieu[9764:32404] [SELFTEST] PASS Cắt dán tạo tài liệu mới 1 tờ (Scan 02-01-2027 08.24 - ghép)
+2027-01-02 08:25:31.209 QuetTaiLieu[9764:32404] [SELFTEST] -- xoá tài liệu ghép + gỡ tiêu đề
+2027-01-02 08:25:31.781 QuetTaiLieu[9764:32404] [SELFTEST] -- lưu tài liệu đã chỉnh sửa
+2027-01-02 08:25:31.782 QuetTaiLieu[9764:32404] [SELFTEST] PASS gỡ tiêu đề trang
+2027-01-02 08:25:33.263 QuetTaiLieu[9764:32404] [SELFTEST] ảnh màn hình: 50_beauty_document.png (DocumentViewController)
+2027-01-02 08:25:33.366 QuetTaiLieu[9764:32404] [SELFTEST] -- kiểm tra PDF + dọn dẹp
+2027-01-02 08:25:33.698 QuetTaiLieu[9764:32404] [SELFTEST] PASS PDF 1 trang: 385 KB, 1 trang, ghi theo luồng trùng bản trong bộ nhớ
+2027-01-02 08:25:33.699 QuetTaiLieu[9764:32404] [SELFTEST] PASS tài liệu lưu đủ chỉnh sửa (7 đánh dấu, 5 thao tác xoá)
+2027-01-02 08:25:34.819 QuetTaiLieu[9764:32404] [SELFTEST] -- nhập ảnh biểu mẫu giấy nhàu
+2027-01-02 08:25:35.759 QuetTaiLieu[9764:32404] [SELFTEST] -- Xong (giấy nhàu)
+2027-01-02 08:25:38.700 QuetTaiLieu[9764:32404] [SELFTEST] ảnh màn hình: 51_flatten_default.png (EditorViewController)
+2027-01-02 08:25:38.806 QuetTaiLieu[9764:32404] [SELFTEST] -- ảnh đối chứng: bộ lọc Tăng cường
+2027-01-02 08:25:38.808 QuetTaiLieu[9764:32404] [SELFTEST] bộ lọc mặc định của trang mới: Tăng cường (1)
+2027-01-02 08:25:39.118 QuetTaiLieu[9764:32404] [SELFTEST] -- đo ảnh bộ lọc Tăng cường
+2027-01-02 08:25:39.125 QuetTaiLieu[9764:32404] [SELFTEST] PASS ảnh đối chứng dùng bộ lọc Tăng cường (1)
+2027-01-02 08:25:39.518 QuetTaiLieu[9764:32404] [SELFTEST] -- mở bảng lọc + Làm phẳng
+2027-01-02 08:25:39.520 QuetTaiLieu[9764:32404] The behavior of the UICollectionViewFlowLayout is not defined because:
+2027-01-02 08:25:39.520 QuetTaiLieu[9764:32404] the item height must be less than the height of the UICollectionView minus the section insets top and bottom values, minus the content insets top and bottom values.
+2027-01-02 08:25:39.521 QuetTaiLieu[9764:32404] The relevant UICollectionViewFlowLayout instance is <UICollectionViewFlowLayout: 0x1013c8170>, and it is attached to <UICollectionView: 0x1021bfa00; frame = (0 108; 402 402); clipsToBounds = YES; gestureRecognizers = <NSArray: 0x600000da81e0>; animations = { bounds.size=<CABasicAnimation: 0x6000002cc980>; position=<CABasicAnimation: 0x600000283da0>; }; backgroundColor = UIExtendedGrayColorSpace 0 0; layer = <CALayer: 0x600000da8d50>; contentOffset: {0, 0}; contentSize: {402, 592}; adjustedContentInset: {0, 0, 0, 0}; layout: <UICollectionViewFlowLayout: 0x1013c8170>; dataSource: <QuetTaiLieu.EditorViewController: 0x102200600>>.
+2027-01-02 08:25:39.521 QuetTaiLieu[9764:32404] Make a symbolic breakpoint at UICollectionViewFlowLayoutBreakForInvalidSizes to catch this in the debugger.
+2027-01-02 08:25:41.605 QuetTaiLieu[9764:32404] [SELFTEST] ảnh màn hình: 52_filter_flatten.png (EditorViewController)
+2027-01-02 08:25:41.712 QuetTaiLieu[9764:32404] [SELFTEST] -- kiểm tra Làm phẳng
+2027-01-02 08:25:41.713 QuetTaiLieu[9764:32404] [SELFTEST] PASS trang dùng bộ lọc Làm phẳng
+2027-01-02 08:25:41.782 QuetTaiLieu[9764:32404] [SELFTEST] PASS ảnh thử có bảng uốn lượn, nếp gấp, con dấu, chữ ký, chữ ở vị trí mong đợi (Tăng cường: 0 hàng kẻ thẳng, nếp gấp 0.0192, đỏ 0.1617, xanh 0.0578, chữ 0.0785)
+2027-01-02 08:25:41.783 QuetTaiLieu[9764:32404] [SELFTEST] PASS Làm phẳng nắn thẳng đường kẻ bảng (hàng kẻ thẳng 0 -> 24)
+2027-01-02 08:25:41.784 QuetTaiLieu[9764:32404] [SELFTEST] PASS Làm phẳng xoá vệt nếp gấp trên giấy trắng (0.0192 -> 0.0000)
+2027-01-02 08:25:41.785 QuetTaiLieu[9764:32404] [SELFTEST] PASS Làm phẳng giữ con dấu đỏ (0.1617 -> 0.1510)
+2027-01-02 08:25:41.785 QuetTaiLieu[9764:32404] [SELFTEST] PASS Làm phẳng giữ chữ ký bút xanh (0.0578 -> 0.0370)
+2027-01-02 08:25:41.786 QuetTaiLieu[9764:32404] [SELFTEST] PASS Làm phẳng giữ chữ trong bảng (0.0785 -> 0.0436)
+2027-01-02 08:25:42.102 QuetTaiLieu[9764:32404] [SELFTEST] -- kết hợp: thêm Thần kỳ vào Làm phẳng
+2027-01-02 08:25:44.014 QuetTaiLieu[9764:32404] [SELFTEST] ảnh màn hình: 52b_filter_flatten_magicpro.png (EditorViewController)
+2027-01-02 08:25:44.120 QuetTaiLieu[9764:32404] [SELFTEST] -- kiểm tra Làm phẳng + Thần kỳ
+2027-01-02 08:25:44.122 QuetTaiLieu[9764:32404] [SELFTEST] PASS trang dùng bộ lọc kết hợp Làm phẳng + Thần kỳ (66080, cần 66080)
+2027-01-02 08:25:44.123 QuetTaiLieu[9764:32404] [SELFTEST] PASS tiêu đề bảng lọc hiện tên bộ lọc kết hợp (Bộ lọc: Làm phẳng + Thần kỳ)
+2027-01-02 08:25:44.210 QuetTaiLieu[9764:32404] [SELFTEST] PASS Làm phẳng + Thần kỳ nắn thẳng đường kẻ bảng (hàng kẻ thẳng 24)
+2027-01-02 08:25:44.213 QuetTaiLieu[9764:32404] [SELFTEST] PASS Làm phẳng + Thần kỳ giữ con dấu, chữ ký, chữ (đỏ 0.1510, xanh 0.0370, chữ 0.0436)
+2027-01-02 08:25:44.523 QuetTaiLieu[9764:32404] [SELFTEST] -- kết hợp: bỏ Thần kỳ
+2027-01-02 08:25:45.471 QuetTaiLieu[9764:32404] [SELFTEST] -- kiểm tra về lại Làm phẳng
+2027-01-02 08:25:45.474 QuetTaiLieu[9764:32404] [SELFTEST] PASS bỏ Thần kỳ khỏi tập: trang về lại bộ lọc Làm phẳng (9)
+2027-01-02 08:25:45.477 QuetTaiLieu[9764:32404] [SELFTEST] PASS tiêu đề bảng lọc về lại "Bộ lọc" (Bộ lọc)
+2027-01-02 08:25:45.788 QuetTaiLieu[9764:32404] [SELFTEST] -- ✓ giữ bộ lọc
+2027-01-02 08:25:46.722 QuetTaiLieu[9764:32404] [SELFTEST] -- mở Xóa thông minh (Làm phẳng)
+2027-01-02 08:25:48.437 QuetTaiLieu[9764:32404] [SELFTEST] ảnh màn hình: 52a_flatten_erase.png (EraseViewController)
+2027-01-02 08:25:48.545 QuetTaiLieu[9764:32404] [SELFTEST] -- kiểm tra xem trước Xóa thông minh (Làm phẳng)
+2027-01-02 08:25:48.549 QuetTaiLieu[9764:32404] [SELFTEST] PASS xem trước Xóa thông minh của trang Làm phẳng chưa nắn (hàng kẻ thẳng 0)
+2027-01-02 08:25:48.550 QuetTaiLieu[9764:32404] [SELFTEST] PASS xem trước Xóa thông minh đã làm sạch nếp gấp (0.0000)
+2027-01-02 08:25:48.856 QuetTaiLieu[9764:32404] [SELFTEST] -- Hình chữ nhật quanh con dấu (Làm phẳng)
+2027-01-02 08:25:49.674 QuetTaiLieu[9764:32404] [SELFTEST] -- ✓ Xóa thông minh (Làm phẳng)
+2027-01-02 08:25:51.389 QuetTaiLieu[9764:32404] [SELFTEST] -- kiểm tra xoá con dấu (Làm phẳng)
+2027-01-02 08:25:51.427 QuetTaiLieu[9764:32404] [SELFTEST] PASS trang Làm phẳng lưu 1 thao tác xoá
+2027-01-02 08:25:51.428 QuetTaiLieu[9764:32404] [SELFTEST] PASS xoá con dấu trên trang Làm phẳng (đỏ 0.0000)
+2027-01-02 08:25:51.429 QuetTaiLieu[9764:32404] [SELFTEST] PASS xoá con dấu giữ chữ ký, trang vẫn nắn thẳng (xanh 0.0370, hàng kẻ thẳng 24)
+2027-01-02 08:25:51.441 QuetTaiLieu[9764:32404] [SELFTEST] PASS có đường kẻ ngang thẳng trên ảnh kết quả Làm phẳng (12 đường)
+2027-01-02 08:25:51.756 QuetTaiLieu[9764:32404] [SELFTEST] -- mở Đánh dấu (Làm phẳng)
+2027-01-02 08:25:53.728 QuetTaiLieu[9764:32404] [SELFTEST] ảnh màn hình: 52b_flatten_markup.png (MarkupViewController)
+2027-01-02 08:25:53.836 QuetTaiLieu[9764:32404] [SELFTEST] -- kiểm tra xem trước Đánh dấu (Làm phẳng) + brush dọc đường kẻ
+2027-01-02 08:25:53.840 QuetTaiLieu[9764:32404] [SELFTEST] PASS xem trước Đánh dấu của trang Làm phẳng đã nắn thẳng (hàng kẻ thẳng 24)
+2027-01-02 08:25:53.842 QuetTaiLieu[9764:32404] [SELFTEST] PASS đường kẻ ở xem trước Đánh dấu trùng ảnh kết quả (0.4413 / 0.4413)
+2027-01-02 08:25:54.559 QuetTaiLieu[9764:32404] [SELFTEST] -- ✓ Đánh dấu (Làm phẳng)
+2027-01-02 08:25:56.510 QuetTaiLieu[9764:32404] [SELFTEST] ảnh màn hình: 52c_flatten_marked.png (EditorViewController)
+2027-01-02 08:25:56.614 QuetTaiLieu[9764:32404] [SELFTEST] -- kiểm tra nét brush trên đường kẻ (Làm phẳng)
+2027-01-02 08:25:56.634 QuetTaiLieu[9764:32404] [SELFTEST] PASS trang Làm phẳng lưu 1 đánh dấu
+2027-01-02 08:25:56.636 QuetTaiLieu[9764:32404] [SELFTEST] PASS nét brush dọc đường kẻ nằm trên đường kẻ ở ảnh kết quả (0.4413 / 0.4413, 7763 điểm)
+2027-01-02 08:25:56.943 QuetTaiLieu[9764:32404] [SELFTEST] -- lưu tài liệu Làm phẳng
+2027-01-02 08:25:56.945 QuetTaiLieu[9764:32404] [SELFTEST] PASS ✓ đóng bảng lọc, giữ bộ lọc Làm phẳng
+2027-01-02 08:25:58.517 QuetTaiLieu[9764:32404] [SELFTEST] ảnh màn hình: 53_flatten_document.png (DocumentViewController)
+2027-01-02 08:25:58.624 QuetTaiLieu[9764:32404] [SELFTEST] -- kiểm tra tài liệu Làm phẳng + PDF, dọn dẹp
+2027-01-02 08:25:58.626 QuetTaiLieu[9764:32404] [SELFTEST] PASS tài liệu lưu 1 trang với bộ lọc Làm phẳng
+2027-01-02 08:25:58.940 QuetTaiLieu[9764:32404] [SELFTEST] PASS PDF trang Làm phẳng: 170 KB, 1 trang, ghi theo luồng trùng bản trong bộ nhớ
+2027-01-02 08:26:00.079 QuetTaiLieu[9764:32404] [SELFTEST] -- lưu trữ: không ghi được thì giữ nguyên trang
+2027-01-02 08:26:00.181 QuetTaiLieu[9764:32404] [SELFTEST] PASS thêm trang mà không ghi được tài liệu: báo lỗi, không để lại trang / ảnh thừa
+2027-01-02 08:26:00.210 QuetTaiLieu[9764:32404] [SELFTEST] PASS chụp lại mà không ghi được tài liệu: trang cũ còn nguyên ảnh gốc
+2027-01-02 08:26:00.212 QuetTaiLieu[9764:32404] [SELFTEST] PASS xoá trang mà không ghi được tài liệu: giữ lại trang và ảnh gốc
+2027-01-02 08:26:00.241 QuetTaiLieu[9764:32404] [SELFTEST] PASS không lưu được tài liệu: báo cho người dùng (Không lưu được thay đổi: Không thể lưu tệp “doc.json” trong thư mục “dmye5q9zx2ce”.)
+2027-01-02 08:26:00.256 QuetTaiLieu[9764:32404] [SELFTEST] PASS ghi lại được: xoá trang xoá cả ảnh gốc (2 -> 1 trang)
+2027-01-02 08:26:00.260 QuetTaiLieu[9764:32404] [SELFTEST] PASS nhận ra lỗi hết dung lượng trong chuỗi nguyên nhân
+2027-01-02 08:26:00.265 QuetTaiLieu[9764:32404] [SELFTEST] PASS nhập ảnh lỗi: báo đúng số ảnh và lý do (2 ảnh không nhập được: hết dung lượng lưu trữ — hãy xoá bớt tài liệu cũ rồi thử lại)
+2027-01-02 08:26:00.578 QuetTaiLieu[9764:32404] [SELFTEST] -- lưu trữ: dọn ảnh mồ côi, một đối tượng cho mỗi tài liệu, cắt dán trang hỏng
+2027-01-02 08:26:00.610 QuetTaiLieu[9764:32404] [SELFTEST] PASS dọn ảnh mồ côi cũ, giữ ảnh gốc / chữ ký đang dùng và file vừa ghi (còn doc.json, ghi_chu.txt, pmye5qadydf0_src.jpg, sg_new.png, sg_used.png)
+2027-01-02 08:26:00.611 QuetTaiLieu[9764:32404] [SELFTEST] PASS mọi màn hình dùng chung một đối tượng cho mỗi tài liệu
+2027-01-02 08:26:00.808 QuetTaiLieu[9764:32404] [SELFTEST] PASS cắt dán có trang hỏng: báo đúng trang, không tạo tài liệu thiếu trang (không đọc được ảnh trang 2)
+2027-01-02 08:26:01.129 QuetTaiLieu[9764:32404] [SELFTEST] -- chạm: nét vẽ, hình, mục, khung ký, góc cắt
+2027-01-02 08:26:01.136 QuetTaiLieu[9764:32404] [SELFTEST] PASS Xóa thông minh: hình chữ nhật tới đúng chỗ nhấc tay ([0.2, 0.2, 0.8, 0.2, 0.8, 0.7, 0.2, 0.7])
+2027-01-02 08:26:01.138 QuetTaiLieu[9764:32404] [SELFTEST] PASS Xóa thông minh: kéo thật nhanh vẫn ra hình chữ nhật (2 thao tác)
+2027-01-02 08:26:01.151 QuetTaiLieu[9764:32404] [SELFTEST] PASS Đánh dấu: mục đang kéo tới đúng chỗ nhấc tay (0.75, 0.7)
+2027-01-02 08:26:01.154 QuetTaiLieu[9764:32404] [SELFTEST] PASS Đánh dấu: một lần kéo là một bước hoàn tác, trả về đúng chỗ cũ
+2027-01-02 08:26:01.158 QuetTaiLieu[9764:32404] [SELFTEST] PASS Đánh dấu: đặt ngón thứ hai giữa lúc kéo thì mục về chỗ cũ, không thêm bước hoàn tác
+2027-01-02 08:26:01.164 QuetTaiLieu[9764:32404] [SELFTEST] PASS khung ký: tì lòng bàn tay trước khi ký vẫn ký được, không lẫn vết tì (149x59)
+2027-01-02 08:26:01.169 QuetTaiLieu[9764:32404] [SELFTEST] PASS khung ký: lòng bàn tay chạm vào giữa lúc ký không vẽ vào chữ ký (109x59)
+2027-01-02 08:26:01.174 QuetTaiLieu[9764:32404] [SELFTEST] PASS khung ký: thao tác bị hệ thống huỷ thì không nối nét tới điểm huỷ (89x59)
+2027-01-02 08:26:01.180 QuetTaiLieu[9764:32404] [SELFTEST] PASS màn hình cắt: chạm vào góc rồi nhấc, không kéo thì không tính là đã đổi vùng cắt
+2027-01-02 08:26:01.183 QuetTaiLieu[9764:32404] [SELFTEST] PASS màn hình cắt: góc tới đúng chỗ nhấc tay
+2027-01-02 08:26:01.187 QuetTaiLieu[9764:32404] [SELFTEST] PASS màn hình cắt: kéo bị hệ thống huỷ thì góc ở chỗ kéo tới gần nhất
+2027-01-02 08:26:01.491 QuetTaiLieu[9764:32404] [SELFTEST] -- ứng dụng xuống nền giữa lúc xử lý ảnh
+2027-01-02 08:26:02.296 QuetTaiLieu[9764:32404] [SELFTEST] PASS ở nền: việc cần GPU đợi tới khi quay lại ứng dụng
+2027-01-02 08:26:02.297 QuetTaiLieu[9764:32404] [SELFTEST] PASS rời ứng dụng giữa chừng: làm lại việc hỏng, không làm lại việc đã xong (2, 1, 2)
+2027-01-02 08:26:02.298 QuetTaiLieu[9764:32404] [SELFTEST] PASS huỷ trong lúc ứng dụng ở nền: dừng ngay
+2027-01-02 08:26:02.613 QuetTaiLieu[9764:32404] [SELFTEST] -- kéo góc khi đang tìm mép
+2027-01-02 08:26:02.627 QuetTaiLieu[9764:32404] [SELFTEST] PASS kéo góc trước khi tìm mép xong
+2027-01-02 08:26:03.455 QuetTaiLieu[9764:32404] [SELFTEST] -- kiểm tra giữ khung của người dùng
+2027-01-02 08:26:03.456 QuetTaiLieu[9764:32404] [SELFTEST] PASS tìm mép xong: giữ khung người dùng vừa kéo
+2027-01-02 08:26:03.457 QuetTaiLieu[9764:32404] [SELFTEST] PASS bấm Tự động cắt: dùng ngay khung vừa tìm được
+2027-01-02 08:26:04.371 QuetTaiLieu[9764:32404] [SELFTEST] -- nhập 1 ảnh (xuống nền)
+2027-01-02 08:26:05.315 QuetTaiLieu[9764:32404] [SELFTEST] -- xuống nền rồi dựng trang
+2027-01-02 08:26:08.025 QuetTaiLieu[9764:32404] [SELFTEST] -- quay lại ứng dụng
+2027-01-02 08:26:08.031 QuetTaiLieu[9764:32404] [SELFTEST] PASS ở nền: trang chờ, không ghi ảnh hỏng (1 trang chờ)
+2027-01-02 08:26:10.150 QuetTaiLieu[9764:32404] [SELFTEST] -- kiểm tra ảnh sau khi quay lại
+2027-01-02 08:26:10.157 QuetTaiLieu[9764:32404] [SELFTEST] PASS quay lại ứng dụng: trang dựng xong, ảnh kết quả đọc được
+2027-01-02 08:26:10.465 QuetTaiLieu[9764:32404] [SELFTEST] -- mở Xóa thông minh (✕)
+2027-01-02 08:26:11.401 QuetTaiLieu[9764:32404] [SELFTEST] -- ✕ khi chưa xoá gì
+2027-01-02 08:26:12.334 QuetTaiLieu[9764:32404] [SELFTEST] -- mở lại Xóa thông minh (✕)
+2027-01-02 08:26:13.271 QuetTaiLieu[9764:32404] [SELFTEST] -- xoá một vùng rồi ✕
+2027-01-02 08:26:14.910 QuetTaiLieu[9764:32404] [SELFTEST] ảnh màn hình: 60_erase_confirm.png (UIAlertController)
+2027-01-02 08:26:15.012 QuetTaiLieu[9764:32404] [SELFTEST] -- Xóa thông minh: ở lại
+2027-01-02 08:26:15.013 QuetTaiLieu[9764:32404] [SELFTEST] PASS Xóa thông minh: ✕ khi đã sửa thì hỏi trước (["Ở lại", "Bỏ thay đổi"])
+2027-01-02 08:26:15.318 QuetTaiLieu[9764:32404] [SELFTEST] -- Xóa thông minh: ✕ lần nữa
+2027-01-02 08:26:15.320 QuetTaiLieu[9764:32404] [SELFTEST] PASS Xóa thông minh: Ở lại thì thao tác còn nguyên
+2027-01-02 08:26:16.670 QuetTaiLieu[9764:32404] [SELFTEST] -- Xóa thông minh: bỏ thay đổi
+2027-01-02 08:26:17.604 QuetTaiLieu[9764:32404] [SELFTEST] -- kiểm tra không lưu thao tác xoá
+2027-01-02 08:26:17.605 QuetTaiLieu[9764:32404] [SELFTEST] PASS Xóa thông minh: bỏ thay đổi thì trang không đổi
+2027-01-02 08:26:18.545 QuetTaiLieu[9764:32404] [SELFTEST] -- vẽ một nét rồi ✕
+2027-01-02 08:26:20.090 QuetTaiLieu[9764:32404] [SELFTEST] ảnh màn hình: 61_markup_confirm.png (UIAlertController)
+2027-01-02 08:26:20.196 QuetTaiLieu[9764:32404] [SELFTEST] -- Đánh dấu: ở lại
+2027-01-02 08:26:20.198 QuetTaiLieu[9764:32404] [SELFTEST] PASS Đánh dấu: ✕ khi đã sửa thì hỏi trước (["Ở lại", "Bỏ thay đổi"])
+2027-01-02 08:26:21.140 QuetTaiLieu[9764:32404] [SELFTEST] -- Đánh dấu: ✕ lần nữa
+2027-01-02 08:26:21.143 QuetTaiLieu[9764:32404] [SELFTEST] PASS Đánh dấu: Ở lại thì nét vẽ còn nguyên
+2027-01-02 08:26:22.474 QuetTaiLieu[9764:32404] [SELFTEST] -- Đánh dấu: bỏ thay đổi
+2027-01-02 08:26:23.408 QuetTaiLieu[9764:32404] [SELFTEST] -- kiểm tra không lưu đánh dấu
+2027-01-02 08:26:23.409 QuetTaiLieu[9764:32404] [SELFTEST] PASS Đánh dấu: bỏ thay đổi thì trang không đổi
+2027-01-02 08:26:23.725 QuetTaiLieu[9764:32404] [SELFTEST] -- ✓ khi không ghi được tài liệu
+2027-01-02 08:26:25.799 QuetTaiLieu[9764:32404] [SELFTEST] ảnh màn hình: 62_save_failed.png (EditorViewController)
+2027-01-02 08:26:25.902 QuetTaiLieu[9764:32404] [SELFTEST] -- kiểm tra ở lại trình chỉnh sửa
+2027-01-02 08:26:25.904 QuetTaiLieu[9764:32404] [SELFTEST] PASS bấm ✓ không lưu được: ở lại và báo (Không lưu được thay đổi: Không thể lưu tệp “doc.json” trong thư mục “dmye5qef7oer”.)
+2027-01-02 08:26:25.907 QuetTaiLieu[9764:32404] [SELFTEST] PASS chưa lưu được thì tài liệu vẫn là bản nháp
+2027-01-02 08:26:26.827 QuetTaiLieu[9764:32404] [SELFTEST] -- về màn hình chính (ảnh hỏng)
+2027-01-02 08:26:27.967 QuetTaiLieu[9764:32404] [SELFTEST] -- làm hỏng ảnh kết quả rồi mở tài liệu
+2027-01-02 08:26:28.904 QuetTaiLieu[9764:32404] [SELFTEST] -- kiểm tra + làm hỏng lần nữa rồi mở trình chỉnh sửa
+2027-01-02 08:26:28.905 QuetTaiLieu[9764:32404] [SELFTEST] PASS màn hình tài liệu: ảnh kết quả hỏng được dựng lại
+2027-01-02 08:26:29.826 QuetTaiLieu[9764:32404] [SELFTEST] -- kiểm tra (trình chỉnh sửa)
+2027-01-02 08:26:29.834 QuetTaiLieu[9764:32404] [SELFTEST] PASS màn hình chỉnh sửa: ảnh kết quả hỏng được dựng lại
+2027-01-02 08:26:30.961 QuetTaiLieu[9764:32404] [SELFTEST] -- Lưu ảnh (chạm đúp)
+2027-01-02 08:26:30.981 QuetTaiLieu[9764:32404] [SELFTEST]    bỏ qua bước Lưu ảnh: máy ảo chưa cấp quyền Ảnh
+2027-01-02 08:26:31.294 QuetTaiLieu[9764:32404] [SELFTEST] -- chạm lần nữa ngay khi vừa lưu xong
+2027-01-02 08:26:34.212 QuetTaiLieu[9764:32404] [SELFTEST] -- kiểm tra số ảnh đã lưu
+2027-01-02 08:26:34.520 QuetTaiLieu[9764:32404] [SELFTEST] -- dọn tài liệu thử
+2027-01-02 08:26:35.639 QuetTaiLieu[9764:32404] [SELFTEST] -- tiện ích: tìm kiếm không dấu, tên file, tên tài liệu
+2027-01-02 08:26:35.643 QuetTaiLieu[9764:32404] [SELFTEST] PASS tìm kiếm không phân biệt dấu / hoa thường
+2027-01-02 08:26:35.645 QuetTaiLieu[9764:32404] [SELFTEST] PASS tên file an toàn (80 ký tự / 160 byte, '_.._a_b_c_______x')
+2027-01-02 08:26:35.646 QuetTaiLieu[9764:32404] [SELFTEST] PASS chuẩn hoá tên tài liệu (bỏ xuống dòng, giới hạn 120 ký tự)
+2027-01-02 08:26:35.647 QuetTaiLieu[9764:32404] [SELFTEST] PASS toạ độ không hữu hạn được thay bằng 0 trước khi lưu
+2027-01-02 08:26:35.648 QuetTaiLieu[9764:32404] [SELFTEST] PASS tài liệu không có trang: báo lỗi thay vì tạo file PDF hỏng
+2027-01-02 08:26:35.652 QuetTaiLieu[9764:32404] [SELFTEST] PASS lưu sau khi xoá không tạo lại tài liệu
+2027-01-02 08:26:35.963 QuetTaiLieu[9764:32404] [SELFTEST] -- khôi phục bản nháp
+2027-01-02 08:26:36.014 QuetTaiLieu[9764:32404] [SELFTEST] PASS khôi phục tài liệu đang quét dở: 1 tài liệu, 1 trang còn ảnh gốc
+2027-01-02 08:26:36.015 QuetTaiLieu[9764:32404] [SELFTEST] PASS dọn bản nháp rỗng và thư mục chưa có doc.json
+2027-01-02 08:26:36.016 QuetTaiLieu[9764:32404] [SELFTEST] PASS thư mục có doc.json hỏng được giữ nguyên; tài liệu khôi phục hiện trong danh sách
+2027-01-02 08:26:36.329 QuetTaiLieu[9764:32404] [SELFTEST] -- tải lại
+2027-01-02 08:26:37.678 QuetTaiLieu[9764:32404] [SELFTEST] ảnh màn hình: 33_recovered_draft.png (HomeViewController)
+2027-01-02 08:26:37.782 QuetTaiLieu[9764:32404] [SELFTEST] -- xoá tài liệu vừa khôi phục
+2027-01-02 08:26:38.614 QuetTaiLieu[9764:32404] [SELFTEST] -- nhập 1 ảnh (chạm đúp)
+2027-01-02 08:26:40.502 QuetTaiLieu[9764:32404] [SELFTEST] -- bấm Xong hai lần liên tiếp
+2027-01-02 08:26:42.416 QuetTaiLieu[9764:32404] [SELFTEST] -- kiểm tra không tạo trùng
+2027-01-02 08:26:42.419 QuetTaiLieu[9764:32404] [SELFTEST] PASS chạm đúp Xong ở màn hình cắt: chỉ tạo 1 tài liệu 1 trang (1 tài liệu, 1 trang)
+2027-01-02 08:26:42.421 QuetTaiLieu[9764:32404] [SELFTEST] PASS chỉ một trình chỉnh sửa được mở (ngăn xếp 2)
+2027-01-02 08:26:42.727 QuetTaiLieu[9764:32404] [SELFTEST] -- bấm ✓ hai lần liên tiếp
+2027-01-02 08:26:43.853 QuetTaiLieu[9764:32404] [SELFTEST] -- kiểm tra một màn hình tài liệu
+2027-01-02 08:26:43.855 QuetTaiLieu[9764:32404] [SELFTEST] PASS chạm đúp ✓: chỉ mở một màn hình tài liệu (1, ngăn xếp 2)
+2027-01-02 08:26:43.856 QuetTaiLieu[9764:32404] [SELFTEST] PASS tài liệu vừa nhập đã được lưu
+2027-01-02 08:26:44.167 QuetTaiLieu[9764:32404] [SELFTEST] -- mở trình chỉnh sửa, không sửa gì
+2027-01-02 08:26:45.104 QuetTaiLieu[9764:32404] [SELFTEST] -- đóng trình chỉnh sửa
+2027-01-02 08:26:46.034 QuetTaiLieu[9764:32404] [SELFTEST] -- kiểm tra thời điểm sửa
+2027-01-02 08:26:46.035 QuetTaiLieu[9764:32404] [SELFTEST] PASS chỉ xem không sửa: giữ nguyên thời điểm sửa
+2027-01-02 08:26:46.350 QuetTaiLieu[9764:32404] [SELFTEST] -- mở lại trình chỉnh sửa
+2027-01-02 08:26:47.283 QuetTaiLieu[9764:32404] [SELFTEST] -- mở màn hình cắt
+2027-01-02 08:26:48.625 QuetTaiLieu[9764:32404] [SELFTEST] -- tắt Tự động cắt rồi bấm Xong ngay
+2027-01-02 08:26:48.632 QuetTaiLieu[9764:32404] [SELFTEST] PASS mở lại màn hình cắt: Tự động cắt vẫn bật
+2027-01-02 08:26:50.671 QuetTaiLieu[9764:32404] [SELFTEST] ảnh màn hình: 34_crop_done_during_animation.png (EditorViewController)
+2027-01-02 08:26:50.779 QuetTaiLieu[9764:32404] [SELFTEST] -- kiểm tra khung cắt là khung đích
+2027-01-02 08:26:50.783 QuetTaiLieu[9764:32404] [SELFTEST] PASS Xong giữa lúc khung đang chuyển: lấy khung đích (lệch 0.00 px)
+2027-01-02 08:26:51.087 QuetTaiLieu[9764:32404] [SELFTEST] -- mở ảnh ngoài khi đang chỉnh sửa
+2027-01-02 08:26:51.099 QuetTaiLieu[9764:32404] [SELFTEST] PASS đang chỉnh sửa: không đóng ngang phiên để mở ảnh ngoài
+2027-01-02 08:26:52.215 QuetTaiLieu[9764:32404] [SELFTEST] ảnh màn hình: 35_open_url_busy.png (EditorViewController)
+2027-01-02 08:26:52.322 QuetTaiLieu[9764:32404] [SELFTEST] -- lưu
+2027-01-02 08:26:53.261 QuetTaiLieu[9764:32404] [SELFTEST] -- mở file không phải ảnh
+2027-01-02 08:26:53.265 QuetTaiLieu[9764:32404] [SELFTEST] PASS file không phải ảnh: từ chối, giữ nguyên màn hình
+2027-01-02 08:26:54.089 QuetTaiLieu[9764:32404] [SELFTEST] -- mở ảnh ngoài khi đang xem tài liệu
+2027-01-02 08:26:54.114 QuetTaiLieu[9764:32404] [SELFTEST] PASS nhận ảnh từ ứng dụng khác
+2027-01-02 08:26:55.866 QuetTaiLieu[9764:32404] [SELFTEST] ảnh màn hình: 36_open_url_crop.png (CropViewController)
+2027-01-02 08:26:55.972 QuetTaiLieu[9764:32404] [SELFTEST] -- Hủy
+2027-01-02 08:26:56.888 QuetTaiLieu[9764:32404] [SELFTEST] -- mở tài liệu thử
+2027-01-02 08:26:57.811 QuetTaiLieu[9764:32404] [SELFTEST] -- Thêm trang
+2027-01-02 08:26:59.225 QuetTaiLieu[9764:32404] [SELFTEST] -- chụp
+2027-01-02 08:27:00.575 QuetTaiLieu[9764:32404] [SELFTEST] -- Tiếp tục
+2027-01-02 08:27:02.544 QuetTaiLieu[9764:32404] [SELFTEST] -- xoá hết các trang
+2027-01-02 08:27:02.545 QuetTaiLieu[9764:32404] [SELFTEST] PASS tài liệu thử có 2 trang trước khi xoá (2)
+2027-01-02 08:27:03.694 QuetTaiLieu[9764:32404] [SELFTEST] -- đóng máy ảnh
+2027-01-02 08:27:05.094 QuetTaiLieu[9764:32404] [SELFTEST] -- kiểm tra tài liệu rỗng đã bị xoá
+2027-01-02 08:27:05.099 QuetTaiLieu[9764:32404] [SELFTEST] PASS xoá hết trang lúc thêm trang: tài liệu rỗng bị xoá, về màn hình chính
+2027-01-02 08:27:05.407 QuetTaiLieu[9764:32404] [SELFTEST] -- nhập 3 ảnh
+2027-01-02 08:27:05.978 QuetTaiLieu[9764:32404] [SELFTEST] -- xoay rồi bỏ tài liệu khi đang xử lý
+2027-01-02 08:27:05.983 QuetTaiLieu[9764:32404] [SELFTEST] PASS đang có 4 trang chờ xử lý
+2027-01-02 08:27:10.433 QuetTaiLieu[9764:32404] [SELFTEST] -- kiểm tra không còn sót tài liệu
+2027-01-02 08:27:10.438 QuetTaiLieu[9764:32404] [SELFTEST] PASS bỏ tài liệu lúc đang xử lý: không tạo lại thư mục tài liệu
+2027-01-02 08:27:10.750 QuetTaiLieu[9764:32404] [SELFTEST] -- tài liệu có trang mất ảnh gốc
+2027-01-02 08:27:13.013 QuetTaiLieu[9764:32404] [SELFTEST] ảnh màn hình: 37_failed_page.png (DocumentViewController)
+2027-01-02 08:27:13.119 QuetTaiLieu[9764:32404] [SELFTEST] -- kiểm tra báo lỗi trang
+2027-01-02 08:27:13.121 QuetTaiLieu[9764:32404] [SELFTEST] PASS trang mất ảnh gốc được đánh dấu lỗi (không quay chờ mãi)
+2027-01-02 08:27:13.123 QuetTaiLieu[9764:32404] [SELFTEST] PASS không cho xuất khi còn trang lỗi
+2027-01-02 08:27:14.048 QuetTaiLieu[9764:32404] [SELFTEST] -- mở trình chỉnh sửa trang lỗi
+2027-01-02 08:27:15.581 QuetTaiLieu[9764:32404] [SELFTEST] ảnh màn hình: 38_failed_page_editor.png (EditorViewController)
+2027-01-02 08:27:15.687 QuetTaiLieu[9764:32404] [SELFTEST] -- xoá trang lỗi
+2027-01-02 08:27:16.832 QuetTaiLieu[9764:32404] [SELFTEST] -- kiểm tra tài liệu lỗi đã xoá
+2027-01-02 08:27:16.835 QuetTaiLieu[9764:32404] [SELFTEST] PASS xoá trang cuối cùng: tài liệu bị xoá, về màn hình chính
+2027-01-02 08:27:17.148 QuetTaiLieu[9764:32404] [SELFTEST] -- tải lại
+2027-01-02 08:27:18.725 QuetTaiLieu[9764:32404] [SELFTEST] ảnh màn hình: 39_home_end.png (HomeViewController)
+2027-01-02 08:27:18.831 QuetTaiLieu[9764:32404] [SELFTEST] -- kiểm tra không còn tài liệu thừa
+2027-01-02 08:27:18.835 QuetTaiLieu[9764:32404] [SELFTEST] PASS sau đợt kiểm thử lỗi: 5 tài liệu, 5 thư mục (mong đợi 5/5)
+2027-01-02 08:27:19.148 QuetTaiLieu[9764:32404] [SELFTEST] KẾT QUẢ: 186 đạt, 0 lỗi
+vn.quettailieu.scanner: 9764

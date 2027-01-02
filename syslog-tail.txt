@@ -1,0 +1,1247 @@
+] [osservice<com.apple.sharinguiservice>:13392] Connection to remote process established!
+2027-01-02 08:22:40.791 Df QuetTaiLieu[9764:7e94] [com.apple.FrontBoard:Scene] [UISceneHosting-vn.quettailieu.scanner:UIHostedScene-BD7A0897-0497-45F4-B08B-6C5D52CF88EB] Client process connected: [osservice<com.apple.sharinguiservice>:13392]
+2027-01-02 08:22:40.791 Df QuetTaiLieu[9764:9d61] [com.apple.FrontBoard:ProcessWorkspace] received incoming handshake : process=<FBApplicationProcess: 0x1011fce70; osservice<com.apple.sharinguiservice>:13392(v6A36); taskState: Running; visibility: Foreground> remote=<BSAuditToken: 0x60000170a040; AUID: 501; EUID: 501; EGID: 20; RUID: 501; RGID: 20; PID: 13392; ASID: 100012; PIDVersion: 27190> remnants=0
+2027-01-02 08:22:41.094 Df QuetTaiLieu[9764:7e94] [com.apple.FrontBoard:SceneExtension] Ingesting properties from UIApplicationSceneClientSettings...
+2027-01-02 08:22:41.101 Df QuetTaiLieu[9764:7e94] [com.apple.FrontBoard:SceneExtension] Realizing settings extension <UIApplicationSceneClientSettings[derived]> on FBSSceneClientSettings
+2027-01-02 08:22:41.184 Df QuetTaiLieu[9764:9d61] [com.apple.FrontBoard:ProcessScene] [0x6000037586c0:UISceneHosting-vn.quettailieu.scanner:UIHostedScene-BD7A0897-0497-45F4-B08B-6C5D52CF88EB] Scene action [Logical Activate][0xd740] completed with success: 1
+2027-01-02 08:22:41.184 Df QuetTaiLieu[9764:7e94] [com.apple.FrontBoard:Scene] [UISceneHosting-vn.quettailieu.scanner:UIHostedScene-BD7A0897-0497-45F4-B08B-6C5D52CF88EB] scene content state changed: ready
+2027-01-02 08:22:41.184 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] SHSheetRemoteScene clientIsReady
+2027-01-02 08:22:41.508 Df QuetTaiLieu[9764:7e94] [com.apple.FrontBoard:Scene] [UISceneHosting-vn.quettailieu.scanner:UIHostedScene-BD7A0897-0497-45F4-B08B-6C5D52CF88EB] Received action(s): SHSheetAction
+2027-01-02 08:22:41.508 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] scene <SHSheetRemoteScene: 0x60000265ef40> received action: <SHSheetAction: 0x60000033ff40; info: <BSSettings: 0x60000033f1e0> {
+    (0) = 10;
+}; responder: <_BSActionResponder: 0x600002a07f00; active: YES> clientInvalidated = NO;
+clientEncoded = NO;>
+2027-01-02 08:22:41.508 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] Ending presentation delay
+2027-01-02 08:22:41.508 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] UIAVC: viewControllerPresnetationDidInitiate
+2027-01-02 08:22:41.511 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] did receive action with type:10
+2027-01-02 08:22:41.511 Df QuetTaiLieu[9764:7e94] [com.apple.FrontBoard:Scene] [UISceneHosting-vn.quettailieu.scanner:UIHostedScene-BD7A0897-0497-45F4-B08B-6C5D52CF88EB] Delegate <_UISceneHostingController: 0x600001776a40; UIHostedScene-BD7A0897-0497-45F4-B08B-6C5D52CF88EB; active: YES; foreground: YES> handled action(s): SHSheetAction
+2027-01-02 08:22:41.516 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] UIAVC: view will appear
+2027-01-02 08:22:41.516 Df QuetTaiLieu[9764:7e94] [com.apple.FrontBoard:Scene] [UISceneHosting-vn.quettailieu.scanner:UIHostedScene-BD7A0897-0497-45F4-B08B-6C5D52CF88EB] Sending action(s): _UISceneHostingViewAppearanceActionHostToClient
+2027-01-02 08:22:41.520 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:KBProxyForwarding] <StateMachine:0x60000182e280> Hosting window did change to <UIWindow: 0x10110bf70; frame = (0 0; 402 874); autoresize = W+H; gestureRecognizers = <NSArray: 0x600000d7e5b0>; backgroundColor = UIExtendedSRGBColorSpace 0.12549 0.121569 0.133333 1; layer = <UIWindowLayer: 0x600001709e80>>.
+2027-01-02 08:22:41.521 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:KBProxyForwarding] <StateMachine:0x60000182e280> Waiting for a hosting window.
+2027-01-02 08:22:41.521 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:KBProxyForwarding] <StateMachine:0x60000182e280> Hosting environment did change to <0x60000021ad40:FBSScene:sceneID:vn.quettailieu.scanner-default>.
+2027-01-02 08:22:41.522 A  QuetTaiLieu[9764:95c5] (RunningBoardServices) observedProcessStatesDidChange
+2027-01-02 08:22:41.523 Df QuetTaiLieu[9764:95c5] [com.apple.runningboard:monitor] Received state update for 13392 (osservice<com.apple.sharinguiservice>, running-active-NotVisible
+2027-01-02 08:22:41.531 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] Initial configuration was already requested for presentation
+2027-01-02 08:22:41.531 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] SHSheetRemoteSceneViewController: viewIsAppearing
+2027-01-02 08:22:41.531 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] scene <SHSheetRemoteScene: 0x60000265ef40> will update
+2027-01-02 08:22:41.535 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] SHSheetRemoteSceneViewController: viewDidLayoutSubviews
+2027-01-02 08:22:41.535 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] scene <SHSheetRemoteScene: 0x60000265ef40> will update
+2027-01-02 08:22:41.692 Df QuetTaiLieu[9764:7e94] [com.apple.KeyboardArbiter:Client] RX sceneBecameFocused:(null)
+2027-01-02 08:22:41.812 A  QuetTaiLieu[9764:95c5] (RunningBoardServices) observedProcessStatesDidChange
+2027-01-02 08:22:41.813 Df QuetTaiLieu[9764:95c5] [com.apple.runningboard:monitor] Received state update for 13392 (osservice<com.apple.sharinguiservice>, running-active-NotVisible
+2027-01-02 08:22:41.840 Df QuetTaiLieu[9764:9d61] [com.apple.FrontBoard:ProcessWorkspace] [osservice<com.apple.sharinguiservice>:13392] Dropping launch assertion.
+2027-01-02 08:22:41.847 Df QuetTaiLieu[9764:7e94] [com.apple.FrontBoard:Scene] [UISceneHosting-vn.quettailieu.scanner:UIHostedScene-BD7A0897-0497-45F4-B08B-6C5D52CF88EB] Received action(s): SHSheetSizeUpdateAction
+2027-01-02 08:22:41.848 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] scene <SHSheetRemoteScene: 0x60000265ef40> received action: <SHSheetSizeUpdateAction: 0x60000032daa0; info: <BSSettings: 0x60000032e0e0> {
+    (7) = 1;
+    (8) = 0;
+    (9) = 1;
+}; responder: <_BSActionResponder: 0x600002a08380; active: YES> clientInvalidated = NO;
+clientEncoded = NO;>
+2027-01-02 08:22:41.848 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] SHSheetRemoteSceneViewController received size update
+2027-01-02 08:22:41.848 Df QuetTaiLieu[9764:7e94] [com.apple.FrontBoard:Scene] [UISceneHosting-vn.quettailieu.scanner:UIHostedScene-BD7A0897-0497-45F4-B08B-6C5D52CF88EB] Delegate <_UISceneHostingController: 0x600001776a40; UIHostedScene-BD7A0897-0497-45F4-B08B-6C5D52CF88EB; active: YES; foreground: YES> handled action(s): SHSheetSizeUpdateAction
+2027-01-02 08:22:41.857 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] UIActivityViewController: preferredContentSizeDidChangeForChildContentContainer:{402, 358.33333333333331}
+2027-01-02 08:22:41.858 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] SHSheetRemoteSceneViewController: preferredContentSizeDidChangeForChildContentContainer:{402, 358.33333333333331}
+2027-01-02 08:22:41.858 Df QuetTaiLieu[9764:7e94] [com.apple.FrontBoard:Scene] [UISceneHosting-vn.quettailieu.scanner:UIHostedScene-BD7A0897-0497-45F4-B08B-6C5D52CF88EB] Received action(s): SHSheetSizeUpdateAction
+2027-01-02 08:22:41.858 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] scene <SHSheetRemoteScene: 0x60000265ef40> received action: <SHSheetSizeUpdateAction: 0x600000217a20; info: <BSSettings: 0x600000215c80> {
+    (7) = 1;
+    (8) = 0;
+    (9) = 1;
+}; responder: <_BSActionResponder: 0x600002a102a0; active: YES> clientInvalidated = NO;
+clientEncoded = NO;>
+2027-01-02 08:22:41.858 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] SHSheetRemoteSceneViewController received size update
+2027-01-02 08:22:41.859 Df QuetTaiLieu[9764:7e94] [com.apple.FrontBoard:Scene] [UISceneHosting-vn.quettailieu.scanner:UIHostedScene-BD7A0897-0497-45F4-B08B-6C5D52CF88EB] Delegate <_UISceneHostingController: 0x600001776a40; UIHostedScene-BD7A0897-0497-45F4-B08B-6C5D52CF88EB; active: YES; foreground: YES> handled action(s): SHSheetSizeUpdateAction
+2027-01-02 08:22:41.864 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] UIActivityViewController: preferredContentSizeDidChangeForChildContentContainer:{402, 370.33333333333331}
+2027-01-02 08:22:41.864 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] SHSheetRemoteSceneViewController: preferredContentSizeDidChangeForChildContentContainer:{402, 370.33333333333331}
+2027-01-02 08:22:41.919 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] UIAVC: ready to interact
+2027-01-02 08:22:41.947 A  QuetTaiLieu[9764:a27a] (RunningBoardServices) observedProcessStatesDidChange
+2027-01-02 08:22:41.947 Df QuetTaiLieu[9764:a27a] [com.apple.runningboard:monitor] Received state update for 13392 (osservice<com.apple.sharinguiservice>, running-active-NotVisible
+2027-01-02 08:22:42.417 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] UIAVC: view did appear
+2027-01-02 08:22:42.417 A  QuetTaiLieu[9764:7e94] (ShareSheet) Sharing/SFShareSheetSlotManager/activityViewControllerDidAppear
+2027-01-02 08:22:44.124 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] ảnh màn hình: 12_share_pdf.png (UIActivityViewController)
+2027-01-02 08:22:44.233 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- đóng bảng chia sẻ
+2027-01-02 08:22:44.235 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS chia sẻ PDF: bảng chia sẻ hiện ra sau khi tạo file ở luồng nền
+2027-01-02 08:22:44.242 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] UIAVC: view will disappear
+2027-01-02 08:22:44.242 Df QuetTaiLieu[9764:7e94] [com.apple.FrontBoard:Scene] [UISceneHosting-vn.quettailieu.scanner:UIHostedScene-BD7A0897-0497-45F4-B08B-6C5D52CF88EB] Sending action(s): _UISceneHostingViewAppearanceActionHostToClient
+2027-01-02 08:22:44.247 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] SHSheetRemoteSceneViewController: viewDidLayoutSubviews
+2027-01-02 08:22:44.247 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] scene <SHSheetRemoteScene: 0x60000265ef40> will update
+2027-01-02 08:22:44.268 Df QuetTaiLieu[9764:7e94] [com.apple.FrontBoard:Scene] [UISceneHosting-vn.quettailieu.scanner:UIHostedScene-BD7A0897-0497-45F4-B08B-6C5D52CF88EB] Received action(s): SHSheetSizeUpdateAction
+2027-01-02 08:22:44.268 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] scene <SHSheetRemoteScene: 0x60000265ef40> received action: <SHSheetSizeUpdateAction: 0x60000034ea60; info: <BSSettings: 0x60000034f4a0> {
+    (7) = 1;
+    (8) = 0;
+    (9) = 1;
+}; responder: <_BSActionResponder: 0x600002a0c700; active: YES> clientInvalidated = NO;
+clientEncoded = NO;>
+2027-01-02 08:22:44.268 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] SHSheetRemoteSceneViewController received size update
+2027-01-02 08:22:44.268 Df QuetTaiLieu[9764:7e94] [com.apple.FrontBoard:Scene] [UISceneHosting-vn.quettailieu.scanner:UIHostedScene-BD7A0897-0497-45F4-B08B-6C5D52CF88EB] Delegate <_UISceneHostingController: 0x600001776a40; UIHostedScene-BD7A0897-0497-45F4-B08B-6C5D52CF88EB; active: YES; foreground: YES> handled action(s): SHSheetSizeUpdateAction
+2027-01-02 08:22:44.283 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] UIActivityViewController: preferredContentSizeDidChangeForChildContentContainer:{402, 419.33333333333331}
+2027-01-02 08:22:44.283 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] SHSheetRemoteSceneViewController: preferredContentSizeDidChangeForChildContentContainer:{402, 419.33333333333331}
+2027-01-02 08:22:44.285 Df QuetTaiLieu[9764:7e94] [com.apple.FrontBoard:Scene] [UISceneHosting-vn.quettailieu.scanner:UIHostedScene-BD7A0897-0497-45F4-B08B-6C5D52CF88EB] Received action(s): SHSheetSizeUpdateAction
+2027-01-02 08:22:44.285 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] scene <SHSheetRemoteScene: 0x60000265ef40> received action: <SHSheetSizeUpdateAction: 0x60000035b760; info: <BSSettings: 0x60000035b800> {
+    (7) = 1;
+    (8) = 0;
+    (9) = 1;
+}; responder: <_BSActionResponder: 0x600002a08070; active: YES> clientInvalidated = NO;
+clientEncoded = NO;>
+2027-01-02 08:22:44.285 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] SHSheetRemoteSceneViewController received size update
+2027-01-02 08:22:44.286 Df QuetTaiLieu[9764:7e94] [com.apple.FrontBoard:Scene] [UISceneHosting-vn.quettailieu.scanner:UIHostedScene-BD7A0897-0497-45F4-B08B-6C5D52CF88EB] Delegate <_UISceneHostingController: 0x600001776a40; UIHostedScene-BD7A0897-0497-45F4-B08B-6C5D52CF88EB; active: YES; foreground: YES> handled action(s): SHSheetSizeUpdateAction
+2027-01-02 08:22:44.286 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] UIActivityViewController: preferredContentSizeDidChangeForChildContentContainer:{402, 415.33333333333331}
+2027-01-02 08:22:44.287 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] SHSheetRemoteSceneViewController: preferredContentSizeDidChangeForChildContentContainer:{402, 415.33333333333331}
+2027-01-02 08:22:44.370 Df QuetTaiLieu[9764:7e94] [com.apple.FrontBoard:Scene] [UISceneHosting-vn.quettailieu.scanner:UIHostedScene-BD7A0897-0497-45F4-B08B-6C5D52CF88EB] Received action(s): SHSheetSizeUpdateAction
+2027-01-02 08:22:44.370 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] scene <SHSheetRemoteScene: 0x60000265ef40> received action: <SHSheetSizeUpdateAction: 0x60000035b3a0; info: <BSSettings: 0x60000035a700> {
+    (7) = 1;
+    (8) = 0;
+    (9) = 1;
+}; responder: <_BSActionResponder: 0x600002a10230; active: YES> clientInvalidated = NO;
+clientEncoded = NO;>
+2027-01-02 08:22:44.370 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] SHSheetRemoteSceneViewController received size update
+2027-01-02 08:22:44.371 Df QuetTaiLieu[9764:7e94] [com.apple.FrontBoard:Scene] [UISceneHosting-vn.quettailieu.scanner:UIHostedScene-BD7A0897-0497-45F4-B08B-6C5D52CF88EB] Delegate <_UISceneHostingController: 0x600001776a40; UIHostedScene-BD7A0897-0497-45F4-B08B-6C5D52CF88EB; active: YES; foreground: YES> handled action(s): SHSheetSizeUpdateAction
+2027-01-02 08:22:44.378 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] UIActivityViewController: preferredContentSizeDidChangeForChildContentContainer:{402, 366.33333333333331}
+2027-01-02 08:22:44.378 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] SHSheetRemoteSceneViewController: preferredContentSizeDidChangeForChildContentContainer:{402, 366.33333333333331}
+2027-01-02 08:22:44.379 Df QuetTaiLieu[9764:7e94] [com.apple.FrontBoard:Scene] [UISceneHosting-vn.quettailieu.scanner:UIHostedScene-BD7A0897-0497-45F4-B08B-6C5D52CF88EB] Received action(s): SHSheetSizeUpdateAction
+2027-01-02 08:22:44.380 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] scene <SHSheetRemoteScene: 0x60000265ef40> received action: <SHSheetSizeUpdateAction: 0x60000034d7a0; info: <BSSettings: 0x60000034d7c0> {
+    (7) = 1;
+    (8) = 0;
+    (9) = 1;
+}; responder: <_BSActionResponder: 0x600002a0c5b0; active: YES> clientInvalidated = NO;
+clientEncoded = NO;>
+2027-01-02 08:22:44.380 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] SHSheetRemoteSceneViewController received size update
+2027-01-02 08:22:44.380 Df QuetTaiLieu[9764:7e94] [com.apple.FrontBoard:Scene] [UISceneHosting-vn.quettailieu.scanner:UIHostedScene-BD7A0897-0497-45F4-B08B-6C5D52CF88EB] Delegate <_UISceneHostingController: 0x600001776a40; UIHostedScene-BD7A0897-0497-45F4-B08B-6C5D52CF88EB; active: YES; foreground: YES> handled action(s): SHSheetSizeUpdateAction
+2027-01-02 08:22:44.380 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] UIActivityViewController: preferredContentSizeDidChangeForChildContentContainer:{402, 370.33333333333331}
+2027-01-02 08:22:44.380 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] SHSheetRemoteSceneViewController: preferredContentSizeDidChangeForChildContentContainer:{402, 370.33333333333331}
+2027-01-02 08:22:44.414 Df QuetTaiLieu[9764:7e94] [com.apple.FrontBoard:Scene] [UISceneHosting-vn.quettailieu.scanner:UIHostedScene-BD7A0897-0497-45F4-B08B-6C5D52CF88EB] Received action(s): SHSheetMetadataUpdateAction
+2027-01-02 08:22:44.414 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] scene <SHSheetRemoteScene: 0x60000265ef40> received action: <SHSheetMetadataUpdateAction: 0x60000035bca0; info: <BSSettings: 0x60000035b760> {
+    (1) = {length = 194704, bytes = 0x62706c69 73743030 d4010203 04050607 ... 00000000 0002f668 };
+}; responder: <_BSActionResponder: 0x600002a101c0; active: YES> clientInvalidated = NO;
+clientEncoded = NO;>
+2027-01-02 08:22:44.414 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] SHSheetRemoteSceneViewController received metadata update
+2027-01-02 08:22:44.417 Df QuetTaiLieu[9764:7e94] [com.apple.FrontBoard:Scene] [UISceneHosting-vn.quettailieu.scanner:UIHostedScene-BD7A0897-0497-45F4-B08B-6C5D52CF88EB] Delegate <_UISceneHostingController: 0x600001776a40; UIHostedScene-BD7A0897-0497-45F4-B08B-6C5D52CF88EB; active: YES; foreground: YES> handled action(s): SHSheetMetadataUpdateAction
+2027-01-02 08:22:44.417 Df QuetTaiLieu[9764:7e94] [com.apple.FrontBoard:Scene] [UISceneHosting-vn.quettailieu.scanner:UIHostedScene-BD7A0897-0497-45F4-B08B-6C5D52CF88EB] Received action(s): SHSheetSizeUpdateAction
+2027-01-02 08:22:44.417 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] scene <SHSheetRemoteScene: 0x60000265ef40> received action: <SHSheetSizeUpdateAction: 0x600000359d20; info: <BSSettings: 0x600000359d00> {
+    (7) = 1;
+    (8) = 0;
+    (9) = 1;
+}; responder: <_BSActionResponder: 0x600002a103f0; active: YES> clientInvalidated = NO;
+clientEncoded = NO;>
+2027-01-02 08:22:44.418 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] SHSheetRemoteSceneViewController received size update
+2027-01-02 08:22:44.418 Df QuetTaiLieu[9764:7e94] [com.apple.FrontBoard:Scene] [UISceneHosting-vn.quettailieu.scanner:UIHostedScene-BD7A0897-0497-45F4-B08B-6C5D52CF88EB] Delegate <_UISceneHostingController: 0x600001776a40; UIHostedScene-BD7A0897-0497-45F4-B08B-6C5D52CF88EB; active: YES; foreground: YES> handled action(s): SHSheetSizeUpdateAction
+2027-01-02 08:22:44.418 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] UIActivityViewController: preferredContentSizeDidChangeForChildContentContainer:{402, 351.33333333333331}
+2027-01-02 08:22:44.418 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] SHSheetRemoteSceneViewController: preferredContentSizeDidChangeForChildContentContainer:{402, 351.33333333333331}
+2027-01-02 08:22:44.465 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:KBProxyForwarding] <StateMachine:0x60000182e280> Hosting window did change to (null).
+2027-01-02 08:22:44.465 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:KBProxyForwarding] <StateMachine:0x60000182e280> Hosting environment did change to <0x0:(null)>.
+2027-01-02 08:22:44.465 Df QuetTaiLieu[9764:7e94] [com.apple.FrontBoard:Scene] [UISceneHosting-vn.quettailieu.scanner:UIHostedScene-BD7A0897-0497-45F4-B08B-6C5D52CF88EB] Removing parent scene.
+2027-01-02 08:22:44.465 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIChildRemoteContentRegistry] <_UIChildRemoteContentRegistry: 0x600000d77030; parentScene: <FBSScene: 0x6000033006e0>; childScenes: 0; childViewServices: 0> Registry is no longer tracking child scene <FBScene: 0x60000021c0a0>
+2027-01-02 08:22:44.466 Df QuetTaiLieu[9764:7e94] [com.apple.FrontBoard:Scene] [UISceneHosting-vn.quettailieu.scanner:UIHostedScene-BD7A0897-0497-45F4-B08B-6C5D52CF88EB] scene content state changed: notReady
+2027-01-02 08:22:44.466 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:UISceneRelationshipManagement] <_UISceneRelationshipManagementHostComponent:0x600001835980> Scene <FBScene: 0x60000021c0a0> is hosted in (nil)
+2027-01-02 08:22:44.466 Df QuetTaiLieu[9764:a27a] [com.apple.FrontBoard:ProcessScene] [0x6000037586c0:UISceneHosting-vn.quettailieu.scanner:UIHostedScene-BD7A0897-0497-45F4-B08B-6C5D52CF88EB] Scene lifecycle state did change: Background
+2027-01-02 08:22:44.466 Df QuetTaiLieu[9764:a27a] [com.apple.FrontBoard:ProcessScene] [0x6000037586c0:UISceneHosting-vn.quettailieu.scanner:UIHostedScene-BD7A0897-0497-45F4-B08B-6C5D52CF88EB] Scene state did change: FG-Active[90].
+2027-01-02 08:22:44.467 Df QuetTaiLieu[9764:a27a] [com.apple.FrontBoard:ProcessWorkspace] [osservice<com.apple.sharinguiservice>:13392] Workspace state did change: FV-Focal[100] --> FG-Active[90] (assertion acquired).
+2027-01-02 08:22:44.467 Df QuetTaiLieu[9764:a27a] [com.apple.FrontBoard:Process] [osservice<com.apple.sharinguiservice>:13392] Setting process visibility to: Background
+2027-01-02 08:22:44.467 Df QuetTaiLieu[9764:a27a] [com.apple.FrontBoard:ProcessScene] [0x6000037586c0:UISceneHosting-vn.quettailieu.scanner:UIHostedScene-BD7A0897-0497-45F4-B08B-6C5D52CF88EB] Sending scene action [Logical Deactivate][0x39e2] to process 0x1011fce70 (watchdog: 10.00s)
+2027-01-02 08:22:44.467 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] UIAVC: view did disappear
+2027-01-02 08:22:44.468 A  QuetTaiLieu[9764:a27a] (RunningBoardServices) observedProcessStatesDidChange
+2027-01-02 08:22:44.468 A  QuetTaiLieu[9764:7e94] (ShareSheet) Sharing/SFShareSheetSlotManager/activityViewControllerDidDisappear
+2027-01-02 08:22:44.468 Df QuetTaiLieu[9764:7e94] [com.apple.FrontBoard:Scene] [UISceneHosting-vn.quettailieu.scanner:UIHostedScene-BD7A0897-0497-45F4-B08B-6C5D52CF88EB] Sending action(s): _UISceneHostingViewAppearanceActionHostToClient
+2027-01-02 08:22:44.468 Df QuetTaiLieu[9764:a27a] [com.apple.runningboard:monitor] Received state update for 13392 (osservice<com.apple.sharinguiservice>, running-active-NotVisible
+2027-01-02 08:22:44.483 Df QuetTaiLieu[9764:95c5] [com.apple.FrontBoard:ProcessScene] [0x6000037586c0:UISceneHosting-vn.quettailieu.scanner:UIHostedScene-BD7A0897-0497-45F4-B08B-6C5D52CF88EB] Scene action [Logical Deactivate][0x39e2] completed with success: 1
+2027-01-02 08:22:44.533 A  QuetTaiLieu[9764:95c5] (RunningBoardServices) observedProcessStatesDidChange
+2027-01-02 08:22:44.533 Df QuetTaiLieu[9764:95c5] [com.apple.runningboard:monitor] Received state update for 13392 (osservice<com.apple.sharinguiservice>, running-active-NotVisible
+2027-01-02 08:22:44.589 Df QuetTaiLieu[9764:9d61] [com.apple.FrontBoard:ProcessScene] [0x6000037586c0:UISceneHosting-vn.quettailieu.scanner:UIHostedScene-BD7A0897-0497-45F4-B08B-6C5D52CF88EB] Scene state did change: XX-None[0].
+2027-01-02 08:22:44.589 Df QuetTaiLieu[9764:9d61] [com.apple.FrontBoard:ProcessWorkspace] [osservice<com.apple.sharinguiservice>:13392] Workspace state did change: FG-Active[90] --> XX-None[0] (assertion dropped).
+2027-01-02 08:22:44.590 Df QuetTaiLieu[9764:9d61] [com.apple.FrontBoard:ProcessWorkspace] Updating self-assertion for unified workspace priority: XX-None[0]
+2027-01-02 08:22:44.698 A  QuetTaiLieu[9764:9d61] (RunningBoardServices) observedProcessStatesDidChange
+2027-01-02 08:22:44.699 Df QuetTaiLieu[9764:9d61] [com.apple.runningboard:monitor] Received state update for 13392 (osservice<com.apple.sharinguiservice>, running-suspended-NotVisible
+2027-01-02 08:22:44.699 Df QuetTaiLieu[9764:9d61] [com.apple.FrontBoard:Process] [osservice<com.apple.sharinguiservice>:13392] Setting process task state to: Suspended
+2027-01-02 08:22:45.561 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- chuyển sang Word rồi huỷ
+2027-01-02 08:22:45.566 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:BackgroundTask] Will add backgroundTask with taskName: xuất tài liệu, expirationHandler: <__NSMallocBlock__: 0x600000d001e0>
+2027-01-02 08:22:45.566 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:BackgroundTask] Creating new assertion because there is no existing background assertion.
+2027-01-02 08:22:45.567 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:BackgroundTask] Creating new background assertion
+2027-01-02 08:22:45.567 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:BackgroundTask] Created new background assertion <BKSProcessAssertion: 0x600002197840>
+2027-01-02 08:22:45.570 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:BackgroundTask] Incrementing reference count for background assertion <BKSProcessAssertion: 0x600002197840>
+2027-01-02 08:22:45.570 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:BackgroundTask] Created background task <_UIBackgroundTaskInfo: 0x6000017166c0>: taskID = 4, taskName = xuất tài liệu, creationTime = 541 (elapsed = 0).
+2027-01-02 08:22:45.575 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS chuyển sang Word: bắt đầu chạy ở luồng nền
+2027-01-02 08:22:45.796 Df QuetTaiLieu[9764:95c5] [com.apple.TextRecognition:General] results(for:roi:options:withProgressHandler:): image={w:2400,h:1534} roi={x:0.000000,y:0.000000,w:1.000000,h:1.000000} options={"CRImageReaderMinimumTextHeight":0}
+2027-01-02 08:22:48.647 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:BackgroundTask] Ending background task with UIBackgroundTaskIdentifier: 4
+2027-01-02 08:22:48.647 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:BackgroundTask] Ending task with identifier 4 and description: <_UIBackgroundTaskInfo: 0x6000017166c0>: taskID = 4, taskName = xuất tài liệu, creationTime = 541 (elapsed = 3), _expireHandler: <__NSMallocBlock__: 0x600000d001e0>
+2027-01-02 08:22:48.647 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:BackgroundTask] Decrementing reference count for assertion <BKSProcessAssertion: 0x600002197840> (used by background task with identifier 4: <_UIBackgroundTaskInfo: 0x6000017166c0>: taskID = 4, taskName = xuất tài liệu, creationTime = 541 (elapsed = 3))
+2027-01-02 08:22:48.647 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:BackgroundTask] Will invalidate assertion: <BKSProcessAssertion: 0x600002197840> for task identifier: 4
+2027-01-02 08:22:49.778 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- kiểm tra sau khi huỷ
+2027-01-02 08:22:49.780 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS huỷ chuyển sang Word: không bật bảng chia sẻ
+2027-01-02 08:22:50.093 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- chia sẻ Word
+2027-01-02 08:22:50.094 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:BackgroundTask] Will add backgroundTask with taskName: xuất tài liệu, expirationHandler: <__NSMallocBlock__: 0x600000d84bd0>
+2027-01-02 08:22:50.094 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:BackgroundTask] Creating new assertion because there is no existing background assertion.
+2027-01-02 08:22:50.095 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:BackgroundTask] Creating new background assertion
+2027-01-02 08:22:50.095 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:BackgroundTask] Created new background assertion <BKSProcessAssertion: 0x6000021a1ef0>
+2027-01-02 08:22:50.095 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:BackgroundTask] Incrementing reference count for background assertion <BKSProcessAssertion: 0x6000021a1ef0>
+2027-01-02 08:22:50.095 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:BackgroundTask] Created background task <_UIBackgroundTaskInfo: 0x6000018b8f80>: taskID = 5, taskName = xuất tài liệu, creationTime = 545 (elapsed = 0).
+2027-01-02 08:22:50.253 Df QuetTaiLieu[9764:95c5] [com.apple.TextRecognition:General] results(for:roi:options:withProgressHandler:): image={w:2400,h:1534} roi={x:0.000000,y:0.000000,w:1.000000,h:1.000000} options={"CRImageReaderMinimumTextHeight":0}
+2027-01-02 08:22:51.284 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] ảnh màn hình: 12b_word_progress.png (DocumentViewController)
+2027-01-02 08:22:53.103 Df QuetTaiLieu[9764:95c5] [com.apple.TextRecognition:General] results(for:roi:options:withProgressHandler:): image={w:2400,h:1534} roi={x:0.000000,y:0.000000,w:1.000000,h:1.000000} options={"CRImageReaderMinimumTextHeight":0}
+2027-01-02 08:22:55.592 Df QuetTaiLieu[9764:95c5] [com.apple.TextRecognition:General] results(for:roi:options:withProgressHandler:): image={w:1696,h:2400} roi={x:0.000000,y:0.000000,w:1.000000,h:1.000000} options={"CRImageReaderMinimumTextHeight":0}
+2027-01-02 08:22:58.878 Df QuetTaiLieu[9764:95c5] [com.apple.TextRecognition:General] results(for:roi:options:withProgressHandler:): image={w:1696,h:2400} roi={x:0.000000,y:0.000000,w:1.000000,h:1.000000} options={"CRImageReaderMinimumTextHeight":0}
+2027-01-02 08:23:01.322 Df QuetTaiLieu[9764:95c5] [com.apple.TextRecognition:General] results(for:roi:options:withProgressHandler:): image={w:1696,h:2400} roi={x:0.000000,y:0.000000,w:1.000000,h:1.000000} options={"CRImageReaderMinimumTextHeight":0}
+2027-01-02 08:23:04.644 Df QuetTaiLieu[9764:95c5] [com.apple.TextRecognition:General] results(for:roi:options:withProgressHandler:): image={w:1696,h:2400} roi={x:0.000000,y:0.000000,w:1.000000,h:1.000000} options={"CRImageReaderMinimumTextHeight":0}
+2027-01-02 08:23:06.927 Df QuetTaiLieu[9764:95c5] [com.apple.TextRecognition:General] results(for:roi:options:withProgressHandler:): image={w:1696,h:2400} roi={x:0.000000,y:0.000000,w:1.000000,h:1.000000} options={"CRImageReaderMinimumTextHeight":0}
+2027-01-02 08:23:10.616 Df QuetTaiLieu[9764:95c5] [com.apple.TextRecognition:General] results(for:roi:options:withProgressHandler:): image={w:1696,h:2400} roi={x:0.000000,y:0.000000,w:1.000000,h:1.000000} options={"CRImageReaderMinimumTextHeight":0}
+2027-01-02 08:23:13.007 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:BackgroundTask] Ending background task with UIBackgroundTaskIdentifier: 5
+2027-01-02 08:23:13.007 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:BackgroundTask] Ending task with identifier 5 and description: <_UIBackgroundTaskInfo: 0x6000018b8f80>: taskID = 5, taskName = xuất tài liệu, creationTime = 545 (elapsed = 23), _expireHandler: <__NSMallocBlock__: 0x600000d84bd0>
+2027-01-02 08:23:13.008 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:BackgroundTask] Decrementing reference count for assertion <BKSProcessAssertion: 0x6000021a1ef0> (used by background task with identifier 5: <_UIBackgroundTaskInfo: 0x6000018b8f80>: taskID = 5, taskName = xuất tài liệu, creationTime = 545 (elapsed = 23))
+2027-01-02 08:23:13.008 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:BackgroundTask] Will invalidate assertion: <BKSProcessAssertion: 0x6000021a1ef0> for task identifier: 5
+2027-01-02 08:23:13.009 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] UIActivityViewController: initialized with activityItems ((
+    "file:///Users/runner/Library/Developer/CoreSimulator/Devices/4CD26581-7E5A-4642-9045-618EB059193D/data/Containers/Data/Application/F04BD8B2-A512-4BFB-B815-FFCC84A54A4E/tmp/share/Scan%2002-01-2027%2008.21.docx"
+))
+2027-01-02 08:23:13.010 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] UIAVC: viewControllerPresnetationDidInitiate
+2027-01-02 08:23:13.010 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] UIAVC: create context:<<SHSheetContext: 0x60000376c240> activityViewController:<UIActivityViewController: 0x1020f2000> activityItems:(
+    "file:///Users/runner/Library/Developer/CoreSimulator/Devices/4CD26581-7E5A-4642-9045-618EB059193D/data/Containers/Data/Application/F04BD8B2-A512-4BFB-B815-FFCC84A54A4E/tmp/share/Scan%2002-01-2027%2008.21.docx"
+) applicationActivities:(null) activityTypesToCreateInShareService:(
+    "com.apple.UIKit.activity.RemoteExtension",
+    "com.apple.UIKit.activity.RemoteOpenInApplication"
+) sharingStyle:0 activityTypeOrder:(null) excludedActivityTypes:(null) includedActivityTypes:(null) excludedActivityCategories:0 allowsEmbedding:NO configureForCloudSharing:NO configureForPhotosEdit:NO hideHeaderView:NO hideSuggestions:NO isContentManaged:NO shouldSuggestFamilyMembers:NO showKeyboardAutomatically:NO whitelistActionActivitiesOnly:NO photosHeaderMetadata:(null) objectManipulationDelegate:(null) instantShareSheet:NO useRemoteUIService:YES peopleSuggestionBundleIds:(null) collaborationModeRestrict
+2027-01-02 08:23:13.010 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] Create main presenter for context:<<SHSheetContext: 0x60000376c240> activityViewController:<UIActivityViewController: 0x1020f2000> activityItems:(
+    "file:///Users/runner/Library/Developer/CoreSimulator/Devices/4CD26581-7E5A-4642-9045-618EB059193D/data/Containers/Data/Application/F04BD8B2-A512-4BFB-B815-FFCC84A54A4E/tmp/share/Scan%2002-01-2027%2008.21.docx"
+) applicationActivities:(null) activityTypesToCreateInShareService:(
+    "com.apple.UIKit.activity.RemoteExtension",
+    "com.apple.UIKit.activity.RemoteOpenInApplication"
+) sharingStyle:0 activityTypeOrder:(null) excludedActivityTypes:(null) includedActivityTypes:(null) excludedActivityCategories:0 allowsEmbedding:NO configureForCloudSharing:NO configureForPhotosEdit:NO hideHeaderView:NO hideSuggestions:NO isContentManaged:NO shouldSuggestFamilyMembers:NO showKeyboardAutomatically:NO whitelistActionActivitiesOnly:NO photosHeaderMetadata:(null) objectManipulationDelegate:(null) instantShareSheet:NO useRemoteUIService:YES peopleSuggestionBundleIds:(null) collaborationModeRestrict
+2027-01-02 08:23:13.011 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] Activating com.apple.sharing.sharesheet
+2027-01-02 08:23:13.012 Df QuetTaiLieu[9764:7e94] [com.apple.xpc:connection] [0x1013c0370] activating connection: mach=true listener=false peer=false name=com.apple.sharing.sharesheet
+2027-01-02 08:23:13.012 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] Establishing connection
+2027-01-02 08:23:13.014 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] connection established
+2027-01-02 08:23:13.014 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] connection established
+2027-01-02 08:23:13.014 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] SharePlay: SharePlay is not supported because the app does not have the appropriate entitlement
+2027-01-02 08:23:13.014 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] SharePlay: App supports SharePlay: no
+2027-01-02 08:23:13.014 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] update collaboration items for activityItems:(
+    "file:///Users/runner/Library/Developer/CoreSimulator/Devices/4CD26581-7E5A-4642-9045-618EB059193D/data/Containers/Data/Application/F04BD8B2-A512-4BFB-B815-FFCC84A54A4E/tmp/share/Scan%2002-01-2027%2008.21.docx"
+)
+2027-01-02 08:23:13.014 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] request collaboration items for activity items:(
+    "file:///Users/runner/Library/Developer/CoreSimulator/Devices/4CD26581-7E5A-4642-9045-618EB059193D/data/Containers/Data/Application/F04BD8B2-A512-4BFB-B815-FFCC84A54A4E/tmp/share/Scan%2002-01-2027%2008.21.docx"
+)
+2027-01-02 08:23:13.015 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] Inspect activityItemValue:<private>, activityItemValueType:(null) activityItem:<private> activityItemType:NSURL
+2027-01-02 08:23:13.016 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] request default share mode for URL:file:///Users/runner/Library/Developer/CoreSimulator/Devices/4CD26581-7E5A-4642-9045-618EB059193D/data/Containers/Data/Application/F04BD8B2-A512-4BFB-B815-FFCC84A54A4E/tmp/share/Scan%2002-01-2027%2008.21.docx
+2027-01-02 08:23:13.016 A  QuetTaiLieu[9764:7e94] (ShareSheet) Sharing/SFShareSheetSlotManager/requestDefaultShareModeCollaborationForURL
+2027-01-02 08:23:13.019 E  QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] Failed to request default share mode for fileURL:file:///Users/runner/Library/Developer/CoreSimulator/Devices/4CD26581-7E5A-4642-9045-618EB059193D/data/Containers/Data/Application/F04BD8B2-A512-4BFB-B815-FFCC84A54A4E/tmp/share/Scan%2002-01-2027%2008.21.docx error:Error Domain=NSOSStatusErrorDomain Code=-10814 "(null)" UserInfo={_LSFile=LSBindingEvaluator.mm, _LSLine=1973, _LSFunction=runEvaluator}
+2027-01-02 08:23:13.019 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] defaultShareModeCollaboration for fileURL:file:///Users/runner/Library/Developer/CoreSimulator/Devices/4CD26581-7E5A-4642-9045-618EB059193D/data/Containers/Data/Application/F04BD8B2-A512-4BFB-B815-FFCC84A54A4E/tmp/share/Scan%2002-01-2027%2008.21.docx = NO
+2027-01-02 08:23:13.020 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] <_SFFPShareCollaborationItem: 0x600003762dc0> identifier:DEBDEF3C-D89E-4E3F-83EE-EEECD6A30B7C, type:0, itemProvider:<NSItemProvider: 0x600002a3c000> {types = (
+    "public.file-url",
+    "public.url"
+)}, activityItem:file:///Users/runner/Library/Developer/CoreSimulator/Devices/4CD26581-7E5A-4642-9045-618EB059193D/data/Containers/Data/Application/F04BD8B2-A512-4BFB-B815-FFCC84A54A4E/tmp/share/Scan%2002-01-2027%2008.21.docx, placeholderActivityItem:https://www.apple.com/icloud/, options:(null), sendCopyRepresentation:(null), canAddPeople:(null): identifier:DEBDEF3C-D89E-4E3F-83EE-EEECD6A30B7C itemProvider:<NSItemProvider: 0x600002a3c000> {types = (
+    "public.file-url",
+    "public.url"
+)} activityItem:file:///Users/runner/Library/Developer/CoreSimulator/Devices/4CD26581-7E5A-4642-9045-618EB059193D/data/Containers/Data/Application/F04BD8B2-A512-4BFB-B815-FFCC84A54A4E/tmp/share/Scan%2002-01-2027%2008.21.docx placeholderActivityItem:https://www.apple.com/icloud/ defaultCollaboration:no
+2027-01-02 08:23:13.020 E  QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] Only support loading options for CKShare and SWY types.
+2027-01-02 08:23:13.020 E  QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] error fetching item for URL:file:///Users/runner/Library/Developer/CoreSimulator/Devices/4CD26581-7E5A-4642-9045-618EB059193D/data/Containers/Data/Application/F04BD8B2-A512-4BFB-B815-FFCC84A54A4E/tmp/share/Scan%2002-01-2027%2008.21.docx : (null)
+2027-01-02 08:23:13.021 E  QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] error fetching file provider domain for URL:file:///Users/runner/Library/Developer/CoreSimulator/Devices/4CD26581-7E5A-4642-9045-618EB059193D/data/Containers/Data/Application/F04BD8B2-A512-4BFB-B815-FFCC84A54A4E/tmp/share/Scan%2002-01-2027%2008.21.docx : (null)
+2027-01-02 08:23:13.021 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] <_SFFPShareCollaborationItem: 0x600003762dc0> identifier:DEBDEF3C-D89E-4E3F-83EE-EEECD6A30B7C, type:0, itemProvider:<NSItemProvider: 0x600002a3c000> {types = (
+    "public.file-url",
+    "public.url"
+)}, activityItem:file:///Users/runner/Library/Developer/CoreSimulator/Devices/4CD26581-7E5A-4642-9045-618EB059193D/data/Containers/Data/Application/F04BD8B2-A512-4BFB-B815-FFCC84A54A4E/tmp/share/Scan%2002-01-2027%2008.21.docx, placeholderActivityItem:https://www.apple.com/icloud/, options:(null), sendCopyRepresentation:(null), canAddPeople:(null): fileURL:file:///Users/runner/Library/Developer/CoreSimulator/Devices/4CD26581-7E5A-4642-9045-618EB059193D/data/Containers/Data/Application/F04BD8B2-A512-4BFB-B815-FFCC84A54A4E/tmp/share/Scan%2002-01-2027%2008.21.docx isShared:no isiCloudDrive:no isInSharedFolder:no isThirdPartyFileProviderBacked:no
+2027-01-02 08:23:13.021 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] did load can add people:YES
+2027-01-02 08:23:13.021 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] did found collaboration items:(
+    "<_SFFPShareCollaborationItem: 0x600003762dc0> identifier:DEBDEF3C-D89E-4E3F-83EE-EEECD6A30B7C, type:0, itemProvider:<NSItemProvider: 0x600002a3c000> {types = (\134n    \134"public.file-url\134",\134n    \134"public.url\134"\134n)}, activityItem:file:///Users/runner/Library/Developer/CoreSimulator/Devices/4CD26581-7E5A-4642-9045-618EB059193D/data/Containers/Data/Application/F04BD8B2-A512-4BFB-B815-FFCC84A54A4E/tmp/share/Scan%2002-01-2027%2008.21.docx, placeholderActivityItem:https://www.apple.com/icloud/, options:(null), sendCopyRepresentation:(null), canAddPeople:1"
+)
+2027-01-02 08:23:13.021 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] Did set collaborationItems:(
+    "<_SFFPShareCollaborationItem: 0x600003762dc0> identifier:DEBDEF3C-D89E-4E3F-83EE-EEECD6A30B7C, type:0, itemProvider:<NSItemProvider: 0x600002a3c000> {types = (\134n    \134"public.file-url\134",\134n    \134"public.url\134"\134n)}, activityItem:file:///Users/runner/Library/Developer/CoreSimulator/Devices/4CD26581-7E5A-4642-9045-618EB059193D/data/Containers/Data/Application/F04BD8B2-A512-4BFB-B815-FFCC84A54A4E/tmp/share/Scan%2002-01-2027%2008.21.docx, placeholderActivityItem:https://www.apple.com/icloud/, options:(null), sendCopyRepresentation:(null), canAddPeople:1"
+)
+2027-01-02 08:23:13.021 Df QuetTaiLieu[9764:9ebf] [com.apple.foundation.filecoordination:presenter] Adding presenter AAD8C55B-81E3-4718-AAF5-243CB874A72D for URL: file:///Users/runner/Library/Developer/CoreSimulator/Devices/4CD26581-7E5A-4642-9045-618EB059193D/data/Containers/Data/Application/F04BD8B2-A512-4BFB-B815-FFCC84A54A4E/tmp/share/Scan%2002-01-2027%2008.21.docx
+2027-01-02 08:23:13.021 E  QuetTaiLieu[9764:95c5] [com.apple.ShareSheet:ShareSheet] error fetching item for URL:file:///Users/runner/Library/Developer/CoreSimulator/Devices/4CD26581-7E5A-4642-9045-618EB059193D/data/Containers/Data/Application/F04BD8B2-A512-4BFB-B815-FFCC84A54A4E/tmp/share/Scan%2002-01-2027%2008.21.docx : (null)
+2027-01-02 08:23:13.021 Df QuetTaiLieu[9764:7e94] [com.apple.sharing:Utilities] sandbox extension issued successfully for URL:file:///Users/runner/Library/Developer/CoreSimulator/Devices/4CD26581-7E5A-4642-9045-618EB059193D/data/Containers/Data/Application/F04BD8B2-A512-4BFB-B815-FFCC84A54A4E/tmp/share/Scan%2002-01-2027%2008.21.docx
+2027-01-02 08:23:13.022 Df QuetTaiLieu[9764:95c5] [com.apple.foundation.filecoordination:presenter] Removing presenter AAD8C55B-81E3-4718-AAF5-243CB874A72D
+2027-01-02 08:23:13.022 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] did finish loading metadata:(
+)
+2027-01-02 08:23:13.025 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] Resolved placeholder activity item types:(
+	NSURL
+) to:(
+	NSURL
+)
+2027-01-02 08:23:13.025 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] Update activities with context:<_UIActivityMatchingContext: 0x45E3, activityItemValueClasses: NULL, allowMatchingBuiltInActivities, matchOnlyUserElectedExtensions, activityItemValueExtensionMatchingDictionaries: NULL>
+2027-01-02 08:23:13.028 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] UIMessageActivity: Can't send content
+2027-01-02 08:23:13.029 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] UIMailActivity: Can't display activity
+2027-01-02 08:23:13.029 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] SharePlay: SharePlay is not supported because the app does not have the appropriate entitlement
+2027-01-02 08:23:13.063 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] UIAddToHomeScreenActivity: App does not have the default browser entitlement
+2027-01-02 08:23:13.064 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] Add activities:(
+    "<UICopyToPasteboardActivity: 0x600003003e70> activityType:com.apple.UIKit.activity.CopyToPasteboard activityTitle:Sao ch\134U00e9p",
+    "<UIAirDropActivity: 0x600003003960> activityType:com.apple.UIKit.activity.AirDrop activityTitle:AirDrop"
+)
+2027-01-02 08:23:13.064 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] Add activities:(
+    "<UISharePlayActivity: 0x6000030038d0> activityType:com.apple.UIKit.activity.SharePlay activityTitle:SharePlay"
+)
+2027-01-02 08:23:13.065 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] Start session
+2027-01-02 08:23:13.065 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] Connection state changed:Connecting
+2027-01-02 08:23:13.065 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] Connecting to sharingd
+2027-01-02 08:23:13.067 Df QuetTaiLieu[9764:7e94] [com.apple.sharing:Utilities] sandbox extension issued successfully for URL:file:///Users/runner/Library/Developer/CoreSimulator/Devices/4CD26581-7E5A-4642-9045-618EB059193D/data/Containers/Data/Application/F04BD8B2-A512-4BFB-B815-FFCC84A54A4E/tmp/share/Scan%2002-01-2027%2008.21.docx
+2027-01-02 08:23:13.067 A  QuetTaiLieu[9764:7e94] (ShareSheet) Sharing/SFShareSheetSlotManager/connectToDaemonWithSessionID
+2027-01-02 08:23:13.077 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] Connection to sharingd established
+2027-01-02 08:23:13.077 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] Connection state changed:Connected
+2027-01-02 08:23:13.077 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] scene <SHSheetRemoteScene: 0x6000026525e0> activating
+2027-01-02 08:23:13.077 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] scene <SHSheetRemoteScene: 0x6000026525e0> setting up scene hosting
+2027-01-02 08:23:13.083 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:KBProxyForwarding] <StateMachine:0x600001811cc0> Created with presentation environment: <0x600000d902a0:<_UISceneKeyboardProxyLayerForwardingPresentationScene: 0x600000d902a0> Tracking scene: <FBScene: 0x600003e68000; UISceneHosting-vn.quettailieu.scanner:UIHostedScene-ECF02DD0-AFA0-4C5A-B42E-720C4631C37A>>
+2027-01-02 08:23:13.084 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:KBProxyForwarding] <ForwardingPresentationScene:0x600000d902a0> Prioritized presenter: <_UIScenePresenter: 0x600002a3c310; identifier: UISceneHostingView-UIHostedScene-ECF02DD0-AFA0-4C5A-B42E-720C4631C37A; sortContext: 0>.
+2027-01-02 08:23:13.086 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] Create main view for session:<SHSheetSession: 0x1014b8350>
+2027-01-02 08:23:13.086 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] remote scene view controller <SHSheetRemoteSceneViewController: 0x102a1c600> installing hosting view
+2027-01-02 08:23:13.086 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] SHSheetRemoteSceneViewController: viewDidLoad
+2027-01-02 08:23:13.087 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] Created remote scene view controller:<SHSheetRemoteSceneViewController: 0x102a1c600>
+2027-01-02 08:23:13.087 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] Install main view:<SHSheetRemoteSceneViewController: 0x102a1c600> parentViewController:<UIActivityViewController: 0x1020f2000>
+2027-01-02 08:23:13.089 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] Update content view:<SHSheetRemoteSceneViewController: 0x102a1c600>
+2027-01-02 08:23:13.090 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] SHSheetRemoteSceneViewController updating remote with view model: <SHSheetViewModel peopleSuggestions:(
+) peopleSuggestionProxies:(null) activities:(
+    "<UICopyToPasteboardActivity: 0x600003003e70> activityType:com.apple.UIKit.activity.CopyToPasteboard activityTitle:Sao ch\134U00e9p",
+    "<UIAirDropActivity: 0x600003003960> activityType:com.apple.UIKit.activity.AirDrop activityTitle:AirDrop"
+) shareProxies:(null) actionProxies:(null) metadataValues:(
+) showOptions:NO restrictedActivityTypes:(
+)>
+2027-01-02 08:23:13.090 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] scene <SHSheetRemoteScene: 0x6000026525e0> will update
+2027-01-02 08:23:13.092 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] Beginning presentation delay
+2027-01-02 08:23:13.092 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] Request initial configuration for presentation
+2027-01-02 08:23:13.093 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] Update activities with context:<_UIActivityMatchingContext: 0xFBF6, activityItemValueClasses: NULL, allowMatchingBuiltInActivities, matchOnlyUserElectedExtensions, activityItemValueExtensionMatchingDictionaries: NULL>
+2027-01-02 08:23:13.095 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] UIMessageActivity: Can't send content
+2027-01-02 08:23:13.095 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] UIMailActivity: Can't display activity
+2027-01-02 08:23:13.095 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] SharePlay: SharePlay is not supported because the app does not have the appropriate entitlement
+2027-01-02 08:23:13.096 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] UIAddToHomeScreenActivity: App does not have the default browser entitlement
+2027-01-02 08:23:13.096 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] Add activities:(
+    "<UICopyToPasteboardActivity: 0x600003003e70> activityType:com.apple.UIKit.activity.CopyToPasteboard activityTitle:Sao ch\134U00e9p",
+    "<UIAirDropActivity: 0x600003003960> activityType:com.apple.UIKit.activity.AirDrop activityTitle:AirDrop"
+)
+2027-01-02 08:23:13.097 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] Add activities:(
+    "<UISharePlayActivity: 0x6000030038d0> activityType:com.apple.UIKit.activity.SharePlay activityTitle:SharePlay"
+)
+2027-01-02 08:23:13.097 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] scene <SHSheetRemoteScene: 0x6000026525e0> will update
+2027-01-02 08:23:13.098 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] Share sheet is being presented
+2027-01-02 08:23:13.098 Df QuetTaiLieu[9764:9ebf] [com.apple.ShareSheet:ShareSheet] Sending configuration <UISUIActivityViewControllerConfiguration: 0xFDA7>, sessionID: DADBA016F0CD, excludedActivityTypes: [ "com.apple.UIKit.activity.Share" ], extensionMatchingDictionaries: [ { "attachments" : [ { "fileProviderItem" : { "URLMightBeInFileProvider" : 0, }, "registeredTypeIdentifiers" : [ "public.file-url", "org.openxmlformats.wordprocessingml.document" ], } ], } ]
+2027-01-02 08:23:13.099 A  QuetTaiLieu[9764:9ebf] (ShareSheet) Sharing/SFShareSheetSlotManager/sendConfiguration
+2027-01-02 08:23:13.099 Df QuetTaiLieu[9764:7e94] [com.apple.FrontBoard:Scene] [UISceneHosting-vn.quettailieu.scanner:UIHostedScene-ECF02DD0-AFA0-4C5A-B42E-720C4631C37A] Setting parent scene: (FBSceneManager):sceneID:vn.quettailieu.scanner-default
+2027-01-02 08:23:13.099 Df QuetTaiLieu[9764:7e94] [com.apple.FrontBoard:Scene] [UISceneHosting-vn.quettailieu.scanner:UIHostedScene-ECF02DD0-AFA0-4C5A-B42E-720C4631C37A (inactive)] propagating 13 settings from (FBSceneManager):sceneID:vn.quettailieu.scanner-default
+2027-01-02 08:23:13.100 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIChildRemoteContentRegistry] <_UIChildRemoteContentRegistry: 0x600000d77030; parentScene: <FBSScene: 0x6000033006e0>; childScenes: 1; childViewServices: 0> Registry is now tracking child scene <FBScene: 0x6000003a68e0>
+2027-01-02 08:23:13.100 Df QuetTaiLieu[9764:7e94] [com.apple.FrontBoard:Process] Asked to bootstrap a new process with identity: osservice<com.apple.sharinguiservice>
+2027-01-02 08:23:13.100 Df QuetTaiLieu[9764:7e94] [com.apple.FrontBoard:Process] Did not create a new process: A process for osservice<com.apple.sharinguiservice> already exists.
+2027-01-02 08:23:13.101 Df QuetTaiLieu[9764:7e94] [com.apple.FrontBoard:ProcessScene] [0x600003763f00:UISceneHosting-vn.quettailieu.scanner:UIHostedScene-ECF02DD0-AFA0-4C5A-B42E-720C4631C37A] Initialized with connection: 0x600000d56700.
+2027-01-02 08:23:13.101 Df QuetTaiLieu[9764:7e94] [com.apple.FrontBoard:ProcessWorkspace] [osservice<com.apple.sharinguiservice>:13392] Registered new scene: <FBUIApplicationWorkspaceScene: 0x600003763f00; UISceneHosting-vn.quettailieu.scanner:UIHostedScene-ECF02DD0-AFA0-4C5A-B42E-720C4631C37A> (fromRemnant = 0)
+2027-01-02 08:23:13.101 Df QuetTaiLieu[9764:7e94] [com.apple.FrontBoard:Scene] [UISceneHosting-vn.quettailieu.scanner:UIHostedScene-ECF02DD0-AFA0-4C5A-B42E-720C4631C37A][1] Scene activated.
+2027-01-02 08:23:13.101 Df QuetTaiLieu[9764:95c5] [com.apple.FrontBoard:Process] [osservice<com.apple.sharinguiservice>:13392] Setting process visibility to: Foreground
+2027-01-02 08:23:13.103 Df QuetTaiLieu[9764:7e94] [com.apple.FrontBoard:Scene] [UISceneHosting-vn.quettailieu.scanner:UIHostedScene-ECF02DD0-AFA0-4C5A-B42E-720C4631C37A] scene content state changed: preparing
+2027-01-02 08:23:13.103 Df QuetTaiLieu[9764:7e94] [com.apple.FrontBoard:Scene] [UISceneHosting-vn.quettailieu.scanner:UIHostedScene-ECF02DD0-AFA0-4C5A-B42E-720C4631C37A] Client process connected: [osservice<com.apple.sharinguiservice>:13392]
+2027-01-02 08:23:13.103 Df QuetTaiLieu[9764:9d61] [com.apple.FrontBoard:ProcessScene] [0x600003763f00:UISceneHosting-vn.quettailieu.scanner:UIHostedScene-ECF02DD0-AFA0-4C5A-B42E-720C4631C37A] Scene lifecycle state did change: Foreground
+2027-01-02 08:23:13.103 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:UISceneRelationshipManagement] <_UISceneRelationshipManagementHostComponent:0x60000179cac0> Scene <FBScene: 0x6000003a68e0> is hosted in <UIWindowScene: 0x10130b3c0>
+2027-01-02 08:23:13.103 Df QuetTaiLieu[9764:9d61] [com.apple.FrontBoard:ProcessScene] [0x600003763f00:UISceneHosting-vn.quettailieu.scanner:UIHostedScene-ECF02DD0-AFA0-4C5A-B42E-720C4631C37A] Scene state did change: FV-Focal[100].
+2027-01-02 08:23:13.106 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] did load options:<(null) summary: (null), options: (null)>
+2027-01-02 08:23:13.108 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] did load metadata:(null)
+2027-01-02 08:23:13.108 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] loaded options:<(null) summary: (null), options: (null)>
+2027-01-02 08:23:13.108 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] Did finish loading for collaboration item:<_SFFPShareCollaborationItem: 0x600003762dc0> identifier:DEBDEF3C-D89E-4E3F-83EE-EEECD6A30B7C, type:0, itemProvider:<NSItemProvider: 0x600002a3c000> {types = (
+    "public.file-url",
+    "public.url"
+)}, activityItem:file:///Users/runner/Library/Developer/CoreSimulator/Devices/4CD26581-7E5A-4642-9045-618EB059193D/data/Containers/Data/Application/F04BD8B2-A512-4BFB-B815-FFCC84A54A4E/tmp/share/Scan%2002-01-2027%2008.21.docx, placeholderActivityItem:https://www.apple.com/icloud/, options:(null), sendCopyRepresentation:(null), canAddPeople:1
+2027-01-02 08:23:13.109 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] did finish serializing loaded metadata:(
+)
+2027-01-02 08:23:13.110 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] Update content view:<SHSheetRemoteSceneViewController: 0x102a1c600>
+2027-01-02 08:23:13.111 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] SHSheetRemoteSceneViewController updating remote with view model: <SHSheetViewModel peopleSuggestions:(
+) peopleSuggestionProxies:(null) activities:(
+    "<UICopyToPasteboardActivity: 0x600003003e70> activityType:com.apple.UIKit.activity.CopyToPasteboard activityTitle:Sao ch\134U00e9p",
+    "<UIAirDropActivity: 0x600003003960> activityType:com.apple.UIKit.activity.AirDrop activityTitle:AirDrop"
+) shareProxies:(null) actionProxies:(null) metadataValues:(
+) showOptions:NO restrictedActivityTypes:(
+)>
+2027-01-02 08:23:13.112 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] scene <SHSheetRemoteScene: 0x6000026525e0> will update
+2027-01-02 08:23:13.122 Df QuetTaiLieu[9764:9d61] [com.apple.FrontBoard:ProcessWorkspace] [osservice<com.apple.sharinguiservice>:13392] Workspace state did change: XX-None[0] --> FV-Focal[100] (assertion acquired).
+2027-01-02 08:23:13.123 Df QuetTaiLieu[9764:9d61] [com.apple.FrontBoard:ProcessWorkspace] Updating self-assertion for unified workspace priority: BG-Opportunistic[40]
+2027-01-02 08:23:13.127 Df QuetTaiLieu[9764:9d61] [com.apple.FrontBoard:ProcessScene] [0x600003763f00:UISceneHosting-vn.quettailieu.scanner:UIHostedScene-ECF02DD0-AFA0-4C5A-B42E-720C4631C37A] Sending scene action [Logical Activate][0x7086] to process 0x1011fce70 (watchdog: 10.00s)
+2027-01-02 08:23:13.127 Df QuetTaiLieu[9764:9d61] [com.apple.FrontBoard:ProcessScene] [0x600003763f00:UISceneHosting-vn.quettailieu.scanner:UIHostedScene-ECF02DD0-AFA0-4C5A-B42E-720C4631C37A] Sending scene create.
+2027-01-02 08:23:13.158 A  QuetTaiLieu[9764:9d61] (RunningBoardServices) observedProcessStatesDidChange
+2027-01-02 08:23:13.158 Df QuetTaiLieu[9764:9d61] [com.apple.runningboard:monitor] Received state update for 13392 (osservice<com.apple.sharinguiservice>, running-active-NotVisible
+2027-01-02 08:23:13.158 Df QuetTaiLieu[9764:9d61] [com.apple.FrontBoard:Process] [osservice<com.apple.sharinguiservice>:13392] Setting process task state to: Running
+2027-01-02 08:23:13.174 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] received configuration update
+2027-01-02 08:23:13.174 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] Update content view:<SHSheetRemoteSceneViewController: 0x102a1c600>
+2027-01-02 08:23:13.174 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] SHSheetRemoteSceneViewController updating remote with view model: <SHSheetViewModel peopleSuggestions:(
+) peopleSuggestionProxies:(null) activities:(
+    "<UICopyToPasteboardActivity: 0x600003003e70> activityType:com.apple.UIKit.activity.CopyToPasteboard activityTitle:Sao ch\134U00e9p",
+    "<UIAirDropActivity: 0x600003003960> activityType:com.apple.UIKit.activity.AirDrop activityTitle:AirDrop"
+) shareProxies:(null) actionProxies:(null) metadataValues:(
+) showOptions:NO restrictedActivityTypes:(
+)>
+2027-01-02 08:23:13.175 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] scene <SHSheetRemoteScene: 0x6000026525e0> will update
+2027-01-02 08:23:13.175 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] Initial configuration update received
+2027-01-02 08:23:13.176 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] Preheating activities
+2027-01-02 08:23:13.253 Df QuetTaiLieu[9764:9ebf] [com.apple.FrontBoard:ProcessScene] [0x600003763f00:UISceneHosting-vn.quettailieu.scanner:UIHostedScene-ECF02DD0-AFA0-4C5A-B42E-720C4631C37A] Scene action [Logical Activate][0x7086] completed with success: 1
+2027-01-02 08:23:13.253 Df QuetTaiLieu[9764:7e94] [com.apple.FrontBoard:Scene] [UISceneHosting-vn.quettailieu.scanner:UIHostedScene-ECF02DD0-AFA0-4C5A-B42E-720C4631C37A] scene content state changed: ready
+2027-01-02 08:23:13.253 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] SHSheetRemoteScene clientIsReady
+2027-01-02 08:23:13.271 Df QuetTaiLieu[9764:7e94] [com.apple.FrontBoard:Scene] [UISceneHosting-vn.quettailieu.scanner:UIHostedScene-ECF02DD0-AFA0-4C5A-B42E-720C4631C37A] Received action(s): SHSheetAction
+2027-01-02 08:23:13.272 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] scene <SHSheetRemoteScene: 0x6000026525e0> received action: <SHSheetAction: 0x600000321fe0; info: <BSSettings: 0x6000003214a0> {
+    (0) = 10;
+}; responder: <_BSActionResponder: 0x600002a2c2a0; active: YES> clientInvalidated = NO;
+clientEncoded = NO;>
+2027-01-02 08:23:13.272 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] Ending presentation delay
+2027-01-02 08:23:13.272 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] UIAVC: viewControllerPresnetationDidInitiate
+2027-01-02 08:23:13.273 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] did receive action with type:10
+2027-01-02 08:23:13.274 Df QuetTaiLieu[9764:7e94] [com.apple.FrontBoard:Scene] [UISceneHosting-vn.quettailieu.scanner:UIHostedScene-ECF02DD0-AFA0-4C5A-B42E-720C4631C37A] Delegate <_UISceneHostingController: 0x60000170ef00; UIHostedScene-ECF02DD0-AFA0-4C5A-B42E-720C4631C37A; active: YES; foreground: YES> handled action(s): SHSheetAction
+2027-01-02 08:23:13.282 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] UIAVC: view will appear
+2027-01-02 08:23:13.283 Df QuetTaiLieu[9764:7e94] [com.apple.FrontBoard:Scene] [UISceneHosting-vn.quettailieu.scanner:UIHostedScene-ECF02DD0-AFA0-4C5A-B42E-720C4631C37A] Sending action(s): _UISceneHostingViewAppearanceActionHostToClient
+2027-01-02 08:23:13.285 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:KBProxyForwarding] <StateMachine:0x600001811cc0> Hosting window did change to <UIWindow: 0x10110bf70; frame = (0 0; 402 874); autoresize = W+H; gestureRecognizers = <NSArray: 0x600000d95b90>; backgroundColor = UIExtendedSRGBColorSpace 0.12549 0.121569 0.133333 1; layer = <UIWindowLayer: 0x600001709e80>>.
+2027-01-02 08:23:13.285 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:KBProxyForwarding] <StateMachine:0x600001811cc0> Waiting for a hosting window.
+2027-01-02 08:23:13.286 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:KBProxyForwarding] <StateMachine:0x600001811cc0> Hosting environment did change to <0x60000039afc0:FBSScene:sceneID:vn.quettailieu.scanner-default>.
+2027-01-02 08:23:13.293 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] Initial configuration was already requested for presentation
+2027-01-02 08:23:13.293 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] SHSheetRemoteSceneViewController: viewIsAppearing
+2027-01-02 08:23:13.293 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] scene <SHSheetRemoteScene: 0x6000026525e0> will update
+2027-01-02 08:23:13.295 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] SHSheetRemoteSceneViewController: viewDidLayoutSubviews
+2027-01-02 08:23:13.295 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] scene <SHSheetRemoteScene: 0x6000026525e0> will update
+2027-01-02 08:23:13.317 A  QuetTaiLieu[9764:9ebf] (RunningBoardServices) observedProcessStatesDidChange
+2027-01-02 08:23:13.318 Df QuetTaiLieu[9764:9ebf] [com.apple.runningboard:monitor] Received state update for 13392 (osservice<com.apple.sharinguiservice>, running-active-NotVisible
+2027-01-02 08:23:13.384 Df QuetTaiLieu[9764:7e94] [com.apple.FrontBoard:Scene] [UISceneHosting-vn.quettailieu.scanner:UIHostedScene-ECF02DD0-AFA0-4C5A-B42E-720C4631C37A] Received action(s): SHSheetSizeUpdateAction
+2027-01-02 08:23:13.384 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] scene <SHSheetRemoteScene: 0x6000026525e0> received action: <SHSheetSizeUpdateAction: 0x600000377720; info: <BSSettings: 0x600000377ee0> {
+    (7) = 1;
+    (8) = 0;
+    (9) = 1;
+}; responder: <_BSActionResponder: 0x600002a3c8c0; active: YES> clientInvalidated = NO;
+clientEncoded = NO;>
+2027-01-02 08:23:13.384 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] SHSheetRemoteSceneViewController received size update
+2027-01-02 08:23:13.384 Df QuetTaiLieu[9764:7e94] [com.apple.FrontBoard:Scene] [UISceneHosting-vn.quettailieu.scanner:UIHostedScene-ECF02DD0-AFA0-4C5A-B42E-720C4631C37A] Delegate <_UISceneHostingController: 0x60000170ef00; UIHostedScene-ECF02DD0-AFA0-4C5A-B42E-720C4631C37A; active: YES; foreground: YES> handled action(s): SHSheetSizeUpdateAction
+2027-01-02 08:23:13.391 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] UIActivityViewController: preferredContentSizeDidChangeForChildContentContainer:{402, 358.33333333333331}
+2027-01-02 08:23:13.391 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] SHSheetRemoteSceneViewController: preferredContentSizeDidChangeForChildContentContainer:{402, 358.33333333333331}
+2027-01-02 08:23:13.391 Df QuetTaiLieu[9764:7e94] [com.apple.FrontBoard:Scene] [UISceneHosting-vn.quettailieu.scanner:UIHostedScene-ECF02DD0-AFA0-4C5A-B42E-720C4631C37A] Received action(s): SHSheetSizeUpdateAction
+2027-01-02 08:23:13.391 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] scene <SHSheetRemoteScene: 0x6000026525e0> received action: <SHSheetSizeUpdateAction: 0x6000002181c0; info: <BSSettings: 0x600000219ec0> {
+    (7) = 1;
+    (8) = 0;
+    (9) = 1;
+}; responder: <_BSActionResponder: 0x600002a2ed80; active: YES> clientInvalidated = NO;
+clientEncoded = NO;>
+2027-01-02 08:23:13.391 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] SHSheetRemoteSceneViewController received size update
+2027-01-02 08:23:13.391 Df QuetTaiLieu[9764:7e94] [com.apple.FrontBoard:Scene] [UISceneHosting-vn.quettailieu.scanner:UIHostedScene-ECF02DD0-AFA0-4C5A-B42E-720C4631C37A] Delegate <_UISceneHostingController: 0x60000170ef00; UIHostedScene-ECF02DD0-AFA0-4C5A-B42E-720C4631C37A; active: YES; foreground: YES> handled action(s): SHSheetSizeUpdateAction
+2027-01-02 08:23:13.408 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] UIActivityViewController: preferredContentSizeDidChangeForChildContentContainer:{402, 370.33333333333331}
+2027-01-02 08:23:13.408 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] SHSheetRemoteSceneViewController: preferredContentSizeDidChangeForChildContentContainer:{402, 370.33333333333331}
+2027-01-02 08:23:13.446 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] UIAVC: ready to interact
+2027-01-02 08:23:13.946 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] UIAVC: view did appear
+2027-01-02 08:23:13.946 A  QuetTaiLieu[9764:7e94] (ShareSheet) Sharing/SFShareSheetSlotManager/activityViewControllerDidAppear
+2027-01-02 08:23:15.792 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] ảnh màn hình: 12c_share_word.png (UIActivityViewController)
+2027-01-02 08:23:15.895 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- đóng bảng chia sẻ (Word)
+2027-01-02 08:23:15.896 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS chia sẻ Word: bảng chia sẻ hiện ra sau khi chuyển đổi ở luồng nền
+2027-01-02 08:23:15.902 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] UIAVC: view will disappear
+2027-01-02 08:23:15.902 Df QuetTaiLieu[9764:7e94] [com.apple.FrontBoard:Scene] [UISceneHosting-vn.quettailieu.scanner:UIHostedScene-ECF02DD0-AFA0-4C5A-B42E-720C4631C37A] Sending action(s): _UISceneHostingViewAppearanceActionHostToClient
+2027-01-02 08:23:15.906 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] SHSheetRemoteSceneViewController: viewDidLayoutSubviews
+2027-01-02 08:23:15.906 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] scene <SHSheetRemoteScene: 0x6000026525e0> will update
+2027-01-02 08:23:15.918 Df QuetTaiLieu[9764:7e94] [com.apple.FrontBoard:Scene] [UISceneHosting-vn.quettailieu.scanner:UIHostedScene-ECF02DD0-AFA0-4C5A-B42E-720C4631C37A] Received action(s): SHSheetSizeUpdateAction
+2027-01-02 08:23:15.918 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] scene <SHSheetRemoteScene: 0x6000026525e0> received action: <SHSheetSizeUpdateAction: 0x6000003a63a0; info: <BSSettings: 0x6000003a6280> {
+    (7) = 1;
+    (8) = 0;
+    (9) = 1;
+}; responder: <_BSActionResponder: 0x600002a0a3e0; active: YES> clientInvalidated = NO;
+clientEncoded = NO;>
+2027-01-02 08:23:15.918 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] SHSheetRemoteSceneViewController received size update
+2027-01-02 08:23:15.918 Df QuetTaiLieu[9764:7e94] [com.apple.FrontBoard:Scene] [UISceneHosting-vn.quettailieu.scanner:UIHostedScene-ECF02DD0-AFA0-4C5A-B42E-720C4631C37A] Delegate <_UISceneHostingController: 0x60000170ef00; UIHostedScene-ECF02DD0-AFA0-4C5A-B42E-720C4631C37A; active: YES; foreground: YES> handled action(s): SHSheetSizeUpdateAction
+2027-01-02 08:23:15.923 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] UIActivityViewController: preferredContentSizeDidChangeForChildContentContainer:{402, 419.33333333333331}
+2027-01-02 08:23:15.923 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] SHSheetRemoteSceneViewController: preferredContentSizeDidChangeForChildContentContainer:{402, 419.33333333333331}
+2027-01-02 08:23:15.924 Df QuetTaiLieu[9764:7e94] [com.apple.FrontBoard:Scene] [UISceneHosting-vn.quettailieu.scanner:UIHostedScene-ECF02DD0-AFA0-4C5A-B42E-720C4631C37A] Received action(s): SHSheetSizeUpdateAction
+2027-01-02 08:23:15.924 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] scene <SHSheetRemoteScene: 0x6000026525e0> received action: <SHSheetSizeUpdateAction: 0x6000003a70e0; info: <BSSettings: 0x6000003a4640> {
+    (7) = 1;
+    (8) = 0;
+    (9) = 1;
+}; responder: <_BSActionResponder: 0x600002a0a680; active: YES> clientInvalidated = NO;
+clientEncoded = NO;>
+2027-01-02 08:23:15.924 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] SHSheetRemoteSceneViewController received size update
+2027-01-02 08:23:15.925 Df QuetTaiLieu[9764:7e94] [com.apple.FrontBoard:Scene] [UISceneHosting-vn.quettailieu.scanner:UIHostedScene-ECF02DD0-AFA0-4C5A-B42E-720C4631C37A] Delegate <_UISceneHostingController: 0x60000170ef00; UIHostedScene-ECF02DD0-AFA0-4C5A-B42E-720C4631C37A; active: YES; foreground: YES> handled action(s): SHSheetSizeUpdateAction
+2027-01-02 08:23:15.925 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] UIActivityViewController: preferredContentSizeDidChangeForChildContentContainer:{402, 415.33333333333331}
+2027-01-02 08:23:15.925 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] SHSheetRemoteSceneViewController: preferredContentSizeDidChangeForChildContentContainer:{402, 415.33333333333331}
+2027-01-02 08:23:16.119 Df QuetTaiLieu[9764:7e94] [com.apple.FrontBoard:Scene] [UISceneHosting-vn.quettailieu.scanner:UIHostedScene-ECF02DD0-AFA0-4C5A-B42E-720C4631C37A] Removing parent scene.
+2027-01-02 08:23:16.119 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIChildRemoteContentRegistry] <_UIChildRemoteContentRegistry: 0x600000d77030; parentScene: <FBSScene: 0x6000033006e0>; childScenes: 0; childViewServices: 0> Registry is no longer tracking child scene <FBScene: 0x6000003a68e0>
+2027-01-02 08:23:16.120 Df QuetTaiLieu[9764:7e94] [com.apple.FrontBoard:Scene] [UISceneHosting-vn.quettailieu.scanner:UIHostedScene-ECF02DD0-AFA0-4C5A-B42E-720C4631C37A] scene content state changed: notReady
+2027-01-02 08:23:16.120 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:UISceneRelationshipManagement] <_UISceneRelationshipManagementHostComponent:0x60000179cac0> Scene <FBScene: 0x6000003a68e0> is hosted in (nil)
+2027-01-02 08:23:16.120 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:KBProxyForwarding] <StateMachine:0x600001811cc0> Hosting window did change to (null).
+2027-01-02 08:23:16.120 Df QuetTaiLieu[9764:9ebf] [com.apple.FrontBoard:ProcessScene] [0x600003763f00:UISceneHosting-vn.quettailieu.scanner:UIHostedScene-ECF02DD0-AFA0-4C5A-B42E-720C4631C37A] Scene lifecycle state did change: Background
+2027-01-02 08:23:16.120 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:KBProxyForwarding] <StateMachine:0x600001811cc0> Hosting environment did change to <0x0:(null)>.
+2027-01-02 08:23:16.121 Df QuetTaiLieu[9764:9ebf] [com.apple.FrontBoard:ProcessScene] [0x600003763f00:UISceneHosting-vn.quettailieu.scanner:UIHostedScene-ECF02DD0-AFA0-4C5A-B42E-720C4631C37A] Scene state did change: FG-Active[90].
+2027-01-02 08:23:16.122 Df QuetTaiLieu[9764:9ebf] [com.apple.FrontBoard:ProcessWorkspace] [osservice<com.apple.sharinguiservice>:13392] Workspace state did change: FV-Focal[100] --> FG-Active[90] (assertion acquired).
+2027-01-02 08:23:16.122 Df QuetTaiLieu[9764:9ebf] [com.apple.FrontBoard:Process] [osservice<com.apple.sharinguiservice>:13392] Setting process visibility to: Background
+2027-01-02 08:23:16.122 A  QuetTaiLieu[9764:9d61] (RunningBoardServices) observedProcessStatesDidChange
+2027-01-02 08:23:16.122 Df QuetTaiLieu[9764:9ebf] [com.apple.FrontBoard:ProcessScene] [0x600003763f00:UISceneHosting-vn.quettailieu.scanner:UIHostedScene-ECF02DD0-AFA0-4C5A-B42E-720C4631C37A] Sending scene action [Logical Deactivate][0x1d2e] to process 0x1011fce70 (watchdog: 10.00s)
+2027-01-02 08:23:16.123 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] UIAVC: view did disappear
+2027-01-02 08:23:16.123 A  QuetTaiLieu[9764:7e94] (ShareSheet) Sharing/SFShareSheetSlotManager/activityViewControllerDidDisappear
+2027-01-02 08:23:16.123 Df QuetTaiLieu[9764:7e94] [com.apple.FrontBoard:Scene] [UISceneHosting-vn.quettailieu.scanner:UIHostedScene-ECF02DD0-AFA0-4C5A-B42E-720C4631C37A] Sending action(s): _UISceneHostingViewAppearanceActionHostToClient
+2027-01-02 08:23:16.124 Df QuetTaiLieu[9764:9d61] [com.apple.runningboard:monitor] Received state update for 13392 (osservice<com.apple.sharinguiservice>, running-active-NotVisible
+2027-01-02 08:23:16.133 Df QuetTaiLieu[9764:9ebf] [com.apple.FrontBoard:ProcessScene] [0x600003763f00:UISceneHosting-vn.quettailieu.scanner:UIHostedScene-ECF02DD0-AFA0-4C5A-B42E-720C4631C37A] Scene action [Logical Deactivate][0x1d2e] completed with success: 1
+2027-01-02 08:23:16.230 A  QuetTaiLieu[9764:a6f6] (RunningBoardServices) observedProcessStatesDidChange
+2027-01-02 08:23:16.230 Df QuetTaiLieu[9764:a6f6] [com.apple.runningboard:monitor] Received state update for 13392 (osservice<com.apple.sharinguiservice>, running-active-NotVisible
+2027-01-02 08:23:16.236 Df QuetTaiLieu[9764:a6f6] [com.apple.FrontBoard:ProcessScene] [0x600003763f00:UISceneHosting-vn.quettailieu.scanner:UIHostedScene-ECF02DD0-AFA0-4C5A-B42E-720C4631C37A] Scene state did change: XX-None[0].
+2027-01-02 08:23:16.236 Df QuetTaiLieu[9764:a6f6] [com.apple.FrontBoard:ProcessWorkspace] [osservice<com.apple.sharinguiservice>:13392] Workspace state did change: FG-Active[90] --> XX-None[0] (assertion dropped).
+2027-01-02 08:23:16.236 Df QuetTaiLieu[9764:a6f6] [com.apple.FrontBoard:ProcessWorkspace] Updating self-assertion for unified workspace priority: XX-None[0]
+2027-01-02 08:23:16.346 A  QuetTaiLieu[9764:a6f6] (RunningBoardServices) observedProcessStatesDidChange
+2027-01-02 08:23:16.346 Df QuetTaiLieu[9764:a6f6] [com.apple.runningboard:monitor] Received state update for 13392 (osservice<com.apple.sharinguiservice>, running-active-NotVisible
+2027-01-02 08:23:17.228 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- về màn hình chính
+2027-01-02 08:23:18.378 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- mở máy ảnh (Đơn)
+2027-01-02 08:23:18.387 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:23:18.387 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:23:18.387 Df QuetTaiLieu[9764:7e94] [com.apple.cameracapture:] <<<< AVCaptureSession >>>> -[AVCaptureSession init]: (0x600000022e00) called
+2027-01-02 08:23:18.390 Df QuetTaiLieu[9764:7e94] [com.apple.cameracapture:] <<<< AVCaptureSession >>>> -[AVCaptureSession _initWithMediaEnvironment:]: (0x600000022e00) finished
+2027-01-02 08:23:18.390 Df QuetTaiLieu[9764:7e94] [com.apple.cameracapture:] <<<< AVCaptureSession >>>> -[AVCaptureSession _addVideoPreviewLayer:exceptionReason:]: (0x600000022e00) <AVCaptureVideoPreviewLayer: 0x6000019022c0>
+2027-01-02 08:23:18.391 Df QuetTaiLieu[9764:7e94] [com.apple.cameracapture:] <<<< AVCaptureSession >>>> -[AVCaptureSession beginConfiguration]: (0x600000022e00)
+2027-01-02 08:23:18.391 Df QuetTaiLieu[9764:7e94] [com.apple.cameracapture:] <<<< AVCaptureSession >>>> -[AVCaptureSession _beginConfiguration]: (0x600000022e00) updated beginConfigRefCount 1
+2027-01-02 08:23:18.391 Df QuetTaiLieu[9764:7e94] [com.apple.cameracapture:] <<<< AVCaptureSession >>>> -[AVCaptureSession commitConfiguration]: (0x600000022e00)
+2027-01-02 08:23:18.391 Df QuetTaiLieu[9764:7e94] [com.apple.cameracapture:] <<<< AVCaptureSession >>>> -[AVCaptureSession _commitConfiguration]: (0x600000022e00) updated beginConfigRefCount 0
+2027-01-02 08:23:18.391 Df QuetTaiLieu[9764:7e94] [com.apple.cameracapture:] <<<< AVCaptureSession >>>> -[AVCaptureSession _buildAndRunGraph:]: (0x600000022e00) called. skipConfig: 0
+2027-01-02 08:23:18.391 Df QuetTaiLieu[9764:7e94] [com.apple.cameracapture:] <<<< AVCaptureSession >>>> -[AVCaptureSession _buildAndRunGraph:]: (0x600000022e00) New fcs config(5)
+2027-01-02 08:23:18.391 Df QuetTaiLieu[9764:7e94] [com.apple.cameracapture:] <<<< AVCaptureSession >>>> -[AVCaptureSession _buildAndRunGraph:]: (0x600000022e00) Setting fcs config(5) FigCaptureSessionConfiguration 0x600002654420: ID 5, sdk 5072047138930695, AVCaptureSessionPresetHigh multiCam: 0, appAudio: 1, autoConfig: 1, mixesWithOthers: 0, hqBluetooth: 0, runWhileMultitasking: 0, checkIfFileAlreadyExistForMFO: 1 autoRunDeferredStart: 0
+2027-01-02 08:23:18.391 E  QuetTaiLieu[9764:7e94] [com.apple.cameracapture:] <<<< FigCaptureSessionSimulator >>>> signalled err=-12782 at <>:297
+2027-01-02 08:23:18.394 Df QuetTaiLieu[9764:7e94] [com.apple.coremedia:] <<<< AVError >>>> AVLocalizedErrorWithUnderlyingOSStatus: Returning error (AVFoundationErrorDomain / -11800) status (-12782)
+2027-01-02 08:23:18.394 Df QuetTaiLieu[9764:7e94] [com.apple.cameracapture:] <<<< AVCaptureSession >>>> -[AVCaptureSession _postRuntimeError:]: (0x600000022e00) posting AVCaptureSessionRuntimeErrorNotification with Error Domain=AVFoundationErrorDomain Code=-11800 "Không thể hoàn thành thao tác này" UserInfo={NSLocalizedFailureReason=Đã xảy ra lỗi không xác định (-12782), NSLocalizedDescription=Không thể hoàn thành thao tác này, NSUnderlyingError=0x600000d02820 {Error Domain=NSOSStatusErrorDomain Code=-12782 "(null)"}}
+2027-01-02 08:23:18.405 Df QuetTaiLieu[9764:7e94] [com.apple.cameracapture:] <<<< AVCaptureVideoPreviewLayer >>>> -[AVCaptureVideoPreviewLayer layerDidBecomeVisible:]: <AVCaptureVideoPreviewLayer: 0x6000019022c0>: Posting AVCaptureVideoPreviewLayerDidBecomeVisibleNotification
+2027-01-02 08:23:20.724 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] ảnh màn hình: 13_camera_single.png (CameraViewController)
+2027-01-02 08:23:20.828 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- chụp
+2027-01-02 08:23:20.835 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:23:20.836 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:23:20.844 Df QuetTaiLieu[9764:7e94] [com.apple.cameracapture:] <<<< AVCaptureVideoPreviewLayer >>>> -[AVCaptureVideoPreviewLayer layerDidBecomeVisible:]: <AVCaptureVideoPreviewLayer: 0x6000019022c0>: Posting AVCaptureVideoPreviewLayerDidBecomeVisibleNotification
+2027-01-02 08:23:23.015 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] ảnh màn hình: 14_crop_capture.png (CropViewController)
+2027-01-02 08:23:23.122 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- Tiếp tục
+2027-01-02 08:23:23.127 Df QuetTaiLieu[9764:7e94] [com.apple.cameracapture:] <<<< AVCaptureVideoPreviewLayer >>>> -[AVCaptureVideoPreviewLayer layerDidBecomeVisible:]: <AVCaptureVideoPreviewLayer: 0x6000019022c0>: Posting AVCaptureVideoPreviewLayerDidBecomeVisibleNotification
+2027-01-02 08:23:23.131 Df QuetTaiLieu[9764:7e94] [com.apple.cameracapture:] <<<< AVCaptureVideoPreviewLayer >>>> -[AVCaptureVideoPreviewLayer layerDidBecomeVisible:]: <AVCaptureVideoPreviewLayer: 0x6000019022c0>: Posting AVCaptureVideoPreviewLayerDidBecomeVisibleNotification
+2027-01-02 08:23:23.166 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:23:23.167 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:23:23.191 Df QuetTaiLieu[9764:7e94] [com.apple.cameracapture:] <<<< AVCaptureVideoPreviewLayer >>>> -[AVCaptureVideoPreviewLayer layerDidBecomeVisible:]: <AVCaptureVideoPreviewLayer: 0x6000019022c0>: Posting AVCaptureVideoPreviewLayerDidBecomeVisibleNotification
+2027-01-02 08:23:23.722 Df QuetTaiLieu[9764:7e94] [com.apple.cameracapture:] <<<< AVCaptureVideoPreviewLayer >>>> -[AVCaptureVideoPreviewLayer layerDidBecomeVisible:]: <AVCaptureVideoPreviewLayer: 0x6000019022c0>: Posting AVCaptureVideoPreviewLayerDidBecomeVisibleNotification
+2027-01-02 08:23:25.470 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] ảnh màn hình: 15_editor_from_camera.png (EditorViewController)
+2027-01-02 08:23:25.576 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- lưu
+2027-01-02 08:23:26.092 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:23:26.092 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:23:26.125 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:23:26.125 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:23:26.130 Df QuetTaiLieu[9764:7e94] [com.apple.cameracapture:] <<<< AVCaptureSession >>>> -[AVCaptureSession beginConfiguration]: (0x600000022e00)
+2027-01-02 08:23:26.130 Df QuetTaiLieu[9764:7e94] [com.apple.cameracapture:] <<<< AVCaptureSession >>>> -[AVCaptureSession _beginConfiguration]: (0x600000022e00) updated beginConfigRefCount 1
+2027-01-02 08:23:26.130 Df QuetTaiLieu[9764:7e94] [com.apple.cameracapture:] <<<< AVCaptureSession >>>> -[AVCaptureSession commitConfiguration]: (0x600000022e00)
+2027-01-02 08:23:26.130 Df QuetTaiLieu[9764:7e94] [com.apple.cameracapture:] <<<< AVCaptureSession >>>> -[AVCaptureSession _commitConfiguration]: (0x600000022e00) updated beginConfigRefCount 0
+2027-01-02 08:23:26.130 Df QuetTaiLieu[9764:7e94] [com.apple.cameracapture:] <<<< AVCaptureSession >>>> -[AVCaptureSession _buildAndRunGraph:]: (0x600000022e00) called. skipConfig: 0
+2027-01-02 08:23:26.137 Df QuetTaiLieu[9764:7e94] [com.apple.cameracapture:] <<<< AVCaptureSession >>>> -[AVCaptureSession _buildAndRunGraph:]: (0x600000022e00) New fcs config(6)
+2027-01-02 08:23:26.138 Df QuetTaiLieu[9764:7e94] [com.apple.cameracapture:] <<<< AVCaptureSession >>>> -[AVCaptureSession dealloc]: (0x600000022e00) (pthread 0x101018200)
+2027-01-02 08:23:26.138 Df QuetTaiLieu[9764:7e94] [com.apple.cameracapture:] <<<< AVCaptureSession >>>> -[AVCaptureSession _beginConfiguration]: (0x600000022e00) updated beginConfigRefCount 1
+2027-01-02 08:23:26.139 Df QuetTaiLieu[9764:7e94] [com.apple.cameracapture:] <<<< AVCaptureSession >>>> -[AVCaptureSession _makeConfigurationLive:]: (0x600000022e00) did make configuration with ID 0 live
+2027-01-02 08:23:27.393 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] ảnh màn hình: 16_document_new.png (DocumentViewController)
+2027-01-02 08:23:27.499 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- kiểm tra tài liệu mới
+2027-01-02 08:23:27.504 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS tài liệu chụp Đơn có 1 trang
+2027-01-02 08:23:27.505 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS tài liệu chụp Đơn đã lưu
+2027-01-02 08:23:27.812 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- về màn hình chính
+2027-01-02 08:23:28.962 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- mở máy ảnh (Hàng loạt)
+2027-01-02 08:23:28.975 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:23:28.975 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:23:28.975 Df QuetTaiLieu[9764:7e94] [com.apple.cameracapture:] <<<< AVCaptureSession >>>> -[AVCaptureSession init]: (0x600000022c60) called
+2027-01-02 08:23:28.976 Df QuetTaiLieu[9764:7e94] [com.apple.cameracapture:] <<<< AVCaptureSession >>>> -[AVCaptureSession _initWithMediaEnvironment:]: (0x600000022c60) finished
+2027-01-02 08:23:28.976 Df QuetTaiLieu[9764:7e94] [com.apple.cameracapture:] <<<< AVCaptureSession >>>> -[AVCaptureSession _addVideoPreviewLayer:exceptionReason:]: (0x600000022c60) <AVCaptureVideoPreviewLayer: 0x6000018bb780>
+2027-01-02 08:23:28.976 Df QuetTaiLieu[9764:7e94] [com.apple.cameracapture:] <<<< AVCaptureSession >>>> -[AVCaptureSession beginConfiguration]: (0x600000022c60)
+2027-01-02 08:23:28.976 Df QuetTaiLieu[9764:7e94] [com.apple.cameracapture:] <<<< AVCaptureSession >>>> -[AVCaptureSession _beginConfiguration]: (0x600000022c60) updated beginConfigRefCount 1
+2027-01-02 08:23:28.976 Df QuetTaiLieu[9764:7e94] [com.apple.cameracapture:] <<<< AVCaptureSession >>>> -[AVCaptureSession commitConfiguration]: (0x600000022c60)
+2027-01-02 08:23:28.976 Df QuetTaiLieu[9764:7e94] [com.apple.cameracapture:] <<<< AVCaptureSession >>>> -[AVCaptureSession _commitConfiguration]: (0x600000022c60) updated beginConfigRefCount 0
+2027-01-02 08:23:28.976 Df QuetTaiLieu[9764:7e94] [com.apple.cameracapture:] <<<< AVCaptureSession >>>> -[AVCaptureSession _buildAndRunGraph:]: (0x600000022c60) called. skipConfig: 0
+2027-01-02 08:23:28.977 Df QuetTaiLieu[9764:7e94] [com.apple.cameracapture:] <<<< AVCaptureSession >>>> -[AVCaptureSession _buildAndRunGraph:]: (0x600000022c60) New fcs config(7)
+2027-01-02 08:23:28.978 Df QuetTaiLieu[9764:7e94] [com.apple.cameracapture:] <<<< AVCaptureSession >>>> -[AVCaptureSession _buildAndRunGraph:]: (0x600000022c60) Setting fcs config(7) FigCaptureSessionConfiguration 0x6000026722e0: ID 7, sdk 5072047138930695, AVCaptureSessionPresetHigh multiCam: 0, appAudio: 1, autoConfig: 1, mixesWithOthers: 0, hqBluetooth: 0, runWhileMultitasking: 0, checkIfFileAlreadyExistForMFO: 1 autoRunDeferredStart: 0
+2027-01-02 08:23:28.978 E  QuetTaiLieu[9764:7e94] [com.apple.cameracapture:] <<<< FigCaptureSessionSimulator >>>> signalled err=-12782 at <>:297
+2027-01-02 08:23:28.981 Df QuetTaiLieu[9764:7e94] [com.apple.coremedia:] <<<< AVError >>>> AVLocalizedErrorWithUnderlyingOSStatus: Returning error (AVFoundationErrorDomain / -11800) status (-12782)
+2027-01-02 08:23:28.982 Df QuetTaiLieu[9764:7e94] [com.apple.cameracapture:] <<<< AVCaptureSession >>>> -[AVCaptureSession _postRuntimeError:]: (0x600000022c60) posting AVCaptureSessionRuntimeErrorNotification with Error Domain=AVFoundationErrorDomain Code=-11800 "Không thể hoàn thành thao tác này" UserInfo={NSLocalizedFailureReason=Đã xảy ra lỗi không xác định (-12782), NSLocalizedDescription=Không thể hoàn thành thao tác này, NSUnderlyingError=0x600000d78030 {Error Domain=NSOSStatusErrorDomain Code=-12782 "(null)"}}
+2027-01-02 08:23:28.991 Df QuetTaiLieu[9764:7e94] [com.apple.cameracapture:] <<<< AVCaptureVideoPreviewLayer >>>> -[AVCaptureVideoPreviewLayer layerDidBecomeVisible:]: <AVCaptureVideoPreviewLayer: 0x6000018bb780>: Posting AVCaptureVideoPreviewLayerDidBecomeVisibleNotification
+2027-01-02 08:23:30.799 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- chụp 1
+2027-01-02 08:23:30.803 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:23:30.803 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:23:30.811 Df QuetTaiLieu[9764:7e94] [com.apple.cameracapture:] <<<< AVCaptureVideoPreviewLayer >>>> -[AVCaptureVideoPreviewLayer layerDidBecomeVisible:]: <AVCaptureVideoPreviewLayer: 0x6000018bb780>: Posting AVCaptureVideoPreviewLayerDidBecomeVisibleNotification
+2027-01-02 08:23:32.161 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- Tiếp tục 1
+2027-01-02 08:23:32.163 Df QuetTaiLieu[9764:7e94] [com.apple.cameracapture:] <<<< AVCaptureVideoPreviewLayer >>>> -[AVCaptureVideoPreviewLayer layerDidBecomeVisible:]: <AVCaptureVideoPreviewLayer: 0x6000018bb780>: Posting AVCaptureVideoPreviewLayerDidBecomeVisibleNotification
+2027-01-02 08:23:32.167 Df QuetTaiLieu[9764:7e94] [com.apple.cameracapture:] <<<< AVCaptureVideoPreviewLayer >>>> -[AVCaptureVideoPreviewLayer layerDidBecomeVisible:]: <AVCaptureVideoPreviewLayer: 0x6000018bb780>: Posting AVCaptureVideoPreviewLayerDidBecomeVisibleNotification
+2027-01-02 08:23:33.682 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] ảnh màn hình: 17_camera_batch_1.png (CameraViewController)
+2027-01-02 08:23:33.786 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- chụp 2
+2027-01-02 08:23:33.791 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:23:33.792 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:23:33.798 Df QuetTaiLieu[9764:7e94] [com.apple.cameracapture:] <<<< AVCaptureVideoPreviewLayer >>>> -[AVCaptureVideoPreviewLayer layerDidBecomeVisible:]: <AVCaptureVideoPreviewLayer: 0x6000018bb780>: Posting AVCaptureVideoPreviewLayerDidBecomeVisibleNotification
+2027-01-02 08:23:35.111 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- Tiếp tục 2
+2027-01-02 08:23:35.114 Df QuetTaiLieu[9764:7e94] [com.apple.cameracapture:] <<<< AVCaptureVideoPreviewLayer >>>> -[AVCaptureVideoPreviewLayer layerDidBecomeVisible:]: <AVCaptureVideoPreviewLayer: 0x6000018bb780>: Posting AVCaptureVideoPreviewLayerDidBecomeVisibleNotification
+2027-01-02 08:23:35.116 Df QuetTaiLieu[9764:7e94] [com.apple.cameracapture:] <<<< AVCaptureVideoPreviewLayer >>>> -[AVCaptureVideoPreviewLayer layerDidBecomeVisible:]: <AVCaptureVideoPreviewLayer: 0x6000018bb780>: Posting AVCaptureVideoPreviewLayerDidBecomeVisibleNotification
+2027-01-02 08:23:36.629 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] ảnh màn hình: 18_camera_batch_2.png (CameraViewController)
+2027-01-02 08:23:36.735 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- xem các trang đã chụp
+2027-01-02 08:23:36.740 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:23:36.740 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:23:36.782 Df QuetTaiLieu[9764:7e94] [com.apple.cameracapture:] <<<< AVCaptureVideoPreviewLayer >>>> -[AVCaptureVideoPreviewLayer layerDidBecomeVisible:]: <AVCaptureVideoPreviewLayer: 0x6000018bb780>: Posting AVCaptureVideoPreviewLayerDidBecomeVisibleNotification
+2027-01-02 08:23:37.307 Df QuetTaiLieu[9764:7e94] [com.apple.cameracapture:] <<<< AVCaptureVideoPreviewLayer >>>> -[AVCaptureVideoPreviewLayer layerDidBecomeVisible:]: <AVCaptureVideoPreviewLayer: 0x6000018bb780>: Posting AVCaptureVideoPreviewLayerDidBecomeVisibleNotification
+2027-01-02 08:23:40.023 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] ảnh màn hình: 19_editor_batch.png (EditorViewController)
+2027-01-02 08:23:40.128 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- lưu
+2027-01-02 08:23:40.657 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:23:40.657 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:23:40.691 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:23:40.691 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:23:40.692 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:23:40.692 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:23:40.696 Df QuetTaiLieu[9764:7e94] [com.apple.cameracapture:] <<<< AVCaptureSession >>>> -[AVCaptureSession beginConfiguration]: (0x600000022c60)
+2027-01-02 08:23:40.697 Df QuetTaiLieu[9764:7e94] [com.apple.cameracapture:] <<<< AVCaptureSession >>>> -[AVCaptureSession _beginConfiguration]: (0x600000022c60) updated beginConfigRefCount 1
+2027-01-02 08:23:40.697 Df QuetTaiLieu[9764:7e94] [com.apple.cameracapture:] <<<< AVCaptureSession >>>> -[AVCaptureSession commitConfiguration]: (0x600000022c60)
+2027-01-02 08:23:40.697 Df QuetTaiLieu[9764:7e94] [com.apple.cameracapture:] <<<< AVCaptureSession >>>> -[AVCaptureSession _commitConfiguration]: (0x600000022c60) updated beginConfigRefCount 0
+2027-01-02 08:23:40.697 Df QuetTaiLieu[9764:7e94] [com.apple.cameracapture:] <<<< AVCaptureSession >>>> -[AVCaptureSession _buildAndRunGraph:]: (0x600000022c60) called. skipConfig: 0
+2027-01-02 08:23:40.699 Df QuetTaiLieu[9764:7e94] [com.apple.cameracapture:] <<<< AVCaptureSession >>>> -[AVCaptureSession _buildAndRunGraph:]: (0x600000022c60) New fcs config(8)
+2027-01-02 08:23:40.700 Df QuetTaiLieu[9764:7e94] [com.apple.cameracapture:] <<<< AVCaptureSession >>>> -[AVCaptureSession dealloc]: (0x600000022c60) (pthread 0x101018200)
+2027-01-02 08:23:40.700 Df QuetTaiLieu[9764:7e94] [com.apple.cameracapture:] <<<< AVCaptureSession >>>> -[AVCaptureSession _beginConfiguration]: (0x600000022c60) updated beginConfigRefCount 1
+2027-01-02 08:23:40.700 Df QuetTaiLieu[9764:7e94] [com.apple.cameracapture:] <<<< AVCaptureSession >>>> -[AVCaptureSession _makeConfigurationLive:]: (0x600000022c60) did make configuration with ID 0 live
+2027-01-02 08:23:41.515 A  QuetTaiLieu[9764:7e9c] (RunningBoardServices) observedProcessStatesDidChange
+2027-01-02 08:23:41.516 Df QuetTaiLieu[9764:7e9c] [com.apple.runningboard:monitor] Received state update for 13392 (osservice<com.apple.sharinguiservice>, running-active-NotVisible
+2027-01-02 08:23:41.914 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] ảnh màn hình: 20_document_batch.png (DocumentViewController)
+2027-01-02 08:23:42.020 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- kiểm tra tài liệu hàng loạt
+2027-01-02 08:23:42.021 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS tài liệu Hàng loạt có 2 trang
+2027-01-02 08:23:42.302 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS PDF 2 trang: 382 KB, 2 trang, ghi theo luồng trùng bản trong bộ nhớ
+2027-01-02 08:23:42.616 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- chọn khổ giấy PDF
+2027-01-02 08:23:42.650 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:UIFocusSystemSceneComponent] Override focusSystemState: (ENABLED) for reason(s): {(
+    "<_UIAlertControllerPhoneTVMacView 0x10200fe00>"
+)}
+2027-01-02 08:23:42.657 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:InterfaceStyle] Not push traits update to screen for new style 1, <UIWindowScene: 0x10130b3c0> (373B020C-0CD9-452D-A107-3365BA834505)
+2027-01-02 08:23:42.671 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:UIFocus] Failed to update focus with context <UIFocusUpdateContext: 0x60000302f960; previouslyFocusedItem: (nil); nextFocusedItem: (nil); focusHeading: None>. No additional info available.
+2027-01-02 08:23:42.781 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:UIFocus] Deferring focus update to item <_UIInterfaceActionCustomViewRepresentationView: 0x119904770>. No additional info available.
+2027-01-02 08:23:43.177 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:UIFocus] Deferring focus update to item <_UIInterfaceActionCustomViewRepresentationView: 0x11993eb00>. No additional info available.
+2027-01-02 08:23:43.448 Df QuetTaiLieu[9764:7e94] [com.apple.FrontBoard:Scene] [UISceneHosting-vn.quettailieu.scanner:UIHostedScene-ECF02DD0-AFA0-4C5A-B42E-720C4631C37A] Received action(s): SHSheetSizeUpdateAction
+2027-01-02 08:23:43.449 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] scene <SHSheetRemoteScene: 0x6000026525e0> received action: <SHSheetSizeUpdateAction: 0x600000378120; info: <BSSettings: 0x60000037bb60> {
+    (7) = 1;
+    (8) = 0;
+    (9) = 1;
+}; responder: <_BSActionResponder: 0x600002a0f410; active: YES> clientInvalidated = NO;
+clientEncoded = NO;>
+2027-01-02 08:23:43.449 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] SHSheetRemoteSceneViewController received size update
+2027-01-02 08:23:43.449 Df QuetTaiLieu[9764:7e94] [com.apple.FrontBoard:Scene] [UISceneHosting-vn.quettailieu.scanner:UIHostedScene-ECF02DD0-AFA0-4C5A-B42E-720C4631C37A] Delegate <_UISceneHostingController: 0x60000170ef00; UIHostedScene-ECF02DD0-AFA0-4C5A-B42E-720C4631C37A; active: YES; foreground: NO> handled action(s): SHSheetSizeUpdateAction
+2027-01-02 08:23:43.451 A  QuetTaiLieu[9764:7e9c] (RunningBoardServices) observedProcessStatesDidChange
+2027-01-02 08:23:43.451 Df QuetTaiLieu[9764:7e9c] [com.apple.runningboard:monitor] Received state update for 13392 (osservice<com.apple.sharinguiservice>, running-active-NotVisible
+2027-01-02 08:23:43.466 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] UIActivityViewController: preferredContentSizeDidChangeForChildContentContainer:{402, 366.33333333333331}
+2027-01-02 08:23:43.467 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] SHSheetRemoteSceneViewController: preferredContentSizeDidChangeForChildContentContainer:{402, 366.33333333333331}
+2027-01-02 08:23:43.468 Df QuetTaiLieu[9764:7e94] [com.apple.FrontBoard:Scene] [UISceneHosting-vn.quettailieu.scanner:UIHostedScene-ECF02DD0-AFA0-4C5A-B42E-720C4631C37A] Received action(s): SHSheetSizeUpdateAction
+2027-01-02 08:23:43.468 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] scene <SHSheetRemoteScene: 0x6000026525e0> received action: <SHSheetSizeUpdateAction: 0x60000038b5a0; info: <BSSettings: 0x60000038b900> {
+    (7) = 1;
+    (8) = 0;
+    (9) = 1;
+}; responder: <_BSActionResponder: 0x600002a2edf0; active: YES> clientInvalidated = NO;
+clientEncoded = NO;>
+2027-01-02 08:23:43.468 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] SHSheetRemoteSceneViewController received size update
+2027-01-02 08:23:43.468 Df QuetTaiLieu[9764:7e94] [com.apple.FrontBoard:Scene] [UISceneHosting-vn.quettailieu.scanner:UIHostedScene-ECF02DD0-AFA0-4C5A-B42E-720C4631C37A] Delegate <_UISceneHostingController: 0x60000170ef00; UIHostedScene-ECF02DD0-AFA0-4C5A-B42E-720C4631C37A; active: YES; foreground: NO> handled action(s): SHSheetSizeUpdateAction
+2027-01-02 08:23:43.470 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] UIActivityViewController: preferredContentSizeDidChangeForChildContentContainer:{402, 370.33333333333331}
+2027-01-02 08:23:43.470 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] SHSheetRemoteSceneViewController: preferredContentSizeDidChangeForChildContentContainer:{402, 370.33333333333331}
+2027-01-02 08:23:44.454 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] ảnh màn hình: 21_pdf_size.png (UIAlertController)
+2027-01-02 08:23:44.460 Df QuetTaiLieu[9764:7e94] [com.apple.FrontBoard:Scene] [UISceneHosting-vn.quettailieu.scanner:UIHostedScene-ECF02DD0-AFA0-4C5A-B42E-720C4631C37A] Received action(s): SHSheetMetadataUpdateAction
+2027-01-02 08:23:44.460 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] scene <SHSheetRemoteScene: 0x6000026525e0> received action: <SHSheetMetadataUpdateAction: 0x60000037b4e0; info: <BSSettings: 0x60000037aa60> {
+    (1) = {length = 6677, bytes = 0x62706c69 73743030 d4010203 04050607 ... 00000000 00001913 };
+}; responder: <_BSActionResponder: 0x600002a0dff0; active: YES> clientInvalidated = NO;
+clientEncoded = NO;>
+2027-01-02 08:23:44.460 Df QuetTaiLieu[9764:7e94] [com.apple.ShareSheet:ShareSheet] SHSheetRemoteSceneViewController received metadata update
+2027-01-02 08:23:44.462 Df QuetTaiLieu[9764:7e94] [com.apple.FrontBoard:Scene] [UISceneHosting-vn.quettailieu.scanner:UIHostedScene-ECF02DD0-AFA0-4C5A-B42E-720C4631C37A] Delegate <_UISceneHostingController: 0x60000170ef00; UIHostedScene-ECF02DD0-AFA0-4C5A-B42E-720C4631C37A; active: YES; foreground: NO> handled action(s): SHSheetMetadataUpdateAction
+2027-01-02 08:23:44.537 A  QuetTaiLieu[9764:7e9c] (RunningBoardServices) observedProcessStatesDidChange
+2027-01-02 08:23:44.537 Df QuetTaiLieu[9764:7e9c] [com.apple.runningboard:monitor] Received state update for 13392 (osservice<com.apple.sharinguiservice>, running-active-NotVisible
+2027-01-02 08:23:44.558 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- đóng
+2027-01-02 08:23:44.645 A  QuetTaiLieu[9764:b6df] (RunningBoardServices) observedProcessStatesDidChange
+2027-01-02 08:23:44.645 Df QuetTaiLieu[9764:b6df] [com.apple.runningboard:monitor] Received state update for 13392 (osservice<com.apple.sharinguiservice>, running-active-NotVisible
+2027-01-02 08:23:44.767 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:UIFocusSystemSceneComponent] Override focusSystemState: (DISABLED) for reason(s): <_UIAlertControllerPhoneTVMacView: 0x10200fe00; frame = (8 559; 386 281); layer = <CALayer: 0x600000d78d80>>
+2027-01-02 08:23:44.768 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:InterfaceStyle] Not push traits update to screen for new style 1, <UIWindowScene: 0x10130b3c0> (373B020C-0CD9-452D-A107-3365BA834505)
+2027-01-02 08:23:45.468 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- về màn hình chính
+2027-01-02 08:23:46.828 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- nhập 1 ảnh
+2027-01-02 08:23:46.832 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:23:46.832 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:23:48.020 A  QuetTaiLieu[9764:b6dd] (RunningBoardServices) observedProcessStatesDidChange
+2027-01-02 08:23:48.020 Df QuetTaiLieu[9764:b6dd] [com.apple.runningboard:monitor] Received state update for 13392 (osservice<com.apple.sharinguiservice>, running-suspended-NotVisible
+2027-01-02 08:23:48.020 Df QuetTaiLieu[9764:b6dd] [com.apple.FrontBoard:Process] [osservice<com.apple.sharinguiservice>:13392] Setting process task state to: Suspended
+2027-01-02 08:23:48.868 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] ảnh màn hình: 22_import_crop.png (CropViewController)
+2027-01-02 08:23:48.975 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- Xong (nhập ảnh)
+2027-01-02 08:23:49.519 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:23:49.519 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:23:51.908 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] ảnh màn hình: 23_import_editor.png (EditorViewController)
+2027-01-02 08:23:52.012 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- lưu (nhập ảnh)
+2027-01-02 08:23:52.015 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:23:52.015 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:23:52.064 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:23:52.064 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:23:53.345 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] ảnh màn hình: 24_import_document.png (DocumentViewController)
+2027-01-02 08:23:53.446 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- về màn hình chính
+2027-01-02 08:23:54.578 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- nhập nhiều ảnh
+2027-01-02 08:23:54.812 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:23:54.812 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:23:58.488 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] ảnh màn hình: 25_import_multi_editor.png (EditorViewController)
+2027-01-02 08:23:58.596 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- kiểm tra nhập nhiều ảnh
+2027-01-02 08:23:58.597 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS nhập nhiều ảnh: 3 trang
+2027-01-02 08:23:58.911 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- lưu (nhập nhiều ảnh)
+2027-01-02 08:23:58.918 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:23:58.918 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:23:58.981 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:23:58.981 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:23:58.982 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:23:58.982 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:23:58.983 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:23:58.983 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:24:00.443 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] ảnh màn hình: 26_import_multi_document.png (DocumentViewController)
+2027-01-02 08:24:00.550 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- về màn hình chính
+2027-01-02 08:24:01.701 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- mở tài liệu 2 trang
+2027-01-02 08:24:01.706 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:24:01.706 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:24:01.769 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:24:01.769 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:24:01.771 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:24:01.771 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:24:02.016 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- đổi tên
+2027-01-02 08:24:03.188 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] ảnh màn hình: 28_renamed.png (DocumentViewController)
+2027-01-02 08:24:03.295 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- kiểm tra đổi tên
+2027-01-02 08:24:03.297 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS đổi tên được lưu
+2027-01-02 08:24:03.609 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- mở trình chỉnh sửa để xoá trang
+2027-01-02 08:24:03.615 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:24:03.615 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:24:03.923 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- xoá trang 1
+2027-01-02 08:24:05.589 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] ảnh màn hình: 29_page_deleted.png (EditorViewController)
+2027-01-02 08:24:05.701 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- kiểm tra xoá trang
+2027-01-02 08:24:05.704 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS xoá trang: còn 1 trang
+2027-01-02 08:24:06.645 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- xoá tài liệu
+2027-01-02 08:24:06.961 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- tải lại
+2027-01-02 08:24:08.539 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] ảnh màn hình: 30_home_final.png (HomeViewController)
+2027-01-02 08:24:08.647 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- kiểm tra danh sách
+2027-01-02 08:24:08.648 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS xoá tài liệu: còn 4 tài liệu (4)
+2027-01-02 08:24:08.961 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- nhập 12 ảnh lớn
+2027-01-02 08:24:11.680 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:24:11.680 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:24:34.525 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- thời gian xử lý
+2027-01-02 08:24:34.529 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST]    nhập + xử lý 12 ảnh 12 MP: 25.6s
+2027-01-02 08:24:36.016 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] ảnh màn hình: 31_stress_editor.png (EditorViewController)
+2027-01-02 08:24:36.123 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- lưu (12 ảnh)
+2027-01-02 08:24:36.132 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:24:36.132 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:24:36.185 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:24:36.185 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:24:36.186 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:24:36.186 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:24:36.187 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:24:36.187 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:24:36.188 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:24:36.188 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:24:36.189 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:24:36.189 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:24:36.189 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:24:36.190 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:24:37.747 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] ảnh màn hình: 32_stress_document.png (DocumentViewController)
+2027-01-02 08:24:37.853 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- kiểm tra 12 trang
+2027-01-02 08:24:37.855 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS nhập 12 ảnh lớn: tài liệu 12 trang
+2027-01-02 08:24:38.295 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS PDF 12 trang: 6897 KB, 12 trang, ghi theo luồng trùng bản trong bộ nhớ
+2027-01-02 08:24:38.597 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- về màn hình chính
+2027-01-02 08:24:39.738 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- kiểm tra danh sách cuối
+2027-01-02 08:24:39.741 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS danh sách cuối: 5 tài liệu (5)
+2027-01-02 08:24:40.045 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- nhập ảnh có ngón tay + chữ viết tay
+2027-01-02 08:24:40.054 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:24:40.054 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:24:41.628 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- Xong (ảnh chỉnh sửa)
+2027-01-02 08:24:42.175 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:24:42.175 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:24:44.588 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] ảnh màn hình: 40_finger_banner.png (EditorViewController)
+2027-01-02 08:24:44.695 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- kiểm tra dải công cụ
+2027-01-02 08:24:44.710 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS dải công cụ: bốn công cụ đầu hiện trọn (mép phải nút thứ tư 280 / thấy được 322), nút đủ rộng cho nhãn (Cắt 60, Bên trái 60, Bộ lọc 60, Xóa thông minh 100, Chụp lại 60, Ký tên 60, Thêm văn bản 91, Brush 60, Khảm 60, Thêm hình mờ 92, Cắt dán 60, Tiêu đề trang 87)
+2027-01-02 08:24:45.013 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- kiểm tra lời nhắc ngón tay
+2027-01-02 08:24:45.018 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS phát hiện ngón tay giữ giấy trên ảnh thử (finger=Optional(1))
+2027-01-02 08:24:45.019 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS hiện lời nhắc 'Phát hiện ngón tay'
+2027-01-02 08:24:45.422 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- Gỡ bỏ
+2027-01-02 08:24:47.051 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] ảnh màn hình: 41_finger_removed.png (EditorViewController)
+2027-01-02 08:24:47.158 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- kiểm tra gỡ ngón tay
+2027-01-02 08:24:47.159 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS Gỡ bỏ -> bộ lọc Thần kỳ, lời nhắc ẩn
+2027-01-02 08:24:47.175 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS Thần kỳ gỡ ngón tay (màu da 0.9939 -> 0.0000)
+2027-01-02 08:24:47.185 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS Thần kỳ giữ chữ in (0.2023 -> 0.1977)
+2027-01-02 08:24:47.495 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- mở bảng lọc
+2027-01-02 08:24:47.498 Df QuetTaiLieu[9764:7e94] (UIKitCore) The behavior of the UICollectionViewFlowLayout is not defined because:
+2027-01-02 08:24:47.498 Df QuetTaiLieu[9764:7e94] (UIKitCore) the item height must be less than the height of the UICollectionView minus the section insets top and bottom values, minus the content insets top and bottom values.
+2027-01-02 08:24:47.500 Df QuetTaiLieu[9764:7e94] (UIKitCore) The relevant UICollectionViewFlowLayout instance is <UICollectionViewFlowLayout: 0x10135b6a0>, and it is attached to <UICollectionView: 0x1021bfa00; frame = (0 108; 402 402); clipsToBounds = YES; gestureRecognizers = <NSArray: 0x600000d14c60>; animations = { bounds.size=<CABasicAnimation: 0x6000002f5040>; position=<CABasicAnimation: 0x6000002f60c0>; }; backgroundColor = UIExtendedGrayColorSpace 0 0; layer = <CALayer: 0x600000ce2b20>; contentOffset: {0, 0}; contentSize: {402, 592}; adjustedContentInset: {0, 0, 0, 0}; layout: <UICollectionViewFlowLayout: 0x10135b6a0>; dataSource: <QuetTaiLieu.EditorViewController: 0x10208f000>>.
+2027-01-02 08:24:47.500 Df QuetTaiLieu[9764:7e94] (UIKitCore) Make a symbolic breakpoint at UICollectionViewFlowLayoutBreakForInvalidSizes to catch this in the debugger.
+2027-01-02 08:24:49.583 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] ảnh màn hình: 42_filters_new.png (EditorViewController)
+2027-01-02 08:24:49.685 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- Khử nhiễu
+2027-01-02 08:24:50.825 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] ảnh màn hình: 42b_filter_denoise.png (EditorViewController)
+2027-01-02 08:24:50.928 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- Không bóng
+2027-01-02 08:24:52.058 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] ảnh màn hình: 42c_filter_noshadow.png (EditorViewController)
+2027-01-02 08:24:52.165 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- Ko viết tay
+2027-01-02 08:24:53.277 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] ảnh màn hình: 42d_filter_nohand.png (EditorViewController)
+2027-01-02 08:24:53.382 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- kiểm tra Ko viết tay
+2027-01-02 08:24:53.408 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS Ko viết tay xoá nét bút xanh (0.0603 -> 0.0000)
+2027-01-02 08:24:53.410 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS Ko viết tay giữ con dấu đỏ (0.1646)
+2027-01-02 08:24:53.711 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- ✓ giữ bộ lọc
+2027-01-02 08:24:54.653 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- lời nhắc hiện lại rồi tắt hẳn
+2027-01-02 08:24:54.654 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS bỏ bộ lọc Thần kỳ -> lời nhắc ngón tay hiện lại
+2027-01-02 08:24:54.656 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS ✕ tắt lời nhắc cho trang này
+2027-01-02 08:24:54.970 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- mở bảng lọc + Đen trắng
+2027-01-02 08:24:54.975 Df QuetTaiLieu[9764:7e94] (UIKitCore) The behavior of the UICollectionViewFlowLayout is not defined because:
+2027-01-02 08:24:54.975 Df QuetTaiLieu[9764:7e94] (UIKitCore) the item height must be less than the height of the UICollectionView minus the section insets top and bottom values, minus the content insets top and bottom values.
+2027-01-02 08:24:54.975 Df QuetTaiLieu[9764:7e94] (UIKitCore) The relevant UICollectionViewFlowLayout instance is <UICollectionViewFlowLayout: 0x10135b6a0>, and it is attached to <UICollectionView: 0x1021bfa00; frame = (0 108; 402 402); clipsToBounds = YES; gestureRecognizers = <NSArray: 0x600000d14c60>; animations = { bounds.size=<CABasicAnimation: 0x600000395540>; position=<CABasicAnimation: 0x600000397160>; }; backgroundColor = UIExtendedGrayColorSpace 0 0; layer = <CALayer: 0x600000ce2b20>; contentOffset: {0, 0}; contentSize: {402, 592}; adjustedContentInset: {0, 0, 0, 0}; layout: <UICollectionViewFlowLayout: 0x10135b6a0>; dataSource: <QuetTaiLieu.EditorViewController: 0x10208f000>>.
+2027-01-02 08:24:54.975 Df QuetTaiLieu[9764:7e94] (UIKitCore) Make a symbolic breakpoint at UICollectionViewFlowLayoutBreakForInvalidSizes to catch this in the debugger.
+2027-01-02 08:24:55.278 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- ✕ trả lại bộ lọc cũ
+2027-01-02 08:24:55.596 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- kiểm tra ✕
+2027-01-02 08:24:55.597 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS ✕ ở bảng lọc trả lại bộ lọc lúc mở bảng
+2027-01-02 08:24:55.911 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- về bộ lọc Tăng cường
+2027-01-02 08:24:55.915 Df QuetTaiLieu[9764:7e94] (UIKitCore) The behavior of the UICollectionViewFlowLayout is not defined because:
+2027-01-02 08:24:55.915 Df QuetTaiLieu[9764:7e94] (UIKitCore) the item height must be less than the height of the UICollectionView minus the section insets top and bottom values, minus the content insets top and bottom values.
+2027-01-02 08:24:55.915 Df QuetTaiLieu[9764:7e94] (UIKitCore) The relevant UICollectionViewFlowLayout instance is <UICollectionViewFlowLayout: 0x10135b6a0>, and it is attached to <UICollectionView: 0x1021bfa00; frame = (0 108; 402 402); clipsToBounds = YES; gestureRecognizers = <NSArray: 0x600000d14c60>; animations = { bounds.size=<CABasicAnimation: 0x6000002f4100>; position=<CABasicAnimation: 0x6000002f60a0>; }; backgroundColor = UIExtendedGrayColorSpace 0 0; layer = <CALayer: 0x600000ce2b20>; contentOffset: {0, 0}; contentSize: {402, 592}; adjustedContentInset: {0, 0, 0, 0}; layout: <UICollectionViewFlowLayout: 0x10135b6a0>; dataSource: <QuetTaiLieu.EditorViewController: 0x10208f000>>.
+2027-01-02 08:24:55.916 Df QuetTaiLieu[9764:7e94] (UIKitCore) Make a symbolic breakpoint at UICollectionViewFlowLayoutBreakForInvalidSizes to catch this in the debugger.
+2027-01-02 08:24:56.228 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- mở Xóa thông minh
+2027-01-02 08:24:56.290 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:24:56.290 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:24:57.743 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] ảnh màn hình: 43_erase_open.png (EraseViewController)
+2027-01-02 08:24:57.845 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- kiểm tra hàng công cụ Xóa thông minh
+2027-01-02 08:24:57.846 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS Xóa thông minh: hàng công cụ nằm trọn bề ngang, nhãn không bị cắt (Bút 68, Hình chữ nhật 102, Thần kỳ 70, Viết tay 68, Xóa văn bản 93; hàng 402 / màn hình 402)
+2027-01-02 08:24:58.161 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- Bút: tô lên dòng NGƯỜI LẬP
+2027-01-02 08:24:58.465 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- Hình chữ nhật quanh con dấu
+2027-01-02 08:24:59.407 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] ảnh màn hình: 43b_erase_pen_rect.png (EraseViewController)
+2027-01-02 08:24:59.511 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- Thần kỳ: tô sơ qua nét bút xanh
+2027-01-02 08:24:59.826 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- Xóa văn bản trong bảng
+2027-01-02 08:25:00.132 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- Viết tay
+2027-01-02 08:25:01.150 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] ảnh màn hình: 43c_erase_all.png (EraseViewController)
+2027-01-02 08:25:01.253 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- hoàn tác
+2027-01-02 08:25:01.562 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- kiểm tra hoàn tác + làm lại
+2027-01-02 08:25:01.564 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS hoàn tác bỏ thao tác cuối (4)
+2027-01-02 08:25:02.119 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- giữ So sánh
+2027-01-02 08:25:03.105 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] ảnh màn hình: 43d_erase_compare.png (EraseViewController)
+2027-01-02 08:25:03.212 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- thả So sánh + ✓
+2027-01-02 08:25:03.213 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS 5 thao tác xoá theo thứ tự ([0, 1, 2, 3, 4])
+2027-01-02 08:25:05.379 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] ảnh màn hình: 44_erase_applied.png (EditorViewController)
+2027-01-02 08:25:05.482 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- kiểm tra ảnh sau Xóa thông minh
+2027-01-02 08:25:05.483 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS trang lưu 5 thao tác xoá
+2027-01-02 08:25:05.502 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS xoá chữ 'NGƯỜI LẬP' (Bút): 0.2023 -> 0.0000
+2027-01-02 08:25:05.518 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS xoá con dấu (Hình chữ nhật): 0.1915 -> 0.0000
+2027-01-02 08:25:05.530 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS xoá nét bút xanh dưới (Thần kỳ): 0.0603 -> 0.0000
+2027-01-02 08:25:05.541 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS xoá chữ trong bảng (Xóa văn bản): 0.1984 -> 0.0000
+2027-01-02 08:25:05.553 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS xoá nét bút xanh trên (Viết tay): 0.1022 -> 0.0000
+2027-01-02 08:25:05.566 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS Xóa văn bản giữ đường kẻ bảng (0.1346)
+2027-01-02 08:25:05.870 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- mở Đánh dấu (Brush)
+2027-01-02 08:25:05.874 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:25:05.874 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:25:07.262 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- kiểm tra hàng công cụ Đánh dấu
+2027-01-02 08:25:07.264 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS Đánh dấu: hàng công cụ nằm trọn bề ngang, nhãn không bị cắt (Ký tên 66, Thêm văn bản 101, Brush 66, Khảm 66, Thêm hình mờ 102; hàng 402 / màn hình 402)
+2027-01-02 08:25:07.578 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- Brush đen + đỏ
+2027-01-02 08:25:07.894 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- Khảm
+2027-01-02 08:25:08.813 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] ảnh màn hình: 45_markup_brush_mosaic.png (MarkupViewController)
+2027-01-02 08:25:08.918 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- Thêm văn bản + hình mờ
+2027-01-02 08:25:09.906 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] ảnh màn hình: 45b_markup_text_watermark.png (MarkupViewController)
+2027-01-02 08:25:10.012 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- Ký tên: mở bảng ký
+2027-01-02 08:25:10.933 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- ký
+2027-01-02 08:25:11.891 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] ảnh màn hình: 45c_sign_pad.png (MarkupViewController)
+2027-01-02 08:25:11.993 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- Lưu chữ ký
+2027-01-02 08:25:13.154 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] ảnh màn hình: 45d_sign_placed.png (MarkupViewController)
+2027-01-02 08:25:13.265 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- kiểm tra chữ ký + kéo
+2027-01-02 08:25:13.266 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS lưu chữ ký: bảng ký đóng, có 6 đánh dấu (6)
+2027-01-02 08:25:13.267 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS chữ ký được lưu vào thư viện
+2027-01-02 08:25:14.161 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] ảnh màn hình: 45e_sign_moved.png (MarkupViewController)
+2027-01-02 08:25:14.267 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- kiểm tra kéo + hoàn tác / làm lại
+2027-01-02 08:25:14.268 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS kéo chữ ký tới vị trí mới (0.72, 0.9)
+2027-01-02 08:25:14.271 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS hoàn tác trả chữ ký về chỗ cũ
+2027-01-02 08:25:14.274 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS 6 đánh dấu theo thứ tự ([0, 0, 1, 2, 4, 3])
+2027-01-02 08:25:16.171 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] ảnh màn hình: 46_markup_applied.png (EditorViewController)
+2027-01-02 08:25:16.277 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- kiểm tra ảnh sau Đánh dấu
+2027-01-02 08:25:16.279 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS trang lưu 6 đánh dấu
+2027-01-02 08:25:16.280 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS file chữ ký nằm trong thư mục tài liệu
+2027-01-02 08:25:16.299 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS ảnh kết quả có nét brush đỏ (1.0000)
+2027-01-02 08:25:16.601 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- Tiêu đề trang
+2027-01-02 08:25:18.470 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] ảnh màn hình: 48_header.png (EditorViewController)
+2027-01-02 08:25:18.575 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- kiểm tra tiêu đề trang
+2027-01-02 08:25:18.576 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS tiêu đề trang được điền số trang (BB_2026
+1/1)
+2027-01-02 08:25:18.588 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS ảnh kết quả có dòng tiêu đề ở lề trên (0.0000 -> 0.0488)
+2027-01-02 08:25:18.894 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- mở màn hình cắt
+2027-01-02 08:25:18.919 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:25:18.919 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:25:20.245 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- tắt Tự động cắt
+2027-01-02 08:25:21.397 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- Xong (cắt lại)
+2027-01-02 08:25:21.559 A  QuetTaiLieu[9764:c5ef] (Metal) compiling shader
+2027-01-02 08:25:21.606 A  QuetTaiLieu[9764:c5ef] (Metal) compiling shader
+2027-01-02 08:25:23.814 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] ảnh màn hình: 47_markup_recrop.png (EditorViewController)
+2027-01-02 08:25:23.921 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- kiểm tra cắt lại
+2027-01-02 08:25:23.925 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS cắt lại: đánh dấu đi theo vùng cắt mới (còn 6)
+2027-01-02 08:25:23.927 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS cắt lại: vẫn còn 5 thao tác xoá
+2027-01-02 08:25:24.502 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- Ký tên trên trang đã xoay
+2027-01-02 08:25:24.503 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:25:24.503 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:25:25.895 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- chọn chữ ký trong thư viện
+2027-01-02 08:25:25.895 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS đã có chữ ký trong thư viện -> không tự mở bảng ký
+2027-01-02 08:25:26.845 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] ảnh màn hình: 47b_sign_rotated.png (MarkupViewController)
+2027-01-02 08:25:26.952 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- ✓ (chữ ký thứ hai)
+2027-01-02 08:25:26.953 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS chữ ký trên trang đã xoay nằm thẳng theo chiều hiển thị (góc 90)
+2027-01-02 08:25:27.528 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- Cắt dán 4 trang mỗi tờ
+2027-01-02 08:25:27.609 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:25:27.609 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:25:27.682 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:25:27.682 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:25:30.577 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] ảnh màn hình: 49_collage.png (DocumentViewController)
+2027-01-02 08:25:30.683 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- kiểm tra tài liệu ghép
+2027-01-02 08:25:30.684 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS tờ ghép là A4 dọc 2480x3508 (2480x3508)
+2027-01-02 08:25:30.685 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS Cắt dán tạo tài liệu mới 1 tờ (Scan 02-01-2027 08.24 - ghép)
+2027-01-02 08:25:30.990 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- xoá tài liệu ghép + gỡ tiêu đề
+2027-01-02 08:25:31.561 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- lưu tài liệu đã chỉnh sửa
+2027-01-02 08:25:31.563 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS gỡ tiêu đề trang
+2027-01-02 08:25:31.572 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:25:31.572 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:25:31.635 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:25:31.635 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:25:33.043 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] ảnh màn hình: 50_beauty_document.png (DocumentViewController)
+2027-01-02 08:25:33.146 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- kiểm tra PDF + dọn dẹp
+2027-01-02 08:25:33.477 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS PDF 1 trang: 385 KB, 1 trang, ghi theo luồng trùng bản trong bộ nhớ
+2027-01-02 08:25:33.479 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS tài liệu lưu đủ chỉnh sửa (7 đánh dấu, 5 thao tác xoá)
+2027-01-02 08:25:34.598 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- nhập ảnh biểu mẫu giấy nhàu
+2027-01-02 08:25:34.602 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:25:34.602 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:25:35.538 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- Xong (giấy nhàu)
+2027-01-02 08:25:36.078 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:25:36.078 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:25:38.477 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] ảnh màn hình: 51_flatten_default.png (EditorViewController)
+2027-01-02 08:25:38.583 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- ảnh đối chứng: bộ lọc Tăng cường
+2027-01-02 08:25:38.585 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] bộ lọc mặc định của trang mới: Tăng cường (1)
+2027-01-02 08:25:38.895 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- đo ảnh bộ lọc Tăng cường
+2027-01-02 08:25:38.902 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS ảnh đối chứng dùng bộ lọc Tăng cường (1)
+2027-01-02 08:25:39.294 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- mở bảng lọc + Làm phẳng
+2027-01-02 08:25:39.297 Df QuetTaiLieu[9764:7e94] (UIKitCore) The behavior of the UICollectionViewFlowLayout is not defined because:
+2027-01-02 08:25:39.297 Df QuetTaiLieu[9764:7e94] (UIKitCore) the item height must be less than the height of the UICollectionView minus the section insets top and bottom values, minus the content insets top and bottom values.
+2027-01-02 08:25:39.298 Df QuetTaiLieu[9764:7e94] (UIKitCore) The relevant UICollectionViewFlowLayout instance is <UICollectionViewFlowLayout: 0x1013c8170>, and it is attached to <UICollectionView: 0x1021bfa00; frame = (0 108; 402 402); clipsToBounds = YES; gestureRecognizers = <NSArray: 0x600000da81e0>; animations = { bounds.size=<CABasicAnimation: 0x6000002cc980>; position=<CABasicAnimation: 0x600000283da0>; }; backgroundColor = UIExtendedGrayColorSpace 0 0; layer = <CALayer: 0x600000da8d50>; contentOffset: {0, 0}; contentSize: {402, 592}; adjustedContentInset: {0, 0, 0, 0}; layout: <UICollectionViewFlowLayout: 0x1013c8170>; dataSource: <QuetTaiLieu.EditorViewController: 0x102200600>>.
+2027-01-02 08:25:39.298 Df QuetTaiLieu[9764:7e94] (UIKitCore) Make a symbolic breakpoint at UICollectionViewFlowLayoutBreakForInvalidSizes to catch this in the debugger.
+2027-01-02 08:25:41.380 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] ảnh màn hình: 52_filter_flatten.png (EditorViewController)
+2027-01-02 08:25:41.487 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- kiểm tra Làm phẳng
+2027-01-02 08:25:41.489 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS trang dùng bộ lọc Làm phẳng
+2027-01-02 08:25:41.558 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS ảnh thử có bảng uốn lượn, nếp gấp, con dấu, chữ ký, chữ ở vị trí mong đợi (Tăng cường: 0 hàng kẻ thẳng, nếp gấp 0.0192, đỏ 0.1617, xanh 0.0578, chữ 0.0785)
+2027-01-02 08:25:41.559 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS Làm phẳng nắn thẳng đường kẻ bảng (hàng kẻ thẳng 0 -> 24)
+2027-01-02 08:25:41.560 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS Làm phẳng xoá vệt nếp gấp trên giấy trắng (0.0192 -> 0.0000)
+2027-01-02 08:25:41.561 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS Làm phẳng giữ con dấu đỏ (0.1617 -> 0.1510)
+2027-01-02 08:25:41.561 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS Làm phẳng giữ chữ ký bút xanh (0.0578 -> 0.0370)
+2027-01-02 08:25:41.562 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS Làm phẳng giữ chữ trong bảng (0.0785 -> 0.0436)
+2027-01-02 08:25:41.877 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- kết hợp: thêm Thần kỳ vào Làm phẳng
+2027-01-02 08:25:43.789 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] ảnh màn hình: 52b_filter_flatten_magicpro.png (EditorViewController)
+2027-01-02 08:25:43.894 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- kiểm tra Làm phẳng + Thần kỳ
+2027-01-02 08:25:43.896 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS trang dùng bộ lọc kết hợp Làm phẳng + Thần kỳ (66080, cần 66080)
+2027-01-02 08:25:43.897 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS tiêu đề bảng lọc hiện tên bộ lọc kết hợp (Bộ lọc: Làm phẳng + Thần kỳ)
+2027-01-02 08:25:43.985 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS Làm phẳng + Thần kỳ nắn thẳng đường kẻ bảng (hàng kẻ thẳng 24)
+2027-01-02 08:25:43.988 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS Làm phẳng + Thần kỳ giữ con dấu, chữ ký, chữ (đỏ 0.1510, xanh 0.0370, chữ 0.0436)
+2027-01-02 08:25:44.298 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- kết hợp: bỏ Thần kỳ
+2027-01-02 08:25:45.245 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- kiểm tra về lại Làm phẳng
+2027-01-02 08:25:45.248 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS bỏ Thần kỳ khỏi tập: trang về lại bộ lọc Làm phẳng (9)
+2027-01-02 08:25:45.251 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS tiêu đề bảng lọc về lại "Bộ lọc" (Bộ lọc)
+2027-01-02 08:25:45.561 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- ✓ giữ bộ lọc
+2027-01-02 08:25:46.495 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- mở Xóa thông minh (Làm phẳng)
+2027-01-02 08:25:46.501 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:25:46.501 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:25:48.210 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] ảnh màn hình: 52a_flatten_erase.png (EraseViewController)
+2027-01-02 08:25:48.317 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- kiểm tra xem trước Xóa thông minh (Làm phẳng)
+2027-01-02 08:25:48.321 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS xem trước Xóa thông minh của trang Làm phẳng chưa nắn (hàng kẻ thẳng 0)
+2027-01-02 08:25:48.323 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS xem trước Xóa thông minh đã làm sạch nếp gấp (0.0000)
+2027-01-02 08:25:48.628 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- Hình chữ nhật quanh con dấu (Làm phẳng)
+2027-01-02 08:25:49.445 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- ✓ Xóa thông minh (Làm phẳng)
+2027-01-02 08:25:51.160 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- kiểm tra xoá con dấu (Làm phẳng)
+2027-01-02 08:25:51.198 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS trang Làm phẳng lưu 1 thao tác xoá
+2027-01-02 08:25:51.199 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS xoá con dấu trên trang Làm phẳng (đỏ 0.0000)
+2027-01-02 08:25:51.200 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS xoá con dấu giữ chữ ký, trang vẫn nắn thẳng (xanh 0.0370, hàng kẻ thẳng 24)
+2027-01-02 08:25:51.212 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS có đường kẻ ngang thẳng trên ảnh kết quả Làm phẳng (12 đường)
+2027-01-02 08:25:51.526 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- mở Đánh dấu (Làm phẳng)
+2027-01-02 08:25:51.532 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:25:51.532 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:25:53.498 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] ảnh màn hình: 52b_flatten_markup.png (MarkupViewController)
+2027-01-02 08:25:53.606 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- kiểm tra xem trước Đánh dấu (Làm phẳng) + brush dọc đường kẻ
+2027-01-02 08:25:53.610 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS xem trước Đánh dấu của trang Làm phẳng đã nắn thẳng (hàng kẻ thẳng 24)
+2027-01-02 08:25:53.612 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS đường kẻ ở xem trước Đánh dấu trùng ảnh kết quả (0.4413 / 0.4413)
+2027-01-02 08:25:54.329 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- ✓ Đánh dấu (Làm phẳng)
+2027-01-02 08:25:56.279 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] ảnh màn hình: 52c_flatten_marked.png (EditorViewController)
+2027-01-02 08:25:56.382 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- kiểm tra nét brush trên đường kẻ (Làm phẳng)
+2027-01-02 08:25:56.403 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS trang Làm phẳng lưu 1 đánh dấu
+2027-01-02 08:25:56.404 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS nét brush dọc đường kẻ nằm trên đường kẻ ở ảnh kết quả (0.4413 / 0.4413, 7763 điểm)
+2027-01-02 08:25:56.711 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- lưu tài liệu Làm phẳng
+2027-01-02 08:25:56.714 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS ✓ đóng bảng lọc, giữ bộ lọc Làm phẳng
+2027-01-02 08:25:56.722 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:25:56.722 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:25:56.809 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:25:56.809 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:25:58.285 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] ảnh màn hình: 53_flatten_document.png (DocumentViewController)
+2027-01-02 08:25:58.391 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- kiểm tra tài liệu Làm phẳng + PDF, dọn dẹp
+2027-01-02 08:25:58.393 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS tài liệu lưu 1 trang với bộ lọc Làm phẳng
+2027-01-02 08:25:58.707 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS PDF trang Làm phẳng: 170 KB, 1 trang, ghi theo luồng trùng bản trong bộ nhớ
+2027-01-02 08:25:59.845 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- lưu trữ: không ghi được thì giữ nguyên trang
+2027-01-02 08:25:59.947 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS thêm trang mà không ghi được tài liệu: báo lỗi, không để lại trang / ảnh thừa
+2027-01-02 08:25:59.976 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS chụp lại mà không ghi được tài liệu: trang cũ còn nguyên ảnh gốc
+2027-01-02 08:25:59.978 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS xoá trang mà không ghi được tài liệu: giữ lại trang và ảnh gốc
+2027-01-02 08:26:00.008 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS không lưu được tài liệu: báo cho người dùng (Không lưu được thay đổi: Không thể lưu tệp “doc.json” trong thư mục “dmye5q9zx2ce”.)
+2027-01-02 08:26:00.022 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS ghi lại được: xoá trang xoá cả ảnh gốc (2 -> 1 trang)
+2027-01-02 08:26:00.027 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS nhận ra lỗi hết dung lượng trong chuỗi nguyên nhân
+2027-01-02 08:26:00.032 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS nhập ảnh lỗi: báo đúng số ảnh và lý do (2 ảnh không nhập được: hết dung lượng lưu trữ — hãy xoá bớt tài liệu cũ rồi thử lại)
+2027-01-02 08:26:00.344 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- lưu trữ: dọn ảnh mồ côi, một đối tượng cho mỗi tài liệu, cắt dán trang hỏng
+2027-01-02 08:26:00.376 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS dọn ảnh mồ côi cũ, giữ ảnh gốc / chữ ký đang dùng và file vừa ghi (còn doc.json, ghi_chu.txt, pmye5qadydf0_src.jpg, sg_new.png, sg_used.png)
+2027-01-02 08:26:00.378 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS mọi màn hình dùng chung một đối tượng cho mỗi tài liệu
+2027-01-02 08:26:00.401 E  QuetTaiLieu[9764:7e94] [com.apple.imageio:QuetTaiLieu] CGImageSourceCreateThumbnailAtIndex:5277: *** ERROR: CGImageSourceCreateThumbnailAtIndex[0] - 'n/a ' - failed to create thumbnail [-50] {alw:1, abs: -1 tra:1 max:64}
+2027-01-02 08:26:00.529 E  QuetTaiLieu[9764:7e94] [com.apple.imageio:QuetTaiLieu] CGImageSourceCreateThumbnailAtIndex:5277: *** ERROR: CGImageSourceCreateThumbnailAtIndex[0] - 'n/a ' - failed to create thumbnail [-50] {alw:1, abs: -1 tra:1 max:2281}
+2027-01-02 08:26:00.574 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS cắt dán có trang hỏng: báo đúng trang, không tạo tài liệu thiếu trang (không đọc được ảnh trang 2)
+2027-01-02 08:26:00.895 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- chạm: nét vẽ, hình, mục, khung ký, góc cắt
+2027-01-02 08:26:00.903 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS Xóa thông minh: hình chữ nhật tới đúng chỗ nhấc tay ([0.2, 0.2, 0.8, 0.2, 0.8, 0.7, 0.2, 0.7])
+2027-01-02 08:26:00.904 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS Xóa thông minh: kéo thật nhanh vẫn ra hình chữ nhật (2 thao tác)
+2027-01-02 08:26:00.917 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS Đánh dấu: mục đang kéo tới đúng chỗ nhấc tay (0.75, 0.7)
+2027-01-02 08:26:00.920 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS Đánh dấu: một lần kéo là một bước hoàn tác, trả về đúng chỗ cũ
+2027-01-02 08:26:00.924 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS Đánh dấu: đặt ngón thứ hai giữa lúc kéo thì mục về chỗ cũ, không thêm bước hoàn tác
+2027-01-02 08:26:00.930 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS khung ký: tì lòng bàn tay trước khi ký vẫn ký được, không lẫn vết tì (149x59)
+2027-01-02 08:26:00.935 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS khung ký: lòng bàn tay chạm vào giữa lúc ký không vẽ vào chữ ký (109x59)
+2027-01-02 08:26:00.940 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS khung ký: thao tác bị hệ thống huỷ thì không nối nét tới điểm huỷ (89x59)
+2027-01-02 08:26:00.946 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS màn hình cắt: chạm vào góc rồi nhấc, không kéo thì không tính là đã đổi vùng cắt
+2027-01-02 08:26:00.949 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS màn hình cắt: góc tới đúng chỗ nhấc tay
+2027-01-02 08:26:00.953 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS màn hình cắt: kéo bị hệ thống huỷ thì góc ở chỗ kéo tới gần nhất
+2027-01-02 08:26:01.257 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- ứng dụng xuống nền giữa lúc xử lý ảnh
+2027-01-02 08:26:02.061 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS ở nền: việc cần GPU đợi tới khi quay lại ứng dụng
+2027-01-02 08:26:02.062 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS rời ứng dụng giữa chừng: làm lại việc hỏng, không làm lại việc đã xong (2, 1, 2)
+2027-01-02 08:26:02.063 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS huỷ trong lúc ứng dụng ở nền: dừng ngay
+2027-01-02 08:26:02.378 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- kéo góc khi đang tìm mép
+2027-01-02 08:26:02.383 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:26:02.383 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:26:02.392 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS kéo góc trước khi tìm mép xong
+2027-01-02 08:26:03.220 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- kiểm tra giữ khung của người dùng
+2027-01-02 08:26:03.221 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS tìm mép xong: giữ khung người dùng vừa kéo
+2027-01-02 08:26:03.222 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS bấm Tự động cắt: dùng ngay khung vừa tìm được
+2027-01-02 08:26:04.135 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- nhập 1 ảnh (xuống nền)
+2027-01-02 08:26:04.139 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:26:04.139 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:26:05.079 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- xuống nền rồi dựng trang
+2027-01-02 08:26:05.613 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:26:05.613 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:26:07.788 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- quay lại ứng dụng
+2027-01-02 08:26:07.793 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS ở nền: trang chờ, không ghi ảnh hỏng (1 trang chờ)
+2027-01-02 08:26:09.911 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- kiểm tra ảnh sau khi quay lại
+2027-01-02 08:26:09.919 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS quay lại ứng dụng: trang dựng xong, ảnh kết quả đọc được
+2027-01-02 08:26:10.227 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- mở Xóa thông minh (✕)
+2027-01-02 08:26:10.231 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:26:10.231 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:26:11.162 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- ✕ khi chưa xoá gì
+2027-01-02 08:26:12.095 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- mở lại Xóa thông minh (✕)
+2027-01-02 08:26:12.096 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:26:12.096 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:26:13.031 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- xoá một vùng rồi ✕
+2027-01-02 08:26:13.088 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:UIFocusSystemSceneComponent] Override focusSystemState: (ENABLED) for reason(s): {(
+    "<_UIAlertControllerPhoneTVMacView 0x10223a800>"
+)}
+2027-01-02 08:26:13.096 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:InterfaceStyle] Not push traits update to screen for new style 1, <UIWindowScene: 0x10130b3c0> (373B020C-0CD9-452D-A107-3365BA834505)
+2027-01-02 08:26:13.128 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:UIFocus] Failed to update focus with context <UIFocusUpdateContext: 0x600003061290; previouslyFocusedItem: (nil); nextFocusedItem: (nil); focusHeading: None>. No additional info available.
+2027-01-02 08:26:13.171 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:UIAlertControllerStackManager] _willShowAlertController: <UIAlertController: 0x102241e00>
+2027-01-02 08:26:13.172 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:UIAlertControllerStackManager] _addAlertControllerToStack: Adding Alert to stack : <UIAlertController: 0x102241e00>
+2027-01-02 08:26:13.213 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:UIFocus] Failed to update focus with context <UIFocusUpdateContext: 0x600003056640; previouslyFocusedItem: (nil); nextFocusedItem: (nil); focusHeading: None>. No additional info available.
+2027-01-02 08:26:13.264 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:UIFocus] Failed to update focus with context <UIFocusUpdateContext: 0x60000306a0a0; previouslyFocusedItem: (nil); nextFocusedItem: (nil); focusHeading: None>. No additional info available.
+2027-01-02 08:26:13.642 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:UIFocus] Deferring focus update to item <_UIInterfaceActionCustomViewRepresentationView: 0x119944030>. No additional info available.
+2027-01-02 08:26:14.669 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] ảnh màn hình: 60_erase_confirm.png (UIAlertController)
+2027-01-02 08:26:14.772 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- Xóa thông minh: ở lại
+2027-01-02 08:26:14.773 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS Xóa thông minh: ✕ khi đã sửa thì hỏi trước (["Ở lại", "Bỏ thay đổi"])
+2027-01-02 08:26:14.774 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:UIAlertControllerStackManager] _alertControllerWillDisappear: will hide alert : <UIAlertControllerStackManager: 0x600000215a60>
+2027-01-02 08:26:14.774 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:UIAlertControllerStackManager] _removeAlertControllerFromStack: Removing Alert from stack : <UIAlertController: 0x102241e00>
+2027-01-02 08:26:14.776 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:UIFocusSystemSceneComponent] Override focusSystemState: (DISABLED) for reason(s): <_UIAlertControllerPhoneTVMacView: 0x10223a800; frame = (66 382.333; 270 140.333); layer = <CALayer: 0x600000db62e0>>
+2027-01-02 08:26:14.776 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:InterfaceStyle] Not push traits update to screen for new style 1, <UIWindowScene: 0x10130b3c0> (373B020C-0CD9-452D-A107-3365BA834505)
+2027-01-02 08:26:14.777 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:UIAlertControllerStackManager] _didHideAlertController: <UIAlertController: 0x102241e00>
+2027-01-02 08:26:15.077 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- Xóa thông minh: ✕ lần nữa
+2027-01-02 08:26:15.079 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS Xóa thông minh: Ở lại thì thao tác còn nguyên
+2027-01-02 08:26:15.088 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:UIFocusSystemSceneComponent] Override focusSystemState: (ENABLED) for reason(s): {(
+    "<_UIAlertControllerPhoneTVMacView 0x102240000>"
+)}
+2027-01-02 08:26:15.088 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:InterfaceStyle] Not push traits update to screen for new style 1, <UIWindowScene: 0x10130b3c0> (373B020C-0CD9-452D-A107-3365BA834505)
+2027-01-02 08:26:15.096 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:UIFocus] Failed to update focus with context <UIFocusUpdateContext: 0x60000304ed00; previouslyFocusedItem: (nil); nextFocusedItem: (nil); focusHeading: None>. No additional info available.
+2027-01-02 08:26:15.109 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:UIAlertControllerStackManager] _willShowAlertController: <UIAlertController: 0x102241e00>
+2027-01-02 08:26:15.109 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:UIAlertControllerStackManager] _addAlertControllerToStack: Adding Alert to stack : <UIAlertController: 0x102241e00>
+2027-01-02 08:26:15.128 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:UIFocus] Failed to update focus with context <UIFocusUpdateContext: 0x60000306aeb0; previouslyFocusedItem: (nil); nextFocusedItem: (nil); focusHeading: None>. No additional info available.
+2027-01-02 08:26:15.537 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:UIFocus] Deferring focus update to item <_UIInterfaceActionCustomViewRepresentationView: 0x115c50de0>. No additional info available.
+2027-01-02 08:26:16.428 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- Xóa thông minh: bỏ thay đổi
+2027-01-02 08:26:16.431 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:UIAlertControllerStackManager] _alertControllerWillDisappear: will hide alert : <UIAlertControllerStackManager: 0x600000215a60>
+2027-01-02 08:26:16.431 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:UIAlertControllerStackManager] _removeAlertControllerFromStack: Removing Alert from stack : <UIAlertController: 0x102241e00>
+2027-01-02 08:26:16.434 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:UIFocusSystemSceneComponent] Override focusSystemState: (DISABLED) for reason(s): <_UIAlertControllerPhoneTVMacView: 0x102240000; frame = (66 382.333; 270 140.333); layer = <CALayer: 0x600000dc4f30>>
+2027-01-02 08:26:16.434 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:InterfaceStyle] Not push traits update to screen for new style 1, <UIWindowScene: 0x10130b3c0> (373B020C-0CD9-452D-A107-3365BA834505)
+2027-01-02 08:26:16.435 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:UIAlertControllerStackManager] _didHideAlertController: <UIAlertController: 0x102241e00>
+2027-01-02 08:26:17.362 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- kiểm tra không lưu thao tác xoá
+2027-01-02 08:26:17.363 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS Xóa thông minh: bỏ thay đổi thì trang không đổi
+2027-01-02 08:26:17.365 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:26:17.365 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:26:18.303 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- vẽ một nét rồi ✕
+2027-01-02 08:26:18.327 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:UIFocusSystemSceneComponent] Override focusSystemState: (ENABLED) for reason(s): {(
+    "<_UIAlertControllerPhoneTVMacView 0x101a45e00>"
+)}
+2027-01-02 08:26:18.327 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:InterfaceStyle] Not push traits update to screen for new style 1, <UIWindowScene: 0x10130b3c0> (373B020C-0CD9-452D-A107-3365BA834505)
+2027-01-02 08:26:18.339 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:UIFocus] Failed to update focus with context <UIFocusUpdateContext: 0x60000304ed00; previouslyFocusedItem: (nil); nextFocusedItem: (nil); focusHeading: None>. No additional info available.
+2027-01-02 08:26:18.356 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:UIAlertControllerStackManager] _willShowAlertController: <UIAlertController: 0x101ab3000>
+2027-01-02 08:26:18.357 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:UIAlertControllerStackManager] _addAlertControllerToStack: Adding Alert to stack : <UIAlertController: 0x101ab3000>
+2027-01-02 08:26:18.372 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:UIFocus] Failed to update focus with context <UIFocusUpdateContext: 0x6000030686c0; previouslyFocusedItem: (nil); nextFocusedItem: (nil); focusHeading: None>. No additional info available.
+2027-01-02 08:26:18.788 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:UIFocus] Deferring focus update to item <_UIInterfaceActionCustomViewRepresentationView: 0x12123a4d0>. No additional info available.
+2027-01-02 08:26:19.847 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] ảnh màn hình: 61_markup_confirm.png (UIAlertController)
+2027-01-02 08:26:19.953 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- Đánh dấu: ở lại
+2027-01-02 08:26:19.954 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS Đánh dấu: ✕ khi đã sửa thì hỏi trước (["Ở lại", "Bỏ thay đổi"])
+2027-01-02 08:26:19.956 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:UIAlertControllerStackManager] _alertControllerWillDisappear: will hide alert : <UIAlertControllerStackManager: 0x600000215a60>
+2027-01-02 08:26:19.956 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:UIAlertControllerStackManager] _removeAlertControllerFromStack: Removing Alert from stack : <UIAlertController: 0x101ab3000>
+2027-01-02 08:26:19.959 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:UIFocusSystemSceneComponent] Override focusSystemState: (DISABLED) for reason(s): <_UIAlertControllerPhoneTVMacView: 0x101a45e00; frame = (66 382.333; 270 140.333); layer = <CALayer: 0x600000dbf2d0>>
+2027-01-02 08:26:19.959 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:InterfaceStyle] Not push traits update to screen for new style 1, <UIWindowScene: 0x10130b3c0> (373B020C-0CD9-452D-A107-3365BA834505)
+2027-01-02 08:26:19.960 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:UIAlertControllerStackManager] _didHideAlertController: <UIAlertController: 0x101ab3000>
+2027-01-02 08:26:20.896 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- Đánh dấu: ✕ lần nữa
+2027-01-02 08:26:20.899 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS Đánh dấu: Ở lại thì nét vẽ còn nguyên
+2027-01-02 08:26:20.912 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:UIFocusSystemSceneComponent] Override focusSystemState: (ENABLED) for reason(s): {(
+    "<_UIAlertControllerPhoneTVMacView 0x101a45e00>"
+)}
+2027-01-02 08:26:20.912 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:InterfaceStyle] Not push traits update to screen for new style 1, <UIWindowScene: 0x10130b3c0> (373B020C-0CD9-452D-A107-3365BA834505)
+2027-01-02 08:26:20.920 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:UIFocus] Failed to update focus with context <UIFocusUpdateContext: 0x600003066d00; previouslyFocusedItem: (nil); nextFocusedItem: (nil); focusHeading: None>. No additional info available.
+2027-01-02 08:26:20.931 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:UIAlertControllerStackManager] _willShowAlertController: <UIAlertController: 0x101ab3000>
+2027-01-02 08:26:20.931 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:UIAlertControllerStackManager] _addAlertControllerToStack: Adding Alert to stack : <UIAlertController: 0x101ab3000>
+2027-01-02 08:26:20.944 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:UIFocus] Failed to update focus with context <UIFocusUpdateContext: 0x600003063450; previouslyFocusedItem: (nil); nextFocusedItem: (nil); focusHeading: None>. No additional info available.
+2027-01-02 08:26:21.371 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:UIFocus] Deferring focus update to item <_UIInterfaceActionCustomViewRepresentationView: 0x1013df550>. No additional info available.
+2027-01-02 08:26:22.229 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- Đánh dấu: bỏ thay đổi
+2027-01-02 08:26:22.232 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:UIAlertControllerStackManager] _alertControllerWillDisappear: will hide alert : <UIAlertControllerStackManager: 0x600000215a60>
+2027-01-02 08:26:22.232 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:UIAlertControllerStackManager] _removeAlertControllerFromStack: Removing Alert from stack : <UIAlertController: 0x101ab3000>
+2027-01-02 08:26:22.235 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:UIFocusSystemSceneComponent] Override focusSystemState: (DISABLED) for reason(s): <_UIAlertControllerPhoneTVMacView: 0x101a45e00; frame = (66 382.333; 270 140.333); layer = <CALayer: 0x600000db4780>>
+2027-01-02 08:26:22.235 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:InterfaceStyle] Not push traits update to screen for new style 1, <UIWindowScene: 0x10130b3c0> (373B020C-0CD9-452D-A107-3365BA834505)
+2027-01-02 08:26:22.236 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:UIAlertControllerStackManager] _didHideAlertController: <UIAlertController: 0x101ab3000>
+2027-01-02 08:26:23.163 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- kiểm tra không lưu đánh dấu
+2027-01-02 08:26:23.164 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS Đánh dấu: bỏ thay đổi thì trang không đổi
+2027-01-02 08:26:23.480 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- ✓ khi không ghi được tài liệu
+2027-01-02 08:26:25.553 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] ảnh màn hình: 62_save_failed.png (EditorViewController)
+2027-01-02 08:26:25.656 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- kiểm tra ở lại trình chỉnh sửa
+2027-01-02 08:26:25.658 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS bấm ✓ không lưu được: ở lại và báo (Không lưu được thay đổi: Không thể lưu tệp “doc.json” trong thư mục “dmye5qef7oer”.)
+2027-01-02 08:26:25.661 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS chưa lưu được thì tài liệu vẫn là bản nháp
+2027-01-02 08:26:25.668 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:26:25.668 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:26:25.712 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:26:25.712 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:26:26.581 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- về màn hình chính (ảnh hỏng)
+2027-01-02 08:26:27.719 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- làm hỏng ảnh kết quả rồi mở tài liệu
+2027-01-02 08:26:27.724 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:26:27.724 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:26:27.767 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:26:27.767 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:26:27.769 E  QuetTaiLieu[9764:ddff] [com.apple.imageio:QuetTaiLieu] CGImageSourceCreateThumbnailAtIndex:5277: *** ERROR: CGImageSourceCreateThumbnailAtIndex[0] - 'n/a ' - failed to create thumbnail [-50] {alw:1, abs: -1 tra:1 max:520}
+2027-01-02 08:26:28.656 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- kiểm tra + làm hỏng lần nữa rồi mở trình chỉnh sửa
+2027-01-02 08:26:28.658 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS màn hình tài liệu: ảnh kết quả hỏng được dựng lại
+2027-01-02 08:26:28.659 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:26:28.659 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:26:28.693 E  QuetTaiLieu[9764:10577] [com.apple.imageio:QuetTaiLieu] CGImageSourceCreateThumbnailAtIndex:5277: *** ERROR: CGImageSourceCreateThumbnailAtIndex[0] - 'n/a ' - failed to create thumbnail [-50] {alw:1, abs: -1 tra:1 max:1800}
+2027-01-02 08:26:29.578 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- kiểm tra (trình chỉnh sửa)
+2027-01-02 08:26:29.586 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS màn hình chỉnh sửa: ảnh kết quả hỏng được dựng lại
+2027-01-02 08:26:30.712 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- Lưu ảnh (chạm đúp)
+2027-01-02 08:26:30.721 A  QuetTaiLieu[9764:7e94] (TCC) tcc_send_request_authorization() IPC
+2027-01-02 08:26:30.721 Df QuetTaiLieu[9764:7e94] [com.apple.xpc:connection] [0x1011f6800] activating connection: mach=true listener=false peer=false name=com.apple.tccd
+2027-01-02 08:26:30.729 Df QuetTaiLieu[9764:7e94] [com.apple.xpc:connection] [0x1011f6800] invalidated after the last release of the connection object
+2027-01-02 08:26:30.729 A  QuetTaiLieu[9764:7e94] (TCC) TCCAccessRequest() IPC
+2027-01-02 08:26:30.729 Df QuetTaiLieu[9764:7e94] [com.apple.xpc:connection] [0x11993cf10] activating connection: mach=true listener=false peer=false name=com.apple.tccd
+2027-01-02 08:26:30.732 Df QuetTaiLieu[9764:7e94] [com.apple.xpc:connection] [0x11993cf10] invalidated after the last release of the connection object
+2027-01-02 08:26:30.732 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST]    bỏ qua bước Lưu ảnh: máy ảo chưa cấp quyền Ảnh
+2027-01-02 08:26:31.045 A  QuetTaiLieu[9764:7e94] (TCC) TCCAccessRequest() IPC
+2027-01-02 08:26:31.045 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- chạm lần nữa ngay khi vừa lưu xong
+2027-01-02 08:26:31.046 A  QuetTaiLieu[9764:7e94] (TCC) TCCAccessRequest() IPC
+2027-01-02 08:26:33.961 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- kiểm tra số ảnh đã lưu
+2027-01-02 08:26:33.964 A  QuetTaiLieu[9764:7e94] (TCC) TCCAccessRequest() IPC
+2027-01-02 08:26:34.269 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- dọn tài liệu thử
+2027-01-02 08:26:35.388 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- tiện ích: tìm kiếm không dấu, tên file, tên tài liệu
+2027-01-02 08:26:35.391 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS tìm kiếm không phân biệt dấu / hoa thường
+2027-01-02 08:26:35.394 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS tên file an toàn (80 ký tự / 160 byte, '_.._a_b_c_______x')
+2027-01-02 08:26:35.395 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS chuẩn hoá tên tài liệu (bỏ xuống dòng, giới hạn 120 ký tự)
+2027-01-02 08:26:35.396 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS toạ độ không hữu hạn được thay bằng 0 trước khi lưu
+2027-01-02 08:26:35.397 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS tài liệu không có trang: báo lỗi thay vì tạo file PDF hỏng
+2027-01-02 08:26:35.401 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS lưu sau khi xoá không tạo lại tài liệu
+2027-01-02 08:26:35.711 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- khôi phục bản nháp
+2027-01-02 08:26:35.763 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS khôi phục tài liệu đang quét dở: 1 tài liệu, 1 trang còn ảnh gốc
+2027-01-02 08:26:35.764 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS dọn bản nháp rỗng và thư mục chưa có doc.json
+2027-01-02 08:26:35.765 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS thư mục có doc.json hỏng được giữ nguyên; tài liệu khôi phục hiện trong danh sách
+2027-01-02 08:26:36.078 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- tải lại
+2027-01-02 08:26:36.094 A  QuetTaiLieu[9764:10577] (Metal) compiling shader
+2027-01-02 08:26:36.121 A  QuetTaiLieu[9764:10577] (Metal) compiling shader
+2027-01-02 08:26:37.426 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] ảnh màn hình: 33_recovered_draft.png (HomeViewController)
+2027-01-02 08:26:37.530 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- xoá tài liệu vừa khôi phục
+2027-01-02 08:26:38.361 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- nhập 1 ảnh (chạm đúp)
+2027-01-02 08:26:38.364 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:26:38.364 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:26:40.249 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- bấm Xong hai lần liên tiếp
+2027-01-02 08:26:40.779 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:26:40.779 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:26:42.161 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- kiểm tra không tạo trùng
+2027-01-02 08:26:42.165 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS chạm đúp Xong ở màn hình cắt: chỉ tạo 1 tài liệu 1 trang (1 tài liệu, 1 trang)
+2027-01-02 08:26:42.166 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS chỉ một trình chỉnh sửa được mở (ngăn xếp 2)
+2027-01-02 08:26:42.473 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- bấm ✓ hai lần liên tiếp
+2027-01-02 08:26:42.476 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:26:42.476 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:26:42.510 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:26:42.510 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:26:43.598 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- kiểm tra một màn hình tài liệu
+2027-01-02 08:26:43.600 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS chạm đúp ✓: chỉ mở một màn hình tài liệu (1, ngăn xếp 2)
+2027-01-02 08:26:43.600 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS tài liệu vừa nhập đã được lưu
+2027-01-02 08:26:43.912 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- mở trình chỉnh sửa, không sửa gì
+2027-01-02 08:26:43.914 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:26:43.914 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:26:44.849 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- đóng trình chỉnh sửa
+2027-01-02 08:26:45.778 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- kiểm tra thời điểm sửa
+2027-01-02 08:26:45.779 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS chỉ xem không sửa: giữ nguyên thời điểm sửa
+2027-01-02 08:26:46.094 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- mở lại trình chỉnh sửa
+2027-01-02 08:26:46.095 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:26:46.095 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:26:47.027 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- mở màn hình cắt
+2027-01-02 08:26:47.080 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:26:47.080 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:26:48.367 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- tắt Tự động cắt rồi bấm Xong ngay
+2027-01-02 08:26:48.374 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS mở lại màn hình cắt: Tự động cắt vẫn bật
+2027-01-02 08:26:50.412 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] ảnh màn hình: 34_crop_done_during_animation.png (EditorViewController)
+2027-01-02 08:26:50.521 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- kiểm tra khung cắt là khung đích
+2027-01-02 08:26:50.524 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS Xong giữa lúc khung đang chuyển: lấy khung đích (lệch 0.00 px)
+2027-01-02 08:26:50.828 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- mở ảnh ngoài khi đang chỉnh sửa
+2027-01-02 08:26:50.841 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS đang chỉnh sửa: không đóng ngang phiên để mở ảnh ngoài
+2027-01-02 08:26:51.955 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] ảnh màn hình: 35_open_url_busy.png (EditorViewController)
+2027-01-02 08:26:52.062 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- lưu
+2027-01-02 08:26:53.001 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- mở file không phải ảnh
+2027-01-02 08:26:53.004 E  QuetTaiLieu[9764:7e94] [com.apple.imageio:QuetTaiLieu] CGImageSourceCreateThumbnailAtIndex:5277: *** ERROR: CGImageSourceCreateThumbnailAtIndex[0] - 'n/a ' - failed to create thumbnail [-50] {alw:1, abs: -1 tra:1 max:4096}
+2027-01-02 08:26:53.005 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS file không phải ảnh: từ chối, giữ nguyên màn hình
+2027-01-02 08:26:53.828 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- mở ảnh ngoài khi đang xem tài liệu
+2027-01-02 08:26:53.853 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS nhận ảnh từ ứng dụng khác
+2027-01-02 08:26:53.858 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:26:53.858 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:26:55.604 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] ảnh màn hình: 36_open_url_crop.png (CropViewController)
+2027-01-02 08:26:55.711 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- Hủy
+2027-01-02 08:26:56.626 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- mở tài liệu thử
+2027-01-02 08:26:56.628 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:26:56.628 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:26:56.669 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:26:56.669 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:26:57.549 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- Thêm trang
+2027-01-02 08:26:57.572 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:26:57.572 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:26:57.572 Df QuetTaiLieu[9764:7e94] [com.apple.cameracapture:] <<<< AVCaptureSession >>>> -[AVCaptureSession init]: (0x60000002ce00) called
+2027-01-02 08:26:57.582 Df QuetTaiLieu[9764:7e94] [com.apple.cameracapture:] <<<< AVCaptureSession >>>> -[AVCaptureSession _initWithMediaEnvironment:]: (0x60000002ce00) finished
+2027-01-02 08:26:57.583 Df QuetTaiLieu[9764:7e94] [com.apple.cameracapture:] <<<< AVCaptureSession >>>> -[AVCaptureSession _addVideoPreviewLayer:exceptionReason:]: (0x60000002ce00) <AVCaptureVideoPreviewLayer: 0x6000018f3280>
+2027-01-02 08:26:57.583 Df QuetTaiLieu[9764:7e94] [com.apple.cameracapture:] <<<< AVCaptureSession >>>> -[AVCaptureSession beginConfiguration]: (0x60000002ce00)
+2027-01-02 08:26:57.583 Df QuetTaiLieu[9764:7e94] [com.apple.cameracapture:] <<<< AVCaptureSession >>>> -[AVCaptureSession _beginConfiguration]: (0x60000002ce00) updated beginConfigRefCount 1
+2027-01-02 08:26:57.584 Df QuetTaiLieu[9764:7e94] [com.apple.cameracapture:] <<<< AVCaptureSession >>>> -[AVCaptureSession commitConfiguration]: (0x60000002ce00)
+2027-01-02 08:26:57.584 Df QuetTaiLieu[9764:7e94] [com.apple.cameracapture:] <<<< AVCaptureSession >>>> -[AVCaptureSession _commitConfiguration]: (0x60000002ce00) updated beginConfigRefCount 0
+2027-01-02 08:26:57.585 Df QuetTaiLieu[9764:7e94] [com.apple.cameracapture:] <<<< AVCaptureSession >>>> -[AVCaptureSession _buildAndRunGraph:]: (0x60000002ce00) called. skipConfig: 0
+2027-01-02 08:26:57.587 Df QuetTaiLieu[9764:7e94] [com.apple.cameracapture:] <<<< AVCaptureSession >>>> -[AVCaptureSession _buildAndRunGraph:]: (0x60000002ce00) New fcs config(9)
+2027-01-02 08:26:57.588 Df QuetTaiLieu[9764:7e94] [com.apple.cameracapture:] <<<< AVCaptureSession >>>> -[AVCaptureSession _buildAndRunGraph:]: (0x60000002ce00) Setting fcs config(9) FigCaptureSessionConfiguration 0x6000026b01e0: ID 9, sdk 5072047138930695, AVCaptureSessionPresetHigh multiCam: 0, appAudio: 1, autoConfig: 1, mixesWithOthers: 0, hqBluetooth: 0, runWhileMultitasking: 0, checkIfFileAlreadyExistForMFO: 1 autoRunDeferredStart: 0
+2027-01-02 08:26:57.592 E  QuetTaiLieu[9764:7e94] [com.apple.cameracapture:] <<<< FigCaptureSessionSimulator >>>> signalled err=-12782 at <>:297
+2027-01-02 08:26:57.603 Df QuetTaiLieu[9764:7e94] [com.apple.coremedia:] <<<< AVError >>>> AVLocalizedErrorWithUnderlyingOSStatus: Returning error (AVFoundationErrorDomain / -11800) status (-12782)
+2027-01-02 08:26:57.604 Df QuetTaiLieu[9764:7e94] [com.apple.cameracapture:] <<<< AVCaptureSession >>>> -[AVCaptureSession _postRuntimeError:]: (0x60000002ce00) posting AVCaptureSessionRuntimeErrorNotification with Error Domain=AVFoundationErrorDomain Code=-11800 "Không thể hoàn thành thao tác này" UserInfo={NSLocalizedFailureReason=Đã xảy ra lỗi không xác định (-12782), NSLocalizedDescription=Không thể hoàn thành thao tác này, NSUnderlyingError=0x600000d6fe10 {Error Domain=NSOSStatusErrorDomain Code=-12782 "(null)"}}
+2027-01-02 08:26:57.613 Df QuetTaiLieu[9764:7e94] [com.apple.cameracapture:] <<<< AVCaptureVideoPreviewLayer >>>> -[AVCaptureVideoPreviewLayer layerDidBecomeVisible:]: <AVCaptureVideoPreviewLayer: 0x6000018f3280>: Posting AVCaptureVideoPreviewLayerDidBecomeVisibleNotification
+2027-01-02 08:26:58.962 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- chụp
+2027-01-02 08:26:58.971 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:26:58.971 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:26:58.981 Df QuetTaiLieu[9764:7e94] [com.apple.cameracapture:] <<<< AVCaptureVideoPreviewLayer >>>> -[AVCaptureVideoPreviewLayer layerDidBecomeVisible:]: <AVCaptureVideoPreviewLayer: 0x6000018f3280>: Posting AVCaptureVideoPreviewLayerDidBecomeVisibleNotification
+2027-01-02 08:27:00.312 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- Tiếp tục
+2027-01-02 08:27:00.315 Df QuetTaiLieu[9764:7e94] [com.apple.cameracapture:] <<<< AVCaptureVideoPreviewLayer >>>> -[AVCaptureVideoPreviewLayer layerDidBecomeVisible:]: <AVCaptureVideoPreviewLayer: 0x6000018f3280>: Posting AVCaptureVideoPreviewLayerDidBecomeVisibleNotification
+2027-01-02 08:27:00.323 Df QuetTaiLieu[9764:7e94] [com.apple.cameracapture:] <<<< AVCaptureVideoPreviewLayer >>>> -[AVCaptureVideoPreviewLayer layerDidBecomeVisible:]: <AVCaptureVideoPreviewLayer: 0x6000018f3280>: Posting AVCaptureVideoPreviewLayerDidBecomeVisibleNotification
+2027-01-02 08:27:00.357 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:27:00.357 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:27:00.417 Df QuetTaiLieu[9764:7e94] [com.apple.cameracapture:] <<<< AVCaptureVideoPreviewLayer >>>> -[AVCaptureVideoPreviewLayer layerDidBecomeVisible:]: <AVCaptureVideoPreviewLayer: 0x6000018f3280>: Posting AVCaptureVideoPreviewLayerDidBecomeVisibleNotification
+2027-01-02 08:27:00.986 Df QuetTaiLieu[9764:7e94] [com.apple.cameracapture:] <<<< AVCaptureVideoPreviewLayer >>>> -[AVCaptureVideoPreviewLayer layerDidBecomeVisible:]: <AVCaptureVideoPreviewLayer: 0x6000018f3280>: Posting AVCaptureVideoPreviewLayerDidBecomeVisibleNotification
+2027-01-02 08:27:02.279 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- xoá hết các trang
+2027-01-02 08:27:02.281 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS tài liệu thử có 2 trang trước khi xoá (2)
+2027-01-02 08:27:02.298 Df QuetTaiLieu[9764:7e94] [com.apple.cameracapture:] <<<< AVCaptureVideoPreviewLayer >>>> -[AVCaptureVideoPreviewLayer layerDidBecomeVisible:]: <AVCaptureVideoPreviewLayer: 0x6000018f3280>: Posting AVCaptureVideoPreviewLayerDidBecomeVisibleNotification
+2027-01-02 08:27:02.811 Df QuetTaiLieu[9764:7e94] [com.apple.cameracapture:] <<<< AVCaptureVideoPreviewLayer >>>> -[AVCaptureVideoPreviewLayer layerDidBecomeVisible:]: <AVCaptureVideoPreviewLayer: 0x6000018f3280>: Posting AVCaptureVideoPreviewLayerDidBecomeVisibleNotification
+2027-01-02 08:27:03.429 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- đóng máy ảnh
+2027-01-02 08:27:03.998 Df QuetTaiLieu[9764:7e94] [com.apple.cameracapture:] <<<< AVCaptureSession >>>> -[AVCaptureSession beginConfiguration]: (0x60000002ce00)
+2027-01-02 08:27:03.998 Df QuetTaiLieu[9764:7e94] [com.apple.cameracapture:] <<<< AVCaptureSession >>>> -[AVCaptureSession _beginConfiguration]: (0x60000002ce00) updated beginConfigRefCount 1
+2027-01-02 08:27:03.999 Df QuetTaiLieu[9764:7e94] [com.apple.cameracapture:] <<<< AVCaptureSession >>>> -[AVCaptureSession commitConfiguration]: (0x60000002ce00)
+2027-01-02 08:27:03.999 Df QuetTaiLieu[9764:7e94] [com.apple.cameracapture:] <<<< AVCaptureSession >>>> -[AVCaptureSession _commitConfiguration]: (0x60000002ce00) updated beginConfigRefCount 0
+2027-01-02 08:27:03.999 Df QuetTaiLieu[9764:7e94] [com.apple.cameracapture:] <<<< AVCaptureSession >>>> -[AVCaptureSession _buildAndRunGraph:]: (0x60000002ce00) called. skipConfig: 0
+2027-01-02 08:27:04.004 Df QuetTaiLieu[9764:7e94] [com.apple.cameracapture:] <<<< AVCaptureSession >>>> -[AVCaptureSession _buildAndRunGraph:]: (0x60000002ce00) New fcs config(10)
+2027-01-02 08:27:04.005 Df QuetTaiLieu[9764:7e94] [com.apple.cameracapture:] <<<< AVCaptureSession >>>> -[AVCaptureSession dealloc]: (0x60000002ce00) (pthread 0x101018200)
+2027-01-02 08:27:04.005 Df QuetTaiLieu[9764:7e94] [com.apple.cameracapture:] <<<< AVCaptureSession >>>> -[AVCaptureSession _beginConfiguration]: (0x60000002ce00) updated beginConfigRefCount 1
+2027-01-02 08:27:04.005 Df QuetTaiLieu[9764:7e94] [com.apple.cameracapture:] <<<< AVCaptureSession >>>> -[AVCaptureSession _makeConfigurationLive:]: (0x60000002ce00) did make configuration with ID 0 live
+2027-01-02 08:27:04.828 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- kiểm tra tài liệu rỗng đã bị xoá
+2027-01-02 08:27:04.833 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS xoá hết trang lúc thêm trang: tài liệu rỗng bị xoá, về màn hình chính
+2027-01-02 08:27:05.141 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- nhập 3 ảnh
+2027-01-02 08:27:05.465 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:27:05.465 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:27:05.712 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- xoay rồi bỏ tài liệu khi đang xử lý
+2027-01-02 08:27:05.716 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS đang có 4 trang chờ xử lý
+2027-01-02 08:27:10.164 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- kiểm tra không còn sót tài liệu
+2027-01-02 08:27:10.170 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS bỏ tài liệu lúc đang xử lý: không tạo lại thư mục tài liệu
+2027-01-02 08:27:10.481 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- tài liệu có trang mất ảnh gốc
+2027-01-02 08:27:10.514 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:27:10.514 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:27:10.540 E  QuetTaiLieu[9764:10d0a] [com.apple.imageio:QuetTaiLieu] IIOImageSource:547: *** ERROR: can't open '/Users/runner/Library/Developer/CoreSimulator/Devices/4CD26581-7E5A-4642-9045-618EB059193D/data/Containers/Data/Application/F04BD8B2-A512-4BFB-B815-FFCC84A54A4E/Library/Application Support/docs/dmye5rsiryb5/pmye5rsjcuhn_src.jpg'  (fileExists == false)
+2027-01-02 08:27:10.549 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:27:10.549 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:27:12.743 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] ảnh màn hình: 37_failed_page.png (DocumentViewController)
+2027-01-02 08:27:12.849 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- kiểm tra báo lỗi trang
+2027-01-02 08:27:12.851 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS trang mất ảnh gốc được đánh dấu lỗi (không quay chờ mãi)
+2027-01-02 08:27:12.853 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS không cho xuất khi còn trang lỗi
+2027-01-02 08:27:12.854 E  QuetTaiLieu[9764:10d0a] [com.apple.imageio:QuetTaiLieu] IIOImageSource:547: *** ERROR: can't open '/Users/runner/Library/Developer/CoreSimulator/Devices/4CD26581-7E5A-4642-9045-618EB059193D/data/Containers/Data/Application/F04BD8B2-A512-4BFB-B815-FFCC84A54A4E/Library/Application Support/docs/dmye5rsiryb5/pmye5rsjcuhn_src.jpg'  (fileExists == false)
+2027-01-02 08:27:13.778 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- mở trình chỉnh sửa trang lỗi
+2027-01-02 08:27:13.780 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:27:13.780 Df QuetTaiLieu[9764:7e94] [com.apple.UIKit:_UIVisualStyleRegistry] Note: no default visual style class registered as fallback for stylable class UIActivityIndicatorView
+2027-01-02 08:27:13.800 E  QuetTaiLieu[9764:10d0a] [com.apple.imageio:QuetTaiLieu] IIOImageSource:547: *** ERROR: can't open '/Users/runner/Library/Developer/CoreSimulator/Devices/4CD26581-7E5A-4642-9045-618EB059193D/data/Containers/Data/Application/F04BD8B2-A512-4BFB-B815-FFCC84A54A4E/Library/Application Support/docs/dmye5rsiryb5/pmye5rsjcuhn_src.jpg'  (fileExists == false)
+2027-01-02 08:27:13.827 E  QuetTaiLieu[9764:10d0a] [com.apple.imageio:QuetTaiLieu] IIOImageSource:547: *** ERROR: can't open '/Users/runner/Library/Developer/CoreSimulator/Devices/4CD26581-7E5A-4642-9045-618EB059193D/data/Containers/Data/Application/F04BD8B2-A512-4BFB-B815-FFCC84A54A4E/Library/Application Support/docs/dmye5rsiryb5/pmye5rsjcuhn_src.jpg'  (fileExists == false)
+2027-01-02 08:27:13.845 E  QuetTaiLieu[9764:118b8] [com.apple.imageio:QuetTaiLieu] IIOImageSource:547: *** ERROR: can't open '/Users/runner/Library/Developer/CoreSimulator/Devices/4CD26581-7E5A-4642-9045-618EB059193D/data/Containers/Data/Application/F04BD8B2-A512-4BFB-B815-FFCC84A54A4E/Library/Application Support/docs/dmye5rsiryb5/pmye5rsjcuhn_src.jpg'  (fileExists == false)
+2027-01-02 08:27:15.310 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] ảnh màn hình: 38_failed_page_editor.png (EditorViewController)
+2027-01-02 08:27:15.415 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- xoá trang lỗi
+2027-01-02 08:27:16.560 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- kiểm tra tài liệu lỗi đã xoá
+2027-01-02 08:27:16.563 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS xoá trang cuối cùng: tài liệu bị xoá, về màn hình chính
+2027-01-02 08:27:16.876 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- tải lại
+2027-01-02 08:27:18.452 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] ảnh màn hình: 39_home_end.png (HomeViewController)
+2027-01-02 08:27:18.558 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] -- kiểm tra không còn tài liệu thừa
+2027-01-02 08:27:18.562 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] PASS sau đợt kiểm thử lỗi: 5 tài liệu, 5 thư mục (mong đợi 5/5)
+2027-01-02 08:27:18.875 Df QuetTaiLieu[9764:7e94] (Foundation) [SELFTEST] KẾT QUẢ: 186 đạt, 0 lỗi

@@ -1,0 +1,447 @@
+Command line invocation:
+    /Applications/Xcode_16.4.app/Contents/Developer/usr/bin/xcodebuild -project QuetTaiLieu.xcodeproj -scheme QuetTaiLieu -sdk iphoneos -configuration Release -derivedDataPath build-device CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY= build
+
+Build settings from command line:
+    CODE_SIGN_IDENTITY = 
+    CODE_SIGNING_ALLOWED = NO
+    CODE_SIGNING_REQUIRED = NO
+    SDKROOT = iphoneos18.5
+
+--- xcodebuild: WARNING: Using the first of multiple matching destinations:
+{ platform:iOS, id:dvtdevice-DVTiPhonePlaceholder-iphoneos:placeholder, name:Any iOS Device }
+{ platform:macOS, arch:arm64, variant:Designed for [iPad,iPhone], id:fe7b9c1e2a9a2de2acac60b0b79400a241abb70a, name:My Mac }
+{ platform:iOS Simulator, id:dvtdevice-DVTiOSDeviceSimulatorPlaceholder-iphonesimulator:placeholder, name:Any iOS Simulator Device }
+{ platform:visionOS Simulator, arch:arm64, variant:Designed for [iPad,iPhone], id:87C28403-069E-4CBD-8466-49B2855C2277, OS:2.3, name:Apple Vision Pro }
+{ platform:visionOS Simulator, arch:arm64, variant:Designed for [iPad,iPhone], id:43D92A08-A249-40C1-9BA3-327854609960, OS:2.4, name:Apple Vision Pro }
+{ platform:visionOS Simulator, arch:arm64, variant:Designed for [iPad,iPhone], id:22E8D6E9-BAC6-466F-9F6C-7EFC3934402A, OS:2.5, name:Apple Vision Pro }
+{ platform:visionOS Simulator, arch:arm64, variant:Designed for [iPad,iPhone], id:78AC7F9C-52B5-43B4-8C93-F8EBAC74A36A, OS:26.1, name:Apple Vision Pro }
+{ platform:visionOS Simulator, arch:arm64, variant:Designed for [iPad,iPhone], id:084B7602-C7D1-4B13-B83B-D019AE22D676, OS:26.2, name:Apple Vision Pro }
+{ platform:iOS Simulator, arch:arm64, id:4C16E39F-BE6E-4A98-AD9A-84977CCC5180, OS:18.5, name:iPad (10th generation) }
+{ platform:iOS Simulator, arch:x86_64, id:4C16E39F-BE6E-4A98-AD9A-84977CCC5180, OS:18.5, name:iPad (10th generation) }
+{ platform:iOS Simulator, arch:arm64, id:2C85E47F-6551-49C7-85C0-821F1E74B3D1, OS:18.6, name:iPad (10th generation) }
+{ platform:iOS Simulator, arch:x86_64, id:2C85E47F-6551-49C7-85C0-821F1E74B3D1, OS:18.6, name:iPad (10th generation) }
+{ platform:iOS Simulator, arch:arm64, id:4A040F31-2F56-4E54-AFB8-198AACA5DA34, OS:26.0.1, name:iPad (10th generation) }
+{ platform:iOS Simulator, arch:x86_64, id:4A040F31-2F56-4E54-AFB8-198AACA5DA34, OS:26.0.1, name:iPad (10th generation) }
+{ platform:iOS Simulator, arch:arm64, id:F9E0A05A-E2F6-419E-8546-AC10AE8EE29C, OS:26.1, name:iPad (10th generation) }
+{ platform:iOS Simulator, arch:x86_64, id:F9E0A05A-E2F6-419E-8546-AC10AE8EE29C, OS:26.1, name:iPad (10th generation) }
+{ platform:iOS Simulator, arch:arm64, id:27F000DF-1BD8-443E-9AA6-35614959EEFC, OS:26.2, name:iPad (10th generation) }
+{ platform:iOS Simulator, arch:x86_64, id:27F000DF-1BD8-443E-9AA6-35614959EEFC, OS:26.2, name:iPad (10th generation) }
+{ platform:iOS Simulator, arch:arm64, id:23C1A850-D361-426F-A680-1F87DF4E082F, OS:18.5, name:iPad (A16) }
+{ platform:iOS Simulator, arch:x86_64, id:23C1A850-D361-426F-A680-1F87DF4E082F, OS:18.5, name:iPad (A16) }
+{ platform:iOS Simulator, arch:arm64, id:29F09D52-204F-48FB-A639-084AD36E26BB, OS:18.6, name:iPad (A16) }
+{ platform:iOS Simulator, arch:x86_64, id:29F09D52-204F-48FB-A639-084AD36E26BB, OS:18.6, name:iPad (A16) }
+{ platform:iOS Simulator, arch:arm64, id:BCCD1C13-8E2E-4761-9D63-12E9C2459338, OS:26.0.1, name:iPad (A16) }
+{ platform:iOS Simulator, arch:x86_64, id:BCCD1C13-8E2E-4761-9D63-12E9C2459338, OS:26.0.1, name:iPad (A16) }
+{ platform:iOS Simulator, arch:arm64, id:95DB23F4-2058-4024-B282-D2212313C7DB, OS:26.1, name:iPad (A16) }
+{ platform:iOS Simulator, arch:x86_64, id:95DB23F4-2058-4024-B282-D2212313C7DB, OS:26.1, name:iPad (A16) }
+{ platform:iOS Simulator, arch:arm64, id:4C0C6407-9904-422E-BFAB-A20139697704, OS:26.2, name:iPad (A16) }
+{ platform:iOS Simulator, arch:x86_64, id:4C0C6407-9904-422E-BFAB-A20139697704, OS:26.2, name:iPad (A16) }
+{ platform:iOS Simulator, arch:arm64, id:D28999C0-50C5-4296-A23A-01D677EC2F93, OS:18.5, name:iPad Air 11-inch (M2) }
+{ platform:iOS Simulator, arch:x86_64, id:D28999C0-50C5-4296-A23A-01D677EC2F93, OS:18.5, name:iPad Air 11-inch (M2) }
+{ platform:iOS Simulator, arch:arm64, id:BAB9212F-B943-4706-9794-B6924B933BE4, OS:18.6, name:iPad Air 11-inch (M2) }
+{ platform:iOS Simulator, arch:x86_64, id:BAB9212F-B943-4706-9794-B6924B933BE4, OS:18.6, name:iPad Air 11-inch (M2) }
+{ platform:iOS Simulator, arch:arm64, id:48F2777A-49BA-4893-84D7-D4E8E1738B9B, OS:26.0.1, name:iPad Air 11-inch (M2) }
+{ platform:iOS Simulator, arch:x86_64, id:48F2777A-49BA-4893-84D7-D4E8E1738B9B, OS:26.0.1, name:iPad Air 11-inch (M2) }
+{ platform:iOS Simulator, arch:arm64, id:39489829-3E3E-4355-AAC3-2D47EF27D4DF, OS:26.1, name:iPad Air 11-inch (M2) }
+{ platform:iOS Simulator, arch:x86_64, id:39489829-3E3E-4355-AAC3-2D47EF27D4DF, OS:26.1, name:iPad Air 11-inch (M2) }
+{ platform:iOS Simulator, arch:arm64, id:EE713468-7623-4702-BCB7-5F450786DCC5, OS:26.2, name:iPad Air 11-inch (M2) }
+{ platform:iOS Simulator, arch:x86_64, id:EE713468-7623-4702-BCB7-5F450786DCC5, OS:26.2, name:iPad Air 11-inch (M2) }
+{ platform:iOS Simulator, arch:arm64, id:E3C61ECB-9775-47AE-B398-891F384E6D8C, OS:18.5, name:iPad Air 11-inch (M3) }
+{ platform:iOS Simulator, arch:x86_64, id:E3C61ECB-9775-47AE-B398-891F384E6D8C, OS:18.5, name:iPad Air 11-inch (M3) }
+{ platform:iOS Simulator, arch:arm64, id:2E47E067-F1C3-4BCA-B6A5-B36131656CBA, OS:18.6, name:iPad Air 11-inch (M3) }
+{ platform:iOS Simulator, arch:x86_64, id:2E47E067-F1C3-4BCA-B6A5-B36131656CBA, OS:18.6, name:iPad Air 11-inch (M3) }
+{ platform:iOS Simulator, arch:arm64, id:8D5CA854-7E9A-4B03-8EE5-C668A9C584A5, OS:26.0.1, name:iPad Air 11-inch (M3) }
+{ platform:iOS Simulator, arch:x86_64, id:8D5CA854-7E9A-4B03-8EE5-C668A9C584A5, OS:26.0.1, name:iPad Air 11-inch (M3) }
+{ platform:iOS Simulator, arch:arm64, id:4CE2E9CF-A1D8-4F9F-950E-336625E81D25, OS:26.1, name:iPad Air 11-inch (M3) }
+{ platform:iOS Simulator, arch:x86_64, id:4CE2E9CF-A1D8-4F9F-950E-336625E81D25, OS:26.1, name:iPad Air 11-inch (M3) }
+{ platform:iOS Simulator, arch:arm64, id:1C5B4F5D-57D2-4177-BBB6-6CFAAB8B9408, OS:26.2, name:iPad Air 11-inch (M3) }
+{ platform:iOS Simulator, arch:x86_64, id:1C5B4F5D-57D2-4177-BBB6-6CFAAB8B9408, OS:26.2, name:iPad Air 11-inch (M3) }
+{ platform:iOS Simulator, arch:arm64, id:A06B4173-A558-4472-8BD1-D7EFDB1B8E6E, OS:18.5, name:iPad Air 13-inch (M2) }
+{ platform:iOS Simulator, arch:x86_64, id:A06B4173-A558-4472-8BD1-D7EFDB1B8E6E, OS:18.5, name:iPad Air 13-inch (M2) }
+{ platform:iOS Simulator, arch:arm64, id:AB4A5848-C7C8-4FD1-9E69-B97B3F4F78C8, OS:18.6, name:iPad Air 13-inch (M2) }
+{ platform:iOS Simulator, arch:x86_64, id:AB4A5848-C7C8-4FD1-9E69-B97B3F4F78C8, OS:18.6, name:iPad Air 13-inch (M2) }
+{ platform:iOS Simulator, arch:arm64, id:B5A0C08F-F9A6-4501-ACC3-96450069731C, OS:26.0.1, name:iPad Air 13-inch (M2) }
+{ platform:iOS Simulator, arch:x86_64, id:B5A0C08F-F9A6-4501-ACC3-96450069731C, OS:26.0.1, name:iPad Air 13-inch (M2) }
+{ platform:iOS Simulator, arch:arm64, id:E2F10B2E-8B82-482F-B76F-35CF062BB6B4, OS:26.1, name:iPad Air 13-inch (M2) }
+{ platform:iOS Simulator, arch:x86_64, id:E2F10B2E-8B82-482F-B76F-35CF062BB6B4, OS:26.1, name:iPad Air 13-inch (M2) }
+{ platform:iOS Simulator, arch:arm64, id:54927F58-C033-43D9-B729-C51A55BD4AE9, OS:26.2, name:iPad Air 13-inch (M2) }
+{ platform:iOS Simulator, arch:x86_64, id:54927F58-C033-43D9-B729-C51A55BD4AE9, OS:26.2, name:iPad Air 13-inch (M2) }
+{ platform:iOS Simulator, arch:arm64, id:57333A24-B218-434A-9F77-163828C0F673, OS:18.5, name:iPad Air 13-inch (M3) }
+{ platform:iOS Simulator, arch:x86_64, id:57333A24-B218-434A-9F77-163828C0F673, OS:18.5, name:iPad Air 13-inch (M3) }
+{ platform:iOS Simulator, arch:arm64, id:C6E1DA63-21B1-4562-B327-7F4C15FA30AF, OS:18.6, name:iPad Air 13-inch (M3) }
+{ platform:iOS Simulator, arch:x86_64, id:C6E1DA63-21B1-4562-B327-7F4C15FA30AF, OS:18.6, name:iPad Air 13-inch (M3) }
+{ platform:iOS Simulator, arch:arm64, id:005387F3-D4B4-432D-A0B9-9CD237A1D9C2, OS:26.0.1, name:iPad Air 13-inch (M3) }
+{ platform:iOS Simulator, arch:x86_64, id:005387F3-D4B4-432D-A0B9-9CD237A1D9C2, OS:26.0.1, name:iPad Air 13-inch (M3) }
+{ platform:iOS Simulator, arch:arm64, id:56EB9E28-E08D-4606-88FB-A25915BF169E, OS:26.1, name:iPad Air 13-inch (M3) }
+{ platform:iOS Simulator, arch:x86_64, id:56EB9E28-E08D-4606-88FB-A25915BF169E, OS:26.1, name:iPad Air 13-inch (M3) }
+{ platform:iOS Simulator, arch:arm64, id:42D7E935-3840-4B62-B448-F28424D407BF, OS:26.2, name:iPad Air 13-inch (M3) }
+{ platform:iOS Simulator, arch:x86_64, id:42D7E935-3840-4B62-B448-F28424D407BF, OS:26.2, name:iPad Air 13-inch (M3) }
+{ platform:iOS Simulator, arch:arm64, id:15AEE760-FBC0-4640-95D2-C1270520F699, OS:18.5, name:iPad Pro 11-inch (M4) }
+{ platform:iOS Simulator, arch:x86_64, id:15AEE760-FBC0-4640-95D2-C1270520F699, OS:18.5, name:iPad Pro 11-inch (M4) }
+{ platform:iOS Simulator, arch:arm64, id:B99F206F-3961-402A-9681-E8C6E9B30989, OS:18.6, name:iPad Pro 11-inch (M4) }
+{ platform:iOS Simulator, arch:x86_64, id:B99F206F-3961-402A-9681-E8C6E9B30989, OS:18.6, name:iPad Pro 11-inch (M4) }
+{ platform:iOS Simulator, arch:arm64, id:5BB664B9-39AA-4466-82D6-EA42E2E1BFCD, OS:26.0.1, name:iPad Pro 11-inch (M4) }
+{ platform:iOS Simulator, arch:x86_64, id:5BB664B9-39AA-4466-82D6-EA42E2E1BFCD, OS:26.0.1, name:iPad Pro 11-inch (M4) }
+{ platform:iOS Simulator, arch:arm64, id:97DB55EE-F299-4E9C-8707-121F551E8315, OS:26.1, name:iPad Pro 11-inch (M4) }
+{ platform:iOS Simulator, arch:x86_64, id:97DB55EE-F299-4E9C-8707-121F551E8315, OS:26.1, name:iPad Pro 11-inch (M4) }
+{ platform:iOS Simulator, arch:arm64, id:59A1C5F2-362C-4DB6-A7F3-FAE0AC725325, OS:26.2, name:iPad Pro 11-inch (M4) }
+{ platform:iOS Simulator, arch:x86_64, id:59A1C5F2-362C-4DB6-A7F3-FAE0AC725325, OS:26.2, name:iPad Pro 11-inch (M4) }
+{ platform:iOS Simulator, arch:arm64, id:78164A6F-18EB-4E44-AD60-EF63C4C4F764, OS:26.0.1, name:iPad Pro 11-inch (M5) }
+{ platform:iOS Simulator, arch:x86_64, id:78164A6F-18EB-4E44-AD60-EF63C4C4F764, OS:26.0.1, name:iPad Pro 11-inch (M5) }
+{ platform:iOS Simulator, arch:arm64, id:E883BD84-FB4E-4A1A-A302-9C42E9642E78, OS:26.1, name:iPad Pro 11-inch (M5) }
+{ platform:iOS Simulator, arch:x86_64, id:E883BD84-FB4E-4A1A-A302-9C42E9642E78, OS:26.1, name:iPad Pro 11-inch (M5) }
+{ platform:iOS Simulator, arch:arm64, id:67A8E969-C27E-4394-9858-7D3757EB5E8C, OS:26.2, name:iPad Pro 11-inch (M5) }
+{ platform:iOS Simulator, arch:x86_64, id:67A8E969-C27E-4394-9858-7D3757EB5E8C, OS:26.2, name:iPad Pro 11-inch (M5) }
+{ platform:iOS Simulator, arch:arm64, id:6EC56D3C-F026-40AB-93B1-E259E90D3775, OS:18.5, name:iPad Pro 13-inch (M4) }
+{ platform:iOS Simulator, arch:x86_64, id:6EC56D3C-F026-40AB-93B1-E259E90D3775, OS:18.5, name:iPad Pro 13-inch (M4) }
+{ platform:iOS Simulator, arch:arm64, id:0D2A5BFA-68A7-4F62-9BEE-2F68608CC11E, OS:18.6, name:iPad Pro 13-inch (M4) }
+{ platform:iOS Simulator, arch:x86_64, id:0D2A5BFA-68A7-4F62-9BEE-2F68608CC11E, OS:18.6, name:iPad Pro 13-inch (M4) }
+{ platform:iOS Simulator, arch:arm64, id:C28857D4-EA74-49C9-8833-4E3444668AB4, OS:26.0.1, name:iPad Pro 13-inch (M4) }
+{ platform:iOS Simulator, arch:x86_64, id:C28857D4-EA74-49C9-8833-4E3444668AB4, OS:26.0.1, name:iPad Pro 13-inch (M4) }
+{ platform:iOS Simulator, arch:arm64, id:B0E6E7A1-25EE-471F-B6DC-7F673A59E253, OS:26.1, name:iPad Pro 13-inch (M4) }
+{ platform:iOS Simulator, arch:x86_64, id:B0E6E7A1-25EE-471F-B6DC-7F673A59E253, OS:26.1, name:iPad Pro 13-inch (M4) }
+{ platform:iOS Simulator, arch:arm64, id:ACDC0C34-EF2F-4C62-B4C6-CB3C10A3433A, OS:26.2, name:iPad Pro 13-inch (M4) }
+{ platform:iOS Simulator, arch:x86_64, id:ACDC0C34-EF2F-4C62-B4C6-CB3C10A3433A, OS:26.2, name:iPad Pro 13-inch (M4) }
+{ platform:iOS Simulator, arch:arm64, id:E17E6A86-6414-4188-91FD-9EC3F5C86227, OS:26.0.1, name:iPad Pro 13-inch (M5) }
+{ platform:iOS Simulator, arch:x86_64, id:E17E6A86-6414-4188-91FD-9EC3F5C86227, OS:26.0.1, name:iPad Pro 13-inch (M5) }
+{ platform:iOS Simulator, arch:arm64, id:81160BA6-7FC5-44CF-83E4-B393E9A1614E, OS:26.1, name:iPad Pro 13-inch (M5) }
+{ platform:iOS Simulator, arch:x86_64, id:81160BA6-7FC5-44CF-83E4-B393E9A1614E, OS:26.1, name:iPad Pro 13-inch (M5) }
+{ platform:iOS Simulator, arch:arm64, id:D65A33FC-0A0B-45B1-AB98-DDF1BD8AA495, OS:26.2, name:iPad Pro 13-inch (M5) }
+{ platform:iOS Simulator, arch:x86_64, id:D65A33FC-0A0B-45B1-AB98-DDF1BD8AA495, OS:26.2, name:iPad Pro 13-inch (M5) }
+{ platform:iOS Simulator, arch:arm64, id:D2CC6715-16C5-436A-B623-3249AC634BC9, OS:18.5, name:iPad mini (A17 Pro) }
+{ platform:iOS Simulator, arch:x86_64, id:D2CC6715-16C5-436A-B623-3249AC634BC9, OS:18.5, name:iPad mini (A17 Pro) }
+{ platform:iOS Simulator, arch:arm64, id:EB6CAA70-1131-4335-98AE-01E506CEF2D1, OS:18.6, name:iPad mini (A17 Pro) }
+{ platform:iOS Simulator, arch:x86_64, id:EB6CAA70-1131-4335-98AE-01E506CEF2D1, OS:18.6, name:iPad mini (A17 Pro) }
+{ platform:iOS Simulator, arch:arm64, id:67B55AF6-44DA-47E1-BE35-BC0C71C74607, OS:26.0.1, name:iPad mini (A17 Pro) }
+{ platform:iOS Simulator, arch:x86_64, id:67B55AF6-44DA-47E1-BE35-BC0C71C74607, OS:26.0.1, name:iPad mini (A17 Pro) }
+{ platform:iOS Simulator, arch:arm64, id:C70D9878-D602-4EB4-A3CC-2C1DBF2A23EE, OS:26.1, name:iPad mini (A17 Pro) }
+{ platform:iOS Simulator, arch:x86_64, id:C70D9878-D602-4EB4-A3CC-2C1DBF2A23EE, OS:26.1, name:iPad mini (A17 Pro) }
+{ platform:iOS Simulator, arch:arm64, id:D9737D6D-D935-49FF-B021-A9AB89B59DFC, OS:26.2, name:iPad mini (A17 Pro) }
+{ platform:iOS Simulator, arch:x86_64, id:D9737D6D-D935-49FF-B021-A9AB89B59DFC, OS:26.2, name:iPad mini (A17 Pro) }
+{ platform:iOS Simulator, arch:arm64, id:124A5207-8557-4449-A3CD-D20DDB70528D, OS:18.5, name:iPhone 16 }
+{ platform:iOS Simulator, arch:x86_64, id:124A5207-8557-4449-A3CD-D20DDB70528D, OS:18.5, name:iPhone 16 }
+{ platform:iOS Simulator, arch:arm64, id:8A4C9D8C-6068-471F-9CB4-4652EBCA02EB, OS:18.6, name:iPhone 16 }
+{ platform:iOS Simulator, arch:x86_64, id:8A4C9D8C-6068-471F-9CB4-4652EBCA02EB, OS:18.6, name:iPhone 16 }
+{ platform:iOS Simulator, arch:arm64, id:0DF364F0-E2D3-4786-AAE8-0D9D420B7924, OS:26.0.1, name:iPhone 16 }
+{ platform:iOS Simulator, arch:x86_64, id:0DF364F0-E2D3-4786-AAE8-0D9D420B7924, OS:26.0.1, name:iPhone 16 }
+{ platform:iOS Simulator, arch:arm64, id:66BC9456-70B8-4A3B-8855-1662BF10FAD7, OS:26.1, name:iPhone 16 }
+{ platform:iOS Simulator, arch:x86_64, id:66BC9456-70B8-4A3B-8855-1662BF10FAD7, OS:26.1, name:iPhone 16 }
+{ platform:iOS Simulator, arch:arm64, id:06AAB959-2B6C-4DF0-98E2-359877513300, OS:26.2, name:iPhone 16 }
+{ platform:iOS Simulator, arch:x86_64, id:06AAB959-2B6C-4DF0-98E2-359877513300, OS:26.2, name:iPhone 16 }
+{ platform:iOS Simulator, arch:arm64, id:E227BA9E-C9EF-49A6-9262-AE26424B9E35, OS:18.5, name:iPhone 16 Plus }
+{ platform:iOS Simulator, arch:x86_64, id:E227BA9E-C9EF-49A6-9262-AE26424B9E35, OS:18.5, name:iPhone 16 Plus }
+{ platform:iOS Simulator, arch:arm64, id:4F25EC6C-539B-4FD5-B775-DF74795C4D1C, OS:18.6, name:iPhone 16 Plus }
+{ platform:iOS Simulator, arch:x86_64, id:4F25EC6C-539B-4FD5-B775-DF74795C4D1C, OS:18.6, name:iPhone 16 Plus }
+{ platform:iOS Simulator, arch:arm64, id:125348CC-1441-4B03-9EAB-00DCEDF8AEAA, OS:26.0.1, name:iPhone 16 Plus }
+{ platform:iOS Simulator, arch:x86_64, id:125348CC-1441-4B03-9EAB-00DCEDF8AEAA, OS:26.0.1, name:iPhone 16 Plus }
+{ platform:iOS Simulator, arch:arm64, id:6891EC68-44BD-48E0-AAC3-8C302C204D87, OS:26.1, name:iPhone 16 Plus }
+{ platform:iOS Simulator, arch:x86_64, id:6891EC68-44BD-48E0-AAC3-8C302C204D87, OS:26.1, name:iPhone 16 Plus }
+{ platform:iOS Simulator, arch:arm64, id:DA06DE67-9433-47C5-A674-C5A8905E0123, OS:26.2, name:iPhone 16 Plus }
+{ platform:iOS Simulator, arch:x86_64, id:DA06DE67-9433-47C5-A674-C5A8905E0123, OS:26.2, name:iPhone 16 Plus }
+{ platform:iOS Simulator, arch:arm64, id:30C6870E-AA68-44A7-B12E-03E531DF4DD1, OS:18.5, name:iPhone 16 Pro }
+{ platform:iOS Simulator, arch:x86_64, id:30C6870E-AA68-44A7-B12E-03E531DF4DD1, OS:18.5, name:iPhone 16 Pro }
+{ platform:iOS Simulator, arch:arm64, id:E09DEFCD-1C96-4BF9-98BB-63A7C5BC5EE2, OS:18.6, name:iPhone 16 Pro }
+{ platform:iOS Simulator, arch:x86_64, id:E09DEFCD-1C96-4BF9-98BB-63A7C5BC5EE2, OS:18.6, name:iPhone 16 Pro }
+{ platform:iOS Simulator, arch:arm64, id:471948D5-ECE5-48C1-A170-754BF3D18DDE, OS:26.0.1, name:iPhone 16 Pro }
+{ platform:iOS Simulator, arch:x86_64, id:471948D5-ECE5-48C1-A170-754BF3D18DDE, OS:26.0.1, name:iPhone 16 Pro }
+{ platform:iOS Simulator, arch:arm64, id:A3A374FD-0943-42CF-A6BD-EBAD28B7C49C, OS:26.1, name:iPhone 16 Pro }
+{ platform:iOS Simulator, arch:x86_64, id:A3A374FD-0943-42CF-A6BD-EBAD28B7C49C, OS:26.1, name:iPhone 16 Pro }
+{ platform:iOS Simulator, arch:arm64, id:8D480244-9FA9-4171-AC1D-AF5BB496C7F2, OS:26.2, name:iPhone 16 Pro }
+{ platform:iOS Simulator, arch:x86_64, id:8D480244-9FA9-4171-AC1D-AF5BB496C7F2, OS:26.2, name:iPhone 16 Pro }
+{ platform:iOS Simulator, arch:arm64, id:AB3D0BD7-4F97-49BB-9179-48D677108F9A, OS:18.5, name:iPhone 16 Pro Max }
+{ platform:iOS Simulator, arch:x86_64, id:AB3D0BD7-4F97-49BB-9179-48D677108F9A, OS:18.5, name:iPhone 16 Pro Max }
+{ platform:iOS Simulator, arch:arm64, id:354D33A9-1E8A-4FB3-8F41-F9E33903C7D4, OS:18.6, name:iPhone 16 Pro Max }
+{ platform:iOS Simulator, arch:x86_64, id:354D33A9-1E8A-4FB3-8F41-F9E33903C7D4, OS:18.6, name:iPhone 16 Pro Max }
+{ platform:iOS Simulator, arch:arm64, id:54B1A2D7-83AE-4598-8629-1098A98A0D06, OS:26.0.1, name:iPhone 16 Pro Max }
+{ platform:iOS Simulator, arch:x86_64, id:54B1A2D7-83AE-4598-8629-1098A98A0D06, OS:26.0.1, name:iPhone 16 Pro Max }
+{ platform:iOS Simulator, arch:arm64, id:7ECC6382-9CBF-4BE8-B013-DDFC471B6FD2, OS:26.1, name:iPhone 16 Pro Max }
+{ platform:iOS Simulator, arch:x86_64, id:7ECC6382-9CBF-4BE8-B013-DDFC471B6FD2, OS:26.1, name:iPhone 16 Pro Max }
+{ platform:iOS Simulator, arch:arm64, id:A66857B3-93B2-4247-BE12-745766188F35, OS:26.2, name:iPhone 16 Pro Max }
+{ platform:iOS Simulator, arch:x86_64, id:A66857B3-93B2-4247-BE12-745766188F35, OS:26.2, name:iPhone 16 Pro Max }
+{ platform:iOS Simulator, arch:arm64, id:1DAC3B5B-604D-45E4-8EFE-4BD68EF20B1E, OS:18.5, name:iPhone 16e }
+{ platform:iOS Simulator, arch:x86_64, id:1DAC3B5B-604D-45E4-8EFE-4BD68EF20B1E, OS:18.5, name:iPhone 16e }
+{ platform:iOS Simulator, arch:arm64, id:85AE23BB-367A-4ABA-9EA4-74AEDDF6F211, OS:18.6, name:iPhone 16e }
+{ platform:iOS Simulator, arch:x86_64, id:85AE23BB-367A-4ABA-9EA4-74AEDDF6F211, OS:18.6, name:iPhone 16e }
+{ platform:iOS Simulator, arch:arm64, id:82A68CB8-C92B-4CCC-93E3-8D738B28B587, OS:26.0.1, name:iPhone 16e }
+{ platform:iOS Simulator, arch:x86_64, id:82A68CB8-C92B-4CCC-93E3-8D738B28B587, OS:26.0.1, name:iPhone 16e }
+{ platform:iOS Simulator, arch:arm64, id:1AEC27C0-A891-407E-AF5C-DB4BE137AA1A, OS:26.1, name:iPhone 16e }
+{ platform:iOS Simulator, arch:x86_64, id:1AEC27C0-A891-407E-AF5C-DB4BE137AA1A, OS:26.1, name:iPhone 16e }
+{ platform:iOS Simulator, arch:arm64, id:5C93EBEC-7E39-449D-9332-247DC56EA30E, OS:26.2, name:iPhone 16e }
+{ platform:iOS Simulator, arch:x86_64, id:5C93EBEC-7E39-449D-9332-247DC56EA30E, OS:26.2, name:iPhone 16e }
+{ platform:iOS Simulator, arch:arm64, id:E4B14BF8-739B-4D73-AC1E-F45AA5C4CC47, OS:26.0.1, name:iPhone 17 }
+{ platform:iOS Simulator, arch:x86_64, id:E4B14BF8-739B-4D73-AC1E-F45AA5C4CC47, OS:26.0.1, name:iPhone 17 }
+{ platform:iOS Simulator, arch:arm64, id:B97567CD-7915-4A93-A2AF-B4F869F7CAC9, OS:26.1, name:iPhone 17 }
+{ platform:iOS Simulator, arch:x86_64, id:B97567CD-7915-4A93-A2AF-B4F869F7CAC9, OS:26.1, name:iPhone 17 }
+{ platform:iOS Simulator, arch:arm64, id:FC67E6B0-AA11-4A98-B330-1A05649FBB2D, OS:26.2, name:iPhone 17 }
+{ platform:iOS Simulator, arch:x86_64, id:FC67E6B0-AA11-4A98-B330-1A05649FBB2D, OS:26.2, name:iPhone 17 }
+{ platform:iOS Simulator, arch:arm64, id:22A3F6D4-B362-4146-A5F9-95C03B40E1BB, OS:26.0.1, name:iPhone 17 Pro }
+{ platform:iOS Simulator, arch:x86_64, id:22A3F6D4-B362-4146-A5F9-95C03B40E1BB, OS:26.0.1, name:iPhone 17 Pro }
+{ platform:iOS Simulator, arch:arm64, id:6CF3291C-D181-41D4-BDC9-52B9AA74326A, OS:26.1, name:iPhone 17 Pro }
+{ platform:iOS Simulator, arch:x86_64, id:6CF3291C-D181-41D4-BDC9-52B9AA74326A, OS:26.1, name:iPhone 17 Pro }
+{ platform:iOS Simulator, arch:arm64, id:364BE462-64FB-4DF8-8207-68405537E436, OS:26.2, name:iPhone 17 Pro }
+{ platform:iOS Simulator, arch:x86_64, id:364BE462-64FB-4DF8-8207-68405537E436, OS:26.2, name:iPhone 17 Pro }
+{ platform:iOS Simulator, arch:arm64, id:044796AC-9000-4E6D-A32A-00D7015C660B, OS:26.0.1, name:iPhone 17 Pro Max }
+{ platform:iOS Simulator, arch:x86_64, id:044796AC-9000-4E6D-A32A-00D7015C660B, OS:26.0.1, name:iPhone 17 Pro Max }
+{ platform:iOS Simulator, arch:arm64, id:E6992754-D228-42A1-B7EC-92B8FCD09B10, OS:26.1, name:iPhone 17 Pro Max }
+{ platform:iOS Simulator, arch:x86_64, id:E6992754-D228-42A1-B7EC-92B8FCD09B10, OS:26.1, name:iPhone 17 Pro Max }
+{ platform:iOS Simulator, arch:arm64, id:8840226A-4221-483F-B96E-15FE0783427E, OS:26.2, name:iPhone 17 Pro Max }
+{ platform:iOS Simulator, arch:x86_64, id:8840226A-4221-483F-B96E-15FE0783427E, OS:26.2, name:iPhone 17 Pro Max }
+{ platform:iOS Simulator, arch:arm64, id:5FDE8901-0F19-4842-BD93-2FAD56E38A95, OS:26.0.1, name:iPhone Air }
+{ platform:iOS Simulator, arch:x86_64, id:5FDE8901-0F19-4842-BD93-2FAD56E38A95, OS:26.0.1, name:iPhone Air }
+{ platform:iOS Simulator, arch:arm64, id:AA15B419-74A5-4160-B068-02C9CDC1349D, OS:26.1, name:iPhone Air }
+{ platform:iOS Simulator, arch:x86_64, id:AA15B419-74A5-4160-B068-02C9CDC1349D, OS:26.1, name:iPhone Air }
+{ platform:iOS Simulator, arch:arm64, id:4CD26581-7E5A-4642-9045-618EB059193D, OS:26.2, name:iPhone Air }
+{ platform:iOS Simulator, arch:x86_64, id:4CD26581-7E5A-4642-9045-618EB059193D, OS:26.2, name:iPhone Air }
+{ platform:iOS Simulator, arch:arm64, id:FAEF6A23-0D55-4EAC-ACE3-5FE0CA27273A, OS:18.5, name:iPhone SE (3rd generation) }
+{ platform:iOS Simulator, arch:x86_64, id:FAEF6A23-0D55-4EAC-ACE3-5FE0CA27273A, OS:18.5, name:iPhone SE (3rd generation) }
+{ platform:iOS Simulator, arch:arm64, id:FD909760-1CCA-4103-9DF8-B83879C231FD, OS:18.6, name:iPhone SE (3rd generation) }
+{ platform:iOS Simulator, arch:x86_64, id:FD909760-1CCA-4103-9DF8-B83879C231FD, OS:18.6, name:iPhone SE (3rd generation) }
+{ platform:iOS Simulator, arch:arm64, id:4C5970AD-1D52-439F-8700-B2549CADD88B, OS:26.0.1, name:iPhone SE (3rd generation) }
+{ platform:iOS Simulator, arch:x86_64, id:4C5970AD-1D52-439F-8700-B2549CADD88B, OS:26.0.1, name:iPhone SE (3rd generation) }
+{ platform:iOS Simulator, arch:arm64, id:881029F6-489D-403D-AE1E-3862373C19E0, OS:26.1, name:iPhone SE (3rd generation) }
+{ platform:iOS Simulator, arch:x86_64, id:881029F6-489D-403D-AE1E-3862373C19E0, OS:26.1, name:iPhone SE (3rd generation) }
+{ platform:iOS Simulator, arch:arm64, id:223EC9CF-EABB-42DE-BEB3-C4F77EDC478F, OS:26.2, name:iPhone SE (3rd generation) }
+{ platform:iOS Simulator, arch:x86_64, id:223EC9CF-EABB-42DE-BEB3-C4F77EDC478F, OS:26.2, name:iPhone SE (3rd generation) }
+note: Using codesigning identity override: 
+ComputePackagePrebuildTargetDependencyGraph
+
+Prepare packages
+
+CreateBuildRequest
+
+SendProjectDescription
+
+CreateBuildOperation
+
+ComputeTargetDependencyGraph
+note: Building targets in dependency order
+note: Target dependency graph (1 target)
+    Target 'QuetTaiLieu' in project 'QuetTaiLieu' (no dependencies)
+
+GatherProvisioningInputs
+
+CreateBuildDescription
+
+ExecuteExternalTool /Applications/Xcode_16.4.app/Contents/Developer/usr/bin/actool --print-asset-tag-combinations --output-format xml1 /Users/runner/work/quet-tl/quet-tl/ios/Resources/Assets.xcassets
+
+ExecuteExternalTool /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -v -E -dM -isysroot /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS18.5.sdk -x c -c /dev/null
+
+ExecuteExternalTool /Applications/Xcode_16.4.app/Contents/Developer/usr/bin/actool --version --output-format xml1
+
+ExecuteExternalTool /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc --version
+
+ExecuteExternalTool /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/ld -version_details
+
+Build description signature: 7df27858b8c0f9fdb74cab32b9606e55
+Build description path: /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Intermediates.noindex/XCBuildData/7df27858b8c0f9fdb74cab32b9606e55.xcbuilddata
+ClangStatCache /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS18.5.sdk /Users/runner/work/quet-tl/quet-tl/ios/build-device/SDKStatCaches.noindex/iphoneos18.5-22F76-a529daf784b3616c7c04a36aeb7f5c05.sdkstatcache
+    cd /Users/runner/work/quet-tl/quet-tl/ios/QuetTaiLieu.xcodeproj
+    /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS18.5.sdk -o /Users/runner/work/quet-tl/quet-tl/ios/build-device/SDKStatCaches.noindex/iphoneos18.5-22F76-a529daf784b3616c7c04a36aeb7f5c05.sdkstatcache
+
+CreateBuildDirectory /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Intermediates.noindex
+    cd /Users/runner/work/quet-tl/quet-tl/ios/QuetTaiLieu.xcodeproj
+    builtin-create-build-directory /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Intermediates.noindex
+
+CreateBuildDirectory /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Products
+    cd /Users/runner/work/quet-tl/quet-tl/ios/QuetTaiLieu.xcodeproj
+    builtin-create-build-directory /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Products
+
+WriteAuxiliaryFile /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Intermediates.noindex/QuetTaiLieu.build/Release-iphoneos/QuetTaiLieu-186e9842055039046e04fd0219689ae7-VFS-iphoneos/all-product-headers.yaml
+    cd /Users/runner/work/quet-tl/quet-tl/ios/QuetTaiLieu.xcodeproj
+    write-file /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Intermediates.noindex/QuetTaiLieu.build/Release-iphoneos/QuetTaiLieu-186e9842055039046e04fd0219689ae7-VFS-iphoneos/all-product-headers.yaml
+
+CreateBuildDirectory /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Products/Release-iphoneos
+    cd /Users/runner/work/quet-tl/quet-tl/ios/QuetTaiLieu.xcodeproj
+    builtin-create-build-directory /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Products/Release-iphoneos
+
+CreateBuildDirectory /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Intermediates.noindex/EagerLinkingTBDs/Release-iphoneos
+    cd /Users/runner/work/quet-tl/quet-tl/ios/QuetTaiLieu.xcodeproj
+    builtin-create-build-directory /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Intermediates.noindex/EagerLinkingTBDs/Release-iphoneos
+
+WriteAuxiliaryFile /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Intermediates.noindex/QuetTaiLieu.build/Release-iphoneos/QuetTaiLieu.build/QuetTaiLieu.hmap (in target 'QuetTaiLieu' from project 'QuetTaiLieu')
+    cd /Users/runner/work/quet-tl/quet-tl/ios
+    write-file /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Intermediates.noindex/QuetTaiLieu.build/Release-iphoneos/QuetTaiLieu.build/QuetTaiLieu.hmap
+
+WriteAuxiliaryFile /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Intermediates.noindex/QuetTaiLieu.build/Release-iphoneos/QuetTaiLieu.build/QuetTaiLieu.DependencyStaticMetadataFileList (in target 'QuetTaiLieu' from project 'QuetTaiLieu')
+    cd /Users/runner/work/quet-tl/quet-tl/ios
+    write-file /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Intermediates.noindex/QuetTaiLieu.build/Release-iphoneos/QuetTaiLieu.build/QuetTaiLieu.DependencyStaticMetadataFileList
+
+WriteAuxiliaryFile /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Intermediates.noindex/QuetTaiLieu.build/Release-iphoneos/QuetTaiLieu.build/QuetTaiLieu.DependencyMetadataFileList (in target 'QuetTaiLieu' from project 'QuetTaiLieu')
+    cd /Users/runner/work/quet-tl/quet-tl/ios
+    write-file /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Intermediates.noindex/QuetTaiLieu.build/Release-iphoneos/QuetTaiLieu.build/QuetTaiLieu.DependencyMetadataFileList
+
+WriteAuxiliaryFile /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Intermediates.noindex/QuetTaiLieu.build/Release-iphoneos/QuetTaiLieu.build/QuetTaiLieu-project-headers.hmap (in target 'QuetTaiLieu' from project 'QuetTaiLieu')
+    cd /Users/runner/work/quet-tl/quet-tl/ios
+    write-file /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Intermediates.noindex/QuetTaiLieu.build/Release-iphoneos/QuetTaiLieu.build/QuetTaiLieu-project-headers.hmap
+
+WriteAuxiliaryFile /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Intermediates.noindex/QuetTaiLieu.build/Release-iphoneos/QuetTaiLieu.build/QuetTaiLieu-own-target-headers.hmap (in target 'QuetTaiLieu' from project 'QuetTaiLieu')
+    cd /Users/runner/work/quet-tl/quet-tl/ios
+    write-file /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Intermediates.noindex/QuetTaiLieu.build/Release-iphoneos/QuetTaiLieu.build/QuetTaiLieu-own-target-headers.hmap
+
+WriteAuxiliaryFile /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Intermediates.noindex/QuetTaiLieu.build/Release-iphoneos/QuetTaiLieu.build/QuetTaiLieu-generated-files.hmap (in target 'QuetTaiLieu' from project 'QuetTaiLieu')
+    cd /Users/runner/work/quet-tl/quet-tl/ios
+    write-file /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Intermediates.noindex/QuetTaiLieu.build/Release-iphoneos/QuetTaiLieu.build/QuetTaiLieu-generated-files.hmap
+
+WriteAuxiliaryFile /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Intermediates.noindex/QuetTaiLieu.build/Release-iphoneos/QuetTaiLieu.build/QuetTaiLieu-all-target-headers.hmap (in target 'QuetTaiLieu' from project 'QuetTaiLieu')
+    cd /Users/runner/work/quet-tl/quet-tl/ios
+    write-file /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Intermediates.noindex/QuetTaiLieu.build/Release-iphoneos/QuetTaiLieu.build/QuetTaiLieu-all-target-headers.hmap
+
+WriteAuxiliaryFile /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Intermediates.noindex/QuetTaiLieu.build/Release-iphoneos/QuetTaiLieu.build/QuetTaiLieu-all-non-framework-target-headers.hmap (in target 'QuetTaiLieu' from project 'QuetTaiLieu')
+    cd /Users/runner/work/quet-tl/quet-tl/ios
+    write-file /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Intermediates.noindex/QuetTaiLieu.build/Release-iphoneos/QuetTaiLieu.build/QuetTaiLieu-all-non-framework-target-headers.hmap
+
+WriteAuxiliaryFile /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Intermediates.noindex/QuetTaiLieu.build/Release-iphoneos/QuetTaiLieu.build/Objects-normal/arm64/QuetTaiLieu_const_extract_protocols.json (in target 'QuetTaiLieu' from project 'QuetTaiLieu')
+    cd /Users/runner/work/quet-tl/quet-tl/ios
+    write-file /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Intermediates.noindex/QuetTaiLieu.build/Release-iphoneos/QuetTaiLieu.build/Objects-normal/arm64/QuetTaiLieu_const_extract_protocols.json
+
+WriteAuxiliaryFile /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Intermediates.noindex/QuetTaiLieu.build/Release-iphoneos/QuetTaiLieu.build/Objects-normal/arm64/QuetTaiLieu.SwiftFileList (in target 'QuetTaiLieu' from project 'QuetTaiLieu')
+    cd /Users/runner/work/quet-tl/quet-tl/ios
+    write-file /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Intermediates.noindex/QuetTaiLieu.build/Release-iphoneos/QuetTaiLieu.build/Objects-normal/arm64/QuetTaiLieu.SwiftFileList
+
+WriteAuxiliaryFile /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Intermediates.noindex/QuetTaiLieu.build/Release-iphoneos/QuetTaiLieu.build/Objects-normal/arm64/QuetTaiLieu.SwiftConstValuesFileList (in target 'QuetTaiLieu' from project 'QuetTaiLieu')
+    cd /Users/runner/work/quet-tl/quet-tl/ios
+    write-file /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Intermediates.noindex/QuetTaiLieu.build/Release-iphoneos/QuetTaiLieu.build/Objects-normal/arm64/QuetTaiLieu.SwiftConstValuesFileList
+
+WriteAuxiliaryFile /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Intermediates.noindex/QuetTaiLieu.build/Release-iphoneos/QuetTaiLieu.build/Objects-normal/arm64/QuetTaiLieu.LinkFileList (in target 'QuetTaiLieu' from project 'QuetTaiLieu')
+    cd /Users/runner/work/quet-tl/quet-tl/ios
+    write-file /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Intermediates.noindex/QuetTaiLieu.build/Release-iphoneos/QuetTaiLieu.build/Objects-normal/arm64/QuetTaiLieu.LinkFileList
+
+WriteAuxiliaryFile /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Intermediates.noindex/QuetTaiLieu.build/Release-iphoneos/QuetTaiLieu.build/Objects-normal/arm64/QuetTaiLieu-OutputFileMap.json (in target 'QuetTaiLieu' from project 'QuetTaiLieu')
+    cd /Users/runner/work/quet-tl/quet-tl/ios
+    write-file /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Intermediates.noindex/QuetTaiLieu.build/Release-iphoneos/QuetTaiLieu.build/Objects-normal/arm64/QuetTaiLieu-OutputFileMap.json
+
+MkDir /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Products/Release-iphoneos/QuetTaiLieu.app (in target 'QuetTaiLieu' from project 'QuetTaiLieu')
+    cd /Users/runner/work/quet-tl/quet-tl/ios
+    /bin/mkdir -p /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Products/Release-iphoneos/QuetTaiLieu.app
+
+MkDir /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Intermediates.noindex/QuetTaiLieu.build/Release-iphoneos/QuetTaiLieu.build/assetcatalog_output/unthinned (in target 'QuetTaiLieu' from project 'QuetTaiLieu')
+    cd /Users/runner/work/quet-tl/quet-tl/ios
+    /bin/mkdir -p /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Intermediates.noindex/QuetTaiLieu.build/Release-iphoneos/QuetTaiLieu.build/assetcatalog_output/unthinned
+
+MkDir /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Intermediates.noindex/QuetTaiLieu.build/Release-iphoneos/QuetTaiLieu.build/assetcatalog_output/thinned (in target 'QuetTaiLieu' from project 'QuetTaiLieu')
+    cd /Users/runner/work/quet-tl/quet-tl/ios
+    /bin/mkdir -p /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Intermediates.noindex/QuetTaiLieu.build/Release-iphoneos/QuetTaiLieu.build/assetcatalog_output/thinned
+
+GenerateAssetSymbols /Users/runner/work/quet-tl/quet-tl/ios/Resources/Assets.xcassets (in target 'QuetTaiLieu' from project 'QuetTaiLieu')
+    cd /Users/runner/work/quet-tl/quet-tl/ios
+    /Applications/Xcode_16.4.app/Contents/Developer/usr/bin/actool /Users/runner/work/quet-tl/quet-tl/ios/Resources/Assets.xcassets --compile /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Products/Release-iphoneos/QuetTaiLieu.app --output-format human-readable-text --notices --warnings --export-dependency-info /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Intermediates.noindex/QuetTaiLieu.build/Release-iphoneos/QuetTaiLieu.build/assetcatalog_dependencies --output-partial-info-plist /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Intermediates.noindex/QuetTaiLieu.build/Release-iphoneos/QuetTaiLieu.build/assetcatalog_generated_info.plist --app-icon AppIcon --compress-pngs --enable-on-demand-resources YES --development-region en --target-device iphone --minimum-deployment-target 15.0 --platform iphoneos --bundle-identifier vn.quettailieu.scanner --generate-swift-asset-symbol-extensions NO --generate-swift-asset-symbols /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Intermediates.noindex/QuetTaiLieu.build/Release-iphoneos/QuetTaiLieu.build/DerivedSources/GeneratedAssetSymbols.swift --generate-objc-asset-symbols /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Intermediates.noindex/QuetTaiLieu.build/Release-iphoneos/QuetTaiLieu.build/DerivedSources/GeneratedAssetSymbols.h --generate-asset-symbol-index /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Intermediates.noindex/QuetTaiLieu.build/Release-iphoneos/QuetTaiLieu.build/DerivedSources/GeneratedAssetSymbols-Index.plist
+/* com.apple.actool.compilation-results */
+/Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Intermediates.noindex/QuetTaiLieu.build/Release-iphoneos/QuetTaiLieu.build/DerivedSources/GeneratedAssetSymbols-Index.plist
+/Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Intermediates.noindex/QuetTaiLieu.build/Release-iphoneos/QuetTaiLieu.build/DerivedSources/GeneratedAssetSymbols.h
+/Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Intermediates.noindex/QuetTaiLieu.build/Release-iphoneos/QuetTaiLieu.build/DerivedSources/GeneratedAssetSymbols.swift
+
+
+CpResource /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Products/Release-iphoneos/QuetTaiLieu.app/vispell.txt /Users/runner/work/quet-tl/quet-tl/ios/Resources/vispell.txt (in target 'QuetTaiLieu' from project 'QuetTaiLieu')
+    cd /Users/runner/work/quet-tl/quet-tl/ios
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks /Users/runner/work/quet-tl/quet-tl/ios/Resources/vispell.txt /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Products/Release-iphoneos/QuetTaiLieu.app
+
+CpResource /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Products/Release-iphoneos/QuetTaiLieu.app/TestImages /Users/runner/work/quet-tl/quet-tl/ios/Resources/TestImages (in target 'QuetTaiLieu' from project 'QuetTaiLieu')
+    cd /Users/runner/work/quet-tl/quet-tl/ios
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks /Users/runner/work/quet-tl/quet-tl/ios/Resources/TestImages /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Products/Release-iphoneos/QuetTaiLieu.app
+
+CompileAssetCatalogVariant thinned /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Products/Release-iphoneos/QuetTaiLieu.app /Users/runner/work/quet-tl/quet-tl/ios/Resources/Assets.xcassets (in target 'QuetTaiLieu' from project 'QuetTaiLieu')
+    cd /Users/runner/work/quet-tl/quet-tl/ios
+    /Applications/Xcode_16.4.app/Contents/Developer/usr/bin/actool /Users/runner/work/quet-tl/quet-tl/ios/Resources/Assets.xcassets --compile /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Intermediates.noindex/QuetTaiLieu.build/Release-iphoneos/QuetTaiLieu.build/assetcatalog_output/thinned --output-format human-readable-text --notices --warnings --export-dependency-info /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Intermediates.noindex/QuetTaiLieu.build/Release-iphoneos/QuetTaiLieu.build/assetcatalog_dependencies_thinned --output-partial-info-plist /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Intermediates.noindex/QuetTaiLieu.build/Release-iphoneos/QuetTaiLieu.build/assetcatalog_generated_info.plist_thinned --app-icon AppIcon --compress-pngs --enable-on-demand-resources YES --development-region en --target-device iphone --minimum-deployment-target 15.0 --platform iphoneos
+/* com.apple.actool.compilation-results */
+/Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Intermediates.noindex/QuetTaiLieu.build/Release-iphoneos/QuetTaiLieu.build/assetcatalog_generated_info.plist_thinned
+/Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Intermediates.noindex/QuetTaiLieu.build/Release-iphoneos/QuetTaiLieu.build/assetcatalog_output/thinned/AppIcon60x60@2x.png
+/Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Intermediates.noindex/QuetTaiLieu.build/Release-iphoneos/QuetTaiLieu.build/assetcatalog_output/thinned/AppIcon76x76@2x~ipad.png
+/Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Intermediates.noindex/QuetTaiLieu.build/Release-iphoneos/QuetTaiLieu.build/assetcatalog_output/thinned/Assets.car
+
+
+SwiftDriver QuetTaiLieu normal arm64 com.apple.xcode.tools.swift.compiler (in target 'QuetTaiLieu' from project 'QuetTaiLieu')
+    cd /Users/runner/work/quet-tl/quet-tl/ios
+    builtin-SwiftDriver -- /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name QuetTaiLieu -O -whole-module-optimization -enforce-exclusivity\=checked @/Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Intermediates.noindex/QuetTaiLieu.build/Release-iphoneos/QuetTaiLieu.build/Objects-normal/arm64/QuetTaiLieu.SwiftFileList -enable-bare-slash-regex -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS18.5.sdk -target arm64-apple-ios15.0 -g -module-cache-path /Users/runner/work/quet-tl/quet-tl/ios/build-device/ModuleCache.noindex -Xfrontend -serialize-debugging-options -swift-version 5 -I /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Products/Release-iphoneos -F /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Products/Release-iphoneos -c -num-threads 3 -Xcc -ivfsstatcache -Xcc /Users/runner/work/quet-tl/quet-tl/ios/build-device/SDKStatCaches.noindex/iphoneos18.5-22F76-a529daf784b3616c7c04a36aeb7f5c05.sdkstatcache -output-file-map /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Intermediates.noindex/QuetTaiLieu.build/Release-iphoneos/QuetTaiLieu.build/Objects-normal/arm64/QuetTaiLieu-OutputFileMap.json -use-frontend-parseable-output -save-temps -no-color-diagnostics -serialize-diagnostics -emit-dependencies -emit-module -emit-module-path /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Intermediates.noindex/QuetTaiLieu.build/Release-iphoneos/QuetTaiLieu.build/Objects-normal/arm64/QuetTaiLieu.swiftmodule -validate-clang-modules-once -clang-build-session-file /Users/runner/work/quet-tl/quet-tl/ios/build-device/ModuleCache.noindex/Session.modulevalidation -Xcc -I/Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Intermediates.noindex/QuetTaiLieu.build/Release-iphoneos/QuetTaiLieu.build/swift-overrides.hmap -emit-const-values -Xfrontend -const-gather-protocols-file -Xfrontend /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Intermediates.noindex/QuetTaiLieu.build/Release-iphoneos/QuetTaiLieu.build/Objects-normal/arm64/QuetTaiLieu_const_extract_protocols.json -Xcc -iquote -Xcc /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Intermediates.noindex/QuetTaiLieu.build/Release-iphoneos/QuetTaiLieu.build/QuetTaiLieu-generated-files.hmap -Xcc -I/Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Intermediates.noindex/QuetTaiLieu.build/Release-iphoneos/QuetTaiLieu.build/QuetTaiLieu-own-target-headers.hmap -Xcc -I/Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Intermediates.noindex/QuetTaiLieu.build/Release-iphoneos/QuetTaiLieu.build/QuetTaiLieu-all-target-headers.hmap -Xcc -iquote -Xcc /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Intermediates.noindex/QuetTaiLieu.build/Release-iphoneos/QuetTaiLieu.build/QuetTaiLieu-project-headers.hmap -Xcc -I/Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Products/Release-iphoneos/include -Xcc -I/Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Intermediates.noindex/QuetTaiLieu.build/Release-iphoneos/QuetTaiLieu.build/DerivedSources-normal/arm64 -Xcc -I/Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Intermediates.noindex/QuetTaiLieu.build/Release-iphoneos/QuetTaiLieu.build/DerivedSources/arm64 -Xcc -I/Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Intermediates.noindex/QuetTaiLieu.build/Release-iphoneos/QuetTaiLieu.build/DerivedSources -emit-objc-header -emit-objc-header-path /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Intermediates.noindex/QuetTaiLieu.build/Release-iphoneos/QuetTaiLieu.build/Objects-normal/arm64/QuetTaiLieu-Swift.h -working-directory /Users/runner/work/quet-tl/quet-tl/ios -no-emit-module-separately-wmo
+
+SwiftDriver\ Compilation QuetTaiLieu normal arm64 com.apple.xcode.tools.swift.compiler (in target 'QuetTaiLieu' from project 'QuetTaiLieu')
+    cd /Users/runner/work/quet-tl/quet-tl/ios
+    builtin-Swift-Compilation -- /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name QuetTaiLieu -O -whole-module-optimization -enforce-exclusivity\=checked @/Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Intermediates.noindex/QuetTaiLieu.build/Release-iphoneos/QuetTaiLieu.build/Objects-normal/arm64/QuetTaiLieu.SwiftFileList -enable-bare-slash-regex -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS18.5.sdk -target arm64-apple-ios15.0 -g -module-cache-path /Users/runner/work/quet-tl/quet-tl/ios/build-device/ModuleCache.noindex -Xfrontend -serialize-debugging-options -swift-version 5 -I /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Products/Release-iphoneos -F /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Products/Release-iphoneos -c -num-threads 3 -Xcc -ivfsstatcache -Xcc /Users/runner/work/quet-tl/quet-tl/ios/build-device/SDKStatCaches.noindex/iphoneos18.5-22F76-a529daf784b3616c7c04a36aeb7f5c05.sdkstatcache -output-file-map /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Intermediates.noindex/QuetTaiLieu.build/Release-iphoneos/QuetTaiLieu.build/Objects-normal/arm64/QuetTaiLieu-OutputFileMap.json -use-frontend-parseable-output -save-temps -no-color-diagnostics -serialize-diagnostics -emit-dependencies -emit-module -emit-module-path /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Intermediates.noindex/QuetTaiLieu.build/Release-iphoneos/QuetTaiLieu.build/Objects-normal/arm64/QuetTaiLieu.swiftmodule -validate-clang-modules-once -clang-build-session-file /Users/runner/work/quet-tl/quet-tl/ios/build-device/ModuleCache.noindex/Session.modulevalidation -Xcc -I/Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Intermediates.noindex/QuetTaiLieu.build/Release-iphoneos/QuetTaiLieu.build/swift-overrides.hmap -emit-const-values -Xfrontend -const-gather-protocols-file -Xfrontend /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Intermediates.noindex/QuetTaiLieu.build/Release-iphoneos/QuetTaiLieu.build/Objects-normal/arm64/QuetTaiLieu_const_extract_protocols.json -Xcc -iquote -Xcc /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Intermediates.noindex/QuetTaiLieu.build/Release-iphoneos/QuetTaiLieu.build/QuetTaiLieu-generated-files.hmap -Xcc -I/Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Intermediates.noindex/QuetTaiLieu.build/Release-iphoneos/QuetTaiLieu.build/QuetTaiLieu-own-target-headers.hmap -Xcc -I/Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Intermediates.noindex/QuetTaiLieu.build/Release-iphoneos/QuetTaiLieu.build/QuetTaiLieu-all-target-headers.hmap -Xcc -iquote -Xcc /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Intermediates.noindex/QuetTaiLieu.build/Release-iphoneos/QuetTaiLieu.build/QuetTaiLieu-project-headers.hmap -Xcc -I/Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Products/Release-iphoneos/include -Xcc -I/Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Intermediates.noindex/QuetTaiLieu.build/Release-iphoneos/QuetTaiLieu.build/DerivedSources-normal/arm64 -Xcc -I/Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Intermediates.noindex/QuetTaiLieu.build/Release-iphoneos/QuetTaiLieu.build/DerivedSources/arm64 -Xcc -I/Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Intermediates.noindex/QuetTaiLieu.build/Release-iphoneos/QuetTaiLieu.build/DerivedSources -emit-objc-header -emit-objc-header-path /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Intermediates.noindex/QuetTaiLieu.build/Release-iphoneos/QuetTaiLieu.build/Objects-normal/arm64/QuetTaiLieu-Swift.h -working-directory /Users/runner/work/quet-tl/quet-tl/ios -no-emit-module-separately-wmo
+
+SwiftCompile normal arm64 Compiling\ AppDelegate.swift,\ CameraViewController.swift,\ Collage.swift,\ CropViewController.swift,\ DocDetector.swift,\ DocLayout.swift,\ DocumentViewController.swift,\ DocxWriter.swift,\ EditScreen.swift,\ EditorViewController.swift,\ Edits.swift,\ Enhancer.swift,\ EraseViewController.swift,\ Flatten.swift,\ Foreground.swift,\ Geom.swift,\ HomeViewController.swift,\ ImageOps.swift,\ MarkRender.swift,\ MarkupViewController.swift,\ Models.swift,\ PageCanvasView.swift,\ PdfWriter.swift,\ Retouch.swift,\ SelfTest.swift,\ SelfTestBugs.swift,\ Theme.swift,\ VietSpell.swift,\ WordDoc.swift,\ WordExport.swift,\ WordFont.swift,\ GeneratedAssetSymbols.swift /Users/runner/work/quet-tl/quet-tl/ios/Sources/AppDelegate.swift /Users/runner/work/quet-tl/quet-tl/ios/Sources/CameraViewController.swift /Users/runner/work/quet-tl/quet-tl/ios/Sources/Collage.swift /Users/runner/work/quet-tl/quet-tl/ios/Sources/CropViewController.swift /Users/runner/work/quet-tl/quet-tl/ios/Sources/DocDetector.swift /Users/runner/work/quet-tl/quet-tl/ios/Sources/DocLayout.swift /Users/runner/work/quet-tl/quet-tl/ios/Sources/DocumentViewController.swift /Users/runner/work/quet-tl/quet-tl/ios/Sources/DocxWriter.swift /Users/runner/work/quet-tl/quet-tl/ios/Sources/EditScreen.swift /Users/runner/work/quet-tl/quet-tl/ios/Sources/EditorViewController.swift /Users/runner/work/quet-tl/quet-tl/ios/Sources/Edits.swift /Users/runner/work/quet-tl/quet-tl/ios/Sources/Enhancer.swift /Users/runner/work/quet-tl/quet-tl/ios/Sources/EraseViewController.swift /Users/runner/work/quet-tl/quet-tl/ios/Sources/Flatten.swift /Users/runner/work/quet-tl/quet-tl/ios/Sources/Foreground.swift /Users/runner/work/quet-tl/quet-tl/ios/Sources/Geom.swift /Users/runner/work/quet-tl/quet-tl/ios/Sources/HomeViewController.swift /Users/runner/work/quet-tl/quet-tl/ios/Sources/ImageOps.swift /Users/runner/work/quet-tl/quet-tl/ios/Sources/MarkRender.swift /Users/runner/work/quet-tl/quet-tl/ios/Sources/MarkupViewController.swift /Users/runner/work/quet-tl/quet-tl/ios/Sources/Models.swift /Users/runner/work/quet-tl/quet-tl/ios/Sources/PageCanvasView.swift /Users/runner/work/quet-tl/quet-tl/ios/Sources/PdfWriter.swift /Users/runner/work/quet-tl/quet-tl/ios/Sources/Retouch.swift /Users/runner/work/quet-tl/quet-tl/ios/Sources/SelfTest.swift /Users/runner/work/quet-tl/quet-tl/ios/Sources/SelfTestBugs.swift /Users/runner/work/quet-tl/quet-tl/ios/Sources/Theme.swift /Users/runner/work/quet-tl/quet-tl/ios/Sources/VietSpell.swift /Users/runner/work/quet-tl/quet-tl/ios/Sources/WordDoc.swift /Users/runner/work/quet-tl/quet-tl/ios/Sources/WordExport.swift /Users/runner/work/quet-tl/quet-tl/ios/Sources/WordFont.swift /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Intermediates.noindex/QuetTaiLieu.build/Release-iphoneos/QuetTaiLieu.build/DerivedSources/GeneratedAssetSymbols.swift (in target 'QuetTaiLieu' from project 'QuetTaiLieu')
+CompileSwift normal arm64 (in target 'QuetTaiLieu' from project 'QuetTaiLieu')
+    cd /Users/runner/work/quet-tl/quet-tl/ios
+    
+/Users/runner/work/quet-tl/quet-tl/ios/Sources/MarkupViewController.swift:592:19: warning: 'contentEdgeInsets' was deprecated in iOS 15.0: This property is ignored when using UIButtonConfiguration
+                b.contentEdgeInsets = UIEdgeInsets(top: 3, left: 3, bottom: 3, right: 3)
+                  ^
+/Users/runner/work/quet-tl/quet-tl/ios/Sources/Theme.swift:279:15: warning: 'contentEdgeInsets' was deprecated in iOS 15.0: This property is ignored when using UIButtonConfiguration
+            b.contentEdgeInsets = UIEdgeInsets(top: 8, left: 22, bottom: 8, right: 22)
+              ^
+
+LinkAssetCatalog /Users/runner/work/quet-tl/quet-tl/ios/Resources/Assets.xcassets (in target 'QuetTaiLieu' from project 'QuetTaiLieu')
+    cd /Users/runner/work/quet-tl/quet-tl/ios
+    builtin-linkAssetCatalog --thinned /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Intermediates.noindex/QuetTaiLieu.build/Release-iphoneos/QuetTaiLieu.build/assetcatalog_output/thinned --thinned-dependencies /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Intermediates.noindex/QuetTaiLieu.build/Release-iphoneos/QuetTaiLieu.build/assetcatalog_dependencies_thinned --thinned-info-plist-content /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Intermediates.noindex/QuetTaiLieu.build/Release-iphoneos/QuetTaiLieu.build/assetcatalog_generated_info.plist_thinned --unthinned /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Intermediates.noindex/QuetTaiLieu.build/Release-iphoneos/QuetTaiLieu.build/assetcatalog_output/unthinned --unthinned-dependencies /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Intermediates.noindex/QuetTaiLieu.build/Release-iphoneos/QuetTaiLieu.build/assetcatalog_dependencies_unthinned --unthinned-info-plist-content /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Intermediates.noindex/QuetTaiLieu.build/Release-iphoneos/QuetTaiLieu.build/assetcatalog_generated_info.plist_unthinned --output /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Products/Release-iphoneos/QuetTaiLieu.app --plist-output /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Intermediates.noindex/QuetTaiLieu.build/Release-iphoneos/QuetTaiLieu.build/assetcatalog_generated_info.plist
+note: Emplaced /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Products/Release-iphoneos/QuetTaiLieu.app/AppIcon76x76@2x~ipad.png (in target 'QuetTaiLieu' from project 'QuetTaiLieu')
+note: Emplaced /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Products/Release-iphoneos/QuetTaiLieu.app/Assets.car (in target 'QuetTaiLieu' from project 'QuetTaiLieu')
+note: Emplaced /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Products/Release-iphoneos/QuetTaiLieu.app/AppIcon60x60@2x.png (in target 'QuetTaiLieu' from project 'QuetTaiLieu')
+
+ProcessInfoPlistFile /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Products/Release-iphoneos/QuetTaiLieu.app/Info.plist /Users/runner/work/quet-tl/quet-tl/ios/Info.plist (in target 'QuetTaiLieu' from project 'QuetTaiLieu')
+    cd /Users/runner/work/quet-tl/quet-tl/ios
+    builtin-infoPlistUtility /Users/runner/work/quet-tl/quet-tl/ios/Info.plist -producttype com.apple.product-type.application -genpkginfo /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Products/Release-iphoneos/QuetTaiLieu.app/PkgInfo -expandbuildsettings -format binary -platform iphoneos -additionalcontentfile /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Intermediates.noindex/QuetTaiLieu.build/Release-iphoneos/QuetTaiLieu.build/assetcatalog_generated_info.plist -requiredArchitecture arm64 -o /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Products/Release-iphoneos/QuetTaiLieu.app/Info.plist
+
+SwiftDriverJobDiscovery normal arm64 Compiling AppDelegate.swift, CameraViewController.swift, Collage.swift, CropViewController.swift, DocDetector.swift, DocLayout.swift, DocumentViewController.swift, DocxWriter.swift, EditScreen.swift, EditorViewController.swift, Edits.swift, Enhancer.swift, EraseViewController.swift, Flatten.swift, Foreground.swift, Geom.swift, HomeViewController.swift, ImageOps.swift, MarkRender.swift, MarkupViewController.swift, Models.swift, PageCanvasView.swift, PdfWriter.swift, Retouch.swift, SelfTest.swift, SelfTestBugs.swift, Theme.swift, VietSpell.swift, WordDoc.swift, WordExport.swift, WordFont.swift, GeneratedAssetSymbols.swift (in target 'QuetTaiLieu' from project 'QuetTaiLieu')
+
+SwiftDriver\ Compilation\ Requirements QuetTaiLieu normal arm64 com.apple.xcode.tools.swift.compiler (in target 'QuetTaiLieu' from project 'QuetTaiLieu')
+    cd /Users/runner/work/quet-tl/quet-tl/ios
+    builtin-Swift-Compilation-Requirements -- /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name QuetTaiLieu -O -whole-module-optimization -enforce-exclusivity\=checked @/Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Intermediates.noindex/QuetTaiLieu.build/Release-iphoneos/QuetTaiLieu.build/Objects-normal/arm64/QuetTaiLieu.SwiftFileList -enable-bare-slash-regex -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS18.5.sdk -target arm64-apple-ios15.0 -g -module-cache-path /Users/runner/work/quet-tl/quet-tl/ios/build-device/ModuleCache.noindex -Xfrontend -serialize-debugging-options -swift-version 5 -I /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Products/Release-iphoneos -F /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Products/Release-iphoneos -c -num-threads 3 -Xcc -ivfsstatcache -Xcc /Users/runner/work/quet-tl/quet-tl/ios/build-device/SDKStatCaches.noindex/iphoneos18.5-22F76-a529daf784b3616c7c04a36aeb7f5c05.sdkstatcache -output-file-map /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Intermediates.noindex/QuetTaiLieu.build/Release-iphoneos/QuetTaiLieu.build/Objects-normal/arm64/QuetTaiLieu-OutputFileMap.json -use-frontend-parseable-output -save-temps -no-color-diagnostics -serialize-diagnostics -emit-dependencies -emit-module -emit-module-path /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Intermediates.noindex/QuetTaiLieu.build/Release-iphoneos/QuetTaiLieu.build/Objects-normal/arm64/QuetTaiLieu.swiftmodule -validate-clang-modules-once -clang-build-session-file /Users/runner/work/quet-tl/quet-tl/ios/build-device/ModuleCache.noindex/Session.modulevalidation -Xcc -I/Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Intermediates.noindex/QuetTaiLieu.build/Release-iphoneos/QuetTaiLieu.build/swift-overrides.hmap -emit-const-values -Xfrontend -const-gather-protocols-file -Xfrontend /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Intermediates.noindex/QuetTaiLieu.build/Release-iphoneos/QuetTaiLieu.build/Objects-normal/arm64/QuetTaiLieu_const_extract_protocols.json -Xcc -iquote -Xcc /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Intermediates.noindex/QuetTaiLieu.build/Release-iphoneos/QuetTaiLieu.build/QuetTaiLieu-generated-files.hmap -Xcc -I/Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Intermediates.noindex/QuetTaiLieu.build/Release-iphoneos/QuetTaiLieu.build/QuetTaiLieu-own-target-headers.hmap -Xcc -I/Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Intermediates.noindex/QuetTaiLieu.build/Release-iphoneos/QuetTaiLieu.build/QuetTaiLieu-all-target-headers.hmap -Xcc -iquote -Xcc /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Intermediates.noindex/QuetTaiLieu.build/Release-iphoneos/QuetTaiLieu.build/QuetTaiLieu-project-headers.hmap -Xcc -I/Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Products/Release-iphoneos/include -Xcc -I/Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Intermediates.noindex/QuetTaiLieu.build/Release-iphoneos/QuetTaiLieu.build/DerivedSources-normal/arm64 -Xcc -I/Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Intermediates.noindex/QuetTaiLieu.build/Release-iphoneos/QuetTaiLieu.build/DerivedSources/arm64 -Xcc -I/Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Intermediates.noindex/QuetTaiLieu.build/Release-iphoneos/QuetTaiLieu.build/DerivedSources -emit-objc-header -emit-objc-header-path /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Intermediates.noindex/QuetTaiLieu.build/Release-iphoneos/QuetTaiLieu.build/Objects-normal/arm64/QuetTaiLieu-Swift.h -working-directory /Users/runner/work/quet-tl/quet-tl/ios -no-emit-module-separately-wmo
+
+SwiftMergeGeneratedHeaders /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Intermediates.noindex/QuetTaiLieu.build/Release-iphoneos/QuetTaiLieu.build/DerivedSources/QuetTaiLieu-Swift.h /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Intermediates.noindex/QuetTaiLieu.build/Release-iphoneos/QuetTaiLieu.build/Objects-normal/arm64/QuetTaiLieu-Swift.h (in target 'QuetTaiLieu' from project 'QuetTaiLieu')
+    cd /Users/runner/work/quet-tl/quet-tl/ios
+    builtin-swiftHeaderTool -arch arm64 /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Intermediates.noindex/QuetTaiLieu.build/Release-iphoneos/QuetTaiLieu.build/Objects-normal/arm64/QuetTaiLieu-Swift.h -o /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Intermediates.noindex/QuetTaiLieu.build/Release-iphoneos/QuetTaiLieu.build/DerivedSources/QuetTaiLieu-Swift.h
+
+Copy /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Products/Release-iphoneos/QuetTaiLieu.swiftmodule/arm64-apple-ios.swiftmodule /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Intermediates.noindex/QuetTaiLieu.build/Release-iphoneos/QuetTaiLieu.build/Objects-normal/arm64/QuetTaiLieu.swiftmodule (in target 'QuetTaiLieu' from project 'QuetTaiLieu')
+    cd /Users/runner/work/quet-tl/quet-tl/ios
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Intermediates.noindex/QuetTaiLieu.build/Release-iphoneos/QuetTaiLieu.build/Objects-normal/arm64/QuetTaiLieu.swiftmodule /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Products/Release-iphoneos/QuetTaiLieu.swiftmodule/arm64-apple-ios.swiftmodule
+
+Copy /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Products/Release-iphoneos/QuetTaiLieu.swiftmodule/arm64-apple-ios.swiftdoc /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Intermediates.noindex/QuetTaiLieu.build/Release-iphoneos/QuetTaiLieu.build/Objects-normal/arm64/QuetTaiLieu.swiftdoc (in target 'QuetTaiLieu' from project 'QuetTaiLieu')
+    cd /Users/runner/work/quet-tl/quet-tl/ios
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Intermediates.noindex/QuetTaiLieu.build/Release-iphoneos/QuetTaiLieu.build/Objects-normal/arm64/QuetTaiLieu.swiftdoc /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Products/Release-iphoneos/QuetTaiLieu.swiftmodule/arm64-apple-ios.swiftdoc
+
+Copy /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Products/Release-iphoneos/QuetTaiLieu.swiftmodule/arm64-apple-ios.abi.json /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Intermediates.noindex/QuetTaiLieu.build/Release-iphoneos/QuetTaiLieu.build/Objects-normal/arm64/QuetTaiLieu.abi.json (in target 'QuetTaiLieu' from project 'QuetTaiLieu')
+    cd /Users/runner/work/quet-tl/quet-tl/ios
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Intermediates.noindex/QuetTaiLieu.build/Release-iphoneos/QuetTaiLieu.build/Objects-normal/arm64/QuetTaiLieu.abi.json /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Products/Release-iphoneos/QuetTaiLieu.swiftmodule/arm64-apple-ios.abi.json
+
+Copy /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Products/Release-iphoneos/QuetTaiLieu.swiftmodule/Project/arm64-apple-ios.swiftsourceinfo /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Intermediates.noindex/QuetTaiLieu.build/Release-iphoneos/QuetTaiLieu.build/Objects-normal/arm64/QuetTaiLieu.swiftsourceinfo (in target 'QuetTaiLieu' from project 'QuetTaiLieu')
+    cd /Users/runner/work/quet-tl/quet-tl/ios
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Intermediates.noindex/QuetTaiLieu.build/Release-iphoneos/QuetTaiLieu.build/Objects-normal/arm64/QuetTaiLieu.swiftsourceinfo /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Products/Release-iphoneos/QuetTaiLieu.swiftmodule/Project/arm64-apple-ios.swiftsourceinfo
+
+Ld /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Products/Release-iphoneos/QuetTaiLieu.app/QuetTaiLieu normal (in target 'QuetTaiLieu' from project 'QuetTaiLieu')
+    cd /Users/runner/work/quet-tl/quet-tl/ios
+    /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -Xlinker -reproducible -target arm64-apple-ios15.0 -isysroot /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS18.5.sdk -Os -L/Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Intermediates.noindex/EagerLinkingTBDs/Release-iphoneos -L/Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Products/Release-iphoneos -F/Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Intermediates.noindex/EagerLinkingTBDs/Release-iphoneos -F/Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Products/Release-iphoneos -filelist /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Intermediates.noindex/QuetTaiLieu.build/Release-iphoneos/QuetTaiLieu.build/Objects-normal/arm64/QuetTaiLieu.LinkFileList -Xlinker -rpath -Xlinker @executable_path/Frameworks -dead_strip -Xlinker -object_path_lto -Xlinker /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Intermediates.noindex/QuetTaiLieu.build/Release-iphoneos/QuetTaiLieu.build/Objects-normal/arm64/QuetTaiLieu_lto.o -Xlinker -dependency_info -Xlinker /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Intermediates.noindex/QuetTaiLieu.build/Release-iphoneos/QuetTaiLieu.build/Objects-normal/arm64/QuetTaiLieu_dependency_info.dat -fobjc-link-runtime -L/Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos -L/usr/lib/swift -Xlinker -add_ast_path -Xlinker /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Intermediates.noindex/QuetTaiLieu.build/Release-iphoneos/QuetTaiLieu.build/Objects-normal/arm64/QuetTaiLieu.swiftmodule -o /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Products/Release-iphoneos/QuetTaiLieu.app/QuetTaiLieu
+
+ExtractAppIntentsMetadata (in target 'QuetTaiLieu' from project 'QuetTaiLieu')
+    cd /Users/runner/work/quet-tl/quet-tl/ios
+    /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/appintentsmetadataprocessor --toolchain-dir /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain --module-name QuetTaiLieu --sdk-root /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS18.5.sdk --xcode-version 16F6 --platform-family iOS --deployment-target 15.0 --bundle-identifier vn.quettailieu.scanner --output /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Products/Release-iphoneos/QuetTaiLieu.app --target-triple arm64-apple-ios15.0 --binary-file /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Products/Release-iphoneos/QuetTaiLieu.app/QuetTaiLieu --dependency-file /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Intermediates.noindex/QuetTaiLieu.build/Release-iphoneos/QuetTaiLieu.build/Objects-normal/arm64/QuetTaiLieu_dependency_info.dat --stringsdata-file /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Intermediates.noindex/QuetTaiLieu.build/Release-iphoneos/QuetTaiLieu.build/Objects-normal/arm64/ExtractedAppShortcutsMetadata.stringsdata --source-file-list /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Intermediates.noindex/QuetTaiLieu.build/Release-iphoneos/QuetTaiLieu.build/Objects-normal/arm64/QuetTaiLieu.SwiftFileList --metadata-file-list /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Intermediates.noindex/QuetTaiLieu.build/Release-iphoneos/QuetTaiLieu.build/QuetTaiLieu.DependencyMetadataFileList --static-metadata-file-list /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Intermediates.noindex/QuetTaiLieu.build/Release-iphoneos/QuetTaiLieu.build/QuetTaiLieu.DependencyStaticMetadataFileList --swift-const-vals-list /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Intermediates.noindex/QuetTaiLieu.build/Release-iphoneos/QuetTaiLieu.build/Objects-normal/arm64/QuetTaiLieu.SwiftConstValuesFileList --compile-time-extraction --deployment-aware-processing --validate-assistant-intents --no-app-shortcuts-localization
+2027-01-02 08:16:36.234 appintentsmetadataprocessor[4193:15399] Starting appintentsmetadataprocessor export
+2027-01-02 08:16:36.243 appintentsmetadataprocessor[4193:15399] warning: Metadata extraction skipped. No AppIntents.framework dependency found.
+
+CopySwiftLibs /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Products/Release-iphoneos/QuetTaiLieu.app (in target 'QuetTaiLieu' from project 'QuetTaiLieu')
+    cd /Users/runner/work/quet-tl/quet-tl/ios
+    builtin-swiftStdLibTool --copy --verbose --scan-executable /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Products/Release-iphoneos/QuetTaiLieu.app/QuetTaiLieu --scan-folder /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Products/Release-iphoneos/QuetTaiLieu.app/Frameworks --scan-folder /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Products/Release-iphoneos/QuetTaiLieu.app/PlugIns --scan-folder /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Products/Release-iphoneos/QuetTaiLieu.app/SystemExtensions --scan-folder /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Products/Release-iphoneos/QuetTaiLieu.app/Extensions --platform iphoneos --toolchain /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain --destination /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Products/Release-iphoneos/QuetTaiLieu.app/Frameworks --strip-bitcode --strip-bitcode-tool /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/bitcode_strip --emit-dependency-info /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Intermediates.noindex/QuetTaiLieu.build/Release-iphoneos/QuetTaiLieu.build/SwiftStdLibToolInputDependencies.dep --filter-for-swift-os
+Ignoring --strip-bitcode because --sign was not passed
+
+GenerateDSYMFile /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Products/Release-iphoneos/QuetTaiLieu.app.dSYM /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Products/Release-iphoneos/QuetTaiLieu.app/QuetTaiLieu (in target 'QuetTaiLieu' from project 'QuetTaiLieu')
+    cd /Users/runner/work/quet-tl/quet-tl/ios
+    /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/dsymutil /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Products/Release-iphoneos/QuetTaiLieu.app/QuetTaiLieu -o /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Products/Release-iphoneos/QuetTaiLieu.app.dSYM
+
+AppIntentsSSUTraining (in target 'QuetTaiLieu' from project 'QuetTaiLieu')
+    cd /Users/runner/work/quet-tl/quet-tl/ios
+    /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/appintentsnltrainingprocessor --infoplist-path /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Products/Release-iphoneos/QuetTaiLieu.app/Info.plist --temp-dir-path /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Intermediates.noindex/QuetTaiLieu.build/Release-iphoneos/QuetTaiLieu.build/ssu --bundle-id vn.quettailieu.scanner --product-path /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Products/Release-iphoneos/QuetTaiLieu.app --extracted-metadata-path /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Products/Release-iphoneos/QuetTaiLieu.app/Metadata.appintents --metadata-file-list /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Intermediates.noindex/QuetTaiLieu.build/Release-iphoneos/QuetTaiLieu.build/QuetTaiLieu.DependencyMetadataFileList --archive-ssu-assets
+2027-01-02 08:16:36.299 appintentsnltrainingprocessor[4206:15425] Parsing options for appintentsnltrainingprocessor
+2027-01-02 08:16:36.300 appintentsnltrainingprocessor[4206:15425] No AppShortcuts found - Skipping.
+
+RegisterExecutionPolicyException /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Products/Release-iphoneos/QuetTaiLieu.app (in target 'QuetTaiLieu' from project 'QuetTaiLieu')
+    cd /Users/runner/work/quet-tl/quet-tl/ios
+    builtin-RegisterExecutionPolicyException /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Products/Release-iphoneos/QuetTaiLieu.app
+
+Validate /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Products/Release-iphoneos/QuetTaiLieu.app (in target 'QuetTaiLieu' from project 'QuetTaiLieu')
+    cd /Users/runner/work/quet-tl/quet-tl/ios
+    builtin-validationUtility /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Products/Release-iphoneos/QuetTaiLieu.app -infoplist-subpath Info.plist
+
+Touch /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Products/Release-iphoneos/QuetTaiLieu.app (in target 'QuetTaiLieu' from project 'QuetTaiLieu')
+    cd /Users/runner/work/quet-tl/quet-tl/ios
+    /usr/bin/touch -c /Users/runner/work/quet-tl/quet-tl/ios/build-device/Build/Products/Release-iphoneos/QuetTaiLieu.app
+
+note: Disabling previews because SWIFT_VERSION is set and SWIFT_OPTIMIZATION_LEVEL=-O, expected -Onone (in target 'QuetTaiLieu' from project 'QuetTaiLieu')
+** BUILD SUCCEEDED **
+
