@@ -138,6 +138,16 @@ jobs:
           { soffice --version; fc-match "Times New Roman"; python3 -c "import PIL; print('Pillow', PIL.__version__)"; } 2>&1 | tee -a out/core/word-tests.txt || true
           rc=0
           python3 tests/tools/check_docx.py "$RUNNER_TEMP/word-in" "$RUNNER_TEMP/word-out" --render --keep "$RUNNER_TEMP/word-rend" | tee -a out/core/word-tests.txt || rc=$?
+          # cùng các trang đó ra khổ Letter (trang ngang thì giấy cũng nằm ngang): khổ giấy, bảng, vị trí dòng
+          java -Djava.awt.headless=true -Dfile.encoding=UTF-8 -cp out/core-classes EvalWord "$RUNNER_TEMP/word-in" "$RUNNER_TEMP/word-letter" letter | tee -a out/core/word-tests.txt
+          python3 tests/tools/check_docx.py "$RUNNER_TEMP/word-in" "$RUNNER_TEMP/word-letter" --size letter --render | tee -a out/core/word-tests.txt || rc=$?
+          # cỡ ảnh khác: 1500 và 2400 (cạnh dài ảnh phân tích của ứng dụng) — các ngưỡng đo theo điểm ảnh phải đúng ở mọi cỡ:
+          # chữ, bảng, cỡ chữ, gạch chân, dòng điền so với đáp án
+          for g in 1500 2400; do
+            python3 tests/tools/make_word_pages.py "$RUNNER_TEMP/word-$g" $g
+            java -Djava.awt.headless=true -Dfile.encoding=UTF-8 -cp out/core-classes EvalWord "$RUNNER_TEMP/word-$g" "$RUNNER_TEMP/word-$g-out" | tee -a out/core/word-tests.txt
+            python3 tests/tools/check_docx.py "$RUNNER_TEMP/word-$g" "$RUNNER_TEMP/word-$g-out" | grep -v "^PASS" | tee -a out/core/word-tests.txt || rc=$?
+          done
           # trang độ phân giải thấp (ảnh nhập, cạnh dài 1100: chữ cao ~10 điểm ảnh): nội dung / bảng không được mất ký tự
           # (dấu "-" giữa hai từ sát đường gạch chân); kiểu chữ chỉ ghi lại
           python3 tests/tools/make_word_pages.py "$RUNNER_TEMP/word-in-small" 1100

@@ -9,9 +9,9 @@ Với mỗi <tên>.gt.json có <tên>.docx tương ứng:
      thứ tự), mỗi hàng bảng phủ đúng số cột lưới, ô và hộp chữ kết thúc bằng đoạn, sau bảng có đoạn, thân kết thúc
      bằng sectPr, số đo là số nguyên, id hình không trùng, hình nhúng có đủ quan hệ;
   B. nội dung so với đáp án: bảng (số cột / hàng, ô gộp ngang / dọc, chữ trong từng ô — kể cả chữ viết tay của lượt
-     nhận dạng lại), mọi dòng chữ có mặt (dòng chấm so không kể số dấu chấm), kiểu chữ (đậm / nghiêng / cỡ) của từng dòng
-     in (chữ viết tay / dòng chấm không xét kiểu), mỗi trang quét là một section cùng khổ giấy, hình (con dấu, chữ ký,
-     logo) được nhúng và KHÔNG hình nào nằm trong bảng (ô bảng chỉ chứa chữ);
+     nhận dạng lại), mọi dòng chữ có mặt (dòng chấm / gạch dưới "____" so không kể số dấu), kiểu chữ (đậm / nghiêng / cỡ /
+     gạch chân) của từng dòng in (chữ viết tay / dòng chấm không xét kiểu), mỗi trang quét là một section cùng khổ giấy,
+     hình (con dấu, chữ ký, logo) được nhúng và KHÔNG hình nào nằm trong bảng (ô bảng chỉ chứa chữ);
   C. (--render, cần LibreOffice + poppler) dựng lại file Word thành PDF: đúng một trang cho mỗi trang quét, không dòng nào
      đè lên dòng khác, vị trí từng từ so với trang gốc (lệch ngang / lệch đường chân chữ, tính bằng point).
 --size: khổ giấy đã chọn khi xuất (như EvalWord; mặc định a4) — đáp án được thu phóng vừa trang, đặt giữa trước khi so; trang
@@ -234,8 +234,8 @@ def validate_package(z):
 
 def norm(s):
     s = re.sub(r"\s+", " ", s.replace("\t", " ")).strip()
-    # dòng chấm (dòng điền): số dấu chấm tuỳ cỡ chữ / bề rộng, có hay không có dấu cách hai bên -> một ký hiệu
-    return re.sub(r"\s*\.{3,}\s*", "\u2026", s)
+    # dòng chấm / gạch dưới (chỗ điền): số dấu tuỳ cỡ chữ / bề rộng, có hay không có dấu cách hai bên -> một ký hiệu
+    return re.sub(r"\s*_{3,}\s*", "\u2017", re.sub(r"\s*\.{3,}\s*", "\u2026", s))
 
 
 def run_props(r):
@@ -332,7 +332,7 @@ def read_doc(z):
 
 def style_of(info, text):
     """Kiểu chữ chủ đạo (theo số ký tự) của các mẩu chứa `text` trong đoạn."""
-    b = i = n = 0
+    b = i = u = n = 0
     szs = {}
     for r in info["runs"]:
         k = len(r["text"].strip())
@@ -341,10 +341,11 @@ def style_of(info, text):
         n += k
         b += k if r["b"] else 0
         i += k if r["i"] else 0
+        u += k if r["u"] else 0
         szs[r["sz"]] = szs.get(r["sz"], 0) + k
     if n == 0:
         return None
-    return {"b": b * 2 > n, "i": i * 2 > n, "sz": max(szs.items(), key=lambda kv: kv[1])[0]}
+    return {"b": b * 2 > n, "i": i * 2 > n, "u": u > 0, "sz": max(szs.items(), key=lambda kv: kv[1])[0]}
 
 
 # ---------------------------------------------------------------------- so với đáp án
@@ -411,7 +412,9 @@ def check_page(name, gt, doc, strict_style=True, check_style=True):
         if not check(len(cand) >= 1, "%s: bảng %d có %d cột x %d hàng (các bảng trong file: %s)" % (
                 name, ti + 1, t["cols"], t["rows"], [(d["cols"], d["rows"]) for d in doc["tables"]])):
             continue
-        d = cand[0]
+        # nhiều bảng cùng số hàng / số cột trên một trang: so lần lượt theo thứ tự
+        nth = sum(1 for o in gt["tables"][:ti] if o["cols"] == t["cols"] and o["rows"] == t["rows"])
+        d = cand[min(nth, len(cand) - 1)]
         ok_tables += 1
         texts = gt_cell_texts(gt, t)
         bad_merge, bad_text, bad_style = [], [], []
@@ -444,8 +447,11 @@ def check_page(name, gt, doc, strict_style=True, check_style=True):
             if lines and cell["paras"] and not any(ln.get("hand") or ln.get("leader") for ln in lines):
                 st = style_of(cell["paras"][0], want)
                 g0 = lines[0]
-                if st is not None and (st["b"] != g0["bold"] or not size_ok(g0, st["sz"], 1.01 + gt["slack"])):
-                    bad_style.append("%s %r: đậm=%s cỡ=%s, cần đậm=%s cỡ=%.1f" % (key, want, st["b"], st["sz"], g0["bold"], g0["size"]))
+                # chữ nghiêng dưới 3 chữ cái / chữ số không đủ nét để nhận ra (DocLayout.styleRows): không đòi
+                lean = st is not None and st["i"] != g0["italic"] and (st["i"] or sum(ch.isalnum() for ch in want) >= 3)
+                if st is not None and (st["b"] != g0["bold"] or lean or st["u"] or not size_ok(g0, st["sz"], 1.01 + gt["slack"])):
+                    bad_style.append("%s %r: đậm=%s nghiêng=%s cỡ=%s%s, cần đậm=%s nghiêng=%s cỡ=%.1f" % (
+                        key, want, st["b"], st["i"], st["sz"], " gạch chân" if st["u"] else "", g0["bold"], g0["italic"], g0["size"]))
             # viền đủ bốn cạnh
             if set(cell["borders"]) < {"w:top", "w:left", "w:right"} and c["r1"] == c["r0"]:
                 bad_merge.append("%s: thiếu viền (%s)" % (key, cell["borders"]))
@@ -490,7 +496,7 @@ def check_page(name, gt, doc, strict_style=True, check_style=True):
             if at < 0:
                 continue
             end = at
-            b = i = n = 0
+            b = i = u = n = 0
             szs = {}
             for wd in words:
                 k = ftext.find(wd, end)
@@ -501,6 +507,7 @@ def check_page(name, gt, doc, strict_style=True, check_style=True):
                     n += 1
                     b += 1 if r["b"] else 0
                     i += 1 if r["i"] else 0
+                    u += 1 if r["u"] else 0
                     szs[r["sz"]] = szs.get(r["sz"], 0) + 1
                 end = k + len(wd)
             pos = end
@@ -509,9 +516,11 @@ def check_page(name, gt, doc, strict_style=True, check_style=True):
             n_style += 1
             sz = max(szs.items(), key=lambda kv: kv[1])[0]
             tol = (0.51 if len(sgm["text"]) >= 12 else 1.01) + gt["slack"]
-            if (b * 2 > n) != sgm["bold"] or (i * 2 > n) != sgm["italic"] or not size_ok(sgm, sz, tol):
-                style_bad.append("%r: đậm=%s nghiêng=%s cỡ=%s, cần đậm=%s nghiêng=%s cỡ=%.1f" % (
-                    sgm["text"][:30], b * 2 > n, i * 2 > n, sz, sgm["bold"], sgm["italic"], sgm["size"]))
+            # gạch chân: cả khúc (đáp án ghi True) hoặc không chữ nào
+            under = u == n if sgm["underline"] else u > 0
+            if (b * 2 > n) != sgm["bold"] or (i * 2 > n) != sgm["italic"] or under != sgm["underline"] or not size_ok(sgm, sz, tol):
+                style_bad.append("%r: đậm=%s nghiêng=%s gạch chân=%s cỡ=%s, cần đậm=%s nghiêng=%s gạch chân=%s cỡ=%.1f" % (
+                    sgm["text"][:30], b * 2 > n, i * 2 > n, under, sz, sgm["bold"], sgm["italic"], sgm["underline"], sgm["size"]))
     check(not missing, "%s: mọi dòng chữ ngoài bảng có mặt (%d dòng)%s" % (name, len(groups), "" if not missing else " — thiếu: " + " | ".join(missing[:3])))
     lim = 0 if strict_style else max(2, n_style // 10)
     style_check(check_style, len(style_bad) <= lim, "%s: kiểu chữ (đậm / nghiêng / cỡ) của %d khúc chữ đúng%s" % (

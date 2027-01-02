@@ -22,6 +22,7 @@ Các trang:
   wd_ngang     bảng tổng hợp trên trang A4 NẰM NGANG: bảng 9 cột x 11 hàng có hàng cộng gộp ô, tiêu ngữ hai cột, khối chữ ký
   wd_maychu    văn bản + bảng có ô nhiều dòng đánh bằng phông máy chữ (rộng hơn Times New Roman), giãn dòng đơn: cỡ chữ tính
                theo bề rộng lớn hơn bước dòng — các dòng trong Word không được đè lên nhau, không dòng nào rơi vào hộp chữ
+  wd_tungan    phiếu in phông không chân có ba bảng toàn từ ngắn ("CCCD", "LỄ", "cổ", "VAY"): cỡ chữ / chữ đậm của TỪNG TỪ
   wd_hoadon_gop  hoá đơn như ML Kit thật đọc: chữ viết tay ngay lượt đầu nhưng hai ô liền nhau thành MỘT từ vắt qua đường kẻ
                dọc ("25.00050.000", "Phần2", "2Mắt") -> phải tách lại đúng ô
   wd_congvan_ocr, wd_vanban_ocr  chữ "nhận dạng" có lỗi chính tả kiểu bộ nhận dạng thật (OCR_NOISE: mất / nhầm dấu thanh,
@@ -111,10 +112,11 @@ class Page:
         return f.getlength(s)
 
     def line(self, x_pt, base_pt, s, size=13, bold=False, italic=False, color=INK, align="left", width_pt=None,
-             justify_to=None, underline=False, same_line=False):
+             justify_to=None, underline=False, same_line=False, again=None):
         """Vẽ một dòng chữ có đường chân chữ tại base_pt. align theo khoảng [x_pt, x_pt + width_pt].
         justify_to: bề rộng (pt) để dãn đều khoảng cách giữa các từ (căn đều hai lề).
-        same_line: nối vào dòng vừa vẽ (cùng số dòng của bộ nhận dạng)."""
+        same_line: nối vào dòng vừa vẽ (cùng số dòng của bộ nhận dạng).
+        again: lượt nhận dạng đầu bỏ sót, lượt nhận dạng lại mới đọc được, với độ tin cậy này (ghi vào words2.tsv)."""
         f = font(size, bold, italic)
         words = s.split(" ")
         sp = f.getlength(" ")
@@ -137,14 +139,17 @@ class Page:
             if w:
                 self.d.text((x, y), w, font=f, fill=color, anchor="ls")
                 bb = self.d.textbbox((x, y), w, font=f, anchor="ls")
-                self.words.append((bb[0], bb[1], bb[2], bb[3], self.line_no, w, size, x, y, f.getlength(w)))
+                (self.words if again is None else self.hand_words).append(
+                    (bb[0], bb[1], bb[2], bb[3], self.line_no, w, size, x, y, f.getlength(w)))
+                if again is not None:
+                    self.hand_conf.append(again)
             x += f.getlength(w) + sp + extra
         x_end = x - sp - extra
         if underline:
             uy = y + px(size * 0.12)
             self.d.line([(x_start, uy), (x_end, uy)], fill=color, width=max(1, int(round(px(size * 0.05)))))
         self.lines.append({"text": s, "x": x_start / K, "x1": x_end / K, "base": base_pt, "size": size, "bold": bold,
-                           "italic": italic, "align": align, "line": self.line_no})
+                           "italic": italic, "align": align, "line": self.line_no, "underline": underline})
         if self.max_size:
             self.lines[-1]["max_size"] = size * self.max_size
         return x_end / K
@@ -733,7 +738,8 @@ def ngang():
 
 
 def maychu():
-    """Văn bản đánh bằng phông máy chữ (Courier), giãn dòng đơn (bước dòng = 1,133 cỡ chữ), có bảng với ô hai ba dòng."""
+    """Văn bản đánh bằng phông máy chữ (Courier), giãn dòng đơn (bước dòng = 1,133 cỡ chữ), có bảng với ô hai ba dòng và
+    bảng toàn từ ngắn viết HOA in thường (nét chữ hoa vốn dày hơn chữ thường: không được thành chữ đậm)."""
     use_font("LiberationMono")
     p = Page("wd_maychu")
     L, R, lead = 70.0, 538.0, 1.133
@@ -754,11 +760,105 @@ def maychu():
     y = ys[-1] + 24
     for body in (BODY1, BODY3):
         y = p.para(L, y, R - L, body, size=12, lead=lead, indent=28.0) + 6
-    y = p.para(L, y, R - L, BODY2, size=11, lead=lead, justify=False) + 20
+    y = p.para(L, y, R - L, BODY2, size=11, lead=lead, justify=False) + 4
     p.max_size = 1.3
+    xs, ys = [L + i * (R - L) / 6.0 for i in range(7)], [y + i * 20.0 for i in range(5)]
+    cell = p.table(xs, ys)
+    for r, row in enumerate([("Mã", "Tổ", "Thu", "Chi", "Vay", "Kho"), ("THU", "KV", "XÃ", "MAI", "BA", "VĂN"),
+                             ("VAY", "KM", "VÂN", "CHI", "NĂM", "QUÝ"), ("VẬT", "TƯ", "MÁY", "IN", "CÁC", "BỘ")]):
+        for c, text in enumerate(row):
+            p.cell_text(cell(c, r), text, size=12, bold=r == 0, align="center")
+    y = ys[-1] + 24
     p.line(330, y, "GIÁM ĐỐC", size=12, bold=True, align="center", width_pt=200)
     p.line(330, y + 62, "Nguyễn Văn An", size=12, align="center", width_pt=200)
     return p
+
+
+def tungan():
+    """Phiếu in phông không chân (rộng hơn Times New Roman) có bảng toàn TỪ NGẮN ở ba cỡ chữ: chữ "C" hở giữa thân ("CCCD",
+    "CCC", "các"), dấu dính liền vào thân ở ảnh nhỏ ("LỄ", "cổ", "cũ"), chữ hoa in thường. Cỡ chữ trước đây đo theo dải thân
+    chữ: "CCCD" ra 6,5 pt thay vì 13, "LỄ" to gấp 1,4 lần. Bản wd_tungan_dong: khung từ theo dòng (line_frames)."""
+    use_font("LiberationSans")
+    p = Page("wd_tungan")
+    L, R = 70.0, 538.0
+    p.max_size = 1.25
+    p.line(L, 74, "PHIẾU KIỂM TRA HỒ SƠ", size=14, bold=True, align="center", width_pt=R - L)
+    y = p.para(L, 104, R - L, BODY1, size=12, indent=28.0) + 6
+    rows = [("CCCD", "CCC", "CO", "cũ", "LỄ", "cổ"), ("CCC", "CCCD", "COC", "rõ", "DỄ", "vũ"), ("COC", "CO", "CCCD", "sĩ", "HỖ", "cá"),
+            ("KV", "VAY", "XÃ", "các", "LỖI", "số"), ("CQ", "CMND", "MST", "sẽ", "TẾ", "về"), ("THU", "CHI", "KM", "ca", "LỆ", "cả"),
+            ("Áo", "Ông", "Ảnh", "ẤP", "Ấm", "Ổn")]
+    for size in (11, 12, 13):
+        xs, ys = [L + i * (R - L) / 6.0 for i in range(7)], [y + i * 20.0 for i in range(len(rows) + 1)]
+        cell = p.table(xs, ys)
+        for r, row in enumerate(rows):
+            for c, text in enumerate(row):
+                p.cell_text(cell(c, r), text, size=size, align="center")
+        y = p.para(L, ys[-1] + 22, R - L, BODY3, size=12, indent=28.0) + 4
+    return p
+
+
+def dondien():
+    """Đơn in sẵn để điền tay: dòng chấm / gạch dưới mà bộ nhận dạng ĐỌC RA thành chữ — đứng riêng ("........", "____"), dính
+    vào chữ hai bên ("sinh:......Giới", "việc:____") hay xen giữa dòng ("ngày ..... tháng ..... năm 20....") —, nhãn in cạnh dòng
+    chấm chỉ đọc được ở lượt nhận dạng lại, MỘT từ gạch chân (chữ hoa, chữ có đuôi, số), bảng toàn số ở nhiều cỡ chữ, hàng
+    cuối toàn ký tự có nét chéo ("7", "/", "V", "A", "Y") in ĐỨNG.
+    Cỡ chữ phải đúng ở mọi chỗ: trước đây nhãn đọc lại ra 4 pt, số trong ô 8 pt thay vì 12, gạch chân một từ bị mất, số có
+    nhiều "7" thành chữ nghiêng."""
+    p = Page("wd_dondien")
+    L, R = 70.0, 538.0
+    p.line(L, 74, "ĐƠN ĐĂNG KÝ THÀNH VIÊN", size=15, bold=True, align="center", width_pt=R - L)
+    y = 104.0
+    x = p.line(L, y, "Kính gửi:", size=13, underline=True)
+    p.line(x + 5, y, "Ban Quản trị Hợp tác xã Mẫu", size=13, same_line=True)
+    for t in ["Họ và tên: ............................................................",
+              "Ngày sinh:................Giới tính:..........",
+              "Số điện thoại: ____________ Email: ________________",
+              "Nơi làm việc:_____________________________",
+              "........................................................................................................"]:
+        y += 23
+        p.line(L, y, t, size=13)
+    for label, dots in [("Địa chỉ:", 88), ("Tên người giới thiệu:", 64)]:
+        y += 23
+        x = p.line(L, y, label, size=13, again=0.8)
+        p.line(x + 4, y, "." * dots, size=13, same_line=True)
+    y += 27
+    x = p.line(L, y, "Lưu", size=13, underline=True)
+    p.line(x + 5, y, "một bản tại phòng Hành chính.", size=13, same_line=True)
+    y += 23
+    x = p.line(L, y, "TỔNG", size=13, bold=True, underline=True)
+    p.line(x + 5, y, "số vốn góp từng năm:", size=13, same_line=True)
+    y += 23
+    x = p.line(L, y, "2026", size=13, underline=True)
+    p.line(x + 5, y, "là năm đầu tiên áp dụng mức góp mới.", size=13, same_line=True)
+    y += 23
+    p.line(L, y, "quy", size=13, underline=True)
+    xs = [L, L + 90, L + 180, L + 270, L + 360, R]
+    rows = [("2022", "29", "12000", "1.200", "72"), ("2023", "14", "22000", "222.000", "27"), ("1999", "2", "7000", "7.272", "22"),
+            ("2677", "77%", "77/77", "7.777", "VAY")]
+    sizes = (12, 12, 11, 11, 12)
+    ys = [y + 14 + i * 22.0 for i in range(len(rows) + 1)]
+    cell = p.table(xs, ys)
+    for r, row in enumerate(rows):
+        for c, t in enumerate(row):
+            p.cell_text(cell(c, r), t, size=sizes[c], align=("center", "left", "right")[c % 3])
+    y = ys[-1] + 28
+    p.line(L, y, "Số: ......../ĐK-HTX", size=12)
+    p.line(300, y, "Hà Nội, ngày ..... tháng ..... năm 20....", size=13, italic=True, align="right", width_pt=R - 300, same_line=True)
+    p.line(330, y + 20, "NGƯỜI LÀM ĐƠN", size=13, bold=True, align="center", width_pt=R - 330)
+    return p
+
+
+def shifted_fill(p):
+    """Khung từ kiểu Tesseract thật: khung của dòng chấm / gạch dưới đứng riêng bắt đầu lấn vào chữ cuối của từ đứng trước,
+    khung của từ đứng trước hẹp lại bấy nhiêu."""
+    out = list(p.words)
+    for i in range(1, len(out)):
+        a, b = out[i - 1], out[i]
+        if a[4] == b[4] and not b[5].strip("._") and a[5].strip("._"):
+            x = a[2] - 0.35 * px(a[6])
+            out[i - 1] = a[:2] + (x,) + a[3:]
+            out[i] = (x,) + b[1:]
+    return out
 
 
 def merged_cells(p):
@@ -837,12 +937,19 @@ def photo(path, seed=8):
     print("đã ghi ảnh chụp hoá đơn %s (%dx%d)" % (path, BW, BH))
 
 
+def line_frames(p):
+    """Khung từ kiểu THEO DÒNG (mọi từ của dòng cao như nhau, tính từ đường chân chữ) thay vì sát mực: dấu của chữ hoa ("XÃ",
+    "LỖI", "Áo") nằm ngoài khung. Chia chiều cao khung cho chiều cao chữ CÓ dấu thì cỡ chữ nhỏ đi 1/4, chữ thường thành đậm."""
+    return [(x0 - 1, y - 0.74 * size * K, x1 + 1, y + 0.23 * size * K) + w[4:]
+            for w in p.words for x0, x1, size, y in [(w[0], w[2], w[6], w[8])]]
+
+
 def main():
     if "--photo" in sys.argv:
         photo(sys.argv[sys.argv.index("--photo") + 1])
         return
     n = 0
-    for make in (congvan, bieumau, vanban, hoadon, bangthap, ghichu, ngang, maychu):
+    for make in (congvan, bieumau, vanban, hoadon, bangthap, ghichu, ngang, maychu, dondien, tungan):
         use_page(595.276, 841.89)
         use_font("LiberationSerif")
         p = make()
@@ -854,6 +961,12 @@ def main():
         if make is hoadon:
             # nhận dạng kiểu ML Kit: chữ viết tay đọc ngay lượt đầu, hai ô liền nhau thành một từ vắt qua đường kẻ dọc
             p.save("_gop", words=merged_cells(p), hand=[])
+            n += 1
+        if make is dondien:
+            p.save("_lech", words=shifted_fill(p))
+            n += 1
+        if make is tungan:
+            p.save("_dong", words=line_frames(p))
             n += 1
         if p.name in OCR_NOISE:
             # chữ đọc sai dấu / nhầm chữ như bộ nhận dạng thật: bộ sửa chính tả phải đưa về đúng đáp án

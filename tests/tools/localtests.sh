@@ -47,10 +47,16 @@ flatten) rm -rf "$W/wavy-in"; python3 $T/make_wavy_images.py "$W/wavy-in" 1400 >
         run flatten-$G-3508 $J EvalFlatten "$W/big-$G"; rm -rf "$W/big-$G"; done ;;
 keep) rm -rf "$W/flat-1500" "$W/flat-3000"; python3 $T/make_retouch_images.py "$W/flat-1500" 1500 > /dev/null 2>&1; python3 $T/make_retouch_images.py "$W/flat-3000" 3000 > /dev/null 2>&1
     run keep $J EvalKeep tests/images "$W/flat-1500" "$W/flat-3000" ;;
-word) rm -rf "$W"/word-in "$W"/word-out "$W"/word-rend "$W"/word-in-small "$W"/word-out-small
+word) rm -rf "$W"/word-in "$W"/word-out "$W"/word-rend "$W"/word-letter "$W"/word-in-small "$W"/word-out-small
     python3 $T/make_word_pages.py "$W/word-in" 2200 > /dev/null 2>&1
     run word-eval $J EvalWord "$W/word-in" "$W/word-out"
     run word-check python3 $T/check_docx.py "$W/word-in" "$W/word-out" --render --keep "$W/word-rend"
+    run word-eval-letter $J EvalWord "$W/word-in" "$W/word-letter" letter
+    run word-check-letter python3 $T/check_docx.py "$W/word-in" "$W/word-letter" --size letter --render
+    for G in 1500 2400; do
+        rm -rf "$W/word-$G" "$W/word-$G-out"; python3 $T/make_word_pages.py "$W/word-$G" $G > /dev/null 2>&1
+        run word-eval-$G $J EvalWord "$W/word-$G" "$W/word-$G-out"
+        run word-check-$G python3 $T/check_docx.py "$W/word-$G" "$W/word-$G-out"; done
     python3 $T/make_word_pages.py "$W/word-in-small" 1100 > /dev/null 2>&1
     run word-eval-small $J EvalWord "$W/word-in-small" "$W/word-out-small"
     run word-check-small python3 $T/check_docx.py "$W/word-in-small" "$W/word-out-small" --content-only ;;

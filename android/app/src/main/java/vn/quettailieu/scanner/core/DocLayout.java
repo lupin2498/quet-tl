@@ -102,6 +102,8 @@ public final class DocLayout {
     static final double FIT_PITCH = 1.03;
     /** Phông gốc rộng hơn Times New Roman: cỡ chữ theo bề rộng / cỡ chữ theo chiều cao lớn hơn mức này. */
     static final double WIDE_FONT = 1.03;
+    /** Từ in đậm: bề dày nét / cỡ chữ gấp ngần này lần trung vị của trang (từ toàn chữ hoa: nét vốn dày hơn chữ thường). */
+    static final double BOLD_CUT = 1.20, BOLD_CUT_CAPS = 1.26;
     static final int MAX_PICTURES = 160;
     /** Từ có độ tin cậy thấp hơn mức này coi như không đọc được. */
     static final float MIN_CONF = 0.5f;
@@ -154,7 +156,9 @@ public final class DocLayout {
         double stroke;
         /** Độ "sắc" của hình chiếu mực theo cột khi để nguyên (sh0) và khi nắn nghiêng 0,14 / 0,27 (chữ nghiêng). */
         double sh0, sh1, sh2;
-        boolean colored, bold, italic, drop;
+        boolean colored, bold, italic, underline, drop;
+        /** Hàng dưới cùng của nét gạch chân tìm thấy khi đo từ (underlineRows); 0: không có. */
+        double ulBot;
         /** "Từ" dòng chấm do findLeaders thêm (không đo kiểu chữ: đậm / nghiêng theo chữ bên cạnh). */
         boolean leader;
         int color;
@@ -205,13 +209,15 @@ public final class DocLayout {
         /** Em theo bề rộng / chiều cao (điểm ảnh), cỡ chữ đã chọn (pt). */
         double emW, emH, size;
         int glyphs;
-        boolean bold, italic, underline;
+        boolean bold, italic;
         /** Mọi từ đều từ lượt nhận dạng lại (chữ viết tay): chữ thường, cỡ không quá cỡ chữ chính của trang. */
         boolean reread;
         /** Cỡ chữ đã hạ xuống vừa bước dòng (fitPitch): bù bề rộng bằng giãn chữ nhiều hơn mức thường. */
         boolean fit;
         /** Số ký tự của các từ dùng để đo cỡ chữ (bỏ chữ viết tay cạnh chữ in, dòng chấm cạnh chữ khác: xem sized). */
         int sg;
+        /** Không đo được cỡ chữ (chỉ có dấu gạch / dòng điền): lấy cỡ của khúc bên cạnh hoặc cỡ chính của trang. */
+        boolean sizeless;
         int color;
     }
 
@@ -282,7 +288,7 @@ public final class DocLayout {
                 for (W wd : words) {
                     if (wd.drop) continue;
                     int ax0 = Math.max(0, (int) Math.floor(wd.ox0) - 2), ay0 = Math.max(0, (int) Math.floor(wd.oy0) - 2);
-                    int ax1 = Math.min(w, (int) Math.ceil(wd.ox1) + 2), ay1 = Math.min(h, (int) Math.ceil(wd.oy1) + 2);
+                    int ax1 = Math.min(w, (int) Math.ceil(wd.ox1) + 2), ay1 = Math.min(h, (int) Math.ceil(Math.max(wd.oy1, wd.ulBot)) + 2);
                     for (int y = ay0; y < ay1; y++) {
                         for (int x = ax0; x < ax1; x++) {
                             int i = y * w + x;
@@ -324,7 +330,7 @@ public final class DocLayout {
                 for (W wd : words) {
                     if (wd.drop) continue;
                     int ax0 = Math.max(x0, (int) Math.floor(wd.ox0) - 2), ay0 = Math.max(y0, (int) Math.floor(wd.oy0) - 2);
-                    int ax1 = Math.min(x1, (int) Math.ceil(wd.ox1) + 2), ay1 = Math.min(y1, (int) Math.ceil(wd.oy1) + 2);
+                    int ax1 = Math.min(x1, (int) Math.ceil(wd.ox1) + 2), ay1 = Math.min(y1, (int) Math.ceil(Math.max(wd.oy1, wd.ulBot)) + 2);
                     for (int y = ay0; y < ay1; y++) {
                         for (int x = ax0; x < ax1; x++) {
                             int i = y * w + x;
@@ -1241,6 +1247,7 @@ public final class DocLayout {
         wd.colored = false;
         wd.color = 0;
         wd.inkN = 0;
+        wd.ulBot = 0;
         if (bx1 - bx0 < 1 || by1 - by0 < 2) return;
         int bh = by1 - by0;
         // từ chủ yếu là mực đen mà có lẫn mực màu (nét bút, con dấu vắt qua): chỉ đo trên mực đen
@@ -1316,12 +1323,29 @@ public final class DocLayout {
             }
             row[y - ry0] = c;
         }
+        int[] ul = underlineRows(s, wd, tx0, tx1, nc);
+        if (ul != null) {
+            // gạch chân ngắn (không dò ra thành đường kẻ): không tính vào khung chữ — cỡ chữ đo theo chiều cao khung
+            wd.ulBot = ul[1] + 1;
+            for (int y = Math.max(ry0, ul[0]); y <= ul[1] && y < ry1; y++) row[y - ry0] = Math.min(row[y - ry0], ul[2]);
+        }
         int ty0 = by0, ty1 = by1;
         while (ty0 < ty1 && row[ty0 - ry0] == 0) ty0++;
         while (ty1 > ty0 && row[ty1 - 1 - ry0] == 0) ty1--;
         if (ty1 <= ty0) return;
         while (ty0 > ry0 && row[ty0 - 1 - ry0] > 0) ty0--;
         while (ty1 < ry1 && row[ty1 - ry0] > 0) ty1++;
+        int[] ve = new int[2];
+        int vc = WordFont.verticalUnits(wd.text, ve);
+        if (vc > 0 && ve[1] > -100 && hasAlnum(wd.text)) {
+            // chữ không có phần dưới chân mà cuối khung còn mực rời (dấu của chữ dòng dưới khi dòng sát nhau): không phải của từ
+            // (khe trắng một hai hàng thì là chỗ nét mảnh bị đứt ở ảnh mờ: "2")
+            int end = ty1 - 1, lo = ty0 + (int) (0.6 * (ty1 - ty0));
+            while (end > lo && row[end - ry0] > 0) end--;
+            int y = end;
+            while (y > ty0 && row[y - ry0] == 0) y--;
+            if (end > lo && end - y >= Math.max(3, (int) (0.1 * (ty1 - ty0) + 0.5))) ty1 = y + 1;
+        }
         wd.x0 = tx0;
         wd.x1 = tx1;
         wd.y0 = ty0;
@@ -1381,8 +1405,7 @@ public final class DocLayout {
         int band = bestBot - bestTop + 1;
         int kind = heightKind(wd.text);
         // cỡ chữ + đường chân chữ theo nội dung: chiều cao khung mực chia cho phạm vi dọc của các ký tự đã nhận dạng
-        int[] ve = new int[2];
-        int vc = WordFont.verticalUnits(wd.text, ve);
+        if (vc > 0) ve[0] = frameTop(s, wd, ve[0], ve[1], tx0, tx1, ty0, ty1, nc);
         double expH = (ve[0] - ve[1]) / WordFont.UPM;
         double emT = vc > 0 && expH >= 0.4 ? (ty1 - ty0) / expH : 0.0;
         double emB = kind == 1 ? band / WordFont.X_HEIGHT : (kind == 2 ? band / WordFont.CAP_HEIGHT : 0.0);
@@ -1390,7 +1413,11 @@ public final class DocLayout {
             wd.emH = emT;
             wd.base = ty1 + ve[1] / WordFont.UPM * emT;
         }
-        if (emB > 0) {
+        if (emB > emT && frameFits(wd.text, kind, tx1 - tx0, emT, emB)) {
+            // dải thân chữ nuốt cả dấu: bỏ phần dấu, không thì đo nhầm bề dày nét của dấu
+            bestTop = Math.max(bestTop, bestBot + 1 - (int) (emT * (kind == 1 ? WordFont.X_HEIGHT : WordFont.CAP_HEIGHT) + 0.5));
+            band = bestBot - bestTop + 1;
+        } else if (emB > 0 && !(emT > 1.12 * emB && (brokenBand(s, wd, nc) || frameFits(wd.text, kind, tx1 - tx0, emT, emB)))) {
             // từ chỉ gồm chữ thường thấp / chữ hoa: dải thân chữ không phụ thuộc việc đọc đúng dấu
             wd.emH = emT > 0 && Math.abs(emT - emB) <= 0.12 * emB ? (emT + emB) / 2.0 : emB;
             wd.base = bestBot + 1;
@@ -1432,17 +1459,19 @@ public final class DocLayout {
             }
         }
         // chữ nghiêng: nét sổ của chữ đứng xếp thẳng cột nên hình chiếu theo cột "sắc" (tổng bình phương lớn); chữ
-        // nghiêng thì phải nắn nghiêng lại (dời hàng trên sang trái) mới sắc. Đo ở ba độ nghiêng 0 / 0,14 / 0,27.
+        // nghiêng thì phải nắn nghiêng lại (dời hàng trên sang trái) mới sắc. Đo ở ba độ nghiêng 0 / 0,14 / 0,27, bỏ các
+        // ký tự có nét chéo sẵn (leans).
         int tw = tx1 - tx0, thh = ty1 - ty0;
         if (tw >= 6 && thh >= 8) {
+            boolean[] lean = leanColumns(wd, tx0, tx1);
             int pad = (int) (0.27 * thh) + 2;
             int[] c0 = new int[tw + pad], c1 = new int[tw + pad], c2 = new int[tw + pad];
             for (int y = ty0; y < ty1; y++) {
                 int up = ty1 - 1 - y;
                 int d1 = (int) (up * 0.14 + 0.5), d2 = (int) (up * 0.27 + 0.5);
                 for (int x = tx0; x < tx1; x++) {
-                    if (!s.textInk(x, y, nc)) continue;
                     int q = x - tx0;
+                    if ((lean != null && lean[q]) || !s.textInk(x, y, nc)) continue;
                     c0[q]++;
                     c1[q + pad - d1]++;
                     c2[q + pad - d2]++;
@@ -1458,6 +1487,228 @@ public final class DocLayout {
             wd.sh1 = a1;
             wd.sh2 = a2;
         }
+    }
+
+    /**
+     * Ký tự có nét chéo sẵn: "7", "2", dấu phẩy in đứng trông như chữ nghiêng; A, V, W, Y... có hai nét chéo về hai phía nên
+     * in đứng thì sắc lên khi nắn nghiêng, in nghiêng thì ngược lại. Không dùng để xét chữ nghiêng: số "7.272", chữ "VAY"
+     * trong ô bảng từng thành chữ nghiêng.
+     */
+    static boolean leans(int cp) {
+        return "27/\\,;AVWYZvwyz&".indexOf(baseOf(cp)) >= 0;
+    }
+
+    /** Các cột của [x0, x1) thuộc ký tự có nét chéo sẵn (theo vị trí tự nhiên của nó trong từ); null: từ không có ký tự nào. */
+    static boolean[] leanColumns(W wd, int x0, int x1) {
+        String t = wd.text;
+        boolean any = false;
+        for (int i = 0; i < t.length() && !any; i++) any = leans(t.charAt(i));
+        double nat = natInkUnits(t);
+        if (!any || !(nat > 0)) return null;
+        boolean[] m = new boolean[x1 - x0];
+        double k = (x1 - x0) / nat, pen = -WordFont.lsbUnits(t, WordFont.REGULAR);
+        for (int i = 0; i < t.length(); ) {
+            int cp = t.codePointAt(i), c = Character.charCount(cp);
+            double adv = WordFont.advanceUnits(t.substring(i, i + c), WordFont.REGULAR);
+            i += c;
+            if (leans(cp)) {
+                int b = (int) Math.min((double) (x1 - x0), Math.ceil((pen + adv) * k));
+                for (int q = (int) Math.max(0.0, Math.floor(pen * k)); q < b; q++) m[q] = true;
+            }
+            pen += adv;
+        }
+        return m;
+    }
+
+    /**
+     * Nét gạch chân của riêng một từ trong các cột [x0, x1): dải hàng mảnh ở nửa dưới từ, LIỀN một nét gần hết bề rộng (chân
+     * các chữ thì đứt ở khe giữa hai chữ), hàng ngay phía trên trống ở mọi chữ không có đuôi. Đường kẻ ngắn dưới 2,5 cỡ chữ
+     * không được dò như đường kẻ (findSegs) nên tính lẫn vào chữ: "Kính" gạch chân ra cỡ 16 thay vì 13. Trả về {hàng đầu,
+     * hàng cuối, lượng mực của hàng trống phía trên}; null: không có.
+     */
+    static int[] underlineRows(Scan s, W wd, int x0, int x1, boolean nc) {
+        String t = wd.text;
+        int wid = x1 - x0;
+        double hgt = wd.oy1 - wd.oy0;
+        if (wd.glyphs < 2 || wid < 8 || hgt < 8 || hasFill(t)) return null;
+        int thick = (int) Math.max(2.0, 0.12 * hgt), need = (int) Math.ceil(0.85 * wid);
+        int lo = (int) (wd.oy0 + 0.55 * hgt), hi = (int) Math.min(s.h - 1, wd.oy1 + 0.3 * hgt);
+        int end = -1;
+        for (int y = hi; y >= lo - 2 && y >= 1; y--) {
+            int run = 0, best = 0;
+            for (int x = x0; x < x1; x++) {
+                run = s.boxInk(x, y, nc) ? run + 1 : 0;
+                best = Math.max(best, run);
+            }
+            if (best >= need) {
+                if (end < 0) end = y;
+                if (end - y + 1 > thick) return null;
+                continue;
+            }
+            if (end < 0) continue;
+            // hàng ngay trên nét: trống (cho phép một hàng nhoè)
+            int c = gapInk(s, wd, x0, x1, y, nc, false);
+            if (c >= 0) return y + 1 >= lo ? new int[]{y + 1, end, c} : null;
+            c = gapInk(s, wd, x0, x1, y - 1, nc, false);
+            return c >= 0 && y >= lo && end - y + 1 <= thick + 1 ? new int[]{y, end, c} : null;
+        }
+        return null;
+    }
+
+    /**
+     * Hàng y có trống ở mọi chữ không có đuôi của từ không (g, y, p, q, j, dấu nặng, dấu phẩy thì được cắt qua): số điểm mực
+     * của hàng; -1 nếu không trống hoặc từ không có chữ cái / chữ số nào không đuôi. rule: tính cả mực đang bị coi là đường
+     * kẻ (nét chữ dính liền với "đường kẻ" cũng mang cờ đường kẻ).
+     */
+    static int gapInk(Scan s, W wd, int x0, int x1, int y, boolean nc, boolean rule) {
+        String t = wd.text;
+        double total = WordFont.advanceUnits(t, WordFont.REGULAR);
+        if (!(total > 0)) return -1;
+        int[] ve = new int[2];
+        int all = 0, bad = 0, seen = 0;
+        double pen = 0;
+        for (int i = 0; i < t.length(); ) {
+            int cp = t.codePointAt(i), n = Character.charCount(cp);
+            String g = t.substring(i, i + n);
+            i += n;
+            double adv = WordFont.advanceUnits(g, WordFont.REGULAR);
+            if (adv <= 0) continue;
+            double a = x0 + (x1 - x0) * pen / total, b = x0 + (x1 - x0) * (pen + adv) / total;
+            pen += adv;
+            WordFont.verticalUnits(g, ve);
+            if (!Character.isLetterOrDigit(cp) || ve[1] < -0.08 * WordFont.UPM) continue;
+            // (bỏ 15% hai bên: bề rộng chữ của phông khác lệch đi một ít)
+            for (int x = (int) Math.ceil(a + 0.15 * (b - a)); x < b - 0.15 * (b - a); x++) {
+                seen++;
+                if (s.boxInk(x, y, nc) || (rule && (s.lq[y * s.w + x] & 255) < s.tq)) bad++;
+            }
+        }
+        if (seen == 0 || bad * 10 > seen) return -1;
+        for (int x = x0; x < x1; x++) if (s.boxInk(x, y, nc)) all++;
+        return all;
+    }
+
+    /**
+     * Số ("29", "2022", "1.200") có dải thân chữ thấp hơn hẳn khung mực: dải đứt ở chỗ nét mảnh giữa chữ số, hay khung mực
+     * lẫn vết khác / chữ số viết tay cao thấp không đều? Chữ số in cao bằng nhau: cụm cột mực nào (trừ dấu chấm, dấu phẩy)
+     * cũng chạy suốt từ đỉnh tới chân khung -> khung đúng, dải bị đứt.
+     */
+    static boolean brokenBand(Scan s, W wd, boolean nc) {
+        for (int i = 0; i < wd.text.length(); i++) {
+            char c = wd.text.charAt(i);
+            if (!Character.isDigit(c) && ".,-:".indexOf(c) < 0) return false;
+        }
+        int x0 = (int) wd.x0, x1 = (int) wd.x1, y0 = (int) wd.y0, y1 = (int) wd.y1;
+        double h = y1 - y0, tol = Math.max(1.0, 0.06 * h);
+        boolean any = false;
+        for (int x = x0; x < x1; ) {
+            int st = x, lo = y1, hi = y0 - 1;
+            while (x < x1) {
+                boolean ink = false;
+                for (int y = y0; y < y1; y++) {
+                    if (!s.boxInk(x, y, nc)) continue;
+                    ink = true;
+                    lo = Math.min(lo, y);
+                    hi = Math.max(hi, y);
+                }
+                if (!ink) break;
+                x++;
+            }
+            if (x == st) {
+                x++;
+                continue;
+            }
+            if (hi - lo + 1 < 0.4 * h) continue;
+            if (lo - y0 > tol || y1 - 1 - hi > tol) return false;
+            any = true;
+        }
+        return any;
+    }
+
+    /**
+     * Cỡ đo theo khung mực (emT) và theo dải thân chữ (emB) chênh hẳn nhau: tin khung mực (true) hay dải thân chữ? Dải thấp
+     * hơn: dải đứt giữa chữ (hàng giữa của "CCCD", "các" còn ít mực) hoặc khung lẫn vết khác. Dải cao hơn: dải nuốt cả dấu
+     * ("LỄ", "sĩ") hoặc dấu đọc sai (dấu nằm ngoài khung: frameTop). Cỡ suy từ bề rộng của từ phân xử. (Số: xem brokenBand
+     * — chữ số của phông khác rộng hơn hẳn Times New Roman.)
+     */
+    static boolean frameFits(String t, int kind, int inkW, double emT, double emB) {
+        double nat = natInkUnits(t) / WordFont.UPM;
+        if (!(emT > 0) || !(nat > 0)) return false;
+        boolean letter = false;
+        for (int i = 0; i < t.length() && !letter; i += Character.charCount(t.codePointAt(i))) letter = Character.isLetter(t.codePointAt(i));
+        if (!letter) return false;
+        double emW = inkW / nat, far = kind == 1 ? 1.28 : 1.2;
+        if (emB > emT) return emB > far * emT && emW < 0.87 * emB;
+        return emT > far * emB && emW * emW > emT * emB;
+    }
+
+    /**
+     * Đỉnh (1/2048 cỡ chữ, tính từ đường chân chữ) của phần chữ nằm TRONG khung mực: khung của bộ nhận dạng hay cắt ngang dưới
+     * dấu của chữ hoa ("XÃ", "TÌM", "Áo") — khi đó là đỉnh chữ không dấu, không phải đỉnh dấu (top). Chữ không dấu cao hết cỡ
+     * (X; T, M) có mực sát đỉnh khung thì đỉnh khung là đỉnh chữ; không có chữ như thế: phía trên khung là khe trắng rồi lại
+     * có mực (cách dưới 0,16 cỡ chữ — có khi là đuôi chữ của dòng trên), mà trong khung không có khe trắng giữa dấu với chữ.
+     */
+    static int frameTop(Scan s, W wd, int top, int bot, int x0, int x1, int y0, int y1, boolean nc) {
+        String t = wd.text;
+        int n = t.length(), low = -100000;
+        boolean caps = false;
+        int[] ve = new int[2];
+        for (int i = 0; i < n; i += Character.charCount(t.codePointAt(i))) {
+            int cp = t.codePointAt(i), b = bareTop(cp, ve);
+            low = Math.max(low, b);
+            caps |= Character.isUpperCase(cp) && WordFont.verticalUnits(t.substring(i, i + Character.charCount(cp)), ve) > 0 && ve[0] >= b + 200;
+        }
+        double nat = natInkUnits(t);
+        if (!caps || top - low < 200 || low <= bot || !(nat > 0)) return top;
+        double em = (y1 - y0) * WordFont.UPM / (low - bot), k = (x1 - x0) / nat, pen = -WordFont.lsbUnits(t, WordFont.REGULAR);
+        int deep = Math.max(1, (int) (0.4 * (top - low) / WordFont.UPM * em + 0.5)), plain = 0, hit = 0;
+        boolean apart = false;
+        int ink = 0, far = Math.max(0, y0 - Math.max(3, (int) (0.16 * em + 0.5)));
+        for (int i = 0; i < n; ) {
+            int cp = t.codePointAt(i), c = Character.charCount(cp);
+            String g = t.substring(i, i + c);
+            double adv = WordFont.advanceUnits(g, WordFont.REGULAR), left = pen;
+            i += c;
+            pen += adv;
+            if (WordFont.verticalUnits(g, ve) == 0 || ve[0] < low - 100) continue;
+            boolean marked = ve[0] > low + 100;
+            int a = x0 + (int) Math.max(0.0, (left + (marked ? 0.05 : 0.15) * adv) * k);
+            int b = x0 + (int) Math.min((double) (x1 - x0), Math.ceil((left + (marked ? 0.7 : 0.85) * adv) * k));
+            if (marked) {
+                // chữ có dấu: từ đỉnh khung xuống có khe trắng giữa dấu và chữ không (bỏ phần bên phải: móc của Ơ, Ư lấp khe)
+                int y = y0, end = y0 + (y1 - y0) / 2;
+                while (y < end && countInk(s, a, b, y, y + 1, nc) == 0) y++;
+                while (y < end && countInk(s, a, b, y, y + 1, nc) > 0) y++;
+                apart |= y < end;
+                ink += countInk(s, a, b, far, y0, nc);
+                continue;
+            }
+            plain++;
+            if (countInk(s, a, b, y0, Math.min(y1, y0 + deep), nc) > 0) hit++;
+        }
+        boolean out = plain > 0 ? hit * 2 > plain : !apart && ink >= 2 && countInk(s, x0, x1, y0 - 1, y0, nc) == 0;
+        return out ? low : top;
+    }
+
+    static boolean hasAlnum(String t) {
+        for (int i = 0; i < t.length(); i += Character.charCount(t.codePointAt(i))) if (Character.isLetterOrDigit(t.codePointAt(i))) return true;
+        return false;
+    }
+
+    /** Đỉnh của ký tự khi bỏ dấu (1/2048 cỡ chữ); không có trong bảng số đo: -100000. ve: chỗ để tạm. */
+    static int bareTop(int cp, int[] ve) {
+        int b = baseOf(cp);
+        String g = b == cp ? new String(Character.toChars(cp)) : String.valueOf((char) b);
+        return WordFont.verticalUnits(g, ve) > 0 ? ve[0] : -100000;
+    }
+
+    /** Số điểm mực của chữ trong [x0, x1) x [y0, y1). */
+    static int countInk(Scan s, int x0, int x1, int y0, int y1, boolean nc) {
+        int n = 0;
+        for (int y = y0; y < y1; y++) {
+            for (int x = x0; x < x1; x++) if (s.boxInk(x, y, nc)) n++;
+        }
+        return n;
     }
 
     static boolean ruleLike(String t) {
@@ -1545,6 +1796,228 @@ public final class DocLayout {
             if (em > 0) items.add(new double[]{em, wd.glyphs});
         }
         return items.size() >= 8 ? wmedian(items) : 0.0;
+    }
+
+    /** Loại ký tự của dòng điền: 1 dấu chấm, 2 gạch dưới, 3 gạch ngang; 0: không phải. */
+    static int fillKind(int cp) {
+        if (cp == '.' || cp == 0x2026 || cp == 0xB7) return 1;
+        if (cp == '_') return 2;
+        if (cp == '-' || cp == 0x2013 || cp == 0x2014) return 3;
+        return 0;
+    }
+
+    /** Chỗ kết thúc của đoạn dòng điền dài nhất bắt đầu tại i (>= 3 chấm / gạch dưới, >= 4 gạch ngang); -1: không có. */
+    static int fillEnd(String t, int i) {
+        int n = t.length(), j = i, units = 0, kind = fillKind(t.charAt(i));
+        if (kind == 0) return -1;
+        while (j < n && fillKind(t.charAt(j)) == kind) {
+            units += t.charAt(j) == 0x2026 ? 3 : 1;
+            j++;
+        }
+        return units >= (kind == 3 ? 4 : 3) ? j : -1;
+    }
+
+    /** Chuỗi có dòng điền ("......", "Họ tên:____", "....../QĐ") không. */
+    static boolean hasFill(String t) {
+        for (int i = 0; i < t.length(); i++) if (fillEnd(t, i) > 0) return true;
+        return false;
+    }
+
+    /**
+     * Dòng điền do chính bộ nhận dạng đọc ra ("......", "______", "Họ tên:......", "....../QĐ"). Số ký tự đọc được không tin
+     * được (40 dấu chấm thành 10) mà cỡ chữ lại suy từ bề rộng của nội dung: lệch nhiều thì tính lại số ký tự theo bề rộng
+     * mực. Từ chỉ gồm dòng điền (hoặc phần điền chiếm quá nửa) không dùng để đo cỡ / kiểu chữ (leader), khung cao như chữ
+     * thường để nối dòng với nhãn đứng trước — như "từ" dòng chấm của findLeaders. Trả về true nếu từ có dòng điền.
+     */
+    static boolean fitFill(Scan s, W wd, double em0, double wf) {
+        String t = wd.text;
+        if (!hasFill(t)) return false;
+        int n = t.length();
+        int[] ve = new int[2];
+        int vc = WordFont.verticalUnits(t, ve);
+        double expH = (ve[0] - ve[1]) / WordFont.UPM;
+        double em = em0 > 0 ? em0 : 1.4 * s.hc;
+        StringBuilder rest = new StringBuilder();
+        double fillU = 0;
+        for (int i = 0; i < n; ) {
+            int j = fillEnd(t, i);
+            if (j > 0) {
+                fillU += WordFont.advanceUnits(t.substring(i, j), WordFont.REGULAR);
+                i = j;
+            } else {
+                rest.append(t.charAt(i++));
+            }
+        }
+        boolean pure = rest.length() == 0;
+        if (!pure && vc > 0 && expH >= 0.4) {
+            // có nhãn: cỡ chữ theo chiều cao của chính nó
+            double e = (wd.y1 - wd.y0) / expH;
+            if (e > 0.6 * em && e < 1.7 * em) em = e;
+        }
+        double restU = WordFont.advanceUnits(rest.toString(), WordFont.REGULAR) * wf;
+        double want = (wd.x1 - wd.x0) / em * WordFont.UPM + WordFont.lsbUnits(t, WordFont.REGULAR) + WordFont.rsbUnits(t, WordFont.REGULAR) - restU;
+        boolean redo = want > 0 && Math.abs(want - fillU) > Math.max(0.2 * fillU, 600.0);
+        if (redo) {
+            StringBuilder sb = new StringBuilder();
+            for (int i = 0; i < n; ) {
+                int j = fillEnd(t, i);
+                if (j < 0) {
+                    sb.append(t.charAt(i++));
+                    continue;
+                }
+                int kind = fillKind(t.charAt(i));
+                char c = kind == 1 ? '.' : (kind == 2 ? '_' : '-');
+                double share = want * WordFont.advanceUnits(t.substring(i, j), WordFont.REGULAR) / fillU;
+                int count = (int) clampD(rnd(share / WordFont.advanceUnits(String.valueOf(c), WordFont.REGULAR)), 2, 400);
+                for (int q = 0; q < count; q++) sb.append(c);
+                i = j;
+            }
+            wd.text = sb.toString();
+            wd.glyphs = Math.max(1, WordFont.glyphCount(wd.text));
+        }
+        wd.leader = pure || redo || fillU > restU;
+        if (pure) {
+            wd.base = wd.y1 + ve[1] / WordFont.UPM * em;
+            wd.y0 = Math.min(wd.y0, wd.base - 0.75 * em);
+            wd.y1 = Math.max(wd.y1, wd.base);
+            wd.emH = 0;
+        }
+        return true;
+    }
+
+    /** Chuỗi chỉ gồm dòng điền ("......", "______"). */
+    static boolean onlyFill(String t) {
+        int i = 0;
+        while (i < t.length()) {
+            int j = fillEnd(t, i);
+            if (j < 0) return false;
+            i = j;
+        }
+        return i > 0;
+    }
+
+    /**
+     * Khung của dòng điền chỉ gồm chấm / gạch hay lấn sang từ đứng sát nó ("20....", "ngày.....": khung của "...." bắt đầu từ
+     * giữa số 0, từ giữa chữ y; khung của "20" dừng ở đó). Cụm cột có mực cao quá lim là chữ: bỏ khỏi khung dòng điền, trả cho
+     * từ cùng dòng đứng sát phía đó rồi đo lại từ ấy. Không còn chấm nào thì bỏ dòng điền.
+     */
+    static void shareFill(Scan s, ArrayList<W> ws, W wd, double lim, int inkLevel) {
+        int x0 = (int) wd.x0, x1 = (int) wd.x1, y0 = (int) wd.y0, y1 = (int) wd.y1;
+        int a = -1, b = -1, top = y1, bot = y0;
+        int left = -1, right = -1;   // mép phải của cụm chữ cuối trước chấm đầu / mép trái của cụm chữ đầu sau chấm cuối
+        for (int x = x0; x < x1; ) {
+            // một cụm cột có mực liền nhau
+            int st = x, lo = y1, hi = y0 - 1;
+            while (x < x1) {
+                boolean ink = false;
+                for (int y = y0; y < y1; y++) {
+                    if (!s.boxInk(x, y, false)) continue;
+                    ink = true;
+                    lo = Math.min(lo, y);
+                    hi = Math.max(hi, y);
+                }
+                if (!ink) break;
+                x++;
+            }
+            if (x == st) {
+                x++;
+                continue;
+            }
+            if (hi - lo + 1 > lim) {
+                if (a < 0) left = x;
+                else if (right < 0) right = st;
+                continue;
+            }
+            if (a < 0) a = st;
+            b = x;
+            right = -1;
+            top = Math.min(top, lo);
+            bot = Math.max(bot, hi + 1);
+        }
+        if (a < 0) {
+            wd.drop = true;
+            return;
+        }
+        W prev = null, next = null;
+        for (W o : ws) {
+            if (o == wd || o.drop || o.line != wd.line || o.pass != wd.pass || onlyFill(o.text)) continue;
+            if (Math.min(o.y1, y1) - Math.max(o.y0, y0) < 0.5 * Math.min(o.y1 - o.y0, y1 - y0)) continue;
+            double c = (o.x0 + o.x1) / 2.0;
+            if (c < a && (prev == null || o.x1 > prev.x1)) prev = o;
+            if (c > b && (next == null || o.x0 < next.x0)) next = o;
+        }
+        wd.x0 = a;
+        wd.x1 = b;
+        wd.y0 = top;
+        wd.y1 = bot;
+        if (left > 0 && prev != null && prev.ox1 < left && prev.x1 > x0 - lim) {
+            prev.ox1 = left;
+            measureWord(s, prev, inkLevel);
+        }
+        if (right > 0 && next != null && next.ox0 > right && next.x0 < x1 + lim) {
+            next.ox0 = right;
+            measureWord(s, next, inkLevel);
+        }
+    }
+
+    /**
+     * Đường kẻ ngang trong khung một từ là GẠCH CHÂN của từ đó chứ không phải nét chữ: dài gần hết từ, nằm dưới đường chân
+     * chữ, hàng ngay phía trên trống ở mọi chữ không có đuôi (gapInk). Nét chữ (chân các chữ số "2022", chân có gờ) thì dính
+     * liền với chữ.
+     */
+    static boolean isUnderline(Scan s, W wd, Seg sg) {
+        if (!sg.h || Double.isNaN(wd.base) || wd.inkN <= 0 || hasFill(wd.text)) return false;
+        double top = sg.pos - 0.5 * sg.t;
+        if (top - wd.base < Math.max(1.0, 0.03 * (wd.y1 - wd.y0))) return false;
+        if (Math.min(sg.b, wd.x1) - Math.max(sg.a, wd.x0) < 0.8 * (wd.x1 - wd.x0)) return false;
+        int x0 = (int) wd.x0, x1 = (int) wd.x1, y = (int) Math.floor(top) - 1;
+        return y >= 1 && (gapInk(s, wd, x0, x1, y, false, true) >= 0 || gapInk(s, wd, x0, x1, y - 1, false, true) >= 0);
+    }
+
+    /**
+     * Khung mực cao gấp đôi chữ mà bề rộng vẫn đúng là chữ cỡ thường của trang: khung của bộ nhận dạng chờm sang dòng bên
+     * cạnh (dòng sát nhau, ảnh nhỏ / mờ) nên lấy cả dấu của dòng dưới hoặc chân chữ của dòng trên. Tìm các hàng của chính
+     * từ đó — phần mực tách khỏi phần còn lại bằng hàng trắng và cao đúng với cỡ chữ suy từ bề rộng — rồi thu khung (oy0,
+     * oy1) về đó; trả về false (khung giữ nguyên) khi không tìm được. Còn một phần khác cũng cao gần bằng thế thì là nhiều
+     * dòng chữ bị đọc gộp thành một từ (cột số của bảng thành "mm"): nội dung đọc được không của dòng nào cả.
+     * natW: bề rộng mực tự nhiên của từ (em, đã nhân hệ số phông của trang); expH: chiều cao mực của từ (em).
+     */
+    static boolean ownRows(Scan s, W wd, double natW, double expH, double em0) {
+        int x0 = (int) wd.x0, x1 = (int) wd.x1, y0 = (int) wd.y0, y1 = (int) wd.y1;
+        if (!(em0 > 0) || !(natW > 0) || x1 <= x0 || y1 - y0 < 4) return false;
+        double em = (x1 - x0) / natW;
+        if (em < 0.7 * em0 || em > 1.4 * em0) return false;
+        int[] a = new int[y1 - y0], b = new int[y1 - y0];
+        int n = 0;
+        boolean on = false;
+        for (int y = y0; y < y1; y++) {
+            boolean ink = false;
+            for (int x = x0; x < x1 && !ink; x++) ink = s.boxInk(x, y, false);
+            if (ink && !on) a[n++] = y;
+            if (ink) b[n - 1] = y + 1;
+            on = ink;
+        }
+        // (nét nhoè ở ảnh nhỏ làm chữ cao thêm chừng 2 điểm ảnh)
+        double want = expH * em, best = 0.35 * want + 2.0;
+        int top = -1, bot = -1;
+        for (int i = 0; i < n; i++) {
+            for (int j = i; j < n; j++) {
+                double d = Math.abs(b[j] - a[i] - want);
+                if (d < best) {
+                    best = d;
+                    top = i;
+                    bot = j;
+                }
+            }
+        }
+        if (top < 0 || (top == 0 && bot == n - 1)) return false;
+        int hgt = b[bot] - a[top];
+        for (int i = 0; i < n; i++) {
+            if ((i < top || i > bot) && (b[i] - a[i]) > 0.75 * hgt) return false;
+        }
+        wd.oy0 = a[top];
+        wd.oy1 = b[bot];
+        return true;
     }
 
     /** Có đường kẻ đã nhận chạy qua một đầu của khung từ không. side: 0 trái, 1 phải (đường dọc), 2 đáy (đường ngang). */
@@ -1636,6 +2109,7 @@ public final class DocLayout {
                 boolean thinWord = (across1 - across0 - 4) <= thinLim;
                 if (ol >= 0.8 * len) {
                     // đường kẻ nằm trong khung từ
+                    if (isUnderline(s, wd, sg)) continue;
                     if (wd.glyphs >= 2 || !thinWord || !ruleLike(wd.text)) {
                         sg.drop = true;
                     } else {
@@ -1652,8 +2126,30 @@ public final class DocLayout {
                 }
             }
         }
-        for (int i = segs.size() - 1; i >= 0; i--) if (segs.get(i).drop) segs.remove(i);
+        // nét chữ nhận nhầm là đường kẻ: trả mực của nó về cho chữ rồi đo lại các từ nó đi qua (không thì chân các chữ số
+        // "2022" bị trừ khỏi chữ -> khung thấp đi, cỡ chữ nhỏ hẳn; "______" thành từ không có mực -> bị bỏ)
+        ArrayList<Seg> strokes = new ArrayList<>();
+        for (int i = segs.size() - 1; i >= 0; i--) {
+            Seg sg = segs.get(i);
+            if (!sg.drop) continue;
+            if (sg.ids != null) for (int id : sg.ids) (sg.h ? s.hKeep : s.vKeep)[id] = false;
+            strokes.add(sg);
+            segs.remove(i);
+        }
+        if (!strokes.isEmpty()) {
+            for (W wd : ws) {
+                if (wd.drop) continue;
+                double pad = 0.5 * (wd.oy1 - wd.oy0);
+                for (Seg sg : strokes) {
+                    double a0 = sg.h ? sg.a : sg.pos, a1 = sg.h ? sg.b : sg.pos, b0 = sg.h ? sg.pos : sg.a, b1 = sg.h ? sg.pos : sg.b;
+                    if (a1 < wd.ox0 - pad || a0 > wd.ox1 + pad || b1 < wd.oy0 - pad || b0 > wd.oy1 + pad) continue;
+                    measureWord(s, wd, inkLevel);
+                    break;
+                }
+            }
+        }
         double wf = widthFactor(ws), em0 = typicalEm(ws);
+        for (W wd : ws) if (!wd.drop && wd.inkN > 0 && onlyFill(wd.text)) shareFill(s, ws, wd, 0.35 * (em0 > 0 ? em0 : 1.4 * s.hc), inkLevel);
         for (W wd : ws) {
             if (wd.drop) continue;
             // không có điểm mực nào (ngoài đường kẻ) trong khung: bộ nhận dạng "đọc" ra từ đường kẻ / nền giấy
@@ -1664,7 +2160,8 @@ public final class DocLayout {
             // gọt ký tự rác ở hai đầu: ký tự kiểu đường kẻ ("|", "_"...) mà bỏ đi thì phần chữ còn lại khớp bề rộng mực
             // hơn hẳn; có đường kẻ chạy sát đầu đó thì xét cả các ký tự mảnh khác (', l, 1...) và chỉ cần khớp hơn một chút
             boolean changed = false;
-            for (int pass = 0; pass < 3 && wd.glyphs >= 2 && !wd.keepEnds; pass++) {
+            boolean fill = fitFill(s, wd, em0, wf);
+            for (int pass = 0; pass < 3 && wd.glyphs >= 2 && !wd.keepEnds && !fill; pass++) {
                 String t = wd.text;
                 double ink = wd.x1 - wd.x0, hgt = wd.y1 - wd.y0;
                 int first = t.codePointAt(0), last = t.codePointBefore(t.length());
@@ -1716,8 +2213,14 @@ public final class DocLayout {
                 double expH = (ve[0] - ve[1]) / WordFont.UPM;
                 int nat = natInkUnits(wd.text);
                 if (vc > 0 && expH >= 0.4 && nat > 0) {
+                    double natW = nat / WordFont.UPM * wf;
                     double em = (wd.y1 - wd.y0) / expH;
-                    double ratio = ((wd.x1 - wd.x0) / em) / (nat / WordFont.UPM * wf);
+                    double ratio = ((wd.x1 - wd.x0) / em) / natW;
+                    if (ratio < 0.5 && ownRows(s, wd, natW, expH, em0)) {
+                        measureWord(s, wd, inkLevel);
+                        em = (wd.y1 - wd.y0) / expH;
+                        ratio = ((wd.x1 - wd.x0) / em) / natW;
+                    }
                     // (khung bé tí so với chữ của trang: bộ nhận dạng đặt khung sai chỗ)
                     if (ratio < 0.5 || ratio > 2.0 || (em0 > 0 && em < 0.3 * em0)) {
                         wd.drop = true;
@@ -1734,7 +2237,12 @@ public final class DocLayout {
                 double expH = (ve[0] - ve[1]) / WordFont.UPM;
                 int nat = natInkUnits(wd.text);
                 if (vc > 0 && expH >= 0.25 && nat > 0 && wd.y1 > wd.y0) {
-                    double ratio = ((wd.x1 - wd.x0) / (wd.y1 - wd.y0)) / (nat / WordFont.UPM * wf / expH);
+                    double natW = nat / WordFont.UPM * wf;
+                    double ratio = ((wd.x1 - wd.x0) / (wd.y1 - wd.y0)) / (natW / expH);
+                    if (ratio < 0.5 && ownRows(s, wd, natW, expH, em0)) {
+                        measureWord(s, wd, inkLevel);
+                        ratio = ((wd.x1 - wd.x0) / (wd.y1 - wd.y0)) / (natW / expH);
+                    }
                     if (ratio < 0.4 || ratio > 2.5 || (em0 > 0 && (wd.y1 - wd.y0) / expH > 2.5 * em0)) {
                         wd.drop = true;
                         continue;
@@ -2583,7 +3091,8 @@ public final class DocLayout {
                 double minH = Math.min(hw, hl);
                 if (ov < 0.5 * minH) continue;
                 double gap = wd.x0 - last.x1;
-                if (gap < -0.5 * minH) continue;
+                // (chồng ngang tính theo từ cao hơn: dấu chấm đứng sát chữ thấp hơn chữ nhiều lần)
+                if (gap < -0.5 * Math.max(minH, 0.5 * Math.max(hw, hl))) continue;
                 if (tables != null && tableBetween(tables, last, wd)) continue;
                 if (gap < bestGap) {
                     bestGap = gap;
@@ -2729,36 +3238,37 @@ public final class DocLayout {
                 }
                 pt.emH = wmedian(ems);
                 pt.color = colored * 2 > pt.glyphs ? col : 0;
-                pt.reread = true;
-                for (W wd : pt.ws) if (wd.pass == 0) pt.reread = false;
-                // nghiêng: nắn nghiêng làm hình chiếu sắc hơn hẳn so với để nguyên (chữ viết tay: không xét)
-                pt.italic = !pt.reread && s0 > 0 && pt.glyphs >= 3 && Math.max(s1, s2) > 1.025 * s0;
+                pt.reread = false;
+                if (!printed) for (W wd : pt.ws) if (wd.pass > 0) pt.reread = true;
+                // nghiêng: nắn nghiêng làm hình chiếu sắc hơn so với để nguyên (chữ viết tay: không xét)
+                pt.italic = !pt.reread && s0 > 0 && pt.glyphs >= 3 && Math.max(s1, s2) > s0;
                 for (W wd : pt.ws) wd.italic = pt.italic;
                 parts.add(pt);
             }
         }
-        // ---- em sơ bộ theo bề rộng (chưa biết đậm) để chuẩn hoá bề dày nét
+        // ---- em sơ bộ theo bề rộng (chưa biết đậm)
         for (Part pt : parts) {
             for (W wd : pt.ws) setMetrics(wd, WordFont.style(false, pt.italic));
             pt.emW = widthEm(pt);
         }
-        // ---- nét đậm
+        // ---- nét đậm: bề dày nét so với cỡ chữ. Cỡ theo CHIỀU CAO: phông rộng hơn Times New Roman thì chữ thường rộng hơn
+        // nhiều, chữ hoa thì không, nên cỡ theo bề rộng làm mọi chữ hoa in thường ("VAY", "CỘNG") trông như in đậm
         ArrayList<double[]> ratios = new ArrayList<>();
         for (Part pt : parts) {
-            double em = pt.emW > 0 ? pt.emW : pt.emH;
+            double em = pt.emH > 0 ? pt.emH : pt.emW;
             if (!(em >= 14.0) || pt.reread) continue;
             for (W wd : pt.ws) if (wd.stroke > 0 && wd.glyphs >= 2 && !wd.leader && wd.pass == 0) ratios.add(new double[]{wd.stroke / em, wd.glyphs});
         }
         double ref = wmedian(ratios);
         if (ref > 0) {
             for (Part pt : parts) {
-                double em = pt.emW > 0 ? pt.emW : pt.emH;
+                double em = pt.emH > 0 ? pt.emH : pt.emW;
                 if (!(em >= 14.0) || pt.reread) continue;
                 int boldG = 0, tot = 0;
                 for (W wd : pt.ws) {
                     if (!(wd.stroke > 0) || wd.glyphs < 2 || wd.leader || wd.pass > 0) continue;
                     tot += wd.glyphs;
-                    wd.bold = wd.stroke / em > 1.27 * ref;
+                    wd.bold = wd.stroke / em > (heightKind(wd.text) == 2 ? BOLD_CUT_CAPS : BOLD_CUT) * ref;
                     if (wd.bold) boldG += wd.glyphs;
                 }
                 if (tot == 0) continue;
@@ -2787,6 +3297,7 @@ public final class DocLayout {
         // hệ số trang: em theo bề rộng / em theo chiều cao (1 với Times New Roman; khác 1 khi phông gốc rộng / hẹp hơn)
         double k = rho.size() >= 3 ? clampD(wmedian(rho), 0.8, 1.25) : 1.0;
         ArrayList<double[]> sizes = new ArrayList<>();
+        int[] ve = new int[2];
         for (Part pt : parts) {
             double em;
             if (pt.emW > 0 && pt.sg >= 12) em = pt.emW;
@@ -2797,9 +3308,17 @@ public final class DocLayout {
                 // một hai ký tự: theo chiều cao khung mực (chữ số / chữ hoa cao bằng chữ hoa)
                 double hgt = 0;
                 boolean printed = hasPrinted(pt), text = hasText(pt);
-                for (W wd : pt.ws) if (sized(wd, printed, text)) hgt = Math.max(hgt, wd.y1 - wd.y0);
+                for (W wd : pt.ws) {
+                    if (!sized(wd, printed, text)) continue;
+                    // (dấu gạch đầu dòng, dấu chấm, dòng gạch: thấp hơn chữ nhiều lần, không nói lên cỡ chữ)
+                    int vc = WordFont.verticalUnits(wd.text, ve);
+                    if (wd.leader || vc == 0 || ve[0] - ve[1] < 0.25 * WordFont.UPM) continue;
+                    hgt = Math.max(hgt, wd.y1 - wd.y0);
+                }
                 em = hgt / WordFont.CAP_HEIGHT * k;
             }
+            // không đo được cỡ (khúc chỉ có dấu gạch / dòng điền): theo khúc bên cạnh hoặc cỡ chính của trang, tính ở dưới
+            pt.sizeless = !(em > 0);
             pt.size = clampD(em * g.scale, 4.0, 96.0);
             if (pt.sg >= 12 && !pt.reread) sizes.add(new double[]{pt.size, pt.sg});
         }
@@ -2846,6 +3365,11 @@ public final class DocLayout {
             else pt.size = Math.max(4.0, rnd(pt.size * 2.0) / 2.0);
             // chữ viết tay: nét to, cao thấp tuỳ tay -> không lớn hơn cỡ chữ chính của trang (ô bảng không phình ra)
             if (pt.reread && !modes.isEmpty()) pt.size = Math.min(pt.size, modes.get(0));
+        }
+        for (Row r : rows) {
+            double side = 0;
+            for (Part pt : r.parts) if (!pt.sizeless && !pt.reread) side = Math.max(side, pt.size);
+            for (Part pt : r.parts) if (pt.sizeless) pt.size = side > 0 ? side : (modes.isEmpty() ? 12.0 : modes.get(0));
         }
         for (Row r : rows) {
             r.size = 0;
@@ -2944,7 +3468,8 @@ public final class DocLayout {
      * to nhỏ tuỳ tay, nét dày).
      */
     static boolean hasPrinted(Part r) {
-        for (W wd : r.ws) if (wd.pass == 0) return true;
+        // (dòng chấm / dòng gạch để điền đứng cạnh chữ đọc ở lượt 2 không phải chữ in để lấy cỡ)
+        for (W wd : r.ws) if (wd.pass == 0 && !wd.leader) return true;
         return false;
     }
 
@@ -2971,7 +3496,7 @@ public final class DocLayout {
         k.color = pt.color;
         k.bold = wd != null ? wd.bold : pt.bold;
         k.italic = pt.italic;
-        k.underline = pt.underline;
+        k.underline = wd != null && wd.underline;
         return k;
     }
 
@@ -3055,6 +3580,7 @@ public final class DocLayout {
                 if (q > 0) {
                     WordDoc.Tok sk = tok(WordDoc.T_SPACE, pt, ws.get(q - 1));
                     sk.bold = ws.get(q - 1).bold && wd.bold;
+                    sk.underline = ws.get(q - 1).underline && wd.underline;
                     double extra = shared;
                     if (!uniform) {
                         // bút đang ở `pen`; từ kế bắt đầu tại x0 - lsb
@@ -3276,11 +3802,12 @@ public final class DocLayout {
     // ================================================================== gạch chân, hình
 
     /**
-     * Đường kẻ ngang mảnh nằm sát dưới một dòng chữ và dài đúng bằng dòng (hoặc cụm từ liền nhau) là gạch chân: đánh dấu
-     * dòng, bỏ đường kẻ. Trả về các đường kẻ còn lại.
+     * Đường kẻ ngang mảnh nằm sát dưới một dòng chữ và dài đúng bằng dòng (hoặc một từ / cụm từ liền nhau của dòng) là gạch
+     * chân: đánh dấu các từ đó, bỏ đường kẻ. Trả về các đường kẻ còn lại.
      */
     static ArrayList<Seg> applyUnderlines(Scan s, ArrayList<Row> rows, ArrayList<Seg> loose, Geometry g) {
         ArrayList<Seg> rest = new ArrayList<>();
+        for (Row r : rows) for (W wd : r.ws) if (wd.ulBot > 0) wd.underline = true;
         for (Seg sg : loose) {
             boolean used = false;
             if (sg.h) {
@@ -3290,8 +3817,13 @@ public final class DocLayout {
                         if (sg.t > Math.max(2.0, 0.14 * em)) continue;
                         double dy = sg.pos - r.base;
                         if (dy < 0.02 * em || dy > 0.32 * em) continue;
-                        if (Math.abs(sg.a - pt.x0) > 0.45 * em || Math.abs(sg.b - pt.x1) > 0.45 * em) continue;
-                        pt.underline = true;
+                        int i0 = -1, i1 = -1;
+                        for (int i = 0; i < pt.ws.size(); i++) {
+                            if (i0 < 0 && Math.abs(sg.a - pt.ws.get(i).x0) <= 0.45 * em) i0 = i;
+                            if (Math.abs(sg.b - pt.ws.get(i).x1) <= 0.45 * em) i1 = i;
+                        }
+                        if (i0 < 0 || i1 < i0) continue;
+                        for (int i = i0; i <= i1; i++) pt.ws.get(i).underline = true;
                         used = true;
                         break;
                     }
@@ -3329,7 +3861,8 @@ public final class DocLayout {
         for (W wd : ws) {
             if (wd.drop) continue;
             int x0 = Math.max(0, (int) Math.floor(Math.min(wd.ox0, wd.x0) / k) - 1), y0 = Math.max(0, (int) Math.floor(wd.oy0 / k) - 1);
-            int x1 = Math.min(aw, (int) Math.ceil(Math.max(wd.ox1, wd.x1) / k) + 1), y1 = Math.min(ah, (int) Math.ceil(wd.oy1 / k) + 1);
+            int x1 = Math.min(aw, (int) Math.ceil(Math.max(wd.ox1, wd.x1) / k) + 1);
+            int y1 = Math.min(ah, (int) Math.ceil(Math.max(wd.oy1, wd.ulBot) / k) + 1);
             for (int y = y0; y < y1; y++) for (int x = x0; x < x1; x++) m[y * aw + x] = 0;
         }
         for (int y = 0; y < ah; y++) {

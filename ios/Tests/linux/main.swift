@@ -450,7 +450,11 @@ let junkTexts: [String] = ["", " ", "\t", "\n", "\r\n", "|", "_", "l", "I", "1",
                            "a\u{0000}b", "\u{0001}\u{0002}\u{001F}", " x ", "<&>\"'", "\u{FFFE}\u{FFFF}", "\u{10FFFF}", "\u{1F1FB}\u{1F1F3}", "ỵ", "Ỵ",
                            "ạặậẹệ", "Q,;", "{}", "a\u{00A0}b", "…", "Ǻǻ", "ḁḀ", "0", "00", "1.250.000", "Việt", "NAM", "xã", "hội", "aceimnorsuvwxz",
                            String(repeating: "W", count: 5000), String(repeating: "i", count: 3000), String(repeating: "\u{0301}", count: 500),
-                           String(repeating: "😀", count: 400), "|" + String(repeating: "m", count: 40) + "|"]
+                           String(repeating: "😀", count: 400), "|" + String(repeating: "m", count: 40) + "|",
+                           // dòng điền của biểu mẫu: đứng riêng, dính vào chữ, xen giữa chữ
+                           "...", "....", "..........", "____", "__________", "- - -", "-----", "————", "·····", "……", "...…", "_._._.", "Họ:....",
+                           "20....", "....../QĐ", "ngày.....tháng", "việc:____", "x...y___z----t", "....😀....", "2022", "1.200", "29",
+                           String(repeating: ".", count: 3000), String(repeating: "_", count: 900)]
 
 func junkText(_ rng: inout Rng) -> String {
     if rng.int(4) == 0 {

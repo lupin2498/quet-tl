@@ -43,6 +43,13 @@
 - Web, giả lập hỏng hóc: kho đóng = `db.close()`; hết chỗ = `IDBObjectStore.prototype.put` ném lỗi; worker chết = `ErrorEvent`
   trên worker CÒN chạy; gán đè hàm của mô-đun ES từ `page.evaluate` không có tác dụng -> chờ một cờ chứng tỏ chỗ gài đã chạy.
 - Web: `s.doc()` chỉ trả vài trường tóm tắt, so trường không có là undefined = undefined, luôn "đạt".
+- Tesseract đọc dính từ trong ô bảng; bề rộng khe một mình không phân biệt được với từ in thưa -> `unglue.js` cần cả chính tả.
+  Chỉnh thì đo trên kết quả thô của nhiều phông / cỡ: từ dính còn lại VÀ từ đúng bị tách đôi.
+- Hai lượt LibreOffice dùng chung hồ sơ thì lượt sau thoát ngay, không báo -> mỗi lượt một `-env:UserInstallation`.
+- Lõi Word: chạy `EvalWord` từ gốc repo (không thì không có `vispell.txt`, trang `_ocr` báo lỗi oan); chỉnh ngưỡng thì quét
+  `make_word_pages.py` ở 1100-3508, thêm trang `wj_dien` nhiều hạt giống khi so Java ↔ Swift.
+- Lõi Word, đo đậm / nghiêng / cỡ: thử trên nhiều phông (có chân, không chân, máy chữ), từng loại từ (toàn hoa, hoa đầu, thường
+  thấp, có chữ cao, số) và CẢ HAI kiểu khung từ — sát mực và theo dòng (cắt ngang dưới dấu của chữ hoa: "Áo", "XÃ").
 - Web: WebKit huỷ mọi lần đọc ảnh của trang cũ khi tải lại ("Cannot load blob…") -> bộ thử bỏ đúng lỗi đó; mã tự chữa file hỏng
   phải đọc hỏng hai lần mới xoá.
 - Web: `realback` chạy hai trình duyệt thì mỗi trình duyệt một Xvfb (`xvfb-run -a`); màn hình mới phải có lối ra cho vòng đóng
@@ -52,17 +59,20 @@
 |---|---|---|
 | Tìm mép trang | toạ độ thật 6/6; EvalEdges 30 nhóm x 8 ảnh; so Java ↔ Swift ↔ JavaScript | ảnh chụp thật nhiều máy |
 | Bộ lọc, xoá, Làm phẳng | EvalRetouch 75, EvalFlatten 1000-3508, EvalKeep, kết hợp bộ lọc, fuzz, so ba bản | giấy gấp thật ở 3508 |
-| Sửa chính tả | 236 dòng có đáp án, ML Kit thật, fuzz, so hai bản | văn bản thật dài |
-| Word | check_docx dựng bằng LibreOffice, ML Kit / Vision thật, rác, fuzz | Word thật của Microsoft, trang ngang / Letter |
+| Sửa chính tả | 254 dòng có đáp án, ML Kit thật, fuzz, so hai bản; đo một lần trên 339.000 từ văn bản đúng | bộ văn bản lớn không để trong repo |
+| Word | check_docx dựng bằng LibreOffice ở A4 và Letter, trang ngang, phông máy chữ, ML Kit / Vision / Tesseract thật, rác, fuzz | Word thật của Microsoft |
 | Android | 71 thử đơn vị (lưu trữ, vòng đời, hộp thoại, cảm ứng, ảnh, máy ảnh) + 45 bước máy ảo x 3 API | máy thật, ML Kit ngoài máy ảo |
 | iOS | SelfTest + SelfTestBugs trên Simulator, lõi trên Linux | máy thật, iOS 15, máy ảnh, xuống nền thật |
 | Web | 70 bước x 3 trình duyệt, nút Quay lại thật, lõi so JVM | iPhone thật (bộ nhớ, bảng chia sẻ, bàn phím ảo) |
 ## Việc còn treo
 - [ ] Tìm mép: ~1% ảnh tổng hợp vẫn mất nội dung (giấy trắng trên nền trắng thiếu sáng, trang tràn khung có bảng lớn).
 - [ ] Làm phẳng: lưới nét đứt dày / vạch ngắn ngẫu nhiên không bị xoá; giấy ô li nhận là bảng; cỡ 2700 còn vài chỗ sát ngưỡng.
-- [ ] VietSpell: âm tiết hiếm đứng một mình bị đổi ("cây trẩu" -> "trầu"); đổi quy tắc `rare` phải đo lại ML Kit thật + đáp án.
-- [ ] Word ở trang <= 1400: đậm / nghiêng kém; chữ viết tay lượt đầu làm hỏng đo đậm; cỡ chữ khúc ngắn trong ô hút về cỡ chính.
-- [ ] check_docx.py: trang ngang / khổ Letter.
+- [ ] VietSpell: âm tiết hiếm đứng một mình bị đổi ("cây trẩu" -> "trầu"); "có thẻ" -> "có thể", "có nhãn" -> "có nhân" vì dữ
+      liệu không có tần suất cặp từ. Đổi quy tắc thì đo lại văn bản đúng dài + lỗi giả lập + ML Kit thật.
+- [ ] Word ở trang <= 1400: đậm / nghiêng / gạch chân kém; chữ viết tay lượt đầu làm hỏng đo đậm; ô bảng 1-3 ký tự lấy cỡ
+      chính của trang; chữ đậm ngắn đứng đầu dòng dài không nhận là đậm; vài cỡ ảnh lệch một nấc cỡ chữ; từ nghiêng toàn
+      V / A / Y / 7 / 2 và số đậm nhiều chữ 7 không nhận ra.
+- [ ] Web, Tesseract ở chữ 10 pt phông DejaVu Sans Mono: dấu hỏi đọc thành sắc, dấu rời khỏi chữ.
 - [ ] Ảnh rất dài (600 x 12000) thu còn rộng ~160 điểm, chữ không đọc được (giới hạn cạnh dài 3508) — ba nền tảng.
 - [ ] Chữ trắng trên màu chủ đạo #00B596 tương phản 2,6:1 (chuẩn 4,5:1) — màu chung ba nền tảng, chờ chủ dự án.
 - [ ] Android, mức thấp: một trang hỏng trong doc.json làm cả tài liệu không hiện; xoá tài liệu lớn chạy trên luồng chính; nét
@@ -71,8 +81,8 @@
       mở thì ảnh vừa chọn bị bỏ không báo.
 ## Ghi nhanh
 ## Nhật ký
-- 2027-01-02 | nhánh claude/zen-keller-l7zzak | toàn diện, cả ba bản | lõi đủ bộ fail=0, Android đơn vị 71/71, web ba trình duyệt
-  đạt hết | Android, iOS, web, lõi: xem lịch sử git từ 20db5f3 (mỗi lỗi một commit kèm bước thử) | đỏ do môi trường / bộ thử: 5
+- 2027-01-02 | nhánh claude/zen-keller-l7zzak | toàn diện, cả ba bản | lõi đủ bộ fail=0, Android đơn vị 71/71 + 45 bước x 3 máy
+  ảo, iOS và web ba trình duyệt đạt hết | Android, iOS, web, lõi: xem lịch sử git từ 20db5f3 (mỗi lỗi một commit kèm bước thử) | đỏ do môi trường / bộ thử: 5
   (bộ chọn file, bàn phím và adb của Android 7, CI thiếu máy macOS, hai trình duyệt chung màn hình X)
 - 2026-11-15 (lượt 1, 2) | claude/new-session-unacb0 | Làm phẳng, VietSpell, chạm đúp | sửa 5 lỗi | công cụ đo còn trong lịch sử:
   `git show 52acf4a:.test-fix-bug/dang-do-1.7/cong-cu/...`

@@ -49,9 +49,19 @@ Giao diện tiếng Việt.
     bộ nhận dạng chữ trả về -> đường kẻ bảng (gộp, lưới, ô gộp; đường kẻ màu / hơi cong / nghiêng cục bộ — `gentleCurve`,
     `posAt`; khúc bị chữ viết tay vắt qua nhận khi thẳng hàng với đường dài; nét chữ thẳng khác màu / vắt qua đường kẻ không
     phải đường kẻ — `dropStrokes`), đo từng từ theo số đo phông Times New Roman của `WordFont`
-    (cỡ, đậm, nghiêng, gạch chân, màu), khử nghiêng, lọc rác của bộ nhận dạng, tách từ đọc gộp qua đường kẻ dọc của bảng
-    ("25.00050.000" -> hai ô), dòng chấm không đọc ra thành chữ "....."
-    (`findLeaders`), xếp dòng / hộp chữ; mực chưa đọc được: cụm có nét liền lớn (logo, con dấu, chữ ký to) thành hình, cụm
+    (cỡ, đậm, nghiêng, gạch chân, màu; chiều cao chữ đo theo khung mực VÀ theo dải thân chữ, hai số chênh hẳn thì bề rộng
+    phân xử — `frameFits`, số: `brokenBand` —, khung cắt mất dấu của chữ hoa thì tính tới đỉnh chữ không dấu — `frameTop`;
+    đậm = bề dày nét / cỡ chữ theo CHIỀU CAO so với trung vị của trang, từ toàn chữ hoa có ngưỡng riêng — `BOLD_CUT`,
+    `BOLD_CUT_CAPS`; nghiêng = hình chiếu sắc hơn khi nắn nghiêng, bỏ các ký tự có nét chéo sẵn như 7, 2, V, A, Y — `leans`),
+    khử nghiêng, lọc rác của bộ nhận dạng, tách từ đọc gộp qua đường kẻ dọc của bảng
+    ("25.00050.000" -> hai ô), khung chờm sang dòng bên cạnh thu về các hàng của chính từ đó (`ownRows`), dòng chấm không đọc
+    ra thành chữ "....." (`findLeaders`); dòng điền do bộ nhận dạng đọc ra ("......", "____", dính vào nhãn "việc:____") không
+    dùng để đo cỡ chữ, số dấu tính lại theo bề rộng mực (`fitFill`), khung lấn sang chữ đứng sát thì trả lại cho chữ đó
+    (`shareFill`); gạch chân tính theo TỪNG TỪ (`W.underline`): nét ngắn không dò ra thành đường kẻ thì tách khỏi khung chữ
+    (`underlineRows`), đường kẻ sát dưới từ là gạch chân chứ không phải nét chữ khi hàng ngay trên nó trống ở mọi chữ không
+    đuôi (`isUnderline`, `gapInk` — phân biệt với chân chữ số "2022"); xếp dòng / hộp chữ, hạ cỡ chữ cho vừa giãn dòng thật (`fitPitch`: trang in phông rộng hơn Times New Roman
+    — Courier, Verdana — ra cỡ chữ Word lớn hơn khoảng cách hai dòng, dòng dưới đè lên dòng trên; bề rộng dòng bù bằng giãn
+    chữ); mực chưa đọc được: cụm có nét liền lớn (logo, con dấu, chữ ký to) thành hình, cụm
     chữ được đánh dấu để NHẬN DẠNG LẠI (`Result.rereadImage()`: ảnh chỉ còn các cụm đó, đường kẻ + chữ đã đọc xoá trắng; từ
     lượt 2 mang `Word.pass = 1`, nhận độ tin cậy từ `MIN_CONF_CELL`, chữ thường, cỡ không quá cỡ chính của trang) — cụm
     chữ trong ô bảng KHÔNG BAO GIỜ thành hình; `WordDoc` là mô hình trang; `DocxWriter` ghi DOCX — mỗi dòng một đoạn chiều
@@ -61,9 +71,13 @@ Giao diện tiếng Việt.
     cạnh - "bộ nhớ đệm" của trang), Viterbi theo dòng; âm tiết có trong từ điển chỉ đổi khi hơn hẳn VÀ có ngữ cảnh (hoặc rất
     hiếm), tên riêng / mã / viết tắt / tiếng nước ngoài giữ nguyên, sửa lại kết quả không đổi gì thêm; KHÔNG đổi khi chữ đọc
     được đã là từ ghép có ở cả hai từ điển với chữ ĐỌC ĐƯỢC bên cạnh (`pairOrig`: hai âm tiết hiếm của "bụ bẫm", "móm mém",
-    "cá trắm" không cùng bị đổi vì phương án mới của âm tiết này xoá ngữ cảnh của âm tiết kia), hay khi là từ viết hoa chữ
+    "cá trắm" không cùng bị đổi vì phương án mới của âm tiết này xoá ngữ cảnh của âm tiết kia; cả khi từ ghép bị ngắt ở
+    cuối dòng — `edgeSyl`: "tài / sản"), hay khi là từ viết hoa chữ
     đầu đứng cạnh một từ viết hoa chữ đầu khác — có trong từ điển hay không ("Séo Lủng" trên trang có "LŨNG CÚ") — hoặc đứng
-    liền một chữ hoa đứng riêng (`besideInitial`: "Giàng A Páo" trên trang có "Hà Giang"). Từ NGOÀI từ điển:
+    liền một chữ hoa đứng riêng (`besideInitial`: "Giàng A Páo" trên trang có "Hà Giang"). Âm tiết bên cạnh đã thuộc một từ
+    ghép KHÁC thì không làm ngữ cảnh cho phương án mới ("dán nhãn tài sản" không thành "nhân tài", "thẻ hiện tại" không thành
+    "thể hiện"). Từ NGOÀI từ điển: chữ thường không dấu ("server", "bit") chỉ đổi sang âm tiết hay gặp hoặc có từ ghép đỡ
+    (`PLAIN_KEEP`);
     tên riêng / địa danh ("Đắk Lắk", "Bắc Kạn", "Krông Pắc", "Ia Grai", "H'Hen Niê", "Bru") trông y như chữ đọc sai, nên
     phương án phỏng đoán (`speculative`: phải bớt / thêm chữ cái; từ viết hoa chữ đầu ở vị trí tên riêng — không đứng đầu
     câu hoặc đứng trước từ viết hoa khác, `nameContext`; từ viết hoa toàn bộ mà phải bỏ dấu đã đọc được / thay chữ cái;
@@ -72,7 +86,9 @@ Giao diện tiếng Việt.
     hỏng, sửa như cũ. Dòng / trang KHÔNG DẤU (từ 3 từ trở lên không từ nào có dấu; trang dưới 1/4 số từ có dấu) để nguyên,
     không thêm dấu (`skipUnaccented`). Hạn chế đã biết: tên riêng viết hoa toàn bộ khác một từ hay gặp đúng một dấu ("GIÁY"
     -> "GIẤY", "MỶ" -> "MỸ") không phân biệt được với chữ đọc sai dấu; âm tiết rất hiếm đứng một mình, không có từ ghép
-    bảo vệ, vẫn bị đổi sang âm tiết hay gặp khác nó một dấu ("cây trẩu" -> "trầu", "nổi mẩn" -> "mẫn"). `DocLayout.setSpeller`
+    bảo vệ, vẫn bị đổi sang âm tiết hay gặp khác nó một dấu ("cây trẩu" -> "trầu", "nổi mẩn" -> "mẫn"); dữ liệu chỉ có
+    danh sách từ ghép, không có tần suất cặp từ, nên chữ đúng đứng cạnh âm tiết tạo thành từ ghép quen với phương án khác vẫn
+    bị đổi ("có thẻ" -> "có thể", "có nhãn" -> "có nhân") — đo trên 339.000 từ văn bản đúng: ~0,04% bị đổi. `DocLayout.setSpeller`
     đặt bộ sửa; `analyze` (công khai / `depth == 0`) sửa chữ MỘT lần trước mọi bước đo, từ được sửa là bản sao — `Word` của
     người gọi giữ nguyên. Dữ liệu `assets/vispell.txt` (âm tiết + tần suất + cặp từ ghép, ~280 KB, bản sao y hệt
     `ios/Resources/vispell.txt`) sinh bằng `tests/tools/gen_viet_spell.py`, không sửa tay; đầu file là ghi chú nguồn +
@@ -212,7 +228,11 @@ Giao diện tiếng Việt.
     Tesseract.js (mô hình tiếng Việt đóng kèm; lớp nối quy từ / khung / độ tin cậy về thang của lõi; trang lớn nhận dạng
     trên ảnh đầy đủ, lượt nhận dạng lại như bản Android; không chạy được bộ nhận dạng thì trang vào Word dạng ảnh, bộ
     nhận dạng được mở lại cho trang sau — Tesseract.js không báo gì khi worker của nó chết nên `ocr.js` đua mỗi việc với
-    sự kiện `error` của worker);
+    sự kiện `error` của worker); `unglue.js` — RIÊNG bản web: Tesseract hay đọc dính hai ba từ đứng sát nhau trong ô bảng
+    thành một ("Sốlượng", "Tủhồsơ", "Bàn7", "VT,HC."); chỉ tách khi có ĐỦ hai bằng chứng — chính tả (hai phía đều đúng
+    hình dạng âm tiết, số đứng sát âm tiết có dấu, chữ sau dấu phẩy...) và khe trắng thật trên ảnh ở đúng chỗ đó rộng
+    >= 1,5 lần mọi khe khác của từ — bề rộng khe một mình không phân biệt được với từ in thưa; `wordsFromTesseract` cần ảnh
+    đã nhận dạng (tham số thứ tư) để làm việc này;
     `deskew.js` — RIÊNG bản web: ước lượng góc nghiêng bằng hình chiếu, trang nghiêng từ 3 độ được xoay thẳng trước khi
     nhận dạng (Tesseract không đọc được trang nghiêng quá ~8 độ; lõi vẫn tự khử nghiêng 0,1-8 độ như cũ); `sw.js`: lưu
     sẵn theo danh sách file + mã băm do bước dựng ghi, ĐỐI CHIẾU nội dung tải về với mã băm (`fetchChecked`: GitHub Pages
@@ -237,8 +257,9 @@ Giao diện tiếng Việt.
     / tesseract.js-core và các thư viện biên dịch trong lõi nhận dạng, các gói JavaScript gói trong file dựng sẵn); bước
     dựng ghép cùng ghi chú đầu `vispell.txt` thành `licenses.txt` và DỪNG khi giấy phép của gói npm đang cài không còn
     khớp nguyên văn đã ghi hoặc file dựng sẵn của Tesseract.js gói thêm / bớt gói (`NPM_LICENSES`, `BUNDLED`).
-  - `web/tests/` — `coretests.sh` (lõi JavaScript ↔ JVM, nắn nghiêng, file giấy phép, chuyển sang Word bằng Tesseract
-    thật trong Node), `core/` (`RefCore.java`, `dump.mjs`, `compare.py`, `deskew_test.mjs`, `licensetext_test.mjs`,
+  - `web/tests/` — `coretests.sh` (lõi JavaScript ↔ JVM, nắn nghiêng, tách từ dính, file giấy phép, chuyển sang Word bằng
+    Tesseract thật trong Node: mọi trang ra chữ, không từ nào của đáp án dính nhau / bị tách đôi), `core/`
+    (`RefCore.java`, `dump.mjs`, `compare.py`, `deskew_test.mjs`, `unglue_test.mjs`, `licensetext_test.mjs`,
     `ocr_pages.mjs`), `e2e/` (Playwright: `run.mjs`, `steps.mjs` — các bước tương ứng `tests/android/run_tests.py`,
     `steps_edge.mjs` — tình huống ngoài luồng chính: worker chết, kho từ chối ghi / mất file, đóng ứng dụng giữa chừng,
     thẻ bị che, nhấc tay lệch điểm di chuyển cuối, tài liệu 150 trang, trợ năng, bấm ngẫu nhiên với `MONKEY_SEED` /
@@ -282,14 +303,21 @@ Giao diện tiếng Việt.
   đường kẻ võng, mép nghiêng, dòng chấm, logo; chữ viết tay ở `<tên>.words2.tsv` = lượt nhận dạng lại) / phiếu có bảng thấp
   (`wd_bangthap`: bảng 2 hàng cao 14 pt, đường kẻ dọc ngắn vắt qua đường ngang giữa vẫn là đường kẻ) / giấy đề nghị không bảng
   có bút phê viết tay (`wd_ghichu`: góc nghiêng ước lượng theo dòng chữ); `wd_hoadon_gop`: hoá đơn như ML Kit thật đọc (chữ
-  viết tay ngay lượt đầu, hai ô liền nhau thành một từ vắt qua đường kẻ dọc — phải tách lại đúng ô; kiểu chữ chỉ ghi lại)
+  viết tay ngay lượt đầu, hai ô liền nhau thành một từ vắt qua đường kẻ dọc — phải tách lại đúng ô; kiểu chữ chỉ ghi lại);
+  `wd_ngang`: bảng tổng hợp trên giấy nằm ngang (file Word phải là khổ ngang); `wd_maychu`: văn bản + bảng bằng phông máy
+  chữ Liberation Mono (rộng hơn Times New Roman: dòng không được đè lên nhau; chữ hoa in thường không được thành đậm);
+  `wd_tungan`: ba bảng chữ không chân toàn từ ngắn khó đo ("CCCD", "LỄ", "cũ", "Áo", "VAY"; cỡ, đậm, nghiêng phải đúng),
+  `wd_tungan_dong`: cùng trang đó với khung từ THEO DÒNG (`line_frames`: cắt ngang dưới dấu của chữ hoa) thay vì sát mực;
+  `wd_dondien`: đơn có dòng chấm / gạch dưới để
+  điền (đứng riêng, dính vào nhãn, nhãn chỉ đọc được ở lượt nhận dạng lại — tham số `again` của `line`), một từ gạch chân,
+  cột số nhiều cỡ; `wd_dondien_lech`: khung của dòng chấm lấn sang chữ đứng trước như Tesseract thật
   (+ bản mờ, bản nghiêng: đáp án ghi `skew_deg`,
   `EvalWord` kiểm góc khử nghiêng, sai quá 0,15 độ thì thoát mã 1; `words2.tsv` đánh số dòng lại từ 1 như lượt nhận dạng thứ
   hai thật) bằng Liberation Serif kèm `<tên>.words.tsv` ("nhận dạng chữ" lý tưởng) và đáp án `<tên>.gt.json`; `--photo
   <ảnh.jpg>` ghi ảnh chụp hoá đơn trên bàn (`tests/images/word_invoice.jpg`, bản sao ở `ios/Resources/TestImages/`: bước
   máy ảo "Chuyển sang Word hoá đơn..." chạy ML Kit thật, SelfTest iOS chạy Vision); `wd_congvan_ocr` / `wd_vanban_ocr`:
   chữ nhận dạng có lỗi chính tả kiểu ML Kit thật (`OCR_NOISE`), đáp án là chữ đúng — bộ sửa phải sửa hết (không có bộ sửa
-  thì `check_docx.py` báo lỗi); `make_word_junk.py` sinh trang có kết quả nhận dạng đầy rác; `make_spell_cases.py` sinh
+  thì `check_docx.py` báo lỗi); `make_word_junk.py` sinh trang có kết quả nhận dạng đầy rác (`wj_dien_*`: biểu mẫu để điền đọc lộn xộn); `make_spell_cases.py` sinh
   `spell_cases.tsv` (dòng chữ tổng hợp làm hỏng kiểu bộ nhận dạng + chữ rác) -> `DumpCore --word` / `algotest --dump-word`
   ghi `spell.txt`, `compare_core.py --word` so hai bản; cuối file là các trang CÓ ĐÁP ÁN (`spell_expect.tsv`): văn bản đúng
   có địa danh / họ tên / tên dân tộc / thương hiệu ngoài từ điển + dòng không dấu (không được đổi chữ nào, kể cả viết hoa
@@ -297,8 +325,9 @@ Giao diện tiếng Việt.
   láy hiếm cùng trang với từ hay gặp khác một dấu, đặt vào `KEEP_PAGES`) và lỗi kiểu ML Kit thật (phải sửa) —
   `check_spell.py <thư-mục> <spell.txt>...` kiểm, thoát mã 1 khi lệch; `gen_viet_spell.py` sinh `vispell.txt` từ các gói tải sẵn (wordfreq,
   underthesea, pyvi; hunspell-vi chỉ để lọc); `check_docx.py` kiểm file Word (cấu trúc OOXML, bảng / chữ / kiểu chữ so với đáp án, không hình
-  nào trong bảng, dòng chấm so không kể số dấu chấm; `--render`: dựng lại bằng LibreOffice + poppler và đo độ lệch vị trí
-  từng dòng); `check_docx_zip.py` kiểm gói .docx bất kỳ; `gen_word_font.py`
+  nào trong bảng, ô bảng so cả đậm / nghiêng / cỡ — nhiều bảng cùng số hàng cột trên một trang thì so theo thứ tự —, dòng
+  chấm / gạch dưới so không kể số dấu, gạch chân so từng khúc chữ; `--size a4|letter|fit`: khổ giấy đã chọn khi chạy `EvalWord <vào> <ra>
+  <khổ>`; `--render`: dựng lại bằng LibreOffice + poppler, đo độ lệch vị trí từng dòng, không dòng nào đè lên dòng khác); `check_docx_zip.py` kiểm gói .docx bất kỳ; `gen_word_font.py`
   sinh bảng số đo phông; `make_release.sh` xuất bộ cài từ kết quả CI (xem cuối file).
 
 ## Lệnh thường dùng
@@ -333,8 +362,8 @@ Giao diện tiếng Việt.
   (biến `TEST_ONLY` của `run_tests.py`; kết quả vẫn đẩy lên các nhánh `ci/android-*`).
 - Bản web: dựng `web/build.sh` (JDK 17+, Gradle hoặc `android/gradlew`, Node 18+, Python 3; `SKIP_CORE=1 web/build.sh
   --no-zip` dựng lại nhanh khi chỉ sửa giao diện) -> `web/dist/` + `web/build/QuetTaiLieu-<bản>-pwa.zip`; chạy thử
-  `node web/tests/serve.mjs web/dist 8080`; kiểm thử lõi `web/tests/coretests.sh <thư-mục-tạm> [img word deskew licenses
-  ocr]`; kiểm thử giao diện `node web/tests/e2e/run.mjs --browser chromium --out <thư-mục> [--only <biểu-thức>]` (cần
+  `node web/tests/serve.mjs web/dist 8080`; kiểm thử lõi `web/tests/coretests.sh <thư-mục-tạm> [img word deskew unglue
+  licenses ocr]`; kiểm thử giao diện `node web/tests/e2e/run.mjs --browser chromium --out <thư-mục> [--only <biểu-thức>]` (cần
   Playwright; LUÔN dựng lại `dist` sau khi sửa `web/app`, và không dựng lại khi bộ kiểm thử đang chạy — bước kiểm thử
   thấy mã bản dựng đổi giữa chừng); nút Quay lại thật `xvfb-run -a -s "-screen 0 1280x900x24" node
   web/tests/realback/run.mjs --browser chromium --out <thư-mục>` (cần `xdotool`; chạy lại sau MỌI thay đổi ở chồng

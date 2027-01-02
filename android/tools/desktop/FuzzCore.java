@@ -883,7 +883,10 @@ public class FuzzCore {
             "Vie\u0323\u0302t", "😀", "😀😀😀", "👨\u200D👩\u200D👧", "中文字", "\u200B\u200C\u200D", "\uFEFF", "a\u0000b", "\u0001\u0002\u001F",
             " x ", "<&>\"'", "\uFFFE\uFFFF", "\uDBFF\uDFFF", "\uD83D", "\uDE00x", "a\uD800", "\uD83C\uDDFB\uD83C\uDDF3", "ỵ", "Ỵ", "ạặậẹệ", "Q,;",
             "{}", "a\u00A0b", "…", "Ǻǻ", "ḁḀ", "0", "00", "1.250.000", "Việt", "NAM", "xã", "hội", "aceimnorsuvwxz", repeatStr("W", 5000),
-            repeatStr("i", 3000), repeatStr("\u0301", 500), repeatStr("😀", 400), "|" + repeatStr("m", 40) + "|"};
+            repeatStr("i", 3000), repeatStr("\u0301", 500), repeatStr("😀", 400), "|" + repeatStr("m", 40) + "|",
+            // dòng điền của biểu mẫu: đứng riêng, dính vào chữ, xen giữa chữ
+            "...", "....", "..........", "____", "__________", "- - -", "-----", "————", "·····", "……", "...…", "_._._.", "Họ:....", "20....",
+            "....../QĐ", "ngày.....tháng", "việc:____", "x...y___z----t", "....😀....", "2022", "1.200", "29", repeatStr(".", 3000), repeatStr("_", 900)};
 
     static String junkText() {
         if (rnd.nextInt(4) == 0) {

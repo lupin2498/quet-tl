@@ -10,6 +10,9 @@ Mỗi trang <tên>.ppm kèm <tên>.words.tsv (x0 y0 x1 y1 dòng chữ [độ-tin
   wj_skew_*   như trên nhưng trang nghiêng (khử nghiêng theo đường kẻ hoặc theo dòng chữ)
   wj_noise, wj_white, wj_black, wj_grid   trang nhiễu / trắng / đen / chỉ có lưới kẻ với các từ ngẫu nhiên
   wj_dups     hàng nghìn từ trùng nhau
+  wj_dien_*   biểu mẫu để điền: dòng chấm / gạch dưới / gạch ngang đọc ra thành chữ (đứng riêng, dính vào chữ, xen giữa), từ
+              và số gạch chân; khung lấn sang từ bên cạnh, gộp hai từ, số dấu đọc được khác xa thật; một phần từ ở lượt nhận
+              dạng lại (<tên>.words2.tsv)
   wj_small_*, wj_flat_*   ảnh rất nhỏ / rất dẹt
 Kèm file synthetic.wordmodel: vài trang WordDoc DỰNG TAY (không qua DocLayout) để so DocxWriter ở các nhánh mà kết quả của
 DocLayout không đi qua — lề ô khác lề bảng, bảng đứng cạnh bảng khác, hai bảng liền nhau, tab trùng, dấu cách lặp, hình
@@ -350,6 +353,64 @@ def model():
         f.write("\n".join(out) + "\n")
 
 
+def fills(name, w, h, seed, blur=False):
+    """Biểu mẫu để điền với kết quả nhận dạng lộn xộn (xem wj_dien_* ở đầu file)."""
+    r = random.Random(seed)
+    p = Page(name, w, h, r)
+    em = h / 52.0
+    y = h * 0.06
+    marks = [".", ".", "_", "_", "-", "·", "…", "–"]
+    counts = [2, 3, 4, 6, 12, 25, 40]
+    second = []
+    while y < h * 0.94:
+        f = font(em * r.choice([0.8, 1, 1, 1, 1.3]), *r.choice([(False, False)] * 5 + [(True, False), (False, True)]))
+        p.line_no += 1
+        x = w * (0.06 + 0.1 * r.random())
+        line = []
+        for _ in range(12):
+            fill = r.choice(marks) * r.choice(counts)
+            number = r.choice(["2022", "29", "1.200", str(r.randrange(1, 3000))])
+            t = r.choice([fill, fill, r.choice(VI) + fill, fill + r.choice(VI), r.choice(VI) + fill + r.choice(VI), number, number + fill,
+                          r.choice(VI), r.choice(VI)])
+            box = list(p.d.textbbox((x, y), t, font=f, anchor="ls"))
+            if box[2] > w * 0.96:
+                continue
+            p.d.text((x, y), t, font=f, fill=(25, 25, 30), anchor="ls")
+            if r.random() < 0.25:
+                p.d.line((box[0], y + em * 0.14, box[2], y + em * 0.14), fill=(25, 25, 30), width=max(1, round(em / 16)))
+            line.append([box[0], y - em * 0.8, box[2], y + em * 0.3, t])
+            x = box[2] + f.getlength(" ") * r.choice([0.0, 0.4, 1, 1, 1, 3])
+        i = 0
+        while i < len(line):
+            b = line[i]
+            if i + 1 < len(line) and r.random() < 0.12:               # hai từ đọc gộp thành một
+                n = line.pop(i + 1)
+                b[2], b[4] = n[2], b[4] + n[4]
+            if i > 0 and r.random() < 0.35:                           # khung lấn sang từ đứng trước, từ đó hẹp lại
+                cut = em * 0.6 * r.random()
+                line[i - 1][2] -= cut
+                b[0] -= cut
+            if r.random() < 0.35:                                     # số dấu đọc được khác xa thật
+                for c in sorted(set(marks)):
+                    k = b[4].count(c)
+                    if k >= 3:
+                        b[4] = b[4].replace(c * k, c * max(1, int(k * r.choice([0.2, 0.5, 1.6, 3]))))
+            i += 1
+        for b in line:
+            j = lambda: (r.random() - 0.5) * 3
+            word = (b[0] + j(), b[1] + j(), b[2] + j(), b[3] + j())
+            if r.random() < 0.15:
+                second.append("\t".join("%.1f" % v for v in word) + "\t%d\t%s\t0.70\n" % (p.line_no, b[4]))
+            else:
+                p.add(*word, p.line_no, b[4], None if r.random() < 0.5 else "%.2f" % (0.4 + 0.6 * r.random()))
+        y += em * r.choice([1.2, 1.5, 1.9])
+    if blur:
+        p.im = p.im.filter(ImageFilter.GaussianBlur(0.9))
+    p.save()
+    with open(os.path.join(OUT, name + ".words2.tsv"), "w", encoding="utf-8", newline="\n") as out:
+        out.writelines(second)
+
+
 def main():
     model()
     L = LONG
@@ -369,6 +430,9 @@ def main():
     plain("wj_empty", 200, 300, 36, "white", 0)           # không có từ nào: trang chỉ gồm ảnh
     dups("wj_dups", 420, 300, 41, 2500)
     dups("wj_dups_many", 420, 300, 42, 6100)              # quá 6000 từ: bỏ bước dọn khung trùng
+    fills("wj_dien_a", W, L, 71)
+    fills("wj_dien_b", int(W * 1.9), int(L * 1.9), 72)
+    fills("wj_dien_c", int(W * 1.5), int(L * 1.5), 73, blur=True)
     for k, (w, h) in enumerate([(31, 60), (32, 32), (33, 47), (64, 40)]):
         plain("wj_small_%d" % k, w, h, 50 + k, "blobs" if k % 2 else "noise", 25)
     plain("wj_flat_0", 900, 33, 61, "blobs", 60)
