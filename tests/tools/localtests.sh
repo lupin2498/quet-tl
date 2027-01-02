@@ -2,8 +2,8 @@
 # Bản sao tại chỗ của các bước kiểm thử thuật toán trong CI (android.yml job build + ios.yml job algo-linux): in một dòng
 # cho mỗi bước ([tên] rc=<mã thoát> ... dòng cuối của log), log đầy đủ ở <thư-mục-làm-việc>/log/, cuối cùng "TỔNG: fail=0|1".
 # Cách dùng: tests/tools/localtests.sh <repo> <thư-mục-làm-việc> [bước...]
-#   bước: synth retouch flatten keep word fuzz salgo sfuzz cmp cmpword (mặc định: tất cả, ~25 phút trên máy 4 nhân;
-#   riêng cmp ~8 phút, biên dịch Swift ~100 giây)
+#   bước: synth (tìm mép: 6 ảnh mẫu + 240 cảnh của EvalEdges) retouch flatten keep word fuzz salgo sfuzz cmp cmpword
+#   (mặc định: tất cả, ~25 phút trên máy 4 nhân; riêng cmp ~8 phút, biên dịch Swift ~100 giây)
 # Cần: Java, python3 + numpy + pillow + pypdf, phông DejaVu ĐỦ BỘ (fonts-dejavu-core + fonts-dejavu-extra — máy CI có
 # DejaVuSans-Oblique, thiếu thì số đo các ca Làm phẳng lệch so với CI) + fonts-liberation, LibreOffice + poppler (bước word),
 # Swift 5.10 ở /opt/swift510 hoặc trong PATH (các bước salgo sfuzz cmp cmpword). Thư mục làm việc nên nằm NGOÀI repo.
@@ -33,7 +33,9 @@ if [ $need_swift = 1 ]; then
 fi
 A="$W/algotest"
 for s in $STEPS; do case $s in
-synth) run synth $J -DminOk=6 EvalSynth tests/images/gt.txt "$W/core" ;;
+synth) run synth $J -DminOk=6 EvalSynth tests/images/gt.txt "$W/core"
+    rm -rf "$W/edge-in"; python3 $T/make_edge_scenes.py "$W/edge-in" 8 > /dev/null 2>&1
+    run edges $J EvalEdges "$W/edge-in" ;;
 retouch) rm -rf "$W/retouch-in"; python3 $T/make_retouch_images.py "$W/retouch-in" 1400 > /dev/null 2>&1
     run retouch $J EvalRetouch "$W/retouch-in" ;;
 flatten) rm -rf "$W/wavy-in"; python3 $T/make_wavy_images.py "$W/wavy-in" 1400 > /dev/null 2>&1
@@ -71,6 +73,7 @@ sfuzz) rm -rf "$W/sfuzz"; mkdir -p "$W/sfuzz" "$W/algo"; cp tests/images/doc_1_w
     run sfuzz-docx python3 $T/check_docx_zip.py "$W/sfuzz" ;;
 cmp) rm -rf "$W"/core-in "$W"/core-java "$W"/core-swift "$W"/wv-big "$W"/wv-small "$W"/wv-mid
     python3 $T/make_core_inputs.py "$W/core-in" > /dev/null 2>&1
+    python3 $T/make_edge_scenes.py "$W/core-in" 2 --ppm > /dev/null 2>&1
     python3 $T/make_retouch_images.py "$W/core-in" 700 > /dev/null 2>&1
     python3 $T/make_wavy_images.py "$W/core-in" 700 > /dev/null 2>&1
     python3 $T/make_wavy_images.py "$W/wv-big" 2700 > /dev/null 2>&1

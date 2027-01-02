@@ -254,6 +254,7 @@ func runDump(_ inDir: String, _ outDir: String) -> Int32 {
             s += " null"
         }
         lines.append(s)
+        if name.hasPrefix("edge_") { continue } // make_edge_scenes.py --ppm: chỉ so bộ tìm mép
         let full = name.hasPrefix("full_")
         // ảnh trang đã nắn phẳng của make_retouch_images.py: so từng điểm ảnh ở các bộ lọc mới
         let rt = name.hasPrefix("rt_")

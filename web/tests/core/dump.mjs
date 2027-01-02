@@ -96,6 +96,7 @@ if (kind === 'img') {
     const { px: src, w, h } = readPpm(path.join(inDir, n));
     const q = core.detect(src.slice(), w, h);
     res.push('det ' + name + ' ' + w + ' ' + h + (q ? ' ' + Array.from(q, f3).join(' ') : ' none'));
+    if (name.startsWith('edge_')) continue; // make_edge_scenes.py --ppm: chỉ so bộ tìm mép
     const wq = q && core.isConvex(q) ? q : new Float32Array([0, 0, w, 0, w, h, 0, h]);
     const os = core.outputSize(wq, w, h, -1, true, 900);
     const warped = core.warp(src, w, h, wq, os[0], os[1]);

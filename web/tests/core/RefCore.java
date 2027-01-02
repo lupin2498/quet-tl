@@ -85,6 +85,7 @@ public class RefCore {
             if (q == null) sb.append(" none");
             else for (float v : q) sb.append(String.format(Locale.US, " %.3f", v));
             pw.println(sb);
+            if (name.startsWith("edge_")) continue; // make_edge_scenes.py --ppm: chỉ so bộ tìm mép
             float[] wq = q != null && Geom.isConvex(q) ? q : Geom.fullQuad(w, h);
             int[] os = Geom.outputSize(wq, w, h, -1, true, 900);
             int[] warped = Geom.warp(src, w, h, wq, os[0], os[1]);

@@ -71,6 +71,7 @@ public class DumpCore {
                 sb.append(String.format(Locale.US, " %.4f %d", r.score, r.refined ? 1 : 0));
             }
             pw.println(sb);
+            if (name.startsWith("edge_")) continue; // make_edge_scenes.py --ppm: chỉ so bộ tìm mép
             boolean full = name.startsWith("full_");
             // ảnh trang đã nắn phẳng của make_retouch_images.py: so từng điểm ảnh ở các bộ lọc mới
             boolean rt = name.startsWith("rt_");

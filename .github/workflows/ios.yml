@@ -67,6 +67,8 @@ jobs:
           # trang đã nắn phẳng có ngón tay / chữ viết tay / con dấu / bóng đổ: đối chiếu bộ lọc mới + Xóa thông minh
           sudo apt-get install -y -q fonts-dejavu-core > /dev/null 2>&1 || true
           python3 tests/tools/make_retouch_images.py out/core-in 700
+          # bộ tìm mép trên 60 cảnh chụp (30 nhóm nền / giấy / tư thế / ánh sáng)
+          python3 tests/tools/make_edge_scenes.py out/core-in 2 --ppm
           # trang mấp mô / gấp nếp (wv_*.ppm; đáp án ở out/core-in/gt — hai bản bỏ qua vì chỉ đọc *.ppm ngay trong thư mục):
           # đối chiếu bộ lọc Làm phẳng (làm sạch + nắn thẳng) từng điểm ảnh và thông số trường nắn
           python3 tests/tools/make_wavy_images.py out/core-in 700

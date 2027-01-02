@@ -4,6 +4,11 @@ import Foundation
 ///
 /// Thu nhỏ ảnh -> làm mờ -> gradient màu (Sobel) -> NMS -> Hough có định hướng -> ghép 4 đường thành tứ giác
 /// -> chấm điểm (độ phủ cạnh thích nghi, tương phản, diện tích, cạnh "dừng" tại góc) -> tinh chỉnh dưới-pixel.
+///
+/// Cắt mất nội dung tệ hơn thừa nền, nên ba dấu hiệu sau kéo điểm của những cạnh đi giữa trang xuống: chữ nằm sát ngay
+/// phía trong cạnh (mép giấy thật luôn có lề trắng), cạnh không chạy tới tận góc (dòng chữ, đường kẻ bảng dừng ở lề), và
+/// chữ còn chạy tiếp ở phía ngoài trên cùng tờ giấy. Mép ảnh cũng là một cạnh ứng viên; khi cả bốn cạnh tốt nhất đều là
+/// mép ảnh (trang chiếm kín hoặc tràn khung, ảnh quét, ảnh chụp màn hình) thì coi như không tìm thấy mép: giữ cả ảnh.
 enum DocDetector {
     struct Result {
         /// TL,TR,BR,BL (x,y) theo toạ độ ảnh đầu vào; nil nếu không tìm thấy.
@@ -21,6 +26,16 @@ enum DocDetector {
     static let maxPeaks = 64, maxPeaksExtra = 96
     static let minScore = 0.10
     static let borderQ = 0.22
+
+    /// Có chữ cạnh đường: trong +-textWin điểm dọc theo đường, độ sáng dao động từ textLo tới textHi lần độ sáng giấy.
+    static let textWin = 10
+    static let textMin: Float = 8, textLo: Float = 0.07, textHi: Float = 0.35
+    /// Hai phía đường là CÙNG tờ giấy khi độ sáng giấy chênh không quá chừng này (theo độ sáng giấy, theo biên độ của chữ).
+    static let paperTol: Float = 0.05, paperTolText: Float = 0.3
+    /// Tìm chữ phía ngoài cạnh tới khoảng cách này.
+    static let outMax = 16
+    /// Mức trừ: cạnh có chữ sát phía trong, cạnh không tới góc, tứ giác có cạnh mà chữ còn chạy tiếp ở phía ngoài.
+    static let textCut = 0.85, endCut = 0.75, lossCut = 0.4, borderCut = 0.25
 
     /// Double -> Int an toàn (NaN/vô cực không làm ứng dụng dừng như Int(_:) của Swift).
     @inline(__always) static func toInt(_ v: Double) -> Int {
@@ -41,6 +56,10 @@ enum DocDetector {
         var sup = [Int32]()
         var con = [Float]()
         var acon = [Float]()
+        /// Tổng tiền tố: có chữ ngay sát đường, phía +n / phía -n.
+        var inP = [Int32](), inM = [Int32]()
+        /// Tổng tiền tố: có chữ trong vòng outMax điểm phía +n / -n, trên cùng tờ giấy với phía kia.
+        var outP = [Int32](), outM = [Int32]()
         var border = false
         var votes = 0
         var priority = 0.0
@@ -91,6 +110,15 @@ enum DocDetector {
             return Double(sup[i1 + 1] - sup[i0]) / Double(i1 - i0 + 1)
         }
 
+        /// Tỷ lệ mẫu được đánh dấu (inP, inM, outP, outM) trong khoảng [t0,t1].
+        func share(_ pre: [Int32], _ t0: Double, _ t1: Double) -> Double {
+            var i0 = DocDetector.toInt(ceil(t0 - ta)), i1 = DocDetector.toInt(floor(t1 - ta))
+            if i0 < 0 { i0 = 0 }
+            if i1 > len - 1 { i1 = len - 1 }
+            if i1 < i0 { return 0 }
+            return Double(pre[i1 + 1] - pre[i0]) / Double(i1 - i0 + 1)
+        }
+
         func contrast(_ t0: Double, _ t1: Double) -> (Double, Double) {
             var i0 = DocDetector.toInt(ceil(t0 - ta)), i1 = DocDetector.toInt(floor(t1 - ta))
             if i0 < 0 { i0 = 0 }
@@ -128,12 +156,13 @@ enum DocDetector {
         colorSobel(cr, cg, cb, sw, sh, &gx, &gy, &mag)
         let em = nms(gx, gy, mag, sw, sh)
 
+        let chan = [gray, cr, cg, cb]
         let lines = hough(em, gx, gy, sw, sh, 2.0)
         var hs = [Line](), vs = [Line]()
         let cx = Double(sw - 1) / 2, cy = Double(sh - 1) / 2
         for L in lines {
             refineLine(L, em, gx, gy, mag, sw, sh, 2.5)
-            if !buildProfile(L, gx, gy, mag, gray, sw, sh) { continue }
+            if !buildProfile(L, gx, gy, mag, chan, sw, sh) { continue }
             // ưu tiên đường có tương phản (mép giấy) hơn dòng chữ/đường kẻ trong trang
             // chia bằng Float như bản Java (float / int) để thứ tự ưu tiên trùng nhau
             let acon = Double(L.acon[L.len] / Float(max(1, L.len)))
@@ -148,6 +177,8 @@ enum DocDetector {
         }
         keepTop(&hs, maxLinesPerDir, extraLinesPerDir)
         keepTop(&vs, maxLinesPerDir, extraLinesPerDir)
+        for L in hs { textProfile(L, gray, sw, sh) }
+        for L in vs { textProfile(L, gray, sw, sh) }
         hs.append(borderLine(0, 1, 0, cx, cy))
         hs.append(borderLine(0, 1, Double(sh - 1), cx, cy))
         vs.append(borderLine(1, 0, 0, cx, cy))
@@ -175,7 +206,6 @@ enum DocDetector {
                         dth = min(dth, 180 - dth)
                         if dth > 40 { continue }
                         let borders = (top.border ? 1 : 0) + (bot.border ? 1 : 0) + (left.border ? 1 : 0) + (right.border ? 1 : 0)
-                        if borders > 3 { continue }
                         if !intersect(top, left, &q, 0) { continue }
                         if !intersect(top, right, &q, 2) { continue }
                         if !intersect(bot, right, &q, 4) { continue }
@@ -203,7 +233,7 @@ enum DocDetector {
                 }
             }
         }
-        guard let best = bestQ, bestS >= minScore else {
+        guard let best = bestQ, bestS >= minScore, bestB < 4 else {
             return Result(quad: nil, score: Float(bestS), refined: false, borders: bestB)
         }
         // về toạ độ ảnh đầu vào
@@ -237,7 +267,8 @@ enum DocDetector {
         // cạnh: trên (0->1), phải (1->2), dưới (2->3), trái (3->0)
         let sides = [s0, s1, s2, s3]
         let qx = Double(q[0] + q[2] + q[4] + q[6]) / 4, qy = Double(q[1] + q[3] + q[5] + q[7]) / 4
-        var sumQ = 0.0, sumL = 0.0, minQ = 1e9
+        var sumQ = 0.0, sumL = 0.0, minQ = 1e9, keep = 1.0, weak = 1.0
+        var borders = 0
         var lens = [Double](repeating: 0, count: 4)
         for s in 0..<4 {
             let a = s, b = (s + 1) % 4
@@ -248,6 +279,7 @@ enum DocDetector {
             let qs: Double
             if L.border {
                 qs = borderQ
+                borders += 1
             } else {
                 let t1 = L.paramOf(ax, ay), t2 = L.paramOf(bx, by)
                 let tmin = min(t1, t2), tmax = max(t1, t2)
@@ -257,7 +289,8 @@ enum DocDetector {
                 var con = c.0
                 let acon = c.1
                 // đổi dấu: con > 0 nghĩa là phía trong tứ giác sáng hơn phía ngoài
-                if L.nx * qx + L.ny * qy - L.rho < 0 { con = -con }
+                let plusIn = L.nx * qx + L.ny * qy - L.rho >= 0
+                if !plusIn { con = -con }
                 // đường kẻ/dòng chữ trong trang có hai phía giống nhau -> tương phản thấp -> điểm thấp
                 var wcon = 0.08 + 0.92 * pow(min(1.0, acon / 20.0), 1.2)
                 if con < -10 { wcon *= 0.85 }
@@ -267,7 +300,17 @@ enum DocDetector {
                 let cons = min(1.0, 1.5 * abs(con) / max(1e-6, acon))
                 let gate = max(0.0, min(1.0, (acon - 14.0) / 14.0))
                 wcon *= 1.0 - gate * 0.75 * (1.0 - cons)
+                // chữ nằm sát ngay phía trong: dòng chữ / đường kẻ của trang, không phải mép giấy
+                wcon *= 1.0 - textCut * ramp(L.share(plusIn ? L.inP : L.inM, tmin + trim, tmax - trim), 0.08, 0.35)
+                // mép giấy chạy tới tận hai góc; dòng chữ, đường kẻ bảng dừng ở lề
+                let span = tmax - tmin
+                let ends = min(L.support(tmin + 0.02 * span, tmin + 0.12 * span), L.support(tmax - 0.12 * span, tmax - 0.02 * span))
+                wcon *= 1.0 - endCut * (1.0 - ramp(ends, 0, 0.5))
                 qs = sup * wcon
+                weak = min(weak, qs)
+                // chữ còn chạy tiếp phía ngoài trên cùng tờ giấy, mà cạnh lại không liền nét: cắt ở đây là mất nội dung
+                let over = L.share(plusIn ? L.outM : L.outP, tmin + trim, tmax - trim)
+                keep *= 1.0 - lossCut * ramp(over, 0.2, 0.3) * (1.0 - ramp(min(sup, ends), 0.8, 0.15))
             }
             sumQ += qs * len
             sumL += len
@@ -282,10 +325,15 @@ enum DocDetector {
             term += 1.0 - 0.35 * max(e1, e2)
         }
         term /= 4
+        // càng nhiều cạnh là viền ảnh thì càng ít bằng chứng: các cạnh còn lại phải rõ mới được cắt theo chúng
+        keep *= 1.0 - borderCut * Double(max(0, borders - 1)) * (1.0 - ramp(weak, 0.5, 0.3))
         let mean = sumQ / max(1e-9, sumL)
         let minF = 0.4 + 0.6 * min(1.0, minQ / max(0.2, 0.55 * mean))
-        return mean * minF * (0.5 + 0.5 * areaFrac.squareRoot()) * term
+        return mean * minF * (0.5 + 0.5 * areaFrac.squareRoot()) * term * keep
     }
+
+    /// 0 khi v <= a, 1 khi v >= a + b, ở giữa tăng đều.
+    private static func ramp(_ v: Double, _ a: Double, _ b: Double) -> Double { max(0.0, min(1.0, (v - a) / b)) }
 
     /// Độ phủ cạnh trên đoạn kéo dài của cạnh s ra ngoài góc (atEnd: qua điểm cuối; ngược lại: lùi qua điểm đầu).
     private static func extensionSupport(_ L: Line, _ q: [Float], _ s: Int, _ atEnd: Bool, _ len: Double) -> Double {
@@ -722,8 +770,9 @@ enum DocDetector {
     }
 
     /// Hồ sơ dọc đường: mẫu là "cạnh" khi gradient vuông góc nổi bật so với nền quanh (thích nghi kết cấu),
-    /// kèm tương phản hai phía.
-    static func buildProfile(_ L: Line, _ gx: [Float], _ gy: [Float], _ mag: [Float], _ gray: [Float], _ w: Int, _ h: Int) -> Bool {
+    /// kèm tương phản hai phía, đo ở kênh rõ nhất của chan (độ sáng, R, G, B): dải màu đầu trang hay giấy màu có khi
+    /// sáng bằng mặt bàn mà chỉ khác màu.
+    static func buildProfile(_ L: Line, _ gx: [Float], _ gy: [Float], _ mag: [Float], _ chan: [[Float]], _ w: Int, _ h: Int) -> Bool {
         guard let range = clip(L, w, h) else { return false }
         L.ta = range.0
         L.len = toInt(floor(range.1 - range.0)) + 1
@@ -732,6 +781,19 @@ enum DocDetector {
         var con = [Float](repeating: 0, count: L.len + 1)
         var acon = [Float](repeating: 0, count: L.len + 1)
         let nx = L.nx, ny = L.ny
+        var plus = [Float](), minus = [Float]()
+        var clear: Float = 0
+        for c in 0..<chan.count {
+            let p = parallel(L, chan[c], w, h, 4), m = parallel(L, chan[c], w, h, -4)
+            var d: Float = 0
+            for i in 0..<L.len { d += p[i] - m[i] }
+            d = abs(d)
+            if c == 0 || d > clear * 1.25 {
+                clear = d
+                plus = p
+                minus = m
+            }
+        }
         for i in 0..<L.len {
             let t = L.ta + Double(i)
             let px = L.rho * nx + t * L.dx, py = L.rho * ny + t * L.dy
@@ -763,8 +825,7 @@ enum DocDetector {
             }
             if bc > 0 { bg /= Float(bc) }
             let hit: Int32 = (aligned && on >= 2.0 && on >= 1.7 * bg + 0.5) ? 1 : 0
-            let a = sample(gray, w, h, px + 4 * nx, py + 4 * ny)
-            let b = sample(gray, w, h, px - 4 * nx, py - 4 * ny)
+            let a = plus[i], b = minus[i]
             sup[i + 1] = sup[i] + hit
             con[i + 1] = con[i] + (a - b)
             acon[i + 1] = acon[i] + abs(a - b)
@@ -773,6 +834,63 @@ enum DocDetector {
         L.con = con
         L.acon = acon
         return true
+    }
+
+    /// Đánh dấu các mẫu có chữ ở hai bên đường: sát đường (inP, inM) và ở phía ngoài trên cùng tờ giấy (outP, outM).
+    static func textProfile(_ L: Line, _ gray: [Float], _ w: Int, _ h: Int) {
+        let n = L.len
+        var paper = [[Float]](repeating: [Float](repeating: 0, count: n), count: 2)
+        var rg = [Float](repeating: 0, count: n)
+        for side in 0..<2 {
+            swing(parallel(L, gray, w, h, side == 0 ? 4 : -4), &paper[side], &rg)
+            var pre = [Int32](repeating: 0, count: n + 1)
+            for i in 0..<n { pre[i + 1] = pre[i] + (isText(rg[i], paper[side][i]) ? 1 : 0) }
+            if side == 0 { L.inP = pre } else { L.inM = pre }
+        }
+        var hi = [Float](repeating: 0, count: n)
+        for side in 0..<2 {
+            let other = paper[1 - side]
+            var found = [Bool](repeating: false, count: n)
+            var o = 4
+            while o <= outMax {
+                swing(parallel(L, gray, w, h, Double(side == 0 ? o : -o)), &hi, &rg)
+                for i in 0..<n {
+                    if isText(rg[i], hi[i]) && abs(hi[i] - other[i]) <= max(paperTol * hi[i], paperTolText * rg[i]) { found[i] = true }
+                }
+                o += 4
+            }
+            var pre = [Int32](repeating: 0, count: n + 1)
+            for i in 0..<n { pre[i + 1] = pre[i] + (found[i] ? 1 : 0) }
+            if side == 0 { L.outP = pre } else { L.outM = pre }
+        }
+    }
+
+    private static func isText(_ range: Float, _ paper: Float) -> Bool {
+        return range >= max(textMin, textLo * paper) && range <= textHi * paper
+    }
+
+    /// Giá trị ảnh tại các mẫu của đường, dời song song theo pháp tuyến một khoảng off.
+    private static func parallel(_ L: Line, _ img: [Float], _ w: Int, _ h: Int, _ off: Double) -> [Float] {
+        var v = [Float](repeating: 0, count: L.len)
+        for i in 0..<L.len {
+            let t = L.ta + Double(i)
+            v[i] = sample(img, w, h, L.rho * L.nx + t * L.dx + off * L.nx, L.rho * L.ny + t * L.dy + off * L.ny)
+        }
+        return v
+    }
+
+    /// Trong +-textWin mẫu quanh mỗi mẫu: hi = giá trị lớn nhất (độ sáng của giấy), rg = biên độ dao động.
+    private static func swing(_ v: [Float], _ hi: inout [Float], _ rg: inout [Float]) {
+        let n = v.count
+        for i in 0..<n {
+            var mx = v[i], mn = v[i]
+            for k in max(0, i - textWin)...min(n - 1, i + textWin) {
+                if v[k] > mx { mx = v[k] }
+                if v[k] < mn { mn = v[k] }
+            }
+            hi[i] = mx
+            rg[i] = mx - mn
+        }
     }
 
     static func sample(_ img: [Float], _ w: Int, _ h: Int, _ x0: Double, _ y0: Double) -> Float {

@@ -84,6 +84,13 @@ jobs:
           python3 tests/tools/make_retouch_images.py "$RUNNER_TEMP/retouch-in" 1400
           java -Dfile.encoding=UTF-8 -cp out/core-classes EvalRetouch "$RUNNER_TEMP/retouch-in" | tee out/core/retouch-tests.txt
 
+      - name: Kiểm thử vùng cắt tự động (JVM, 30 nhóm nền / giấy / tư thế / ánh sáng tổng hợp) — không được cắt mất nội dung
+        # dùng phông DejaVu + numpy/pillow cài ở bước trên
+        run: |
+          set -o pipefail
+          python3 tests/tools/make_edge_scenes.py "$RUNNER_TEMP/edge-in" 8
+          java -Dfile.encoding=UTF-8 -cp out/core-classes EvalEdges "$RUNNER_TEMP/edge-in" | tee out/core/edge-tests.txt
+
       - name: Kiểm thử bộ lọc Làm phẳng (JVM, trang giấy mấp mô / gấp nếp tổng hợp sinh tại chỗ)
         # dùng phông DejaVu + numpy/pillow cài ở bước trên
         run: |

@@ -56,6 +56,7 @@ img)
     gen python3 $T/make_core_inputs.py "$W/img-in"
     gen python3 $T/make_retouch_images.py "$W/img-in" 700
     gen python3 $T/make_wavy_images.py "$W/img-in" 700
+    gen python3 $T/make_edge_scenes.py "$W/img-in" 1 --ppm
     # ảnh JPEG để ghi PDF (PdfWriter nhúng nguyên byte JPEG): không có file .jpg thì phần PDF không được so
     cp tests/images/doc_1_wood.jpg tests/images/edit_page.jpg "$W/img-in/"
     run img-jvm $J RefCore "$W/img-in" "$W/img-jvm"

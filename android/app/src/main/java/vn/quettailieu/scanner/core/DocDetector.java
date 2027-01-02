@@ -12,6 +12,11 @@ import java.util.List;
  * -> chấm điểm theo độ phủ cạnh (thích nghi với kết cấu nền), độ tương phản, diện tích và
  * việc các cạnh có "dừng" đúng tại góc hay không -> tinh chỉnh dưới-pixel ở độ phân giải cao.
  *
+ * Cắt mất nội dung tệ hơn thừa nền, nên ba dấu hiệu sau kéo điểm của những cạnh đi giữa trang xuống: chữ nằm sát ngay
+ * phía trong cạnh (mép giấy thật luôn có lề trắng), cạnh không chạy tới tận góc (dòng chữ, đường kẻ bảng dừng ở lề), và
+ * chữ còn chạy tiếp ở phía ngoài trên cùng tờ giấy. Mép ảnh cũng là một cạnh ứng viên; khi cả bốn cạnh tốt nhất đều là
+ * mép ảnh (trang chiếm kín hoặc tràn khung, ảnh quét, ảnh chụp màn hình) thì coi như không tìm thấy mép: giữ cả ảnh.
+ *
  * Java thuần, không phụ thuộc Android.
  */
 public final class DocDetector {
@@ -35,6 +40,16 @@ public final class DocDetector {
     static final float MIN_SCORE = 0.10f;
     static final double BORDER_Q = 0.22;
 
+    /** Có chữ cạnh đường: trong +-TEXT_WIN điểm dọc theo đường, độ sáng dao động từ TEXT_LO tới TEXT_HI lần độ sáng giấy. */
+    static final int TEXT_WIN = 10;
+    static final float TEXT_MIN = 8f, TEXT_LO = 0.07f, TEXT_HI = 0.35f;
+    /** Hai phía đường là CÙNG tờ giấy khi độ sáng giấy chênh không quá chừng này (theo độ sáng giấy, theo biên độ của chữ). */
+    static final float PAPER_TOL = 0.05f, PAPER_TOL_TEXT = 0.3f;
+    /** Tìm chữ phía ngoài cạnh tới khoảng cách này. */
+    static final int OUT_MAX = 16;
+    /** Mức trừ: cạnh có chữ sát phía trong, cạnh không tới góc, tứ giác có cạnh mà chữ còn chạy tiếp ở phía ngoài. */
+    static final double TEXT_CUT = 0.85, END_CUT = 0.75, LOSS_CUT = 0.4, BORDER_CUT = 0.25;
+
     static final class Line {
         double nx, ny, rho;  // nx*x + ny*y = rho, ny >= 0
         double dx, dy;       // hướng = (-ny, nx)
@@ -43,6 +58,8 @@ public final class DocDetector {
         int[] sup;           // tổng tiền tố: mẫu nổi bật như một cạnh
         float[] con;         // tổng tiền tố: tương phản có dấu (phía +n trừ phía -n)
         float[] acon;        // tổng tiền tố: |tương phản|
+        int[] inP, inM;      // tổng tiền tố: có chữ ngay sát đường, phía +n / phía -n
+        int[] outP, outM;    // tổng tiền tố: có chữ trong vòng OUT_MAX điểm phía +n / -n, trên cùng tờ giấy với phía kia
         boolean border;
         int votes;
         double priority;
@@ -86,6 +103,15 @@ public final class DocDetector {
             return (sup[i1 + 1] - sup[i0]) / (double) (i1 - i0 + 1);
         }
 
+        /** Tỷ lệ mẫu được đánh dấu (inP, inM, outP, outM) trong khoảng [t0,t1]. */
+        double share(int[] pre, double t0, double t1) {
+            int i0 = (int) Math.ceil(t0 - ta), i1 = (int) Math.floor(t1 - ta);
+            if (i0 < 0) i0 = 0;
+            if (i1 > len - 1) i1 = len - 1;
+            if (i1 < i0) return 0;
+            return (pre[i1 + 1] - pre[i0]) / (double) (i1 - i0 + 1);
+        }
+
         double[] contrast(double t0, double t1) {
             int i0 = (int) Math.ceil(t0 - ta), i1 = (int) Math.floor(t1 - ta);
             if (i0 < 0) i0 = 0;
@@ -117,12 +143,13 @@ public final class DocDetector {
         colorSobel(cr, cg, cb, sw, sh, gx, gy, mag);
         float[] em = nms(gx, gy, mag, sw, sh);
 
+        float[][] chan = {gray, cr, cg, cb};
         List<Line> lines = hough(em, gx, gy, sw, sh, 2.0f);
         List<Line> hs = new ArrayList<>(), vs = new ArrayList<>();
         double cx = (sw - 1) / 2.0, cy = (sh - 1) / 2.0;
         for (Line L : lines) {
             refineLine(L, em, gx, gy, mag, sw, sh, 2.5f);
-            if (!buildProfile(L, gx, gy, mag, gray, sw, sh)) continue;
+            if (!buildProfile(L, gx, gy, mag, chan, sw, sh)) continue;
             // ưu tiên đường có tương phản (mép giấy) hơn dòng chữ/đường kẻ trong trang
             double acon = L.acon[L.len] / Math.max(1, L.len);
             L.priority = L.votes * (0.25 + 0.75 * Math.min(1.0, acon / 15.0)) * textureFactor(L, acon);
@@ -136,6 +163,8 @@ public final class DocDetector {
         }
         keepTop(hs, MAX_LINES_PER_DIR, EXTRA_LINES_PER_DIR);
         keepTop(vs, MAX_LINES_PER_DIR, EXTRA_LINES_PER_DIR);
+        for (Line L : hs) textProfile(L, gray, sw, sh);
+        for (Line L : vs) textProfile(L, gray, sw, sh);
         hs.add(borderLine(0, 1, 0, cx, cy));
         hs.add(borderLine(0, 1, sh - 1, cx, cy));
         vs.add(borderLine(1, 0, 0, cx, cy));
@@ -169,7 +198,6 @@ public final class DocDetector {
                         dth = Math.min(dth, 180 - dth);
                         if (dth > 40) continue;
                         int borders = (top.border ? 1 : 0) + (bot.border ? 1 : 0) + (left.border ? 1 : 0) + (right.border ? 1 : 0);
-                        if (borders > 3) continue;
                         float[] q = new float[8];
                         if (!intersect(top, left, q, 0) || !intersect(top, right, q, 2)
                                 || !intersect(bot, right, q, 4) || !intersect(bot, left, q, 6)) continue;
@@ -216,7 +244,7 @@ public final class DocDetector {
         double bestScore = topS[0];
         String bestDbg = String.format(java.util.Locale.US, "score=%.3f borders=%d", topS[0], topB[0]);
         Result r = new Result();
-        if (best == null || bestScore < MIN_SCORE) {
+        if (best == null || bestScore < MIN_SCORE || topB[0] == 4) {
             r.quad = null;
             r.score = (float) bestScore;
             r.debug = "none " + bestDbg;
@@ -242,7 +270,8 @@ public final class DocDetector {
     private static double score(float[] q, Line[] sides, double areaFrac, double[] dbg) {
         // sides: top(0->1), right(1->2), bottom(2->3), left(3->0)
         double qx = (q[0] + q[2] + q[4] + q[6]) / 4, qy = (q[1] + q[3] + q[5] + q[7]) / 4;
-        double sumQ = 0, sumL = 0, minQ = 1e9;
+        double sumQ = 0, sumL = 0, minQ = 1e9, keep = 1, weak = 1;
+        int borders = 0;
         double[] lens = new double[4];
         for (int s = 0; s < 4; s++) {
             int a = s, b = (s + 1) % 4;
@@ -253,6 +282,7 @@ public final class DocDetector {
             double qs, sup = 0, con = 0, acon = 0;
             if (L.border) {
                 qs = BORDER_Q;
+                borders++;
             } else {
                 double t1 = L.paramOf(ax, ay), t2 = L.paramOf(bx, by);
                 double tmin = Math.min(t1, t2), tmax = Math.max(t1, t2);
@@ -262,7 +292,8 @@ public final class DocDetector {
                 con = c[0];
                 acon = c[1];
                 // đổi dấu để con > 0 nghĩa là phía trong tứ giác sáng hơn phía ngoài
-                if (L.nx * qx + L.ny * qy - L.rho < 0) con = -con;
+                boolean plusIn = L.nx * qx + L.ny * qy - L.rho >= 0;
+                if (!plusIn) con = -con;
                 // đường kẻ/dòng chữ bên trong trang có hai phía giống nhau -> tương phản thấp -> điểm thấp
                 double wcon = 0.08 + 0.92 * Math.pow(Math.min(1.0, acon / 20.0), 1.2);
                 if (con < -10) wcon *= 0.85;
@@ -272,7 +303,17 @@ public final class DocDetector {
                 double cons = Math.min(1.0, 1.5 * Math.abs(con) / Math.max(1e-6, acon));
                 double gate = Math.max(0.0, Math.min(1.0, (acon - 14.0) / 14.0));
                 wcon *= 1.0 - gate * 0.75 * (1.0 - cons);
+                // chữ nằm sát ngay phía trong: dòng chữ / đường kẻ của trang, không phải mép giấy
+                wcon *= 1.0 - TEXT_CUT * ramp(L.share(plusIn ? L.inP : L.inM, tmin + trim, tmax - trim), 0.08, 0.35);
+                // mép giấy chạy tới tận hai góc; dòng chữ, đường kẻ bảng dừng ở lề
+                double span = tmax - tmin;
+                double ends = Math.min(L.support(tmin + 0.02 * span, tmin + 0.12 * span), L.support(tmax - 0.12 * span, tmax - 0.02 * span));
+                wcon *= 1.0 - END_CUT * (1.0 - ramp(ends, 0, 0.5));
                 qs = sup * wcon;
+                weak = Math.min(weak, qs);
+                // chữ còn chạy tiếp phía ngoài trên cùng tờ giấy, mà cạnh lại không liền nét: cắt ở đây là mất nội dung
+                double over = L.share(plusIn ? L.outM : L.outP, tmin + trim, tmax - trim);
+                keep *= 1.0 - LOSS_CUT * ramp(over, 0.2, 0.3) * (1.0 - ramp(Math.min(sup, ends), 0.8, 0.15));
             }
             if (dbg != null) { dbg[s * 5] = sup; dbg[s * 5 + 1] = con; dbg[s * 5 + 2] = acon; dbg[s * 5 + 3] = qs; }
             sumQ += qs * len;
@@ -290,10 +331,15 @@ public final class DocDetector {
             term += 1.0 - 0.35 * e;
         }
         term /= 4;
+        // càng nhiều cạnh là viền ảnh thì càng ít bằng chứng: các cạnh còn lại phải rõ mới được cắt theo chúng
+        keep *= 1.0 - BORDER_CUT * Math.max(0, borders - 1) * (1.0 - ramp(weak, 0.5, 0.3));
         double mean = sumQ / Math.max(1e-9, sumL);
         double minF = 0.4 + 0.6 * Math.min(1.0, minQ / Math.max(0.2, 0.55 * mean));
-        return mean * minF * (0.5 + 0.5 * Math.sqrt(areaFrac)) * term;
+        return mean * minF * (0.5 + 0.5 * Math.sqrt(areaFrac)) * term * keep;
     }
+
+    /** 0 khi v <= a, 1 khi v >= a + b, ở giữa tăng đều. */
+    private static double ramp(double v, double a, double b) { return Math.max(0.0, Math.min(1.0, (v - a) / b)); }
 
     /**
      * Độ phủ cạnh trên đoạn kéo dài của cạnh s ra ngoài góc.
@@ -631,9 +677,10 @@ public final class DocDetector {
 
     /**
      * Hồ sơ dọc đường thẳng: mẫu được coi là "cạnh" khi gradient vuông góc với đường nổi bật
-     * so với nền xung quanh (thích nghi với kết cấu), kèm độ tương phản hai phía.
+     * so với nền xung quanh (thích nghi với kết cấu), kèm độ tương phản hai phía, đo ở kênh rõ nhất của chan (độ sáng,
+     * R, G, B): dải màu đầu trang hay giấy màu có khi sáng bằng mặt bàn mà chỉ khác màu.
      */
-    static boolean buildProfile(Line L, float[] gx, float[] gy, float[] mag, float[] gray, int w, int h) {
+    static boolean buildProfile(Line L, float[] gx, float[] gy, float[] mag, float[][] chan, int w, int h) {
         double[] range = clip(L, w, h);
         if (range == null) return false;
         L.ta = range[0];
@@ -642,6 +689,15 @@ public final class DocDetector {
         L.con = new float[L.len + 1];
         L.acon = new float[L.len + 1];
         double nx = L.nx, ny = L.ny;
+        float[] plus = null, minus = null;
+        float clear = 0;
+        for (int c = 0; c < chan.length; c++) {
+            float[] p = parallel(L, chan[c], w, h, 4), m = parallel(L, chan[c], w, h, -4);
+            float d = 0;
+            for (int i = 0; i < L.len; i++) d += p[i] - m[i];
+            d = Math.abs(d);
+            if (c == 0 || d > clear * 1.25f) { clear = d; plus = p; minus = m; }
+        }
         for (int i = 0; i < L.len; i++) {
             double t = L.ta + i;
             double px = L.rho * nx + t * L.dx, py = L.rho * ny + t * L.dy;
@@ -666,13 +722,70 @@ public final class DocDetector {
             }
             if (bc > 0) bg /= bc;
             int hit = (aligned && on >= 2.0f && on >= 1.7f * bg + 0.5f) ? 1 : 0;
-            float a = sample(gray, w, h, px + 4 * nx, py + 4 * ny);
-            float b = sample(gray, w, h, px - 4 * nx, py - 4 * ny);
+            float a = plus[i], b = minus[i];
             L.sup[i + 1] = L.sup[i] + hit;
             L.con[i + 1] = L.con[i] + (a - b);
             L.acon[i + 1] = L.acon[i] + Math.abs(a - b);
         }
         return true;
+    }
+
+    /** Đánh dấu các mẫu có chữ ở hai bên đường: sát đường (inP, inM) và ở phía ngoài trên cùng tờ giấy (outP, outM). */
+    static void textProfile(Line L, float[] gray, int w, int h) {
+        float[][] paper = new float[2][];
+        float[] rg = new float[L.len];
+        for (int side = 0; side < 2; side++) {
+            paper[side] = new float[L.len];
+            swing(parallel(L, gray, w, h, side == 0 ? 4 : -4), paper[side], rg);
+            int[] pre = new int[L.len + 1];
+            for (int i = 0; i < L.len; i++) pre[i + 1] = pre[i] + (isText(rg[i], paper[side][i]) ? 1 : 0);
+            if (side == 0) L.inP = pre;
+            else L.inM = pre;
+        }
+        float[] hi = new float[L.len];
+        for (int side = 0; side < 2; side++) {
+            float[] other = paper[1 - side];
+            boolean[] found = new boolean[L.len];
+            for (int o = 4; o <= OUT_MAX; o += 4) {
+                swing(parallel(L, gray, w, h, side == 0 ? o : -o), hi, rg);
+                for (int i = 0; i < L.len; i++) {
+                    if (isText(rg[i], hi[i]) && Math.abs(hi[i] - other[i]) <= Math.max(PAPER_TOL * hi[i], PAPER_TOL_TEXT * rg[i])) found[i] = true;
+                }
+            }
+            int[] pre = new int[L.len + 1];
+            for (int i = 0; i < L.len; i++) pre[i + 1] = pre[i] + (found[i] ? 1 : 0);
+            if (side == 0) L.outP = pre;
+            else L.outM = pre;
+        }
+    }
+
+    private static boolean isText(float range, float paper) {
+        return range >= Math.max(TEXT_MIN, TEXT_LO * paper) && range <= TEXT_HI * paper;
+    }
+
+    /** Giá trị ảnh tại các mẫu của đường, dời song song theo pháp tuyến một khoảng off. */
+    private static float[] parallel(Line L, float[] img, int w, int h, double off) {
+        float[] v = new float[L.len];
+        for (int i = 0; i < L.len; i++) {
+            double t = L.ta + i;
+            v[i] = sample(img, w, h, L.rho * L.nx + t * L.dx + off * L.nx, L.rho * L.ny + t * L.dy + off * L.ny);
+        }
+        return v;
+    }
+
+    /** Trong +-TEXT_WIN mẫu quanh mỗi mẫu: hi = giá trị lớn nhất (độ sáng của giấy), rg = biên độ dao động. */
+    private static void swing(float[] v, float[] hi, float[] rg) {
+        int n = v.length;
+        for (int i = 0; i < n; i++) {
+            float mx = v[i], mn = v[i];
+            int k1 = Math.min(n - 1, i + TEXT_WIN);
+            for (int k = Math.max(0, i - TEXT_WIN); k <= k1; k++) {
+                if (v[k] > mx) mx = v[k];
+                if (v[k] < mn) mn = v[k];
+            }
+            hi[i] = mx;
+            rg[i] = mx - mn;
+        }
     }
 
     static float sample(float[] img, int w, int h, double x, double y) {
