@@ -337,8 +337,10 @@ export function openMarkup(doc, page, startTool, opts = {}) {
       // kéo dở mà ngón thứ hai chạm xuống (định phóng to) hay hệ thống cắt ngang: mục trở về chỗ cũ, cỡ cũ — lần kéo đó
       // không phải một thay đổi nên cũng không thành một bước hoàn tác
       const sel = selectedMark();
+      // kéo một vòng rồi trả đúng chỗ cũ: cũng không có gì thay đổi
+      const back = sel && (m === M_MOVE ? sel.x === down.startX && sel.y === down.startY : sel.size === down.startSize);
       if (!cancelled) {
-        pushUndo(before);
+        if (!back) pushUndo(before);
       } else if (sel && m === M_MOVE) {
         sel.x = down.startX;
         sel.y = down.startY;

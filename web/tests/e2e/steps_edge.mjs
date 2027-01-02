@@ -246,8 +246,14 @@ step('Ngón thứ hai chạm giữa lúc kéo mục: mục trở về chỗ cũ,
   ]);
   m = (await marks())[0];
   ok(Math.abs(m.size - m0.size) < 0.002, 'Co giãn dở rồi đặt ngón thứ hai: cỡ chữ ký còn ' + m.size.toFixed(3) + ' thay vì ' + m0.size.toFixed(3));
+  // kéo / co giãn một vòng rồi trả đúng chỗ cũ: không có gì thay đổi nên cũng không thành bước hoàn tác
+  await s.painted();
+  await fingers(stage, [['down', 91, C(0, 0)], ['move', 91, C(0.12, 0.1)], ['move', 91, C(0, 0)], ['up', 91, C(0, 0)]]);
+  await fingers(stage, [['down', 91, hd], ['move', 91, [hd[0] + 40, hd[1] + 30]], ['move', 91, hd], ['up', 91, hd]]);
+  m = (await marks())[0];
+  ok(m.x === m0.x && m.y === m0.y && m.size === m0.size, 'Kéo rồi trả về đúng chỗ cũ mà mục đã đổi: ' + JSON.stringify([m0, m]));
   await s.tap('Hoàn tác');
-  ok((await marks()).length === 0, 'Hoàn tác một lần không gỡ chữ ký: hai lần kéo dở để lại bước hoàn tác thừa');
+  ok((await marks()).length === 0, 'Hoàn tác một lần không gỡ chữ ký: các lần kéo không đổi gì để lại bước hoàn tác thừa');
   while (!(await page.locator('section.screen:not([aria-hidden="true"])').last().getByRole('button', { name: 'Hoàn tác' }).isDisabled())) await s.tap('Hoàn tác');
 
   // đổi màu hình mờ sang đúng màu đang có: không phải một thay đổi
