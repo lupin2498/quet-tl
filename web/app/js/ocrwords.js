@@ -7,7 +7,10 @@
 //    phần chữ còn lại (theo khung từng ký tự); nếu để nguyên, chữ trong ô lệch về phía đường kẻ và từ sai chính tả;
 //  - dòng chấm của biểu mẫu dính liền vào chữ đứng trước / sau ("kê:.........") -> tách thành từ riêng để lõi nhận ra
 //    dòng chấm (DocLayout.findLeaders);
+//  - hai ba từ đứng sát nhau — hay gặp nhất trong ô bảng — dính thành một ("Sốlượng", "Tủhồsơ", "Bàn7", "VT,HC.") -> tách
+//    lại ở khe trắng THẬT trên ảnh, chỉ tại chỗ mà chính tả cho biết là hai từ (unglue.js);
 //  - độ tin cậy theo thang 0..100.
+import { glueCuts, pnmView } from './unglue.js';
 
 /** Ký tự mà Tesseract hay đọc ra từ một đường kẻ dọc. */
 const BARS = new Set(['|', '¦', '│', '┃', '║', '‖', '︱']);
@@ -36,11 +39,26 @@ function unionBox(syms, a, b) {
   return x1 > x0 && y1 > y0 ? { x0, y0, x1, y1 } : null;
 }
 
+/** Nhóm ký tự liền nhau của một từ -> một từ, hoặc nhiều từ nếu bị đọc dính (khung cắt ở hai mép khe trắng). */
+function unglued(syms, rowH, img) {
+  const out = [];
+  let from = 0, left = -Infinity;
+  for (const c of glueCuts(syms, rowH, img).concat({ at: syms.length, a: Infinity, b: Infinity })) {
+    const bb = unionBox(syms, from, c.at);
+    const x0 = bb && Math.max(bb.x0, left), x1 = bb && Math.min(bb.x1, c.a);
+    if (!bb || x1 <= x0) return []; // khung ký tự không dùng được: giữ nguyên từ
+    out.push({ text: syms.slice(from, c.at).map((s) => s.text).join(''), bbox: { x0, y0: bb.y0, x1, y1: bb.y1 } });
+    from = c.at;
+    left = c.b;
+  }
+  return out;
+}
+
 /**
  * Tách một từ của Tesseract thành các từ sạch: [{text, bbox}]. Dùng khung từng ký tự khi có (symbols); không có thì chia
- * khung của từ theo số ký tự.
+ * khung của từ theo số ký tự. rowH (chiều cao dòng) + img (ảnh đã nhận dạng, xem pnmView): để tách các từ bị đọc dính.
  */
-export function cleanWord(w) {
+export function cleanWord(w, rowH = 0, img = null) {
   const raw = (w.text || '').normalize('NFC');
   if (!raw.trim()) return [];
   let syms = null;
@@ -49,6 +67,7 @@ export function cleanWord(w) {
     const joined = w.symbols.map((s) => (s.text || '').normalize('NFC')).join('');
     if (joined === raw.replace(/\s+/g, '')) syms = w.symbols.map((s) => ({ text: (s.text || '').normalize('NFC'), bbox: s.bbox }));
   }
+  const real = !!syms;
   if (!syms) {
     // chia đều khung của từ cho từng ký tự
     const chars = Array.from(raw.replace(/\s+/g, ''));
@@ -82,28 +101,35 @@ export function cleanWord(w) {
   }
   const out = [];
   for (const g of groups) {
-    const text = syms.slice(g.a, g.b).map((s) => s.text).join('');
+    const part = syms.slice(g.a, g.b);
+    const text = part.map((s) => s.text).join('');
     const bbox = unionBox(syms, g.a, g.b) || w.bbox;
-    if (text && bbox) out.push({ text, bbox });
+    if (!text || !bbox) continue;
+    const words = img && real && !g.leader ? unglued(part, rowH, img) : [];
+    if (words.length > 1) out.push(...words);
+    else out.push({ text, bbox });
   }
   return out;
 }
 
 /**
  * Kết quả recognize(..., {blocks: true}) của Tesseract.js -> các từ cho lõi.
- * kx, ky: hệ số quy khung từ ảnh đưa cho bộ nhận dạng về ảnh phân tích. pass: lượt nhận dạng (0, hoặc 1 = nhận dạng lại).
+ * kx, ky: hệ số quy khung từ ảnh đưa cho bộ nhận dạng về ảnh phân tích. image: chính ảnh đó (file PNM trong bộ nhớ, như
+ * ocr.js: ppm()) để tách các từ bị đọc dính; không có thì bỏ qua bước này.
  * Trả về {texts: [..], boxes: [x0, y0, x1, y1, ...], lines: [..], confs: [..]}.
  */
-export function wordsFromTesseract(data, kx = 1, ky = 1) {
+export function wordsFromTesseract(data, kx = 1, ky = 1, image = null) {
   const texts = [], boxes = [], lines = [], confs = [];
+  const img = pnmView(image);
   let line = 0;
   for (const blk of (data && data.blocks) || []) {
     for (const par of blk.paragraphs || []) {
       for (const ln of par.lines || []) {
         line++;
+        const rowH = (ln.rowAttributes && ln.rowAttributes.rowHeight) || (ln.bbox ? ln.bbox.y1 - ln.bbox.y0 : 0);
         for (const w of ln.words || []) {
           const conf = Math.max(0, Math.min(1, (Number(w.confidence) || 0) / 100));
-          for (const c of cleanWord(w)) {
+          for (const c of cleanWord(w, rowH, img)) {
             // lõi tách các từ bằng ký tự xuống dòng: chữ không được chứa "\n" / tab
             const t = c.text.replace(/[\n\r\t]+/g, ' ').trim();
             if (!t) continue;

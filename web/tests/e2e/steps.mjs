@@ -926,6 +926,21 @@ function countTokens(want, got) {
   return n;
 }
 
+/** Chữ in của biểu mẫu trong ảnh thử (doc_*.jpg, tilted.jpg). */
+const FORM_TEXT = ['BIÊN BẢN BÀN GIAO THIẾT BỊ', 'CÔNG TY TNHH MẪU', 'Độc lập - Tự do - Hạnh phúc', 'Tên thiết bị', 'Mã hiệu', 'Số lượng', 'Máy in laser',
+  'Màn hình 24 inch', 'Bàn phím', 'Chuột không dây', 'Ổ cứng 1TB', 'Bộ phát Wi-Fi', 'Máy chiếu', 'Loa hội nghị', 'Bộ lưu điện', 'Cáp mạng', 'Máy quét',
+  'Đèn bàn', 'BÊN GIAO', 'BÊN NHẬN'];
+
+/** Các từ của trang mẫu bị bộ nhận dạng đọc dính vào nhau trong file Word ("Mãhiệu", "Sốlượng"). */
+function gluedWords(lines) {
+  const glued = new Set();
+  for (const p of FORM_TEXT) {
+    const a = p.split(' ');
+    for (let k = 2; k <= 4; k++) for (let i = 0; i + k <= a.length; i++) glued.add(a.slice(i, i + k).join(''));
+  }
+  return lines.join(' ').split(/[\s|]+/).filter((w) => glued.has(w));
+}
+
 step('Chuyển sang Word (2 trang có bảng: nhận dạng chữ trên máy, bảng Word, nút Huỷ)', async (t) => {
   const s = await t.open();
   const page = s.page;
@@ -973,9 +988,7 @@ step('Chuyển sang Word (2 trang có bảng: nhận dạng chữ trên máy, b�
   const text = fold(d.lines.join(' | '));
   const want = ['bien ban', 'thiet bi', 'may in laser', 'man hinh', 'ban phim', 'chuot khong day', 'mh-003', 'mh-052', 'mh-080', 'ben giao', 'ben nhan', 'cong ty'];
   const hit = want.filter((w) => text.includes(w));
-  const exact = ['BIÊN BẢN BÀN GIAO THIẾT BỊ', 'CÔNG TY TNHH MẪU', 'Độc lập - Tự do - Hạnh phúc', 'Tên thiết bị', 'Mã hiệu', 'Số lượng', 'Máy in laser',
-    'Màn hình 24 inch', 'Bàn phím', 'Chuột không dây', 'Ổ cứng 1TB', 'Bộ phát Wi-Fi', 'Máy chiếu', 'Loa hội nghị', 'Bộ lưu điện', 'Cáp mạng', 'Máy quét',
-    'Đèn bàn', 'BÊN GIAO', 'BÊN NHẬN'];
+  const exact = FORM_TEXT;
   const joined = d.lines.join(' | ');
   let exactHits = 0;
   for (const w of exact) exactHits += Math.min(2, joined.split(w).length - 1);
@@ -986,6 +999,7 @@ step('Chuyển sang Word (2 trang có bảng: nhận dạng chữ trên máy, b�
   check(hit.length >= 8, 'Word: chỉ đọc đúng ' + hit.length + '/' + want.length + ' cụm từ mẫu (' + hit.join(', ') + ')');
   check(d.tables.length >= 2 && big.rows >= 12 && big.cols >= 5, 'Word: bảng không được dựng lại đúng (' + d.tables.length + ' bảng, lớn nhất ' + big.rows + ' hàng x ' + big.cols + ' cột; cần 2 bảng 13 x 5)');
   check(exactHits >= 24, 'Word: chỉ ' + exactHits + '/' + 2 * exact.length + ' lần đúng cả dấu tiếng Việt');
+  check(gluedWords(d.lines).length === 0, 'Word: các từ dính vào nhau: ' + gluedWords(d.lines).join(', '));
   // 3. lần xuất gần nhất được ghi lại, tài liệu không bị đổi
   const ex = await s.lastExport();
   check(ex.kind === 'docx' && ex.files[0].bytes.equals(docx.bytes), 'File ghi nhận của lần xuất khác file tải về');
@@ -1065,6 +1079,9 @@ step('Chuyển sang Word trang chụp lệch 11 độ (trang được nắn th�
   check(st.textPages === 1 && st.words >= 100, 'Trang lệch 11 độ: chỉ đọc được ' + st.words + ' từ');
   check(hit.length >= 8, 'Trang lệch 11 độ: chỉ đọc đúng ' + hit.length + '/' + want.length + ' cụm từ mẫu (' + hit.join(', ') + ')');
   check(big.rows >= 12 && big.cols >= 5, 'Trang lệch 11 độ: bảng không được dựng lại (lớn nhất ' + big.rows + ' hàng x ' + big.cols + ' cột)');
+  // Tesseract đọc dính tiêu đề cột "Mã hiệu" của trang này: phải được tách lại theo khe trắng trên ảnh (unglue.js)
+  check(gluedWords(d.lines).length === 0, 'Trang lệch 11 độ: các từ dính vào nhau: ' + gluedWords(d.lines).join(', '));
+  check(text.includes('ma hieu'), 'Trang lệch 11 độ: tiêu đề cột "Mã hiệu" không đọc được');
   // trang thẳng không bị quay: lần chuyển của trang chụp thường không có trang nào được nắn
   await s.home();
   await s.makeDocument([t.img('doc_5_blue.jpg')]);

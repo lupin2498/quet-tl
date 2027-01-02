@@ -7,7 +7,8 @@
 // Ghi <tên>.docx, <tên>.words.tsv (+ .words2.tsv: lượt nhận dạng lại), in thời gian. Khác bản web ở hai chỗ nhỏ: trang
 // nhỏ được phóng lên bằng nội suy song tuyến tính (trình duyệt: canvas), hình cắt nhúng vào Word là ảnh JPEG 1x1 (Node
 // không có bộ mã hoá JPEG; trình duyệt dùng canvas). Biến môi trường: OCR_PSM / OCR_PSM2 (chế độ tách trang của lượt 1 /
-// lượt nhận dạng lại; "11+6" = đọc hai lần rồi gộp, như ứng dụng), REREAD_DUMP=1 (ghi ảnh nhận dạng lại <tên>.reread.ppm),
+// lượt nhận dạng lại; "11+6" = đọc hai lần rồi gộp, như ứng dụng), REREAD_DUMP=1 (ghi ảnh nhận dạng lại <tên>.reread.ppm;
+// trang lớn: ghi thêm ảnh phân tích <tên>.ppm khớp với toạ độ trong file .tsv),
 // DESKEW=0 (không nắn nghiêng trang trước khi nhận dạng — app/js/deskew.js — để đo riêng tác dụng của bước đó).
 import fs from 'node:fs';
 import path from 'node:path';
@@ -89,6 +90,30 @@ function upscale(px, w, h, k) {
   return { px: out, w: bw, h: bh };
 }
 
+/** Thu nhỏ ảnh ARGB còn bw x bh (trung bình theo diện tích) — ảnh phân tích của trang lớn hơn 2400. */
+function downscale(px, w, h, bw, bh) {
+  const out = new Int32Array(bw * bh);
+  for (let y = 0; y < bh; y++) {
+    const fy0 = y * h / bh, fy1 = (y + 1) * h / bh;
+    for (let x = 0; x < bw; x++) {
+      const fx0 = x * w / bw, fx1 = (x + 1) * w / bw;
+      let r = 0, g = 0, b = 0, sum = 0;
+      for (let yy = Math.floor(fy0); yy < fy1 && yy < h; yy++) {
+        const wy = Math.min(fy1, yy + 1) - Math.max(fy0, yy);
+        for (let xx = Math.floor(fx0); xx < fx1 && xx < w; xx++) {
+          const q = wy * (Math.min(fx1, xx + 1) - Math.max(fx0, xx)), c = px[yy * w + xx];
+          r += q * ((c >> 16) & 255);
+          g += q * ((c >> 8) & 255);
+          b += q * (c & 255);
+          sum += q;
+        }
+      }
+      out[y * bw + x] = (255 << 24) | (Math.round(r / sum) << 16) | (Math.round(g / sum) << 8) | Math.round(b / sum);
+    }
+  }
+  return out;
+}
+
 /** Trang nghiêng nhiều được quay thẳng lại trước khi nhận dạng và dàn trang, như ứng dụng. Trả về [ảnh ARGB, góc (độ)]. */
 function deskewed(px, w, h) {
   if (process.env.DESKEW === '0') return [px, 0];
@@ -116,6 +141,9 @@ function forOcr(px, w, h) {
   return { file: toPpm(b.px, b.w, b.h), kx: w / b.w, ky: h / b.h };
 }
 
+/** Cạnh dài tối đa của ảnh phân tích (MAX_LONG của app/js/wordexport.js). */
+const MAX_LONG = 2400;
+
 const dataDir = path.join(here, '..', '..', 'node_modules', '@tesseract.js-data', 'vie', '4.0.0_best_int');
 const t0 = Date.now();
 const worker = await createWorker('vie', 1, { langPath: dataDir, cacheMethod: 'none', gzip: true });
@@ -137,7 +165,7 @@ if (vispell !== 'none') spell = core.spellLoad(new Int8Array(fs.readFileSync(vis
 async function ocr(image, kx = 1, ky = 1, psm = PSM1) {
   await setPsm(psm);
   const { data } = await worker.recognize(image, {}, { blocks: true });
-  return wordsFromTesseract(data, kx, ky);
+  return wordsFromTesseract(data, kx, ky, image);
 }
 
 const names = fs.readdirSync(inDir).filter((f) => f.endsWith('.ppm') && (!filt || f.includes(filt))).map((f) => f.slice(0, -4)).sort();
@@ -148,6 +176,17 @@ for (const name of names) {
   const [upright, tilt] = deskewed(img.px, img.w, img.h);
   img.px = upright;
   const in1 = forOcr(img.px, img.w, img.h);
+  const long = Math.max(img.w, img.h);
+  if (long > MAX_LONG) {
+    // trang lớn: nhận dạng trên ảnh đầy đủ, dàn trang trên ảnh phân tích cạnh dài 2400 (app/js/wordexport.js)
+    const bw = Math.round(img.w * MAX_LONG / long), bh = Math.round(img.h * MAX_LONG / long);
+    img.px = downscale(img.px, img.w, img.h, bw, bh);
+    in1.kx = bw / img.w;
+    in1.ky = bh / img.h;
+    img.w = bw;
+    img.h = bh;
+    if (process.env.REREAD_DUMP) fs.writeFileSync(path.join(outDir, name + '.ppm'), toPpm(img.px, bw, bh));
+  }
   const ws = await ocr(in1.file, in1.kx, in1.ky);
   tOcr += Date.now() - t1;
   fs.writeFileSync(path.join(outDir, name + '.words.tsv'), wordsToTsv(ws));

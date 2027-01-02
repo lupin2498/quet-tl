@@ -10,18 +10,20 @@
 #   word      như trên cho lõi chuyển sang Word + sửa chính tả (document.xml, chữ đã sửa, ảnh nhận dạng lại, hình cắt) trên
 #             các trang có đáp án, trang rác và các ca chính tả; kiểm đáp án chính tả trên kết quả của bản JavaScript
 #   deskew    ước lượng góc nghiêng trước khi nhận dạng chữ (app/js/deskew.js) trên các trang xoay -17..17 độ
+#   unglue    tách các từ bị bộ nhận dạng đọc dính ("Sốlượng", app/js/unglue.js) trên từ vẽ sẵn có khe cho trước
 #   licenses  file giấy phép của bản dựng (web/dist/licenses.txt) qua phần chuẩn bị hiển thị không mất chữ nào
 #   ocr       chuyển các trang có đáp án sang Word bằng bộ nhận dạng THẬT (Tesseract.js) + lõi JavaScript trong Node:
-#             mọi trang phải ra chữ (không trang nào thành ảnh), file .docx hợp lệ; chất lượng so với đáp án chỉ ghi lại
+#             mọi trang phải ra chữ (không trang nào thành ảnh), file .docx hợp lệ, không còn từ dính nhau / bị tách đôi;
+#             chất lượng so với đáp án chỉ ghi lại
 #   (mặc định: tất cả, ~6 phút trên máy 4 nhân)
 #
 # Cần: web/build.sh đã chạy (core.js, dist/, node_modules), Java 17+, Node 18+, python3 + numpy + pillow, phông DejaVu +
 # fonts-liberation (các bộ sinh trang thử).
 set -u
 HERE=$(cd "$(dirname "$0")" && pwd); WEB=$(dirname "$HERE"); REPO=$(dirname "$WEB")
-[ $# -ge 1 ] || { echo "Cách dùng: web/tests/coretests.sh <thư-mục-làm-việc> [img word deskew licenses ocr]"; exit 2; }
+[ $# -ge 1 ] || { echo "Cách dùng: web/tests/coretests.sh <thư-mục-làm-việc> [img word deskew unglue licenses ocr]"; exit 2; }
 W=$(realpath -m "$1"); shift
-STEPS=${*:-img word deskew licenses ocr}
+STEPS=${*:-img word deskew unglue licenses ocr}
 CORE="$WEB/build/core/js/core.js"
 SPELL="$REPO/android/app/src/main/assets/vispell.txt"
 [ -f "$CORE" ] || { echo "Chưa có $CORE — chạy web/build.sh trước."; exit 2; }
@@ -74,6 +76,8 @@ word)
 deskew)
     pages
     run deskew node $C/deskew_test.mjs "$W/wd" ;;
+unglue)
+    run unglue node $C/unglue_test.mjs "$SPELL" ;;
 licenses)
     run licenses node $C/licensetext_test.mjs "$WEB/dist/licenses.txt" ;;
 ocr)
@@ -87,6 +91,7 @@ ocr)
         echo "[ocr-text] rc=0 :: $(grep -c -- '-> [0-9]* dòng' "$W/log/ocr.txt") trang đều ra chữ"
     fi
     run ocr-zip python3 $T/check_docx_zip.py "$W/ocr-out"
+    run ocr-glue node $C/unglue_test.mjs "$SPELL" "$W/wd" "$W/ocr-out"
     # chất lượng so với đáp án (bộ nhận dạng thật có lỗi đọc: chỉ ghi lại, không tính đạt / không đạt)
     python3 $T/check_docx.py "$W/wd" "$W/ocr-out" --content-only > "$W/log/ocr-quality.txt" 2>&1
     echo "[ocr-quality] (chỉ ghi lại) :: $(tail -1 "$W/log/ocr-quality.txt" | cut -c1-220)" ;;

@@ -146,7 +146,7 @@ async function open(stopped) {
   const run = async (image, mode, kx, ky) => {
     await setMode(mode);
     const { data } = await live(worker.recognize(image, {}, { blocks: true }));
-    return wordsFromTesseract(data, kx, ky);
+    return wordsFromTesseract(data, kx, ky, image);
   };
   try {
     await setMode(T.PSM.AUTO);

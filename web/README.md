@@ -28,7 +28,7 @@ chặn, bộ kiểm thử kiểm lại ở mọi bước).
 | `app/` | Ứng dụng: `index.html`, `css/app.css`, `manifest.webmanifest`, `sw.js` (lưu sẵn để dùng ngoại tuyến, cập nhật, nhận ảnh chia sẻ), `js/` — `main.js` (khởi động), `ui.js` (màn hình / hộp thoại / chồng "Quay lại" / chặn chạm đúp), `store.js` (tài liệu trong IndexedDB), `processor.js` (dựng ảnh kết quả không phá huỷ), `exporter.js` + `wordexport.js` + `ocr.js` (PDF / JPG / Word), `deskew.js` (nắn nghiêng trước khi nhận dạng chữ), `screens/` (trang chủ, cắt 4 góc, chỉnh sửa, Xóa thông minh, Đánh dấu, tài liệu). `js/icons.js` sinh bằng `tools/gen_icons.py` từ biểu tượng của bản Android. |
 | `tools/` | `build_dist.py` gom bản phát hành + file bộ cài, `HUONG-DAN.txt` (hướng dẫn đi kèm bộ cài), bộ sinh biểu tượng. |
 | `licenses/` | Ghi chú nguồn + nguyên văn giấy phép của các thành phần đi kèm; bước dựng ghép thành `licenses.txt` (trong ứng dụng: ⋮ → Giới thiệu & giấy phép) và `GIAY-PHEP.txt` của bộ cài. |
-| `tests/` | `coretests.sh` (kiểm thử lõi, không cần trình duyệt), `core/` (đối chiếu JVM ↔ JavaScript, nắn nghiêng, chuyển sang Word bằng bộ nhận dạng thật trong Node), `e2e/` (kiểm thử giao diện bằng Playwright), `serve.mjs` (máy chủ trang tĩnh để thử). |
+| `tests/` | `coretests.sh` (kiểm thử lõi, không cần trình duyệt), `core/` (đối chiếu JVM ↔ JavaScript, nắn nghiêng, tách từ dính, chuyển sang Word bằng bộ nhận dạng thật trong Node), `e2e/` (kiểm thử giao diện bằng Playwright), `serve.mjs` (máy chủ trang tĩnh để thử). |
 
 ## Dựng
 
@@ -78,7 +78,7 @@ web/tests/coretests.sh <thư-mục-tạm>
 ```
 
 Lõi JavaScript so với JVM trên ảnh tổng hợp (từng điểm ảnh / byte), lõi Word + sửa chính tả (từng ký tự), ước lượng góc
-nghiêng, file giấy phép, chuyển sang Word bằng Tesseract thật trên các trang có đáp án.
+nghiêng, tách các từ bị đọc dính, file giấy phép, chuyển sang Word bằng Tesseract thật trên các trang có đáp án.
 
 ```bash
 node web/tests/e2e/run.mjs --browser chromium --out <thư-mục-kết-quả>
@@ -129,7 +129,9 @@ CI: `.github/workflows/web.yml` chạy tất cả các bước trên với Chrom
   với đường viền trang trực tiếp như bản Android.
 - **Chuyển sang Word**: Tesseract đọc chữ in rõ tốt nhưng kém ML Kit / Vision ở chữ viết tay và ảnh mờ, và chậm hơn (vài
   giây mỗi trang). Bộ nhận dạng (~4,5 MB) được lưu sẵn cùng ứng dụng nên dùng được ngoại tuyến. Trang nghiêng từ 3 độ
-  được nắn thẳng trước khi nhận dạng (riêng bản web: Tesseract không đọc được trang nghiêng quá ~8 độ). Máy không chạy
+  được nắn thẳng trước khi nhận dạng (riêng bản web: Tesseract không đọc được trang nghiêng quá ~8 độ). Hai ba từ đứng
+  sát nhau trong ô bảng hay bị Tesseract đọc dính ("Sốlượng", "Bàn7"): `unglue.js` tách lại ở khe trắng thật trên ảnh, chỉ
+  tại chỗ mà chính tả cho biết là hai từ; chữ số dính nhau và hai từ đều không dấu thì để nguyên. Máy không chạy
   được bộ nhận dạng thì trang vào Word dạng ảnh, có báo.
 - **Lưu trữ** nằm trong bộ nhớ của trình duyệt: xoá dữ liệu trình duyệt là mất tài liệu; trình duyệt có thể tự dọn khi
   máy đầy (Giới thiệu → "Giữ dữ liệu lâu dài" xin trình duyệt đừng dọn). Hết chỗ thì ứng dụng báo "hết dung lượng lưu trữ
