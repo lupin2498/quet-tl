@@ -525,7 +525,6 @@ def t_word_export():
     time.sleep(2.0)
     shot("word_save_picker")
     if not save_in_system_picker():
-        shot("word_picker_stuck")
         raise AssertionError("Lưu file Word vào máy: không lái được bộ chọn nơi lưu của hệ thống (%s)" % picker)
     saved = wait_saved_docx(240)
     shot("word_saved")
@@ -561,10 +560,13 @@ def save_in_system_picker(pick=None, timeout=120):
     trong danh sách trước khi bấm Lưu (lưu đè, bấm OK khi được hỏi). Mỗi vòng đọc lại màn hình rồi làm đúng MỘT việc, vì bộ
     chọn nạp chậm ở lần mở đầu: nút Lưu tắt tới khi nạp xong thư mục, danh sách file hiện sau nút Lưu; API 24 mở ở "Recent"
     (không lưu vào đó được) nên phải mở ngăn kéo chọn Downloads; tiêu đề thanh công cụ cũng là chữ "Downloads" nên khi
-    ngăn kéo mở phải bấm đúng dòng của ngăn kéo."""
+    ngăn kéo mở phải bấm đúng dòng của ngăn kéo. Bộ chọn của API 24 có lúc tự mở bàn phím cho ô tên file: bàn phím che nút
+    Lưu mà cây giao diện vẫn báo nút ở chỗ cũ — bấm vào là trúng phím — nên ẩn bàn phím trước. Không xong thì đóng bộ chọn để
+    các bước sau không đỏ theo."""
     deadline = time.time() + timeout
     picked = pick is None
     stuck_since, patience = time.time(), 12
+    hides = 0
     steps = []
 
     def act(what, node):
@@ -575,6 +577,11 @@ def save_in_system_picker(pick=None, timeout=120):
         if top_activity() == "DocumentActivity":
             log("bộ chọn nơi lưu:", " → ".join(steps))
             return True
+        if hides < 4 and keyboard_shown():
+            steps.append("ẩn bàn phím")
+            hides += 1
+            back()
+            continue
         ns = [n for n in nodes(dump()) if bounds(n)]
 
         def by_id(rid):
@@ -618,6 +625,11 @@ def save_in_system_picker(pick=None, timeout=120):
                 continue
         time.sleep(1.0)
     log("bộ chọn nơi lưu KHÔNG xong:", " → ".join(steps) or "không bấm được gì")
+    shot("picker_stuck")
+    for _ in range(4):
+        if top_activity() == "DocumentActivity":
+            break
+        back()
     return False
 
 
@@ -1087,6 +1099,11 @@ def back():
     time.sleep(0.8)
 
 
+def keyboard_shown():
+    """Bàn phím ảo đang hiện (Quay lại lúc này chỉ ẩn bàn phím, không đóng màn hình)."""
+    return "mInputShown=true" in sh("dumpsys input_method | grep mInputShown")
+
+
 def crash_buffer():
     return adb("logcat", "-d", "-b", "crash", timeout=30).strip()
 
@@ -1420,7 +1437,6 @@ def t_save_pdf_overwrite():
     if picker is None:
         raise AssertionError("Lưu PDF: không mở bộ chọn nơi lưu")
     if not save_in_system_picker():
-        shot("pdf_picker_stuck")
         raise AssertionError("Không lái được bộ chọn nơi lưu của hệ thống (%s)" % picker)
     saved = wait_saved_docx(60, ".pdf", "Đang lưu PDF")
     if saved is None:
@@ -1444,7 +1460,6 @@ def t_save_pdf_overwrite():
     if wait_picker() is None:
         raise AssertionError("Lưu PDF lần hai: không mở bộ chọn nơi lưu")
     if not save_in_system_picker(pick=name):
-        shot("pdf_picker_stuck")
         raise AssertionError("Không chọn được file có sẵn %s để lưu đè trong bộ chọn nơi lưu" % name)
     wait_activity("DocumentActivity", 15)
     data2 = b""
@@ -3267,7 +3282,7 @@ def t_markup():
     tap(text="OK")
     time.sleep(1.5)
     shot("markup_text")
-    if "mInputShown=true" in sh("dumpsys input_method | grep mInputShown"):
+    if keyboard_shown():
         raise AssertionError("Bàn phím không ẩn sau khi đóng hộp thoại nhập chữ (che thanh công cụ)")
     tap(text="Thêm hình mờ")
     time.sleep(1.5)
