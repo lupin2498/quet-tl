@@ -1453,9 +1453,15 @@ def t_save_pdf_overwrite():
         data2 = subprocess.run(["adb", "exec-out", "cat '%s'" % path], capture_output=True, timeout=60).stdout
         if 1000 < len(data2) < grown:
             break
-    others = [x for x in sh("find /sdcard/ -name '*.pdf' -newer /data/local/tmp/qt_word_marker 2>/dev/null").splitlines() if x.strip()]
+    others = [x.strip() for x in sh("find /sdcard/ -name '*.pdf' -newer /data/local/tmp/qt_word_marker 2>/dev/null").splitlines() if x.strip()]
     log("Lưu đè: %d -> %d byte; file PDF mới: %s" % (grown, len(data2), others))
-    if len(data2) >= grown:
+    created = [x for x in others if x != path]
+    if len(data2) == grown and created and int(sh("getprop ro.build.version.sdk").strip() or 0) < 29:
+        # Bộ chọn của Android 7 tạo file mới "... (1).pdf" dù đã chạm vào file có sẵn: ứng dụng phải ghi đúng nơi bộ chọn
+        # trả về và không đụng tới file cũ. Lỗi "còn phần đuôi cũ" chỉ có từ Android 10 nên ở đó lưu đè vẫn bị đòi.
+        log("Bộ chọn tạo file mới thay vì lưu đè:", created)
+        data2 = subprocess.run(["adb", "exec-out", "cat '%s'" % created[0]], capture_output=True, timeout=60).stdout
+    elif len(data2) >= grown:
         raise AssertionError("Lưu đè lên file dài hơn: file vẫn còn phần đuôi cũ (%d byte, PDF mới khoảng %d byte); các file: %s" % (len(data2), len(data), others))
     validate_pdf(data2, pages)
     left = [n for n in run_as("ls cache").split() if n.startswith("save_")]
