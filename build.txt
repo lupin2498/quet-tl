@@ -1,0 +1,7 @@
+== biên dịch lõi sang JavaScript (gradle)
+== lấy bộ nhận dạng chữ (npm ci)
+
+added 14 packages in 1s
+dist: /home/runner/work/quet-tl/quet-tl/web/dist — 53 file, 8.59 MB (lưu sẵn trên máy có SIMD: 5.77 MB), phiên bản 1.7.1, bản dựng 9762001220
+zip:  /home/runner/work/quet-tl/quet-tl/web/build/QuetTaiLieu-1.7.1-pwa.zip — 4.00 MB, sha256 871f84c7aa4c8d01672e48f9debef7e052705dd79c1d70471ef33e5116dd0b51
+file bộ cài QuetTaiLieu-1.7.1-pwa.zip: 53 file của bản dựng + hướng dẫn + giấy phép, 4.00 MB

@@ -1,0 +1,380 @@
+PASS wd_bangthap: gói OOXML hợp lệ
+PASS wd_bangthap: bảng 1 có 3 cột x 2 hàng (các bảng trong file: [(3, 2), (2, 3)])
+PASS wd_bangthap: bảng 1 — ô gộp / viền đúng (6 ô)
+PASS wd_bangthap: bảng 1 — chữ trong từng ô đúng
+INFO wd_bangthap: bảng 1 — kiểu chữ trong ô đúng
+PASS wd_bangthap: bảng 2 có 2 cột x 3 hàng (các bảng trong file: [(3, 2), (2, 3)])
+PASS wd_bangthap: bảng 2 — ô gộp / viền đúng (6 ô)
+FAIL wd_bangthap: bảng 2 — chữ trong từng ô đúng: (0, 2): 'Chỉ nhánh' != 'Chi nhánh'
+INFO wd_bangthap: bảng 2 — kiểu chữ trong ô đúng
+PASS wd_bangthap: mọi dòng chữ ngoài bảng có mặt (8 dòng)
+INFO wd_bangthap: kiểu chữ (đậm / nghiêng / cỡ) của 8 khúc chữ đúng
+PASS wd_bangthap: hình (con dấu / chữ ký) được nhúng: 0 (đáp án có 0)
+PASS wd_bangthap: không hình nào nằm trong bảng
+PASS wd_bangthap: một section đúng khổ 595 x 842 pt, portrait ([(11906, 16838, 'portrait')])
+PASS wd_bangthap_blur: gói OOXML hợp lệ
+PASS wd_bangthap_blur: bảng 1 có 3 cột x 2 hàng (các bảng trong file: [(3, 2), (2, 3)])
+PASS wd_bangthap_blur: bảng 1 — ô gộp / viền đúng (6 ô)
+PASS wd_bangthap_blur: bảng 1 — chữ trong từng ô đúng
+INFO wd_bangthap_blur: bảng 1 — kiểu chữ trong ô đúng
+PASS wd_bangthap_blur: bảng 2 có 2 cột x 3 hàng (các bảng trong file: [(3, 2), (2, 3)])
+PASS wd_bangthap_blur: bảng 2 — ô gộp / viền đúng (6 ô)
+PASS wd_bangthap_blur: bảng 2 — chữ trong từng ô đúng
+INFO wd_bangthap_blur: bảng 2 — kiểu chữ trong ô đúng
+PASS wd_bangthap_blur: mọi dòng chữ ngoài bảng có mặt (8 dòng)
+INFO wd_bangthap_blur: kiểu chữ (đậm / nghiêng / cỡ) của 8 khúc chữ đúng
+PASS wd_bangthap_blur: hình (con dấu / chữ ký) được nhúng: 0 (đáp án có 0)
+PASS wd_bangthap_blur: không hình nào nằm trong bảng
+PASS wd_bangthap_blur: một section đúng khổ 595 x 842 pt, portrait ([(11906, 16838, 'portrait')])
+PASS wd_bangthap_skew: gói OOXML hợp lệ
+PASS wd_bangthap_skew: bảng 1 có 3 cột x 2 hàng (các bảng trong file: [(3, 2), (2, 3)])
+PASS wd_bangthap_skew: bảng 1 — ô gộp / viền đúng (6 ô)
+PASS wd_bangthap_skew: bảng 1 — chữ trong từng ô đúng
+INFO wd_bangthap_skew: bảng 1 — kiểu chữ trong ô đúng
+PASS wd_bangthap_skew: bảng 2 có 2 cột x 3 hàng (các bảng trong file: [(3, 2), (2, 3)])
+PASS wd_bangthap_skew: bảng 2 — ô gộp / viền đúng (6 ô)
+FAIL wd_bangthap_skew: bảng 2 — chữ trong từng ô đúng: (0, 2): 'Chỉ nhánh' != 'Chi nhánh'
+INFO wd_bangthap_skew: bảng 2 — kiểu chữ trong ô đúng
+PASS wd_bangthap_skew: mọi dòng chữ ngoài bảng có mặt (8 dòng)
+INFO wd_bangthap_skew: kiểu chữ (đậm / nghiêng / cỡ) của 8 khúc chữ đúng
+PASS wd_bangthap_skew: hình (con dấu / chữ ký) được nhúng: 0 (đáp án có 0)
+PASS wd_bangthap_skew: không hình nào nằm trong bảng
+PASS wd_bangthap_skew: một section đúng khổ 595 x 842 pt, portrait ([(11906, 16838, 'portrait')])
+PASS wd_bieumau: gói OOXML hợp lệ
+PASS wd_bieumau: bảng 1 có 7 cột x 10 hàng (các bảng trong file: [(1, 1), (7, 10)])
+PASS wd_bieumau: bảng 1 — ô gộp / viền đúng (65 ô)
+PASS wd_bieumau: bảng 1 — chữ trong từng ô đúng
+INFO wd_bieumau: bảng 1 — kiểu chữ trong ô đúng
+FAIL wd_bieumau: mọi dòng chữ ngoài bảng có mặt (11 dòng) — thiếu: Người phụ trách:… | Hình thức: Định kỳ Đột xuất Bàn giao
+INFO wd_bieumau: kiểu chữ (đậm / nghiêng / cỡ) của 14 khúc chữ đúng
+PASS wd_bieumau: hình (con dấu / chữ ký) được nhúng: 1 (đáp án có 1)
+PASS wd_bieumau: không hình nào nằm trong bảng
+PASS wd_bieumau: một section đúng khổ 595 x 842 pt, portrait ([(11906, 16838, 'portrait')])
+PASS wd_bieumau_blur: gói OOXML hợp lệ
+PASS wd_bieumau_blur: bảng 1 có 7 cột x 10 hàng (các bảng trong file: [(1, 1), (7, 10)])
+PASS wd_bieumau_blur: bảng 1 — ô gộp / viền đúng (65 ô)
+FAIL wd_bieumau_blur: bảng 1 — chữ trong từng ô đúng: (2, 0): 'Theo số sách' != 'Theo sổ sách'; (2, 8): 'S' != '3'
+INFO wd_bieumau_blur: bảng 1 — kiểu chữ trong ô đúng
+FAIL wd_bieumau_blur: mọi dòng chữ ngoài bảng có mặt (11 dòng) — thiếu: Người phụ trách:… | Thời điểm kiểm kê:… | Hình thức: Định kỳ Đột xuất Bàn giao
+INFO wd_bieumau_blur: kiểu chữ (đậm / nghiêng / cỡ) của 12 khúc chữ đúng — 2 lệch: 'Bộ phận sử dụng:': đậm=False nghiêng=False gạch chân=False cỡ=12.0, cần đậm=False nghiêng=False gạch chân=False cỡ=13.0; '..............................': đậm=False nghiêng=False gạch chân=False cỡ=12.0, cần đậm=False nghiêng=False gạch chân=False cỡ=13.0
+PASS wd_bieumau_blur: hình (con dấu / chữ ký) được nhúng: 2 (đáp án có 1)
+PASS wd_bieumau_blur: không hình nào nằm trong bảng
+PASS wd_bieumau_blur: một section đúng khổ 595 x 842 pt, portrait ([(11906, 16838, 'portrait')])
+PASS wd_bieumau_skew: gói OOXML hợp lệ
+PASS wd_bieumau_skew: bảng 1 có 7 cột x 10 hàng (các bảng trong file: [(1, 1), (7, 10)])
+PASS wd_bieumau_skew: bảng 1 — ô gộp / viền đúng (65 ô)
+FAIL wd_bieumau_skew: bảng 1 — chữ trong từng ô đúng: (2, 0): "'Theo sổ sách" != 'Theo sổ sách'; (1, 3): '[Ghế xoay lưng lưới' != 'Ghế xoay lưng lưới'; (6, 7): 'B Bảo trì' != 'Bảo trì'; (1, 9): 'Kế sắt chống cháy' != 'Két sắt chống cháy'
+INFO wd_bieumau_skew: bảng 1 — kiểu chữ trong ô đúng (2 lệch): (4, 1) 'Số lượng': đậm=False nghiêng=False cỡ=11.0, cần đậm=True nghiêng=False cỡ=11.0; (6, 7) 'Bảo trì': đậm=False nghiêng=False cỡ=9.5, cần đậm=False nghiêng=False cỡ=11.0
+FAIL wd_bieumau_skew: mọi dòng chữ ngoài bảng có mặt (11 dòng) — thiếu: Người phụ trách:… | Thời điểm kiểm kê:… | Hình thức: Định kỳ Đột xuất Bàn giao
+INFO wd_bieumau_skew: kiểu chữ (đậm / nghiêng / cỡ) của 12 khúc chữ đúng
+PASS wd_bieumau_skew: hình (con dấu / chữ ký) được nhúng: 2 (đáp án có 1)
+PASS wd_bieumau_skew: không hình nào nằm trong bảng
+PASS wd_bieumau_skew: một section đúng khổ 595 x 842 pt, portrait ([(11906, 16838, 'portrait')])
+PASS wd_congvan: gói OOXML hợp lệ
+PASS wd_congvan: bảng 1 có 5 cột x 7 hàng (các bảng trong file: [(5, 7)])
+PASS wd_congvan: bảng 1 — ô gộp / viền đúng (32 ô)
+PASS wd_congvan: bảng 1 — chữ trong từng ô đúng
+INFO wd_congvan: bảng 1 — kiểu chữ trong ô đúng
+FAIL wd_congvan: mọi dòng chữ ngoài bảng có mặt (18 dòng) — thiếu: CÔNG TY TNHH THIẾT BỊ MẪU CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM
+INFO wd_congvan: kiểu chữ (đậm / nghiêng / cỡ) của 21 khúc chữ đúng
+PASS wd_congvan: hình (con dấu / chữ ký) được nhúng: 1 (đáp án có 2)
+PASS wd_congvan: không hình nào nằm trong bảng
+PASS wd_congvan: một section đúng khổ 595 x 842 pt, portrait ([(11906, 16838, 'portrait')])
+PASS wd_congvan_blur: gói OOXML hợp lệ
+PASS wd_congvan_blur: bảng 1 có 5 cột x 7 hàng (các bảng trong file: [(5, 7)])
+PASS wd_congvan_blur: bảng 1 — ô gộp / viền đúng (32 ô)
+PASS wd_congvan_blur: bảng 1 — chữ trong từng ô đúng
+INFO wd_congvan_blur: bảng 1 — kiểu chữ trong ô đúng (1 lệch): (0, 0) 'TT': đậm=False nghiêng=False cỡ=12.0, cần đậm=True nghiêng=False cỡ=12.0
+FAIL wd_congvan_blur: mọi dòng chữ ngoài bảng có mặt (18 dòng) — thiếu: V/v kiểm kê thiết bị Hà Nội, ngày 14 tháng 11 năm 2026
+INFO wd_congvan_blur: kiểu chữ (đậm / nghiêng / cỡ) của 21 khúc chữ đúng
+PASS wd_congvan_blur: hình (con dấu / chữ ký) được nhúng: 1 (đáp án có 2)
+PASS wd_congvan_blur: không hình nào nằm trong bảng
+PASS wd_congvan_blur: một section đúng khổ 595 x 842 pt, portrait ([(11906, 16838, 'portrait')])
+PASS wd_congvan_ocr: gói OOXML hợp lệ
+PASS wd_congvan_ocr: bảng 1 có 5 cột x 7 hàng (các bảng trong file: [(5, 7)])
+PASS wd_congvan_ocr: bảng 1 — ô gộp / viền đúng (32 ô)
+PASS wd_congvan_ocr: bảng 1 — chữ trong từng ô đúng
+INFO wd_congvan_ocr: bảng 1 — kiểu chữ trong ô đúng
+FAIL wd_congvan_ocr: mọi dòng chữ ngoài bảng có mặt (18 dòng) — thiếu: CÔNG TY TNHH THIẾT BỊ MẪU CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM
+INFO wd_congvan_ocr: kiểu chữ (đậm / nghiêng / cỡ) của 21 khúc chữ đúng
+PASS wd_congvan_ocr: hình (con dấu / chữ ký) được nhúng: 1 (đáp án có 2)
+PASS wd_congvan_ocr: không hình nào nằm trong bảng
+PASS wd_congvan_ocr: một section đúng khổ 595 x 842 pt, portrait ([(11906, 16838, 'portrait')])
+PASS wd_congvan_skew: gói OOXML hợp lệ
+PASS wd_congvan_skew: bảng 1 có 5 cột x 7 hàng (các bảng trong file: [(5, 7)])
+PASS wd_congvan_skew: bảng 1 — ô gộp / viền đúng (32 ô)
+FAIL wd_congvan_skew: bảng 1 — chữ trong từng ô đúng: (0, 0): 'TỊ' != 'TT'; (4, 0): 'số lượng' != 'Số lượng'; (3, 2): 'Gái' != 'Cái'; (0, 3): '3.' != '3'
+INFO wd_congvan_skew: bảng 1 — kiểu chữ trong ô đúng
+FAIL wd_congvan_skew: mọi dòng chữ ngoài bảng có mặt (18 dòng) — thiếu: V/v kiểm kê thiết bị Hà Nội, ngày 14 tháng 11 năm 2026
+INFO wd_congvan_skew: kiểu chữ (đậm / nghiêng / cỡ) của 21 khúc chữ đúng
+PASS wd_congvan_skew: hình (con dấu / chữ ký) được nhúng: 1 (đáp án có 2)
+PASS wd_congvan_skew: không hình nào nằm trong bảng
+PASS wd_congvan_skew: một section đúng khổ 595 x 842 pt, portrait ([(11906, 16838, 'portrait')])
+PASS wd_dondien: gói OOXML hợp lệ
+PASS wd_dondien: bảng 1 có 5 cột x 4 hàng (các bảng trong file: [(5, 4)])
+PASS wd_dondien: bảng 1 — ô gộp / viền đúng (20 ô)
+PASS wd_dondien: bảng 1 — chữ trong từng ô đúng
+INFO wd_dondien: bảng 1 — kiểu chữ trong ô đúng
+FAIL wd_dondien: mọi dòng chữ ngoài bảng có mặt (15 dòng) — thiếu: Họ và tên:… | Ngày sinh:…Giới tính:… | Số điện thoại:‗Email:‗
+INFO wd_dondien: kiểu chữ (đậm / nghiêng / cỡ) của 14 khúc chữ đúng
+PASS wd_dondien: hình (con dấu / chữ ký) được nhúng: 0 (đáp án có 0)
+PASS wd_dondien: không hình nào nằm trong bảng
+PASS wd_dondien: một section đúng khổ 595 x 842 pt, portrait ([(11906, 16838, 'portrait')])
+PASS wd_dondien_blur: gói OOXML hợp lệ
+PASS wd_dondien_blur: bảng 1 có 5 cột x 4 hàng (các bảng trong file: [(5, 4)])
+PASS wd_dondien_blur: bảng 1 — ô gộp / viền đúng (20 ô)
+FAIL wd_dondien_blur: bảng 1 — chữ trong từng ô đúng: (3, 2): '7272' != '7.272'; (3, 3): '7777' != '7.777'
+INFO wd_dondien_blur: bảng 1 — kiểu chữ trong ô đúng
+FAIL wd_dondien_blur: mọi dòng chữ ngoài bảng có mặt (15 dòng) — thiếu: Họ và tên:… | Ngày sinh:…Giới tính:… | Số điện thoại:‗Email:‗
+INFO wd_dondien_blur: kiểu chữ (đậm / nghiêng / cỡ) của 16 khúc chữ đúng
+PASS wd_dondien_blur: hình (con dấu / chữ ký) được nhúng: 0 (đáp án có 0)
+PASS wd_dondien_blur: không hình nào nằm trong bảng
+PASS wd_dondien_blur: một section đúng khổ 595 x 842 pt, portrait ([(11906, 16838, 'portrait')])
+PASS wd_dondien_lech: gói OOXML hợp lệ
+PASS wd_dondien_lech: bảng 1 có 5 cột x 4 hàng (các bảng trong file: [(5, 4)])
+PASS wd_dondien_lech: bảng 1 — ô gộp / viền đúng (20 ô)
+PASS wd_dondien_lech: bảng 1 — chữ trong từng ô đúng
+INFO wd_dondien_lech: bảng 1 — kiểu chữ trong ô đúng
+FAIL wd_dondien_lech: mọi dòng chữ ngoài bảng có mặt (15 dòng) — thiếu: Họ và tên:… | Ngày sinh:…Giới tính:… | Số điện thoại:‗Email:‗
+INFO wd_dondien_lech: kiểu chữ (đậm / nghiêng / cỡ) của 14 khúc chữ đúng
+PASS wd_dondien_lech: hình (con dấu / chữ ký) được nhúng: 0 (đáp án có 0)
+PASS wd_dondien_lech: không hình nào nằm trong bảng
+PASS wd_dondien_lech: một section đúng khổ 595 x 842 pt, portrait ([(11906, 16838, 'portrait')])
+PASS wd_dondien_skew: gói OOXML hợp lệ
+PASS wd_dondien_skew: bảng 1 có 5 cột x 4 hàng (các bảng trong file: [(5, 4)])
+PASS wd_dondien_skew: bảng 1 — ô gộp / viền đúng (20 ô)
+FAIL wd_dondien_skew: bảng 1 — chữ trong từng ô đúng: (2, 3): '77/777' != '77/77'
+INFO wd_dondien_skew: bảng 1 — kiểu chữ trong ô đúng
+FAIL wd_dondien_skew: mọi dòng chữ ngoài bảng có mặt (15 dòng) — thiếu: Số điện thoại:‗Email:‗ | Nơi làm việc:‗ | Địa chỉ:…
+INFO wd_dondien_skew: kiểu chữ (đậm / nghiêng / cỡ) của 14 khúc chữ đúng
+PASS wd_dondien_skew: hình (con dấu / chữ ký) được nhúng: 0 (đáp án có 0)
+PASS wd_dondien_skew: không hình nào nằm trong bảng
+PASS wd_dondien_skew: một section đúng khổ 595 x 842 pt, portrait ([(11906, 16838, 'portrait')])
+PASS wd_ghichu: gói OOXML hợp lệ
+PASS wd_ghichu: mọi dòng chữ ngoài bảng có mặt (9 dòng)
+INFO wd_ghichu: kiểu chữ (đậm / nghiêng / cỡ) của 5 khúc chữ đúng
+PASS wd_ghichu: hình (con dấu / chữ ký) được nhúng: 0 (đáp án có 0)
+PASS wd_ghichu: không hình nào nằm trong bảng
+PASS wd_ghichu: một section đúng khổ 595 x 842 pt, portrait ([(11906, 16838, 'portrait')])
+PASS wd_ghichu_blur: gói OOXML hợp lệ
+PASS wd_ghichu_blur: mọi dòng chữ ngoài bảng có mặt (9 dòng)
+INFO wd_ghichu_blur: kiểu chữ (đậm / nghiêng / cỡ) của 5 khúc chữ đúng
+PASS wd_ghichu_blur: hình (con dấu / chữ ký) được nhúng: 0 (đáp án có 0)
+PASS wd_ghichu_blur: không hình nào nằm trong bảng
+PASS wd_ghichu_blur: một section đúng khổ 595 x 842 pt, portrait ([(11906, 16838, 'portrait')])
+PASS wd_ghichu_skew: gói OOXML hợp lệ
+FAIL wd_ghichu_skew: mọi dòng chữ ngoài bảng có mặt (9 dòng) — thiếu: Lưu ý ghi sổ theo dõi
+INFO wd_ghichu_skew: kiểu chữ (đậm / nghiêng / cỡ) của 5 khúc chữ đúng
+PASS wd_ghichu_skew: hình (con dấu / chữ ký) được nhúng: 0 (đáp án có 0)
+PASS wd_ghichu_skew: không hình nào nằm trong bảng
+PASS wd_ghichu_skew: một section đúng khổ 595 x 842 pt, portrait ([(11906, 16838, 'portrait')])
+PASS wd_hoadon: gói OOXML hợp lệ
+PASS wd_hoadon: bảng 1 có 6 cột x 12 hàng (các bảng trong file: [(6, 12)])
+PASS wd_hoadon: bảng 1 — ô gộp / viền đúng (72 ô)
+FAIL wd_hoadon: bảng 1 — chữ trong từng ô đúng: (0, 0): 'S6 TT' != 'Số TT'
+INFO (lệch, không tính) wd_hoadon: bảng 1 — kiểu chữ trong ô đúng (1 lệch): (1, 11) 'CỘNG:': đậm=False nghiêng=False cỡ=14.0, cần đậm=True nghiêng=False cỡ=13.0
+FAIL wd_hoadon: mọi dòng chữ ngoài bảng có mặt (10 dòng) — thiếu: HÓA ĐƠN BÁN LẺ Số:… | Tên khách hàng:…Bàn 7…ĐT:… | Ngày 24 tháng 8 năm 2026
+INFO (lệch, không tính) wd_hoadon: kiểu chữ (đậm / nghiêng / cỡ) của 7 khúc chữ đúng — 3 lệch: 'QUÁN CHÁO LÒNG MẪU': đậm=False nghiêng=False gạch chân=False cỡ=21.0, cần đậm=True nghiêng=False gạch chân=False cỡ=20.0; 'NGƯỜI NHẬN HÀNG': đậm=False nghiêng=False gạch chân=False cỡ=13.0, cần đậm=True nghiêng=False gạch chân=False cỡ=12.0; 'NGƯỜI LẬP PHIẾU': đậm=False nghiêng=False gạch chân=False cỡ=13.0, cần đậm=True nghiêng=False gạch chân=False cỡ=12.0
+PASS wd_hoadon: hình (con dấu / chữ ký) được nhúng: 1 (đáp án có 1)
+PASS wd_hoadon: không hình nào nằm trong bảng
+PASS wd_hoadon: một section đúng khổ 595 x 842 pt, portrait ([(11906, 16838, 'portrait')])
+PASS wd_hoadon_blur: gói OOXML hợp lệ
+PASS wd_hoadon_blur: bảng 1 có 6 cột x 12 hàng (các bảng trong file: [(6, 12)])
+PASS wd_hoadon_blur: bảng 1 — ô gộp / viền đúng (72 ô)
+FAIL wd_hoadon_blur: bảng 1 — chữ trong từng ô đúng: (3, 2): '-' != '2'
+INFO wd_hoadon_blur: bảng 1 — kiểu chữ trong ô đúng (1 lệch): (1, 11) 'CỘNG:': đậm=False nghiêng=False cỡ=13.0, cần đậm=True nghiêng=False cỡ=13.0
+FAIL wd_hoadon_blur: mọi dòng chữ ngoài bảng có mặt (10 dòng) — thiếu: HÓA ĐƠN BÁN LẺ Số:… | Tên khách hàng:…Bàn 7…ĐT:… | Cộng thành tiền (viết bằng chữ):…
+INFO (lệch, không tính) wd_hoadon_blur: kiểu chữ (đậm / nghiêng / cỡ) của 6 khúc chữ đúng — 3 lệch: 'QUÁN CHÁO LÒNG MẪU': đậm=False nghiêng=False gạch chân=False cỡ=21.0, cần đậm=True nghiêng=False gạch chân=False cỡ=20.0; 'NGƯỜI NHẬN HÀNG': đậm=False nghiêng=False gạch chân=False cỡ=13.0, cần đậm=True nghiêng=False gạch chân=False cỡ=12.0; 'NGƯỜI LẬP PHIẾU': đậm=False nghiêng=False gạch chân=False cỡ=13.0, cần đậm=True nghiêng=False gạch chân=False cỡ=12.0
+PASS wd_hoadon_blur: hình (con dấu / chữ ký) được nhúng: 2 (đáp án có 1)
+PASS wd_hoadon_blur: không hình nào nằm trong bảng
+PASS wd_hoadon_blur: một section đúng khổ 595 x 842 pt, portrait ([(11906, 16838, 'portrait')])
+PASS wd_hoadon_gop: gói OOXML hợp lệ
+PASS wd_hoadon_gop: bảng 1 có 6 cột x 12 hàng (các bảng trong file: [(6, 12)])
+PASS wd_hoadon_gop: bảng 1 — ô gộp / viền đúng (72 ô)
+FAIL wd_hoadon_gop: bảng 1 — chữ trong từng ô đúng: (0, 0): 'S6 TT' != 'Số TT'
+INFO (lệch, không tính) wd_hoadon_gop: bảng 1 — kiểu chữ trong ô đúng (1 lệch): (1, 11) 'CỘNG:': đậm=False nghiêng=False cỡ=14.0, cần đậm=True nghiêng=False cỡ=13.0
+FAIL wd_hoadon_gop: mọi dòng chữ ngoài bảng có mặt (10 dòng) — thiếu: HÓA ĐƠN BÁN LẺ Số:… | Tên khách hàng:…Bàn 7…ĐT:… | Ngày 24 tháng 8 năm 2026
+INFO (lệch, không tính) wd_hoadon_gop: kiểu chữ (đậm / nghiêng / cỡ) của 7 khúc chữ đúng — 3 lệch: 'QUÁN CHÁO LÒNG MẪU': đậm=False nghiêng=False gạch chân=False cỡ=21.0, cần đậm=True nghiêng=False gạch chân=False cỡ=20.0; 'NGƯỜI NHẬN HÀNG': đậm=False nghiêng=False gạch chân=False cỡ=13.0, cần đậm=True nghiêng=False gạch chân=False cỡ=12.0; 'NGƯỜI LẬP PHIẾU': đậm=False nghiêng=False gạch chân=False cỡ=13.0, cần đậm=True nghiêng=False gạch chân=False cỡ=12.0
+PASS wd_hoadon_gop: hình (con dấu / chữ ký) được nhúng: 1 (đáp án có 1)
+PASS wd_hoadon_gop: không hình nào nằm trong bảng
+PASS wd_hoadon_gop: một section đúng khổ 595 x 842 pt, portrait ([(11906, 16838, 'portrait')])
+PASS wd_hoadon_skew: gói OOXML hợp lệ
+PASS wd_hoadon_skew: bảng 1 có 6 cột x 12 hàng (các bảng trong file: [(6, 12)])
+PASS wd_hoadon_skew: bảng 1 — ô gộp / viền đúng (72 ô)
+FAIL wd_hoadon_skew: bảng 1 — chữ trong từng ô đúng: (0, 0): 'Số' != 'Số TT'; (2, 0): 'Đơ n vị ú nh' != 'Đơn vị tính'; (3, 0): 's lượng' != 'Số lượng'; (0, 1): '' != '1'
+INFO wd_hoadon_skew: bảng 1 — kiểu chữ trong ô đúng (2 lệch): (3, 0) 'Số lượng': đậm=False nghiêng=False cỡ=19.0, cần đậm=False nghiêng=False cỡ=12.0; (1, 11) 'CỘNG:': đậm=False nghiêng=False cỡ=13.5, cần đậm=True nghiêng=False cỡ=13.0
+FAIL wd_hoadon_skew: mọi dòng chữ ngoài bảng có mặt (10 dòng) — thiếu: HÓA ĐƠN BÁN LẺ Số:… | Tên khách hàng:…Bàn 7…ĐT:… | Địa chỉ:…
+INFO (lệch, không tính) wd_hoadon_skew: kiểu chữ (đậm / nghiêng / cỡ) của 6 khúc chữ đúng — 3 lệch: 'QUÁN CHÁO LÒNG MẪU': đậm=False nghiêng=False gạch chân=False cỡ=21.0, cần đậm=True nghiêng=False gạch chân=False cỡ=20.0; 'NGƯỜI NHẬN HÀNG': đậm=False nghiêng=False gạch chân=False cỡ=13.0, cần đậm=True nghiêng=False gạch chân=False cỡ=12.0; 'NGƯỜI LẬP PHIẾU': đậm=False nghiêng=False gạch chân=False cỡ=13.0, cần đậm=True nghiêng=False gạch chân=False cỡ=12.0
+PASS wd_hoadon_skew: hình (con dấu / chữ ký) được nhúng: 1 (đáp án có 1)
+PASS wd_hoadon_skew: không hình nào nằm trong bảng
+PASS wd_hoadon_skew: một section đúng khổ 595 x 842 pt, portrait ([(11906, 16838, 'portrait')])
+PASS wd_maychu: gói OOXML hợp lệ
+PASS wd_maychu: bảng 1 có 3 cột x 3 hàng (các bảng trong file: [(3, 3), (6, 4)])
+PASS wd_maychu: bảng 1 — ô gộp / viền đúng (9 ô)
+FAIL wd_maychu: bảng 1 — chữ trong từng ô đúng: (1, 1): 'Lập danh mục, dán nhân tài sản' != 'Lập danh mục, dán nhãn tài sản'
+INFO wd_maychu: bảng 1 — kiểu chữ trong ô đúng
+PASS wd_maychu: bảng 2 có 6 cột x 4 hàng (các bảng trong file: [(3, 3), (6, 4)])
+PASS wd_maychu: bảng 2 — ô gộp / viền đúng (24 ô)
+FAIL wd_maychu: bảng 2 — chữ trong từng ô đúng: (3, 3): '1N' != 'IN'
+INFO wd_maychu: bảng 2 — kiểu chữ trong ô đúng
+FAIL wd_maychu: mọi dòng chữ ngoài bảng có mặt (24 dòng) — thiếu: Thực hiện kế hoạch kiểm kê tài sản năm 2026 của Công ty, phòng | Thực hiện kế hoạch kiểm kê tài sản năm 2026 của Công ty, | Phòng Hành chính xin cam đoan số liệu nêu trên là đúng với
+INFO wd_maychu: kiểu chữ (đậm / nghiêng / cỡ) của 21 khúc chữ đúng
+PASS wd_maychu: hình (con dấu / chữ ký) được nhúng: 0 (đáp án có 0)
+PASS wd_maychu: không hình nào nằm trong bảng
+PASS wd_maychu: một section đúng khổ 595 x 842 pt, portrait ([(11906, 16838, 'portrait')])
+PASS wd_maychu_blur: gói OOXML hợp lệ
+PASS wd_maychu_blur: bảng 1 có 3 cột x 3 hàng (các bảng trong file: [(3, 3), (6, 4)])
+PASS wd_maychu_blur: bảng 1 — ô gộp / viền đúng (9 ô)
+FAIL wd_maychu_blur: bảng 1 — chữ trong từng ô đúng: (1, 1): 'Lập danh mục, dán nhân tài sản' != 'Lập danh mục, dán nhãn tài sản'
+INFO wd_maychu_blur: bảng 1 — kiểu chữ trong ô đúng
+PASS wd_maychu_blur: bảng 2 có 6 cột x 4 hàng (các bảng trong file: [(3, 3), (6, 4)])
+PASS wd_maychu_blur: bảng 2 — ô gộp / viền đúng (24 ô)
+FAIL wd_maychu_blur: bảng 2 — chữ trong từng ô đúng: (3, 0): 'Chỉ' != 'Chi'; (5, 0): 'Kko' != 'Kho'; (3, 3): '1N' != 'IN'
+INFO (lệch, không tính) wd_maychu_blur: bảng 2 — kiểu chữ trong ô đúng (3 lệch): (2, 0) 'Thu': đậm=False nghiêng=False cỡ=13.5, cần đậm=True nghiêng=False cỡ=12.0; (3, 0) 'Chi': đậm=False nghiêng=False cỡ=13.5, cần đậm=True nghiêng=False cỡ=12.0; (4, 0) 'Vay': đậm=False nghiêng=False cỡ=13.5, cần đậm=True nghiêng=False cỡ=12.0
+FAIL wd_maychu_blur: mọi dòng chữ ngoài bảng có mặt (24 dòng) — thiếu: Thực hiện kế hoạch kiểm kê tài sản năm 2026 của Công ty, phòng | Thực hiện kế hoạch kiểm kê tài sản năm 2026 của Công ty, | Phòng Hành chính xin cam đoan số liệu nêu trên là đúng với
+INFO wd_maychu_blur: kiểu chữ (đậm / nghiêng / cỡ) của 21 khúc chữ đúng
+PASS wd_maychu_blur: hình (con dấu / chữ ký) được nhúng: 0 (đáp án có 0)
+PASS wd_maychu_blur: không hình nào nằm trong bảng
+PASS wd_maychu_blur: một section đúng khổ 595 x 842 pt, portrait ([(11906, 16838, 'portrait')])
+PASS wd_maychu_skew: gói OOXML hợp lệ
+PASS wd_maychu_skew: bảng 1 có 3 cột x 3 hàng (các bảng trong file: [(3, 3), (6, 4)])
+PASS wd_maychu_skew: bảng 1 — ô gộp / viền đúng (9 ô)
+FAIL wd_maychu_skew: bảng 1 — chữ trong từng ô đúng: (1, 1): 'Lập danh mục, dán nhân tài sản' != 'Lập danh mục, dán nhãn tài sản'
+INFO wd_maychu_skew: bảng 1 — kiểu chữ trong ô đúng
+PASS wd_maychu_skew: bảng 2 có 6 cột x 4 hàng (các bảng trong file: [(3, 3), (6, 4)])
+PASS wd_maychu_skew: bảng 2 — ô gộp / viền đúng (24 ô)
+FAIL wd_maychu_skew: bảng 2 — chữ trong từng ô đúng: (3, 3): '1N' != 'IN'
+INFO wd_maychu_skew: bảng 2 — kiểu chữ trong ô đúng
+FAIL wd_maychu_skew: mọi dòng chữ ngoài bảng có mặt (24 dòng) — thiếu: bị đang sử dụng tại văn phòng. Kết quả cho thấy phần lớn thiết bị còn | Thực hiện kế hoạch kiểm kê tài sản năm 2026 của Công ty, | Phòng Hành chính xin cam đoan số liệu nêu trên là đúng với
+INFO wd_maychu_skew: kiểu chữ (đậm / nghiêng / cỡ) của 21 khúc chữ đúng
+PASS wd_maychu_skew: hình (con dấu / chữ ký) được nhúng: 0 (đáp án có 0)
+PASS wd_maychu_skew: không hình nào nằm trong bảng
+PASS wd_maychu_skew: một section đúng khổ 595 x 842 pt, portrait ([(11906, 16838, 'portrait')])
+PASS wd_ngang: gói OOXML hợp lệ
+PASS wd_ngang: bảng 1 có 9 cột x 11 hàng (các bảng trong file: [(9, 11)])
+PASS wd_ngang: bảng 1 — ô gộp / viền đúng (96 ô)
+FAIL wd_ngang: bảng 1 — chữ trong từng ô đúng: (0, 3): '3:' != '3'
+INFO wd_ngang: bảng 1 — kiểu chữ trong ô đúng
+PASS wd_ngang: mọi dòng chữ ngoài bảng có mặt (10 dòng)
+INFO wd_ngang: kiểu chữ (đậm / nghiêng / cỡ) của 12 khúc chữ đúng
+PASS wd_ngang: hình (con dấu / chữ ký) được nhúng: 0 (đáp án có 0)
+PASS wd_ngang: không hình nào nằm trong bảng
+PASS wd_ngang: một section đúng khổ 842 x 595 pt, landscape ([(16838, 11906, 'landscape')])
+PASS wd_ngang_blur: gói OOXML hợp lệ
+PASS wd_ngang_blur: bảng 1 có 9 cột x 11 hàng (các bảng trong file: [(9, 11)])
+PASS wd_ngang_blur: bảng 1 — ô gộp / viền đúng (96 ô)
+PASS wd_ngang_blur: bảng 1 — chữ trong từng ô đúng
+INFO wd_ngang_blur: bảng 1 — kiểu chữ trong ô đúng
+FAIL wd_ngang_blur: mọi dòng chữ ngoài bảng có mặt (10 dòng) — thiếu: - Lưu: VT, HC.
+INFO wd_ngang_blur: kiểu chữ (đậm / nghiêng / cỡ) của 11 khúc chữ đúng
+PASS wd_ngang_blur: hình (con dấu / chữ ký) được nhúng: 0 (đáp án có 0)
+PASS wd_ngang_blur: không hình nào nằm trong bảng
+PASS wd_ngang_blur: một section đúng khổ 842 x 595 pt, landscape ([(16838, 11906, 'landscape')])
+PASS wd_ngang_skew: gói OOXML hợp lệ
+PASS wd_ngang_skew: bảng 1 có 9 cột x 11 hàng (các bảng trong file: [(9, 11)])
+PASS wd_ngang_skew: bảng 1 — ô gộp / viền đúng (96 ô)
+FAIL wd_ngang_skew: bảng 1 — chữ trong từng ô đúng: (6, 0): 'Thành tin' != 'Thành tiền'; (1, 1): 'kiểu in laser khổ A4' != 'Máy in laser khổ A4'; (8, 3): 'JPang dùng' != 'Đang dùng'; (4, 7): 'ñ' != '8'
+INFO wd_ngang_skew: bảng 1 — kiểu chữ trong ô đúng
+FAIL wd_ngang_skew: mọi dòng chữ ngoài bảng có mặt (10 dòng) — thiếu: - Lưu: VT, HC.
+INFO wd_ngang_skew: kiểu chữ (đậm / nghiêng / cỡ) của 11 khúc chữ đúng
+PASS wd_ngang_skew: hình (con dấu / chữ ký) được nhúng: 0 (đáp án có 0)
+PASS wd_ngang_skew: không hình nào nằm trong bảng
+PASS wd_ngang_skew: một section đúng khổ 842 x 595 pt, landscape ([(16838, 11906, 'landscape')])
+PASS wd_tungan: gói OOXML hợp lệ
+PASS wd_tungan: bảng 1 có 6 cột x 7 hàng (các bảng trong file: [(6, 7), (6, 7), (6, 7)])
+PASS wd_tungan: bảng 1 — ô gộp / viền đúng (42 ô)
+FAIL wd_tungan: bảng 1 — chữ trong từng ô đúng: (0, 0): 'cccp' != 'CCCD'; (1, 0): 'Cccc' != 'CCC'; (2, 0): 'Co' != 'CO'; (0, 1): 'Ccc' != 'CCC'
+INFO (lệch, không tính) wd_tungan: bảng 1 — kiểu chữ trong ô đúng (1 lệch): (0, 2) 'COC': đậm=True nghiêng=False cỡ=13.0, cần đậm=False nghiêng=False cỡ=11.0
+PASS wd_tungan: bảng 2 có 6 cột x 7 hàng (các bảng trong file: [(6, 7), (6, 7), (6, 7)])
+PASS wd_tungan: bảng 2 — ô gộp / viền đúng (42 ô)
+FAIL wd_tungan: bảng 2 — chữ trong từng ô đúng: (2, 0): 'co' != 'CO'; (1, 2): 'co' != 'CO'; (4, 3): 'LÕI' != 'LỖI'; (0, 4): 'co' != 'CQ'
+INFO wd_tungan: bảng 2 — kiểu chữ trong ô đúng
+PASS wd_tungan: bảng 3 có 6 cột x 7 hàng (các bảng trong file: [(6, 7), (6, 7), (6, 7)])
+PASS wd_tungan: bảng 3 — ô gộp / viền đúng (42 ô)
+FAIL wd_tungan: bảng 3 — chữ trong từng ô đúng: (4, 3): 'LÕI' != 'LỖI'; (0, 4): 'CcQ' != 'CQ'; (5, 6): 'Ồn' != 'Ổn'
+INFO wd_tungan: bảng 3 — kiểu chữ trong ô đúng
+PASS wd_tungan: mọi dòng chữ ngoài bảng có mặt (14 dòng)
+INFO wd_tungan: kiểu chữ (đậm / nghiêng / cỡ) của 14 khúc chữ đúng
+PASS wd_tungan: hình (con dấu / chữ ký) được nhúng: 0 (đáp án có 0)
+PASS wd_tungan: không hình nào nằm trong bảng
+PASS wd_tungan: một section đúng khổ 595 x 842 pt, portrait ([(11906, 16838, 'portrait')])
+PASS wd_tungan_blur: gói OOXML hợp lệ
+PASS wd_tungan_blur: bảng 1 có 6 cột x 7 hàng (các bảng trong file: [(6, 7), (6, 7), (6, 7)])
+PASS wd_tungan_blur: bảng 1 — ô gộp / viền đúng (42 ô)
+FAIL wd_tungan_blur: bảng 1 — chữ trong từng ô đúng: (0, 0): 'cccp' != 'CCCD'; (1, 0): 'ccc' != 'CCC'; (0, 1): 'ccc' != 'CCC'; (2, 1): 'coc' != 'COC'
+INFO wd_tungan_blur: bảng 1 — kiểu chữ trong ô đúng
+PASS wd_tungan_blur: bảng 2 có 6 cột x 7 hàng (các bảng trong file: [(6, 7), (6, 7), (6, 7)])
+PASS wd_tungan_blur: bảng 2 — ô gộp / viền đúng (42 ô)
+FAIL wd_tungan_blur: bảng 2 — chữ trong từng ô đúng: (1, 0): 'ccc' != 'CCC'; (2, 0): 'co' != 'CO'; (0, 1): 'ccc' != 'CCC'; (2, 1): 'coc' != 'COC'
+INFO wd_tungan_blur: bảng 2 — kiểu chữ trong ô đúng
+PASS wd_tungan_blur: bảng 3 có 6 cột x 7 hàng (các bảng trong file: [(6, 7), (6, 7), (6, 7)])
+PASS wd_tungan_blur: bảng 3 — ô gộp / viền đúng (42 ô)
+FAIL wd_tungan_blur: bảng 3 — chữ trong từng ô đúng: (1, 0): 'ccc' != 'CCC'; (0, 1): 'ccc' != 'CCC'; (1, 1): '' != 'CCCD'; (2, 1): 'CÓC' != 'COC'
+INFO wd_tungan_blur: bảng 3 — kiểu chữ trong ô đúng
+PASS wd_tungan_blur: mọi dòng chữ ngoài bảng có mặt (14 dòng)
+INFO wd_tungan_blur: kiểu chữ (đậm / nghiêng / cỡ) của 14 khúc chữ đúng
+PASS wd_tungan_blur: hình (con dấu / chữ ký) được nhúng: 0 (đáp án có 0)
+PASS wd_tungan_blur: không hình nào nằm trong bảng
+PASS wd_tungan_blur: một section đúng khổ 595 x 842 pt, portrait ([(11906, 16838, 'portrait')])
+PASS wd_tungan_dong: gói OOXML hợp lệ
+PASS wd_tungan_dong: bảng 1 có 6 cột x 7 hàng (các bảng trong file: [(6, 7), (6, 7), (6, 7)])
+PASS wd_tungan_dong: bảng 1 — ô gộp / viền đúng (42 ô)
+FAIL wd_tungan_dong: bảng 1 — chữ trong từng ô đúng: (0, 0): 'cccp' != 'CCCD'; (1, 0): 'Cccc' != 'CCC'; (2, 0): 'Co' != 'CO'; (0, 1): 'Ccc' != 'CCC'
+INFO (lệch, không tính) wd_tungan_dong: bảng 1 — kiểu chữ trong ô đúng (1 lệch): (0, 2) 'COC': đậm=True nghiêng=False cỡ=13.0, cần đậm=False nghiêng=False cỡ=11.0
+PASS wd_tungan_dong: bảng 2 có 6 cột x 7 hàng (các bảng trong file: [(6, 7), (6, 7), (6, 7)])
+PASS wd_tungan_dong: bảng 2 — ô gộp / viền đúng (42 ô)
+FAIL wd_tungan_dong: bảng 2 — chữ trong từng ô đúng: (2, 0): 'co' != 'CO'; (1, 2): 'co' != 'CO'; (4, 3): 'LÕI' != 'LỖI'; (0, 4): 'co' != 'CQ'
+INFO wd_tungan_dong: bảng 2 — kiểu chữ trong ô đúng
+PASS wd_tungan_dong: bảng 3 có 6 cột x 7 hàng (các bảng trong file: [(6, 7), (6, 7), (6, 7)])
+PASS wd_tungan_dong: bảng 3 — ô gộp / viền đúng (42 ô)
+FAIL wd_tungan_dong: bảng 3 — chữ trong từng ô đúng: (4, 3): 'LÕI' != 'LỖI'; (0, 4): 'CcQ' != 'CQ'; (5, 6): 'Ồn' != 'Ổn'
+INFO wd_tungan_dong: bảng 3 — kiểu chữ trong ô đúng
+PASS wd_tungan_dong: mọi dòng chữ ngoài bảng có mặt (14 dòng)
+INFO wd_tungan_dong: kiểu chữ (đậm / nghiêng / cỡ) của 14 khúc chữ đúng
+PASS wd_tungan_dong: hình (con dấu / chữ ký) được nhúng: 0 (đáp án có 0)
+PASS wd_tungan_dong: không hình nào nằm trong bảng
+PASS wd_tungan_dong: một section đúng khổ 595 x 842 pt, portrait ([(11906, 16838, 'portrait')])
+PASS wd_tungan_skew: gói OOXML hợp lệ
+PASS wd_tungan_skew: bảng 1 có 6 cột x 7 hàng (các bảng trong file: [(6, 7), (6, 7), (6, 7)])
+PASS wd_tungan_skew: bảng 1 — ô gộp / viền đúng (42 ô)
+FAIL wd_tungan_skew: bảng 1 — chữ trong từng ô đúng: (0, 0): 'cccp' != 'CCCD'; (1, 0): 'ccc' != 'CCC'; (2, 0): 'co' != 'CO'; (4, 0): 'LẼ' != 'LỄ'
+INFO wd_tungan_skew: bảng 1 — kiểu chữ trong ô đúng
+PASS wd_tungan_skew: bảng 2 có 6 cột x 7 hàng (các bảng trong file: [(6, 7), (6, 7), (6, 7)])
+PASS wd_tungan_skew: bảng 2 — ô gộp / viền đúng (42 ô)
+FAIL wd_tungan_skew: bảng 2 — chữ trong từng ô đúng: (0, 0): 'cccpb' != 'CCCD'; (1, 0): 'ccc' != 'CCC'; (2, 0): 'co' != 'CO'; (2, 1): 'Ccoc' != 'COC'
+INFO wd_tungan_skew: bảng 2 — kiểu chữ trong ô đúng (1 lệch): (0, 0) 'CCCD': đậm=True nghiêng=False cỡ=11.5, cần đậm=False nghiêng=False cỡ=12.0
+PASS wd_tungan_skew: bảng 3 có 6 cột x 7 hàng (các bảng trong file: [(6, 7), (6, 7), (6, 7)])
+PASS wd_tungan_skew: bảng 3 — ô gộp / viền đúng (42 ô)
+FAIL wd_tungan_skew: bảng 3 — chữ trong từng ô đúng: (2, 0): 'co' != 'CO'; (1, 3): 'VY' != 'VAY'; (4, 3): 'LÕI' != 'LỖI'
+INFO wd_tungan_skew: bảng 3 — kiểu chữ trong ô đúng
+PASS wd_tungan_skew: mọi dòng chữ ngoài bảng có mặt (14 dòng)
+INFO wd_tungan_skew: kiểu chữ (đậm / nghiêng / cỡ) của 14 khúc chữ đúng
+PASS wd_tungan_skew: hình (con dấu / chữ ký) được nhúng: 0 (đáp án có 0)
+PASS wd_tungan_skew: không hình nào nằm trong bảng
+PASS wd_tungan_skew: một section đúng khổ 595 x 842 pt, portrait ([(11906, 16838, 'portrait')])
+PASS wd_vanban: gói OOXML hợp lệ
+FAIL wd_vanban: mọi dòng chữ ngoài bảng có mặt (19 dòng) — thiếu: (Ban hành kèm theo Quyết định số 45/QĐ-TBM ngày 02 tháng 01 năm 2026) | chính và các chi nhánh của Công ty. | Mọi vướng mắc trong quá trình thực hiện đề nghị phản ánh về phòng Hành chính.
+INFO wd_vanban: kiểu chữ (đậm / nghiêng / cỡ) của 16 khúc chữ đúng
+PASS wd_vanban: hình (con dấu / chữ ký) được nhúng: 0 (đáp án có 0)
+PASS wd_vanban: không hình nào nằm trong bảng
+PASS wd_vanban: một section đúng khổ 595 x 842 pt, portrait ([(11906, 16838, 'portrait')])
+PASS wd_vanban_blur: gói OOXML hợp lệ
+FAIL wd_vanban_blur: mọi dòng chữ ngoài bảng có mặt (19 dòng) — thiếu: (Ban hành kèm theo Quyết định số 45/QĐ-TBM ngày 02 tháng 01 năm 2026) | chính và các chi nhánh của Công ty. | Điều 3. Kiểm kê định kỳ
+INFO wd_vanban_blur: kiểu chữ (đậm / nghiêng / cỡ) của 15 khúc chữ đúng
+PASS wd_vanban_blur: hình (con dấu / chữ ký) được nhúng: 1 (đáp án có 0)
+PASS wd_vanban_blur: không hình nào nằm trong bảng
+PASS wd_vanban_blur: một section đúng khổ 595 x 842 pt, portrait ([(11906, 16838, 'portrait')])
+PASS wd_vanban_ocr: gói OOXML hợp lệ
+FAIL wd_vanban_ocr: mọi dòng chữ ngoài bảng có mặt (19 dòng) — thiếu: (Ban hành kèm theo Quyết định số 45/QĐ-TBM ngày 02 tháng 01 năm 2026) | chính và các chi nhánh của Công ty. | Mọi vướng mắc trong quá trình thực hiện đề nghị phản ánh về phòng Hành chính.
+INFO wd_vanban_ocr: kiểu chữ (đậm / nghiêng / cỡ) của 16 khúc chữ đúng
+PASS wd_vanban_ocr: hình (con dấu / chữ ký) được nhúng: 0 (đáp án có 0)
+PASS wd_vanban_ocr: không hình nào nằm trong bảng
+PASS wd_vanban_ocr: một section đúng khổ 595 x 842 pt, portrait ([(11906, 16838, 'portrait')])
+PASS wd_vanban_skew: gói OOXML hợp lệ
+FAIL wd_vanban_skew: mọi dòng chữ ngoài bảng có mặt (19 dòng) — thiếu: chính và các chi nhánh của Công ty. | Điều 3. Kiểm kê định kỳ
+INFO wd_vanban_skew: kiểu chữ (đậm / nghiêng / cỡ) của 17 khúc chữ đúng
+PASS wd_vanban_skew: hình (con dấu / chữ ký) được nhúng: 0 (đáp án có 0)
+PASS wd_vanban_skew: không hình nào nằm trong bảng
+PASS wd_vanban_skew: một section đúng khổ 595 x 842 pt, portrait ([(11906, 16838, 'portrait')])
+PASS có trang để kiểm tra (35)
+KẾT QUẢ KIỂM TRA WORD: 302 kiểm tra, 56 lỗi

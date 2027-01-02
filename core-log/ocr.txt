@@ -1,0 +1,107 @@
+Estimating resolution as 270
+wd_bangthap 1556x2200: 142 từ (+0 nhận dạng lại) -> 20 dòng, 2 bảng, 0 hình
+Estimating resolution as 271
+Estimating resolution as 247
+wd_bangthap_blur 1556x2200: 142 từ (+1 nhận dạng lại) -> 20 dòng, 2 bảng, 0 hình
+Estimating resolution as 270
+wd_bangthap_skew 1556x2200: 143 từ (+0 nhận dạng lại) -> 20 dòng, 2 bảng, 0 hình
+Estimating resolution as 254
+Estimating resolution as 250
+wd_bieumau 1556x2200: 179 từ (+8 nhận dạng lại) -> 70 dòng, 2 bảng, 1 hình
+Estimating resolution as 255
+Estimating resolution as 301
+wd_bieumau_blur 1556x2200: 178 từ (+18 nhận dạng lại) -> 70 dòng, 2 bảng, 2 hình
+Estimating resolution as 261
+Estimating resolution as 254
+wd_bieumau_skew 1556x2200: 190 từ (+10 nhận dạng lại) -> 70 dòng, 2 bảng, 2 hình
+Estimating resolution as 279
+Estimating resolution as 258
+wd_congvan 1556x2200: 280 từ (+4 nhận dạng lại) -> 52 dòng, 1 bảng, 1 hình
+Estimating resolution as 281
+Estimating resolution as 263
+Estimating resolution as 263
+Estimating resolution as 263
+wd_congvan_blur 1556x2200: 280 từ (+1 nhận dạng lại) -> 50 dòng, 1 bảng, 1 hình
+Estimating resolution as 279
+Estimating resolution as 258
+wd_congvan_ocr 1556x2200: 280 từ (+4 nhận dạng lại) -> 52 dòng, 1 bảng, 1 hình
+Estimating resolution as 284
+Estimating resolution as 267
+wd_congvan_skew 1556x2200: 284 từ (+1 nhận dạng lại) -> 51 dòng, 1 bảng, 1 hình
+Estimating resolution as 281
+Estimating resolution as 263
+wd_dondien 1556x2200: 107 từ (+1 nhận dạng lại) -> 35 dòng, 1 bảng, 0 hình
+Estimating resolution as 281
+Estimating resolution as 259
+wd_dondien_blur 1556x2200: 93 từ (+9 nhận dạng lại) -> 35 dòng, 1 bảng, 0 hình
+Estimating resolution as 281
+Estimating resolution as 263
+wd_dondien_lech 1556x2200: 107 từ (+1 nhận dạng lại) -> 35 dòng, 1 bảng, 0 hình
+Estimating resolution as 283
+Estimating resolution as 253
+wd_dondien_skew 1556x2200: 100 từ (+2 nhận dạng lại) -> 35 dòng, 1 bảng, 0 hình
+Estimating resolution as 352
+wd_ghichu 1556x2200: 78 từ (+0 nhận dạng lại) -> 9 dòng, 0 bảng, 0 hình
+Estimating resolution as 356
+wd_ghichu_blur 1556x2200: 78 từ (+0 nhận dạng lại) -> 9 dòng, 0 bảng, 0 hình
+Estimating resolution as 354
+wd_ghichu_skew 1556x2200: 78 từ (+0 nhận dạng lại) -> 9 dòng, 0 bảng, 0 hình
+Estimating resolution as 407
+Estimating resolution as 390
+wd_hoadon 1556x2200: 108 từ (+26 nhận dạng lại) -> 56 dòng, 1 bảng, 1 hình
+Estimating resolution as 419
+Estimating resolution as 305
+wd_hoadon_blur 1556x2200: 95 từ (+30 nhận dạng lại) -> 56 dòng, 1 bảng, 2 hình
+Estimating resolution as 407
+Estimating resolution as 390
+wd_hoadon_gop 1556x2200: 108 từ (+26 nhận dạng lại) -> 56 dòng, 1 bảng, 1 hình
+Estimating resolution as 428
+Estimating resolution as 409
+wd_hoadon_skew 1556x2200: 136 từ (+19 nhận dạng lại) -> 52 dòng, 1 bảng, 1 hình
+Estimating resolution as 264
+wd_maychu 1556x2200: 355 từ (+0 nhận dạng lại) -> 61 dòng, 2 bảng, 0 hình
+Estimating resolution as 264
+Estimating resolution as 260
+wd_maychu_blur 1556x2200: 354 từ (+14 nhận dạng lại) -> 61 dòng, 2 bảng, 0 hình
+Estimating resolution as 268
+wd_maychu_skew 1556x2200: 356 từ (+0 nhận dạng lại) -> 61 dòng, 2 bảng, 0 hình
+Estimating resolution as 260
+wd_ngang 2200x1556: 230 từ (+0 nhận dạng lại) -> 102 dòng, 1 bảng, 0 hình
+Estimating resolution as 261
+wd_ngang_blur 2200x1556: 230 từ (+0 nhận dạng lại) -> 102 dòng, 1 bảng, 0 hình
+Estimating resolution as 272
+Estimating resolution as 269
+wd_ngang_skew 2200x1556: 245 từ (+14 nhận dạng lại) -> 102 dòng, 1 bảng, 0 hình
+Estimating resolution as 288
+Estimating resolution as 273
+wd_tungan 1556x2200: 318 từ (+6 nhận dạng lại) -> 140 dòng, 3 bảng, 0 hình
+Estimating resolution as 288
+Estimating resolution as 290
+wd_tungan_blur 1556x2200: 318 từ (+15 nhận dạng lại) -> 139 dòng, 3 bảng, 0 hình
+Estimating resolution as 288
+Estimating resolution as 273
+wd_tungan_dong 1556x2200: 318 từ (+6 nhận dạng lại) -> 140 dòng, 3 bảng, 0 hình
+Estimating resolution as 291
+Estimating resolution as 284
+wd_tungan_skew 1556x2200: 332 từ (+5 nhận dạng lại) -> 139 dòng, 3 bảng, 0 hình
+Estimating resolution as 300
+Estimating resolution as 263
+Estimating resolution as 263
+Estimating resolution as 263
+wd_vanban 1556x2200: 216 từ (+1 nhận dạng lại) -> 19 dòng, 0 bảng, 0 hình
+Estimating resolution as 300
+Estimating resolution as 263
+Estimating resolution as 263
+Estimating resolution as 263
+wd_vanban_blur 1556x2200: 216 từ (+1 nhận dạng lại) -> 18 dòng, 0 bảng, 1 hình
+Estimating resolution as 300
+Estimating resolution as 263
+Estimating resolution as 263
+Estimating resolution as 263
+wd_vanban_ocr 1556x2200: 216 từ (+1 nhận dạng lại) -> 19 dòng, 0 bảng, 0 hình
+Estimating resolution as 301
+Estimating resolution as 263
+Estimating resolution as 263
+Estimating resolution as 263
+wd_vanban_skew 1556x2200: 216 từ (+1 nhận dạng lại) -> 19 dòng, 0 bảng, 0 hình
+Tesseract.js (vie): 35 trang, 7106 từ (+225), khởi động 171 ms, nhận dạng 1587 ms/trang, dàn trang 632 ms/trang, sửa chính tả bật (7096 âm tiết)

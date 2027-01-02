@@ -1,0 +1,2 @@
+Java (sửa chính tả): 107 trang, 1358 dòng, 364 dòng có sửa, 0 dòng sửa lại vẫn đổi, 245 ms
+Java (Word): 60 trang x 3 khổ giấy, phân tích 30550 ms, cắt hình 473 ms, document.xml 356 ms

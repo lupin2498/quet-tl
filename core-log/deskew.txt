@@ -1,0 +1,1 @@
+Đo góc nghiêng: 35 trang x 11 góc + 6 ảnh không phải trang chữ, 811 phép kiểm, sai số lớn nhất 0.10 độ, số mép dòng nhỏ nhất 12, quay đi quay lại lệch nhiều nhất 4.2 mức xám, 17 ms / lần đo — ĐẠT
