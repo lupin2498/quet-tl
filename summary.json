@@ -1,0 +1,231 @@
+{
+ "passed": 45,
+ "total": 45,
+ "results": [
+  {
+   "step": "Cài đặt",
+   "ok": true,
+   "sec": 3.2
+  },
+  {
+   "step": "Mở ứng dụng",
+   "ok": true,
+   "sec": 11.4
+  },
+  {
+   "step": "Chụp đơn + màn hình cắt",
+   "ok": true,
+   "sec": 43.6
+  },
+  {
+   "step": "Công cụ chỉnh sửa (lọc, xoay, so sánh, cắt lại)",
+   "ok": true,
+   "sec": 94.8
+  },
+  {
+   "step": "Lưu tài liệu",
+   "ok": true,
+   "sec": 7.3
+  },
+  {
+   "step": "Chia sẻ PDF/JPG",
+   "ok": true,
+   "sec": 24.6
+  },
+  {
+   "step": "Lưu ảnh vào Thư viện",
+   "ok": true,
+   "sec": 26.2
+  },
+  {
+   "step": "Lưu PDF (bộ chọn tệp)",
+   "ok": true,
+   "sec": 9.3
+  },
+  {
+   "step": "Lưu PDF vào máy, lưu đè file có sẵn",
+   "ok": true,
+   "sec": 37.0
+  },
+  {
+   "step": "Thêm trang",
+   "ok": true,
+   "sec": 38.0
+  },
+  {
+   "step": "Đổi tên",
+   "ok": true,
+   "sec": 13.8
+  },
+  {
+   "step": "Chế độ hàng loạt + hoàn tác",
+   "ok": true,
+   "sec": 64.6
+  },
+  {
+   "step": "Nút trên máy ảnh",
+   "ok": true,
+   "sec": 54.1
+  },
+  {
+   "step": "Nhập ảnh doc_1_wood.jpg",
+   "ok": true,
+   "sec": 27.3
+  },
+  {
+   "step": "Nhập ảnh doc_4_beige.jpg",
+   "ok": true,
+   "sec": 32.1
+  },
+  {
+   "step": "Nhập ảnh doc_5_blue.jpg",
+   "ok": true,
+   "sec": 32.3
+  },
+  {
+   "step": "Nhập nhiều ảnh",
+   "ok": true,
+   "sec": 37.5
+  },
+  {
+   "step": "Chuyển sang Word (nhận dạng chữ, bảng, huỷ, chia sẻ / lưu)",
+   "ok": true,
+   "sec": 115.8
+  },
+  {
+   "step": "Chuyển sang Word khi màn hình bị dựng lại (cỡ chữ, không giữ hoạt động)",
+   "ok": true,
+   "sec": 99.1
+  },
+  {
+   "step": "Chuyển sang Word hoá đơn kẻ đỏ có chữ viết tay (bảng Word thật, chữ trong ô)",
+   "ok": true,
+   "sec": 39.1
+  },
+  {
+   "step": "Chuyển sang Word trang lớn (nhận dạng chữ trên ảnh trang đầy đủ)",
+   "ok": true,
+   "sec": 56.9
+  },
+  {
+   "step": "Phóng to bằng hai ngón (trình chỉnh sửa, bộ lọc)",
+   "ok": true,
+   "sec": 85.3
+  },
+  {
+   "step": "Bộ lọc mới + lời nhắc ngón tay",
+   "ok": true,
+   "sec": 83.7
+  },
+  {
+   "step": "Bộ lọc Làm phẳng (giấy nhàu, gấp nếp)",
+   "ok": true,
+   "sec": 62.9
+  },
+  {
+   "step": "Làm phẳng + Xóa thông minh + Đánh dấu",
+   "ok": true,
+   "sec": 95.0
+  },
+  {
+   "step": "Xóa thông minh",
+   "ok": true,
+   "sec": 121.8
+  },
+  {
+   "step": "Đánh dấu (ký tên, chữ, brush, khảm, hình mờ)",
+   "ok": true,
+   "sec": 181.0
+  },
+  {
+   "step": "Nhiều nét vẽ rồi rời ứng dụng (dữ liệu lớn)",
+   "ok": true,
+   "sec": 81.4
+  },
+  {
+   "step": "Tiêu đề trang + Cắt dán",
+   "ok": true,
+   "sec": 83.8
+  },
+  {
+   "step": "Nhập 12 ảnh lớn (12 MP)",
+   "ok": true,
+   "sec": 61.6
+  },
+  {
+   "step": "Danh sách + tìm kiếm",
+   "ok": true,
+   "sec": 21.4
+  },
+  {
+   "step": "Xoá tài liệu",
+   "ok": true,
+   "sec": 16.5
+  },
+  {
+   "step": "Chạm đúp không mở trùng màn hình",
+   "ok": true,
+   "sec": 76.4
+  },
+  {
+   "step": "Lật trang rồi thao tác ngay",
+   "ok": true,
+   "sec": 49.5
+  },
+  {
+   "step": "Nhập tệp hỏng / không phải ảnh",
+   "ok": true,
+   "sec": 81.6
+  },
+  {
+   "step": "Nhiều định dạng ảnh + EXIF + kiểm tra PDF/JPG xuất ra",
+   "ok": true,
+   "sec": 94.6
+  },
+  {
+   "step": "Tìm kiếm không dấu + tên dài",
+   "ok": true,
+   "sec": 55.9
+  },
+  {
+   "step": "Đổi cấu hình (cỡ chữ) ở từng màn hình",
+   "ok": true,
+   "sec": 86.5
+  },
+  {
+   "step": "Không giữ hoạt động (lưu/khôi phục trạng thái)",
+   "ok": true,
+   "sec": 129.9
+  },
+  {
+   "step": "Tiến trình bị thu hồi khi ở nền",
+   "ok": true,
+   "sec": 108.4
+  },
+  {
+   "step": "Khôi phục bản nháp sau khi bị buộc dừng",
+   "ok": true,
+   "sec": 82.4
+  },
+  {
+   "step": "Từ chối quyền máy ảnh",
+   "ok": true,
+   "sec": 59.4
+  },
+  {
+   "step": "Máy ảnh bị chặn giữa chừng + Thử lại",
+   "ok": true,
+   "sec": 68.4
+  },
+  {
+   "step": "Dừng ứng dụng giữa chừng",
+   "ok": true,
+   "sec": 12.8
+  },
+  {
+   "step": "Monkey 2500 thao tác ngẫu nhiên",
+   "ok": true,
+   "sec": 70.2
+  }
+ ]
+}
