@@ -9,7 +9,11 @@ Giao diện tiếng Việt.
 ## Cấu trúc
 - `android/` — dự án Android Studio (Java, không thư viện ngoài, minSdk 24, targetSdk 34).
   - `app/src/main/java/vn/quettailieu/scanner/core/` — thuật toán Java thuần, KHÔNG phụ thuộc Android
-    (`DocDetector` tìm mép, `Geom` hình học + tỷ lệ khổ giấy, `Enhancer` bộ lọc, `Retouch` gỡ ngón tay / xoá thông minh /
+    (`DocDetector` tìm mép: chọn bốn cạnh trong các đoạn thẳng dò được và bốn mép ảnh; cạnh đi giữa trang bị hạ điểm theo ba
+    dấu hiệu MẤT NỘI DUNG — chữ nằm sát ngay phía trong `TEXT_CUT`, cạnh không tới hai góc `END_CUT`, chữ còn chạy tiếp phía
+    ngoài trên cùng tờ giấy `LOSS_CUT` —, càng nhiều cạnh là mép ảnh thì các cạnh còn lại càng phải rõ (`BORDER_CUT`), bốn
+    cạnh đều là mép ảnh = KHÔNG tìm thấy, giữ cả ảnh: cắt mất chữ tệ hơn nhiều so với còn thừa nền. Chỉnh các hằng này thì đo
+    bằng `EvalEdges` trên hạt giống CHƯA dùng để chỉnh; `Geom` hình học + tỷ lệ khổ giấy, `Enhancer` bộ lọc, `Retouch` gỡ ngón tay / xoá thông minh /
     khử nhiễu / làm nét / dọn mép, `Flatten` bộ lọc "Làm phẳng" (bản 1.7): `prepare` làm sạch một BẢN SAO trên hình học gốc
     (chỉ giữ nét mực; vệt nếp gấp còn là vạch thẳng nên nhận ra được) -> mặt nạ giữ (điểm bản sao còn giữ + vùng quanh chữ
     `ZONE_X/ZONE_Y`: dấu thanh, nét nhạt) + dò dòng chữ / đường kẻ bảng uốn lượn, khớp trường dịch chuyển trơn (bình phương
@@ -25,11 +29,12 @@ Giao diện tiếng Việt.
     trên hai dải vết bẩn cắt nhau, nhạt hơn hẳn mực của trang, đứng riêng không sát nội dung nào; nút sát chữ để nguyên).
     Hạn chế đã biết: chữ in mờ nằm NGAY trên vệt nếp gấp mất phần nằm trong dải vệt (10-40% số điểm của dòng đó); nét bút
     chì chéo dài (gạch bỏ, mũi tên) bị coi là vệt nếp gấp; gạch chân nhạt gần như trùng với một nếp gấp chạy dọc theo nó bị
-    xoá cùng nếp; biểu mẫu chỉ có nhãn + gạch chân trên giấy gợn mạnh chưa nắn thẳng hết ở ảnh lớn; ở ảnh cạnh dài ~3508 (cỡ
-    ảnh kết quả thật — CI chỉ chạy `EvalFlatten` ở 1000-2000) vệt nếp gấp ĐẬM (tối cỡ 30% so với giấy) còn lại nhiều hơn: mẩu
-    vệt ngắn được bước làm sạch giữ như lõi nhạt (nét đứt, có từ bản 1.6) và mẩu ở khe giữa hai đoạn văn không còn bị xoá
-    (từ bản này) — cỡ chữ đo được `an.hc * an.k` không tỉ lệ theo cỡ ảnh (0,86% cạnh dài ở 1400, 1,37% ở 3508 cho cùng một
-    trang) nên các ngưỡng `DIRT_*` tính theo cỡ chữ khác đi; vệt đi qua vùng quanh chữ thì còn như ở Thần kỳ (mọi cỡ). Lưới bảng nhận lại trên ảnh đã nắn (đường
+    xoá cùng nếp; biểu mẫu chỉ có nhãn + gạch chân trên giấy gợn mạnh chưa nắn thẳng hết ở ảnh lớn. Vệt
+    nếp gấp chạy QUA chữ (trong vùng quanh chữ của mặt nạ) thì không xoá mà đo bóng của nó dọc đường đi giữa các chữ rồi CHIA
+    khỏi ảnh (`unshade`, `shadeLine`, `centerLine`, `section`, hằng `SHADE_*`): vệt mất, nét mực giữ nguyên độ đậm. Ảnh phân
+    tích cạnh dài `ANALYSIS_LONG` = 1170 để ảnh kết quả cỡ thật (3508) thành khối 3 x 3 — cỡ chữ đo được (`an.hc * an.k`, gốc
+    của mọi ngưỡng) mới tỉ lệ theo cỡ ảnh; CI chạy `EvalFlatten` ở 1000 / 1400 / 2000 / 3508 (cỡ lẻ như 2700 còn vài chỗ sát
+    ngưỡng). Lưới bảng nhận lại trên ảnh đã nắn (đường
     kẻ chéo giờ đã thẳng; khúc nhạt của đường kẻ thuộc lưới vẫn giữ — chỉ trong dải quanh đường tâm `Analysis.ruleC`, vệt nếp
     gấp nhạt dính vào đường kẻ thì không; đường thò quá `OVERHANG` cỡ chữ ra ngoài lưới là vệt nếp gấp) và làm đậm như bản cũ
     (`ruleKind`). Dò lưới (`grid`): hai điều kiện chống vệt nếp gấp không được loại đường kẻ thật của bảng in mờ một phía —
@@ -72,12 +77,12 @@ Giao diện tiếng Việt.
     người gọi giữ nguyên. Dữ liệu `assets/vispell.txt` (âm tiết + tần suất + cặp từ ghép, ~280 KB, bản sao y hệt
     `ios/Resources/vispell.txt`) sinh bằng `tests/tools/gen_viet_spell.py`, không sửa tay; đầu file là ghi chú nguồn +
     giấy phép CC BY-SA 4.0 — hằng `NOTICE` của bộ sinh, bộ đọc bỏ qua các dòng `#`).
-  - Các Activity (đều kế thừa `BaseActivity`: chặn mở trùng màn hình khi chạm đúp, `runWhenResumed`; chạm đúp nút mở hộp
-    thoại: hộp thoại mở qua `Ui.show` — bộ chặn tính từ lúc hiện XONG — và `dispatchTouchEvent` bỏ cú chạm bắt đầu trước
-    lúc đó; hộp thoại chờ `ProgressDialog` không qua `Ui.show` nên gọi `Ui.waitShown()`, và `Exporter.runWithProgress` bỏ
-    lần gọi mới khi tác vụ trước chưa xong HOẶC vừa xong chưa quá `REPEAT_GUARD_MS` (tác vụ ngắn — lưu một ảnh nhỏ — xong
-    trước khi cú chạm thứ hai tới nên cờ "đang chạy" không đủ: máy ảo API 24 vẫn lưu hai ảnh) — nút "Lưu ảnh" chạy thẳng
-    tác vụ, chạm đúp không được lưu hai lần): `MainActivity`
+  - Các Activity (đều kế thừa `BaseActivity`: chặn mở trùng màn hình khi chạm đúp, `runWhenResumed`, `saveDoc`; cú chạm thứ
+    hai của một lần chạm đúp: hộp thoại mở qua `Ui.show` (hộp thoại chờ `ProgressDialog`: `Ui.guardTaps` + `waitShown` +
+    `dialogClosed`) bỏ cú chạm bắt đầu lúc nó vừa hiện, `dispatchTouchEvent` bỏ cú chạm thật ra thuộc về hộp thoại vừa mở /
+    vừa đóng (`Ui.tapBelongsToDialog`) — xét theo LÚC CHẠM, không theo lúc xử lý; `Exporter.runWithProgress` bỏ lần gọi mới
+    khi tác vụ trước chưa xong HOẶC vừa xong chưa quá `REPEAT_GUARD_MS` — tác vụ ngắn xong trước khi cú chạm thứ hai tới nên
+    cờ "đang chạy" không đủ): `MainActivity`
     (trang chủ), `CameraActivity` (Camera2, Đơn/Hàng loạt), `CropActivity` + `CropView` (chỉnh 4 góc, kính lúp),
     `EditorActivity` + `PageStripView` (thanh công cụ ba nhóm Ảnh / Đánh dấu / Trang; lọc — ô "Kết hợp nhiều bộ lọc" bật
     chế độ chạm để thêm / bớt, tiêu đề bảng lọc hiện tên tập; xoay, cắt lại, so sánh,
@@ -94,11 +99,16 @@ Giao diện tiếng Việt.
     bản debug ghi `cache/word_debug/p<i>.jpg|.words.tsv|.reread.jpg|.words2.tsv` (chữ CHƯA sửa; có file mốc
     `cache/word_debug/ab2400` thì nhận dạng thêm trên ảnh 2400 -> `p<i>.ocr2400.words.tsv` để so chất lượng);
     trang không đọc được chữ vào Word dạng ảnh; hộp thoại chờ có
-    nút Huỷ; lần chuyển đang chạy là `WordExport.Task` sống ngoài Activity — `DocumentActivity` gắn lại trong `onResume`
-    và gỡ trong `onDestroy`, nên màn hình bị dựng lại giữa chừng vẫn hiện lại hộp thoại chờ và nhận kết quả). Bộ nhận dạng chữ là ML Kit Text Recognition (mô hình La-tinh đóng kèm, chạy trên máy) — thư viện ngoài DUY
+    nút Huỷ; chạy bằng `BgTask`). Bộ nhận dạng chữ là ML Kit Text Recognition (mô hình La-tinh đóng kèm, chạy trên máy) — thư viện ngoài DUY
     NHẤT; lớp nối `MlKitOcr` nằm ở `app/src/mlkit/java` và được `Ocr` nạp theo tên lớp, nên `build_apk.sh` (không Gradle,
     không ML Kit) vẫn dựng được (bản đó đưa trang vào Word dạng ảnh). Manifest gỡ quyền INTERNET mà ML Kit khai báo: ứng
     dụng không dùng mạng.
+  - Việc nền mà người dùng đang chờ (xuất PDF / ảnh, Word, ghép trang, nhập ảnh — `Importer`) là `BgTask`, sống NGOÀI
+    Activity: màn hình bị dựng lại (đổi cỡ chữ, giao diện tối, "Không giữ hoạt động") có cùng `taskKey()` tự gắn lại, hiện lại
+    hộp thoại chờ và nhận kết quả; xong lúc ứng dụng ở nền thì chờ quay lại mới báo. Việc mới kéo dài quá một giây phải đi
+    qua đây, đừng giữ Activity trong Runnable nền. `SaveTarget`: ghi vào file người dùng chọn (dựng xong ở file tạm rồi mới
+    ghi, cắt đuôi file cũ dài hơn, dọn file rỗng khi bị dừng giữa chừng). `Handoff`: dữ liệu lớn (nét vẽ, bước hoàn tác) qua
+    lần dựng lại màn hình và khi trả kết quả — để trong Bundle / Intent quá ~1 MB là hệ thống dừng ứng dụng.
   - Chỉnh sửa trang KHÔNG phá huỷ: `Page.erase` / `Page.marks` (JSON chuẩn tắc trong `Edits`) + `Doc.header`; `Processor.render`
     dựng lại theo thứ tự nắn phẳng → dò ngón tay → xoá → lọc → đánh dấu → xoay → tiêu đề. Toạ độ chuẩn hoá theo ảnh đã nắn
     phẳng (chưa xoay); cắt lại thì `Edits.remap` dời theo vùng cắt mới. Tên ảnh kết quả = băm của mọi tham số.
@@ -108,7 +118,14 @@ Giao diện tiếng Việt.
     quả rồi mới thu nhỏ (`Enhancer.movesPixels`).
   - `DocStore.open()` trả về MỘT đối tượng `Doc` dùng chung cho mọi màn hình đang mở tài liệu đó (không nạp bản sao
     riêng rồi ghi đè nhau); tài liệu đã xoá thì `save()` bỏ qua. Bản nháp bị bỏ dở được khôi phục khi mở lại ứng dụng.
-  - `tools/desktop/` — chạy thuật toán trên JVM: `TestDetect`, `EvalSynth` (so với toạ độ thật), `EvalRetouch` (gỡ ngón tay,
+    `DocStore.write` ném lỗi khi không ghi được: màn hình gọi qua `BaseActivity.saveDoc` và CHỈ báo thành công khi nó trả về
+    true. Thay ảnh / xoá trang (`replaceSource`, `removePages`) ghi danh sách trang trước rồi mới xoá file; file không trang nào
+    dùng do `Processor.gc` dọn; ảnh kết quả / ảnh nắn phẳng hỏng thì màn hình dựng lại từ ảnh gốc (mỗi ảnh một lần).
+  - `app/src/test/java` — bộ thử đơn vị JUnit + Robolectric (lưu trữ, vòng đời màn hình, hộp thoại, cảm ứng, ảnh, máy ảnh);
+    CI chạy bằng `testDebugUnitTest`, tại chỗ không cần kho Maven của Google: `tests/tools/android_unit.sh`.
+  - `tools/desktop/` — chạy thuật toán trên JVM: `TestDetect`, `EvalSynth` (so với toạ độ thật), `EvalEdges`
+    (vùng cắt tự động trên 30 nhóm cảnh của `tests/tools/make_edge_scenes.py` — nền, kiểu giấy, tư thế, ánh sáng: tỉ lệ ảnh mất
+    nội dung / thừa nền, quá ngưỡng thì thoát mã 1), `EvalRetouch` (gỡ ngón tay,
     xoá thông minh, bộ lọc mới trên trang tổng hợp), `EvalFlatten` (Làm phẳng: độ thẳng / độ sạch / giữ nội dung — kể cả chữ in mờ, gạch
     chân — trên trang nhàu tổng hợp có đáp án hình học), `EvalKeep` (Làm phẳng giữ dấu thanh / chấm / đường kẻ mảnh trên ảnh chụp tài liệu
     phẳng cạnh dài 500-1754 điểm ảnh, không nắn méo trang phẳng tổng hợp nhiều cỡ), `FuzzCore` (kiểm thử độ bền), `DumpCore`
@@ -127,12 +144,17 @@ Giao diện tiếng Việt.
   - Giao diện chỉnh sửa: `EditorViewController` (ô trang `PageCell` là UIScrollView: chụm / dang hai ngón phóng tới 6 lần),
     `EraseViewController`, `MarkupViewController` (chung khung `EditScreen.swift`, vùng vẽ `PageCanvasView`),
     `MarkRender.swift`, `Collage.swift`, mô hình `Edits.swift` (`EraseOp`, `Mark`, `PageHeader`).
+  - `DocStore` (`Models.swift`): cùng quy tắc như bản Android (`write` ném lỗi, `saveDoc` báo, `replaceSource` / `removePages` /
+    `gc`). Ứng dụng ở nền thì iOS từ chối GPU — Vision báo lỗi (trang vào Word thành ảnh), CoreImage trả ảnh rỗng (ghi ra đĩa là
+    dùng lại mãi) — nên bước dùng chúng chạy qua `Foreground.shared.run` (đợi người dùng quay lại, rời giữa chừng thì làm lại);
+    `BackgroundTime` xin thêm ~30 giây cho việc dở.
   - `Enhancer.swift`, `Retouch.swift`, `Flatten.swift`, `PdfWriter.swift`, `DocDetector.swift`, `DocLayout.swift`,
     `DocxWriter.swift`, `WordDoc.swift`, `WordFont.swift`, `VietSpell.swift` chỉ dùng Foundation -> kiểm thử nhanh trên Linux bằng
     `ios/Tests/linux/main.swift` (job `algo-linux`, kết quả ở nhánh `ci/ios-algo`; đọc `ios/Resources/vispell.txt`, biến môi
     trường `VISPELL=none` tắt bộ sửa). `DocxWriter.swift` nhận hàm nén DEFLATE
     từ lớp ứng dụng (framework Compression không có trên Linux; không truyền thì ghi zip không nén).
-  - Chạy app với tham số `-selftest` để tự kiểm thử trên Simulator (kết quả: Documents/selftest/).
+  - Chạy app với tham số `-selftest` để tự kiểm thử trên Simulator (kết quả: Documents/selftest/); `SelfTestBugs.swift` là các
+    bước hồi quy của từng lỗi đã sửa (ngón tay giả, kho từ chối ghi, xuống nền giữa chừng…).
 - `web/` — bản web (PWA, từ bản 1.7): trang tĩnh cài được lên màn hình chính, chạy ngoại tuyến, tài liệu chỉ nằm trong
   trình duyệt (IndexedDB), không gọi máy chủ nào khác (CSP `default-src 'self'`). Xem `web/README.md`.
   - KHÔNG có bản port thứ ba của lõi: `web/build.gradle` biên dịch NGUYÊN `android/.../core/*.java` + lớp nối
@@ -162,7 +184,10 @@ Giao diện tiếng Việt.
     mục ấy. Thêm lớp tự xử lý Quay lại (`onBack` trả về false) thì không cần làm gì thêm; thêm chỗ mở màn hình sau một
     việc lâu ngoài trang thì dùng `reserveBack`; ĐỪNG gọi `pushState` / `history.back()` ở nơi khác; chặn chạm đúp
     (`guard`, `blockTaps`,
-    `tapReady` — như `BaseActivity` / `Ui.show`), hộp thoại giữ tiêu điểm bàn phím + Esc (danh sách trang chủ dựng lại
+    `tapReady` — như `BaseActivity` / `Ui.show`; bộ lọc ở `window` bỏ CẢ cử chỉ của cú chạm bắt đầu trước khi lớp vừa mở /
+    vừa đóng được vẽ xong + 350 ms, theo `ev.timeStamp` nên máy bận cũng đúng: lớp phủ tự dựng ngoài `modal` / `pushScreen`
+    thì gọi `blockTaps()` khi hiện và khi ẩn; Xóa thông minh / Đánh dấu đã sửa thì hỏi trước khi bỏ — `confirmDiscard`), hộp thoại giữ tiêu điểm bàn phím + Esc (lớp phủ riêng của màn hình: `onEscape`;
+    danh sách trang chủ dựng lại
     từ đầu mỗi lần nạp lại: `renderList` trả tiêu điểm về đúng dòng đang đứng — mất tiêu điểm thì Enter không mở gì, máy
     CI chậm từng lỗi bước "dùng bằng bàn phím" vì thế), dải thông báo `banner` chiếm
     chỗ riêng ở trên cùng (đặt nổi ở đáy thì che thanh nút); `nextFrame()` có hạn 250 ms (thẻ bị che thì trình duyệt
@@ -217,7 +242,7 @@ Giao diện tiếng Việt.
     `ocr_pages.mjs`), `e2e/` (Playwright: `run.mjs`, `steps.mjs` — các bước tương ứng `tests/android/run_tests.py`,
     `steps_edge.mjs` — tình huống ngoài luồng chính: worker chết, kho từ chối ghi / mất file, đóng ứng dụng giữa chừng,
     thẻ bị che, nhấc tay lệch điểm di chuyển cuối, tài liệu 150 trang, trợ năng, bấm ngẫu nhiên với `MONKEY_SEED` /
-    `MONKEY_ACTIONS`; tổng cộng 67 bước, WebKit 66,
+    `MONKEY_ACTIONS`; tổng cộng 70 bước, WebKit 69,
     `lib.mjs`, `make_inputs.py`; `summary.md` ghi lại sau TỪNG bước, bước chạy quá `STEP_TIMEOUT_S` giây bị coi là treo;
     khác biệt giữa các trình duyệt thử đã gặp: Firefox của Playwright BỎ sự kiện bấm / nhả chuột ngoài khung nhìn và
     không chặn (`route`) được yêu cầu của worker — bước thử dùng máy chủ riêng với `deny`; máy CI dùng phông DejaVu Sans
@@ -251,7 +276,8 @@ Giao diện tiếng Việt.
   `wv_faint` / `wv_flat_faint` — đáp án ghi khung `faint`; biểu mẫu đã điền có gạch chân liền mảnh màu xám, gấp tư
   `wv_formline` — gạch chân ghi như `hrule`; trang `wv_flat_*` là trang phẳng đối chứng) — chạy bằng `EvalFlatten` (kiểm cả
   độ liền đường kẻ bảng / gạch chân: mỗi đường >= 90%; chữ trong khung `faint` so với "nắn + Thần kỳ": mất không quá 3%).
-  `EvalKeep` so Làm phẳng với Thần kỳ.
+  `EvalKeep` so Làm phẳng với Thần kỳ. `make_edge_scenes.py <thư-mục> [số-ảnh-mỗi-nhóm] [hạt-giống] [--ppm]` sinh ảnh chụp tổng
+  hợp cho `EvalEdges` (`--ppm`: cảnh nhỏ `edge_*.ppm` cho bước đối chiếu Java ↔ Swift ↔ JavaScript).
   Chuyển sang Word: `make_word_pages.py` vẽ công văn / biểu mẫu / văn bản / hoá đơn kẻ đỏ có chữ viết tay (`wd_hoadon`:
   đường kẻ võng, mép nghiêng, dòng chấm, logo; chữ viết tay ở `<tên>.words2.tsv` = lượt nhận dạng lại) / phiếu có bảng thấp
   (`wd_bangthap`: bảng 2 hàng cao 14 pt, đường kẻ dọc ngắn vắt qua đường ngang giữa vẫn là đường kẻ) / giấy đề nghị không bảng
@@ -279,6 +305,8 @@ Giao diện tiếng Việt.
 - Build Android: `cd android && ./gradlew assembleDebug assembleRelease`
 - Build Android không cần Gradle (Linux, dùng android.jar API 23): `android/build_apk.sh`
 - Kiểm thử thuật toán: `javac -encoding UTF-8 -d out android/app/src/main/java/vn/quettailieu/scanner/core/*.java android/tools/desktop/*.java && java -cp out EvalSynth tests/images/gt.txt out/det`
+- Kiểm thử vùng cắt tự động: `python3 tests/tools/make_edge_scenes.py out/edges 8 && java -cp out EvalEdges out/edges`.
+- Kiểm thử đơn vị bản Android (JUnit + Robolectric, không cần plugin Gradle): `tests/tools/android_unit.sh <repo> <thư-mục-tạm-ngoài-repo> [Lớp...]`.
 - Kiểm thử phần làm đẹp / xoá thông minh: `python3 tests/tools/make_retouch_images.py out/rt 1400 && java -cp out EvalRetouch out/rt`.
 - Kiểm thử bộ lọc Làm phẳng: `python3 tests/tools/make_wavy_images.py out/wv 1400 && java -cp out EvalFlatten out/wv [thư-mục-ghi-ảnh-kết-quả]`;
   giữ nội dung ở ảnh nhỏ + không nắn méo trang phẳng: `python3 tests/tools/make_retouch_images.py out/f1500 1500 && java -cp out EvalKeep tests/images out/f1500`.
@@ -314,7 +342,7 @@ Giao diện tiếng Việt.
 - Build iOS (macOS): `cd ios && xcodegen generate && xcodebuild -project QuetTaiLieu.xcodeproj -scheme QuetTaiLieu -sdk iphoneos -configuration Release CODE_SIGNING_ALLOWED=NO build`
 
 ## CI (GitHub Actions)
-- `.github/workflows/android.yml`: build APK (Gradle, kèm ML Kit), kiểm thử thuật toán (tìm mép, Retouch, Làm phẳng, chuyển sang
+- `.github/workflows/android.yml`: build APK (Gradle, kèm ML Kit), bộ thử đơn vị, kiểm thử thuật toán (tìm mép, vùng cắt tự động, Retouch, Làm phẳng, chuyển sang
   Word — dựng lại bằng LibreOffice) + fuzz, chạy máy ảo API 24, 29 & 34 với `tests/android/run_tests.py` (job lỗi nếu có
   bước không đạt; bước "Chuyển sang Word" chạy ML Kit thật trên máy ảo, file .docx + dữ liệu nhận dạng đẩy về nhánh kết quả).
 - `.github/workflows/ios.yml`: kiểm thử thuật toán Swift trên Linux (so toạ độ thật, fuzz, đối chiếu với bản Java — kể cả lõi

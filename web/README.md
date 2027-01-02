@@ -84,7 +84,7 @@ nghiêng, file giấy phép, chuyển sang Word bằng Tesseract thật trên c�
 node web/tests/e2e/run.mjs --browser chromium --out <thư-mục-kết-quả>
 ```
 
-Kiểm thử giao diện trên trình duyệt thật (67 bước, WebKit 66: từ nhập ảnh, cắt, lọc, xoá, đánh dấu tới xuất PDF / JPG / Word, ngoại
+Kiểm thử giao diện trên trình duyệt thật (70 bước, WebKit 69: từ nhập ảnh, cắt, lọc, xoá, đánh dấu tới xuất PDF / JPG / Word, ngoại
 tuyến, cập nhật phiên bản, khôi phục bản đang quét dở, hết chỗ lưu, hai thẻ cùng lúc, xoay màn hình, bàn phím…). Cần
 Playwright cài riêng (`npm i --no-save playwright && npx playwright install chromium`); `--only <biểu-thức>` chạy vài
 bước. `steps.mjs` là luồng chính, `steps_edge.mjs` là các tình huống ngoài luồng chính (worker chết giữa
